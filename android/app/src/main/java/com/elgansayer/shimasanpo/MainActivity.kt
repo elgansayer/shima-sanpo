@@ -1,6 +1,8 @@
 package com.elgansayer.shimasanpo
 
+import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.IntentCompat
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.AppRoot
 
@@ -27,9 +30,17 @@ class MainActivity : ComponentActivity() {
         if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer++
         intent.getStringExtra(EXTRA_OPEN_ROUTE)?.takeIf { it in OPENABLE }?.let { openRoute = it to ((openRoute?.second ?: 0) + 1) }
+        packIn(intent)?.let { model.incomingPack.value = it }
         intent.removeExtra(EXTRA_OPEN_PLAYER)
         intent.removeExtra(EXTRA_OPEN_ROUTE)
     }
+
+    /** The island pack another app opened or shared with this one. Only content links are read, never file paths. */
+    private fun packIn(intent: Intent): Uri? = when (intent.action) {
+        Intent.ACTION_VIEW -> intent.data
+        Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        else -> null
+    }?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

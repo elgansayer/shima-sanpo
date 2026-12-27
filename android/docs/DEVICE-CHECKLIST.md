@@ -102,5 +102,13 @@ of previous. It does not replace pressing a real headset button (see the manual 
 - [ ] Set the system font size to the largest and display size to large. All screens remain
       usable with no clipped buttons.
 - [ ] Rotate to landscape on the player and on an island. On a tablet or a wide window,
-      navigation moves to a side rail.
+      navigation is in a side rail, with all five tabs in view.
 - [ ] With TalkBack, every button has a label and every switch reads its state.
+- [ ] With TalkBack, double tap a Japanese line. The word window opens at the first word, Next word
+      reads the second, and Save to Words island announces that it is saved. Japanese is read by a
+      Japanese voice and English by an English one.
+- [ ] Settings > Text and size, Japanese and Colours: with TalkBack, swipe up and down on a slider
+      changes it one step and reads the new value.
+- [ ] With a keyboard or a switch, the item reached has a clear ring, and Enter on a line opens its
+      first word.
+- [ ] Long press an icon button: its name shows.

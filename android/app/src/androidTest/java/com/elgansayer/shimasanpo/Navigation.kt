@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 const val STUDY_HUB = "Listen and speak"
 
 /** Text that is only on the Settings tab's first screen. */
-const val SETTINGS_ROOT = "Appearance"
+const val SETTINGS_ROOT = "Learning"
 
 fun ComposeTestRule.shows(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
@@ -33,4 +33,23 @@ fun ComposeTestRule.openFromSettings(link: String) {
     openTab("Settings")
     waitUntil(15_000) { shows(SETTINGS_ROOT) }
     onNodeWithText(link).performScrollTo().performClick()
+}
+
+/** Waits for [text]; when it never comes, says what was on screen instead. */
+fun ComposeTestRule.waitFor(text: String, millis: Long = 15_000) {
+    try { waitUntil(millis) { shows(text) } } catch (e: Throwable) {
+        val seen = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
+        throw AssertionError("“$text” did not appear. On screen: ${seen.take(40)}", e)
+    }
+}
+
+/**
+ * Leaves first-run set-up with whichever button the installed voices give. The voice check can swap
+ * one button for the other while it is being tapped, so this tries until the islands show.
+ */
+fun ComposeTestRule.finishOnboarding() {
+    waitUntil(60_000) {
+        for (start in listOf("Start learning", "Continue without both voices")) if (shows(start)) runCatching { onNodeWithText(start).performScrollTo().performClick() }
+        shows("Your islands")
+    }
 }

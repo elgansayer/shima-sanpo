@@ -1,5 +1,12 @@
 package com.elgansayer.shimasanpo.ui.course
 
+import com.elgansayer.shimasanpo.ui.words.wordGap
+import com.elgansayer.shimasanpo.ui.words.WordsText
+import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.core.words.LineWords
+import com.elgansayer.shimasanpo.core.words.WordCut
+import com.elgansayer.shimasanpo.core.words.LineWord
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +40,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.Sentence
@@ -57,6 +66,7 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.RubyText
 import com.elgansayer.shimasanpo.ui.words.WordsData
 import com.elgansayer.shimasanpo.ui.words.rememberWordsData
+import com.elgansayer.shimasanpo.ui.words.tagged
 
 /** Readable measure on tablets and in landscape; full width on phones. */
 internal val Wide = Modifier.widthIn(max = 760.dp).fillMaxWidth()
@@ -66,7 +76,10 @@ internal val Wide = Modifier.widthIn(max = 760.dp).fillMaxWidth()
  * or everything with "Show all here"), `plain` (the reading guide for prose) and `kana(s)`.
  */
 @Stable
-internal class Writer(private val data: WordsData?, private val bank: KanjiBank, val showAll: Boolean, val spacing: Boolean) {
+internal class Writer(val data: WordsData?, private val bank: KanjiBank, val showAll: Boolean, val spacing: Boolean) {
+    /** The words of a line in the learner's own mix of kana and unlocked kanji. */
+    fun words(line: LineShown): List<LineWord> = LineWords.learned(line.written, line.kana, bank, data?.writing, WordCut.read(line.cuts))
+
     fun pieces(written: String, reading: String): List<Piece> =
         data?.writing?.render(written, reading, bank, showAll, spacing)
             ?: listOf(Piece(if (showAll || reading.isEmpty()) written else KanjiWriting.kana(reading, spacing)))
@@ -92,9 +105,17 @@ internal fun rememberWriter(model: AppModel, s: UserState, c: Course): Writer {
  * `Ri.jp.body`; the line being studied passes `Ri.jp.hero`. Both follow the Japanese text size.
  */
 @Composable
-internal fun JpLine(writer: Writer, written: String, reading: String, style: TextStyle = Ri.jp.body) {
-    if (written.isEmpty() && reading.isEmpty()) return
-    RubyText(writer.pieces(written, reading), style)
+internal fun JpLine(model: AppModel, s: UserState, writer: Writer, line: LineShown, style: TextStyle = Ri.jp.body, tappable: Boolean = true) {
+    if (line.written.isEmpty() && line.kana.isEmpty()) return
+    // "Show all here" is the same choice as "Show kanji" in Settings, so it shows lines the same way.
+    if (writer.showAll || line.kana.isEmpty()) LineText(model, s, line, style = style, tappable = tappable, romaji = false)
+    else {
+        val words = remember(line, writer) { writer.words(line) }
+        WordsText(
+            words, words.joinToString("") { it.written }, wordGap(s, Ri.display), style, ruby = true,
+            onWord = if (tappable) ({ w -> model.openWord(line, w.start) }) else null,
+        )
+    }
 }
 
 /** journey.js:94 `action(label, name, id)`: a primary or secondary course button. */
@@ -123,14 +144,27 @@ private const val GRID_MAX_FONT_SCALE = 1.3f
  * large font scale. Each button takes [content]'s `cell` modifier; buttons in a row share a height,
  * and a button alone in its row spans it.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ActionGrid(modifier: Modifier = Modifier, content: @Composable FlowRowScope.(cell: Modifier) -> Unit) {
+internal fun ActionGrid(modifier: Modifier = Modifier, content: @Composable (cell: Modifier) -> Unit) {
     val perRow = if (Ri.fontScale > GRID_MAX_FONT_SCALE) 1 else 2
-    FlowRow(
-        modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm),
-        maxItemsInEachRow = perRow,
-    ) { content(Modifier.weight(1f).fillMaxRowHeight()) }
+    Layout({ content(Modifier) }, modifier.fillMaxWidth()) { items, constraints ->
+        val gap = Space.sm.roundToPx()
+        val width = constraints.maxWidth
+        val rows = items.chunked(perRow).map { row ->
+            val each = (width - gap * (row.size - 1)) / row.size
+            val height = row.maxOf { it.minIntrinsicHeight(each) }
+            row.map { it.measure(Constraints(minWidth = each, maxWidth = each, minHeight = height)) }
+        }
+        val heights = rows.map { row -> row.maxOf { it.height } }
+        layout(width, heights.sum() + gap * (rows.size - 1).coerceAtLeast(0)) {
+            var y = 0
+            rows.forEachIndexed { i, row ->
+                var x = 0
+                for (p in row) { p.placeRelative(x, y); x += p.width + gap }
+                y += heights[i] + gap
+            }
+        }
+    }
 }
 
 /** [acts] with their hierarchy: the primary one full width, then the rest as an [ActionGrid]. */
@@ -146,12 +180,12 @@ internal fun ActGroup(acts: List<Act>, ctl: CourseController) {
 @Composable
 internal fun Para(text: String, modifier: Modifier = Modifier, muted: Boolean = false) {
     if (text.isEmpty()) return
-    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = if (muted) Ri.c.textSecondary else Ri.c.textPrimary)
+    Text(tagged(text), modifier, style = MaterialTheme.typography.bodyMedium, color = if (muted) Ri.c.textSecondary else Ri.c.textPrimary)
 }
 
 @Composable
 internal fun Small(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
+    Text(tagged(text), modifier, style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
 }
 
 /** A content card on the readable measure. */

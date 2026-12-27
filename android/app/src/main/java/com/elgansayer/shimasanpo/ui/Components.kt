@@ -1,6 +1,44 @@
 package com.elgansayer.shimasanpo.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.SideEffect
+import androidx.compose.material3.SliderState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,6 +94,7 @@ import com.elgansayer.shimasanpo.ui.theme.Accent
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.words.tagged
 
 /** Level colours used by the island artwork and level tiles. */
 fun levelColor(level: String): String = when (level) { "N5" -> "#adc788"; "N4" -> "#7fbdb6"; "N3" -> "#a0b5df"; "N2" -> "#d9ac72"; else -> "#a5cda0" }
@@ -102,12 +141,12 @@ fun IslandArtwork(color: String, level: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun Kicker(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), modifier, style = MaterialTheme.typography.labelSmall, color = Ri.c.primary)
+    Text(tagged(text), modifier, style = MaterialTheme.typography.labelSmall, color = Ri.c.primary)
 }
 
 @Composable
 fun Heading(text: String, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleLarge) {
-    Text(text, modifier.semantics { heading() }, style = style, color = Ri.c.textPrimary)
+    Text(tagged(text), modifier.semantics { heading() }, style = style, color = Ri.c.textPrimary)
 }
 
 /** A short label. [colors] tints it with a colour family (a JLPT level, for example). */
@@ -123,7 +162,7 @@ fun Tag(text: String, accent: Boolean = false, colors: Accent? = null) {
             .then(if (accent || colors != null) Modifier else Modifier.border(1.dp, t.borderSubtle, Radius.sm))
             .padding(horizontal = Space.sm, vertical = Space.xs),
     ) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink)
+        Text(tagged(text.replaceFirstChar { it.uppercase() }), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink)
     }
 }
 
@@ -171,8 +210,8 @@ private val ButtonPadding = PaddingValues(horizontal = Space.lg, vertical = Spac
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
     Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(Space.sm)) }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
+        Text(tagged(text), style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -191,16 +230,16 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
             disabledContentColor = t.textSecondary.copy(alpha = 0.6f),
         ),
     ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(Space.sm)) }
-        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
+        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
 fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = Ri.c.primary) {
     TextButton(onClick, modifier.heightIn(min = 48.dp), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(Space.sm)) }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
+        Text(tagged(text), style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -212,8 +251,8 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
         colors = ButtonDefaults.buttonColors(containerColor = t.primaryContainer, contentColor = t.onPrimaryContainer),
     ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(Space.sm)) }
-        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
+        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -226,8 +265,8 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
         border = BorderStroke(1.dp, if (enabled) t.danger else t.borderSubtle),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = t.danger, disabledContentColor = t.textSecondary.copy(alpha = 0.6f)),
     ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(Space.sm)) }
-        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
+        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -254,9 +293,194 @@ fun LinkRow(title: String, subtitle: String?, icon: ImageVector, colors: Accent?
         IconTile(icon, colors ?: t.green)
         Spacer(Modifier.width(Space.lg))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
+            Text(tagged(title), style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
+            if (subtitle != null) Text(tagged(subtitle), style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
         }
-        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.textSecondary)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.textSecondary)
     }
+}
+
+/** Shows [label] in large text while [content] is held, pointed at or focused. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WithTooltip(label: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val t = Ri.c
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = {
+            PlainTooltip(shape = Radius.md, containerColor = t.textPrimary, contentColor = t.bg) {
+                Text(label, Modifier.padding(Space.xs), style = MaterialTheme.typography.titleLarge)
+            }
+        },
+        state = rememberTooltipState(), modifier = modifier, content = content,
+    )
+}
+
+/**
+ * Every icon-only button. [label] is its name for TalkBack and the words of its tooltip: hold a finger
+ * on it, point at it or reach it with a keyboard. [state] adds what is on now ("Saved").
+ */
+@Composable
+fun RiIconButton(
+    label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = Ri.c.textPrimary,
+    size: Dp = 48.dp, iconSize: Dp = 24.dp, state: String? = null, filled: Boolean = false, outlined: Boolean = false,
+) {
+    val t = Ri.c
+    WithTooltip(label, modifier) {
+        val named = Modifier.size(size).semantics { contentDescription = label; if (state != null) stateDescription = state }
+        val body = @Composable { Icon(icon, null, Modifier.size(iconSize * Ri.iconScale)) }
+        when {
+            filled -> FilledIconButton(onClick, named, enabled, CircleShape, IconButtonDefaults.filledIconButtonColors(containerColor = t.primary, contentColor = t.onPrimary), content = body)
+            outlined -> OutlinedIconButton(
+                onClick, named, enabled, Radius.md, IconButtonDefaults.outlinedIconButtonColors(containerColor = t.surface2, contentColor = tint),
+                BorderStroke(1.dp, if (enabled) t.borderStrong else t.borderSubtle), content = body,
+            )
+            else -> IconButton(onClick, named, enabled, IconButtonDefaults.iconButtonColors(contentColor = tint), content = body)
+        }
+    }
+}
+
+/** A labelled switch. The whole row toggles it, and TalkBack reads the label, [help] and state together. */
+@Composable
+fun Toggle(label: String, checked: Boolean, help: String? = null, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(tagged(label), style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary)
+            if (help != null) Text(tagged(help), style = MaterialTheme.typography.bodySmall)
+        }
+        Spacer(Modifier.width(Space.md))
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/**
+ * A slider with its value in words and large minus and plus buttons, so it never needs a drag.
+ * [onChange] runs at every step when [live]; otherwise once the finger lifts, for a change that would
+ * move the slider itself. TalkBack changes it one step at a time and reads [show].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SliderRow(
+    label: String, value: Int, range: IntRange, step: Int, show: (Int) -> String, modifier: Modifier = Modifier,
+    help: String? = null, live: Boolean = true, buttonStep: Int = step, onDraft: (Int) -> Unit = {}, onChange: (Int) -> Unit,
+) {
+    val t = Ri.c
+    var draft by remember { mutableIntStateOf(value.coerceIn(range)) }
+    var held by remember { mutableStateOf(false) }
+    // The saved value follows a moment after each step. Take it over only once the finger is up and it has settled.
+    LaunchedEffect(value, held) { if (!held && value != draft) { delay(300); draft = value.coerceIn(range) } }
+    // The buttons announce the new value; the slider already reads its own.
+    var spoken by remember { mutableStateOf(false) }
+    fun set(v: Int, commit: Boolean) {
+        val next = v.coerceIn(range)
+        val moved = next != draft
+        draft = next
+        if (moved) onDraft(next)
+        if (commit || (live && moved)) onChange(next)
+    }
+    val bar = remember(range, step) {
+        SliderState(draft.toFloat(), ((range.last - range.first) / step - 1).coerceAtLeast(0), range.first.toFloat()..range.last.toFloat())
+    }
+    SideEffect { bar.value = draft.toFloat() }
+    Column(modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Text(label, Modifier.weight(1f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = t.textPrimary, fontWeight = FontWeight.Medium)
+            Text(
+                show(draft), Modifier.semantics { if (spoken) { contentDescription = "$label, ${show(draft)}"; liveRegion = LiveRegionMode.Polite } },
+                style = MaterialTheme.typography.titleMedium, color = t.primary,
+            )
+        }
+        if (help != null) Text(help, style = MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            val name = label.replaceFirstChar { it.lowercase() }
+            RiIconButton("Decrease $name", Icons.Filled.Remove, { spoken = true; set(draft - buttonStep, true) }, enabled = draft > range.first, outlined = true)
+            Slider(
+                state = bar,
+                modifier = Modifier.weight(1f).semantics { contentDescription = label; stateDescription = show(draft) },
+                onValueChange = { v: Float -> spoken = false; held = true; set(range.first + ((v - range.first) / step).roundToInt() * step, false) },
+                onValueChangeFinished = { held = false; onChange(draft) },
+                colors = SliderDefaults.colors(thumbColor = t.primary),
+                track = { SliderTrack(it.coercedValueAsFraction) },
+            )
+            RiIconButton("Increase $name", Icons.Filled.Add, { spoken = true; set(draft + buttonStep, true) }, enabled = draft < range.last, outlined = true)
+        }
+    }
+}
+
+/** Speaking speed, the same control wherever it is offered. */
+@Composable
+fun SpeedSlider(speed: Double, onChange: (Double) -> Unit) =
+    SliderRow("Speaking speed", (speed * 100).roundToInt(), 70..110, 5, { "$it%" }, live = false) { onChange(it / 100.0) }
+
+/** An outlined bar filled up to [part], so how far along it is shows by shape as well as by colour. */
+@Composable
+private fun SliderTrack(part: Float) {
+    val t = Ri.c
+    Box(Modifier.fillMaxWidth().height(16.dp).clip(Radius.sm).background(t.surface3).border(1.dp, t.borderStrong, Radius.sm)) {
+        Box(Modifier.fillMaxWidth(part).fillMaxHeight().background(t.primary))
+    }
+}
+
+/** A dialog with an edge that shows in every theme. [announce] reads the title again when it changes. */
+@Composable
+fun RiDialog(
+    onDismiss: () -> Unit, title: String, text: @Composable () -> Unit, confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null, announce: Boolean = false,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.border(1.dp, Ri.c.borderStrong, Radius.lg),
+        title = {
+            Text(
+                tagged(title), Modifier.semantics { heading(); if (announce) liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.titleLarge, color = Ri.c.textPrimary,
+            )
+        },
+        text = text, confirmButton = confirmButton, dismissButton = dismissButton, shape = Radius.lg,
+    )
+}
+
+/** A menu with an edge that shows in every theme. */
+@Composable
+fun RiMenu(open: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    DropdownMenu(open, onDismiss, shape = Radius.md, border = BorderStroke(1.dp, Ri.c.borderStrong), content = content)
+}
+
+private val SHEET_CORNER = 28.dp
+
+/** The sheet's handle under a line along its top edge, so where it starts shows in every theme. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SheetEdge() {
+    val line = Ri.c.borderStrong
+    Box(
+        Modifier.fillMaxWidth().drawBehind {
+            val r = SHEET_CORNER.toPx()
+            val half = 1.dp.toPx()
+            drawPath(
+                Path().apply {
+                    moveTo(half, r)
+                    arcTo(Rect(half, half, 2 * r - half, 2 * r - half), 180f, 90f, false)
+                    lineTo(size.width - r, half)
+                    arcTo(Rect(size.width - 2 * r + half, half, size.width - half, 2 * r - half), 270f, 90f, false)
+                },
+                line, style = Stroke(2 * half),
+            )
+        },
+        contentAlignment = Alignment.TopCenter,
+    ) { BottomSheetDefaults.DragHandle() }
+}
+
+/** A window that rises from the bottom, opened to its full height at once. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RiSheet(onDismiss: () -> Unit, colour: Color, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
+        dragHandle = { SheetEdge() },
+        containerColor = colour, contentColor = Ri.c.textPrimary, content = content,
+    )
 }

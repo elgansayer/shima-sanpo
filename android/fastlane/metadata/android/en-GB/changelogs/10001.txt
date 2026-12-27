@@ -1,0 +1,6 @@
+• Tap any word in a line to see what it means, hear it and save it to your own Words island.
+• Sliders for the size of Japanese, readings, romaji, English and the whole app.
+• Choose the space between kana, words and lines, kanji on or off, and furigana above or below.
+• Seven colour themes, three with high contrast, and two easy-to-read fonts.
+• Import, export and share islands from the Islands tab.
+• Better with TalkBack, keyboards and large text.

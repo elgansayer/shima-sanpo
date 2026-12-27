@@ -1,5 +1,12 @@
 package com.elgansayer.shimasanpo.ui.lesson
 
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import com.elgansayer.shimasanpo.ui.words.asShown
+import com.elgansayer.shimasanpo.ui.words.LineText
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,7 +53,7 @@ import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
-import com.elgansayer.shimasanpo.ui.screens.Toggle
+import com.elgansayer.shimasanpo.ui.Toggle
 import com.elgansayer.shimasanpo.ui.screens.kanaOnly
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
@@ -155,22 +162,25 @@ private fun RecallCards(
         while (!reveal && startedAt > 0) { now = SystemClock.elapsedRealtime(); delay(100) }
     }
 
+    // At a large text size the buttons are below the card's edge: a new card and its answer come back into view.
+    val card = remember { BringIntoViewRequester() }
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(at, round, reveal) { if (opened) card.bringIntoView() else opened = true }
     Kicker((if (untilClean) "Round $round · " else "") + "Card ${at + 1} of ${queue.size}")
-    RiCard {
+    RiCard(Modifier.bringIntoViewRequester(card)) {
         if (pair != null) {
             Text("Answer the question", style = MaterialTheme.typography.labelLarge, color = t.textSecondary)
-            Text(shown(pair.question, s), style = Ri.jp.hero, color = t.textPrimary)
-            Text(pair.question.english, color = t.textSecondary)
+            LineText(model, s, pair.question.asShown(), style = Ri.jp.hero)
+            Text(pair.question.english, style = Ri.english, color = t.textSecondary)
         } else {
             Text(target.english, style = MaterialTheme.typography.titleLarge, color = t.textPrimary)
         }
         Spacer(Modifier.height(Space.sm))
         if (reveal) {
-            Text(shown(target, s), style = Ri.jp.hero, color = t.textPrimary)
-            if (!s.kanaOnly()) Jp(LessonRules.kana(target, LessonRules.spacing(s)), color = t.textSecondary, style = Ri.jp.inline)
-            if (s.settingBool("romaji")) Text(target.romaji, color = t.textSecondary)
-            if (pair != null) Text(target.english, color = t.textSecondary)
-        } else if (hint) Jp((target.tokens.firstOrNull()?.kana ?: "") + "…", style = Ri.jp.body)
+            // Announced when it appears, so TalkBack users hear the answer without searching for it.
+            LineText(model, s, target.asShown(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Ri.jp.hero)
+            if (pair != null) Text(target.english, style = Ri.english, color = t.textSecondary)
+        } else if (hint) Jp((target.tokens.firstOrNull()?.kana ?: "") + "…", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Ri.jp.body)
         else Text(if (pair != null) "Answer aloud in Japanese, then reveal a model answer." else "Say it in Japanese, then reveal the answer.", color = t.textSecondary)
         // The ticking clock is hidden from TalkBack so it is not read every 100 ms.
         if (!reveal && startedAt > 0) {

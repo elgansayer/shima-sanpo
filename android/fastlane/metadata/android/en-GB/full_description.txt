@@ -12,10 +12,15 @@ A WHOLE COURSE OF ISLANDS
 • Shadowing, recall and practice modes, plus a kanji journey and a vocabulary of over 5,600 words.
 • 20 timed practice papers in the exam centre.
 • Make personal islands from your own phrases.
+• Tap any word in a line to see what it means, hear it and save it to an island of your own words.
+• Share islands with a friend, or import theirs.
 
-MADE TO BE USED BY EAR
+MADE TO BE USED BY EAR, AND EASY TO SEE
 • The core flow works without looking at the screen.
-• Readable at large text sizes, with light and dark themes and TalkBack labels throughout.
+• Sliders for the size of Japanese, readings, romaji, English and the whole app.
+• Kanji on or off, furigana above or below, romaji where you want it, and the space between kana, words and lines.
+• Seven colour themes, three of them high contrast, and two fonts made for easy reading.
+• TalkBack labels throughout, with Japanese read by a Japanese voice.
 • Japanese and English use your phone's own voices, offline.
 
 PRIVATE BY DESIGN

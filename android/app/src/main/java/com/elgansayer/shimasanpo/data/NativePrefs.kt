@@ -1,8 +1,11 @@
 package com.elgansayer.shimasanpo.data
 
 import android.content.Context
+import com.elgansayer.shimasanpo.core.content.parseObject
+import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.core.progress.ListeningLog
 import com.elgansayer.shimasanpo.core.time.ReminderTime
+import com.elgansayer.shimasanpo.ui.theme.ThemeMode
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -39,7 +42,7 @@ data class NativeSettings(
     val announcePhases: Boolean = true,
     /** "system", "light" or "dark"; empty until the learner chooses (see ThemeMode.of). */
     val themeMode: String = "",
-    /** App text size in percent, applied on top of Android's font size (one of [TEXT_SCALES]). */
+    /** App text size in percent within [TEXT_SCALE], applied on top of Android's font size. */
     val textScale: Int = 100,
     /** Daily practice reminder (a notification) at [reminderMinute] minutes after midnight. */
     val reminderOn: Boolean = false,
@@ -47,18 +50,20 @@ data class NativeSettings(
     /** Outside-listening timer: when it ends (wall clock ms, 0 when none) and its length. */
     val listeningEndsAt: Long = 0L,
     val listeningMinutes: Int = 5,
+    /** Text, spacing, fonts and what each line shows. */
+    val display: DisplaySettings = DisplaySettings(),
 ) {
     fun toJson(): JsonObject = buildJsonObject {
         put("onboardingDone", onboardingDone); put("jaEngine", jaEngine); put("jaVoice", jaVoice)
         put("enEngine", enEngine); put("enVoice", enVoice); put("lockScreenText", lockScreenText)
         put("cacheCapMb", cacheCapMb); put("longSentenceTime", longSentenceTime); put("announcePhases", announcePhases)
         put("reminderOn", reminderOn); put("reminderMinute", reminderMinute); put("listeningMinutes", listeningMinutes)
-        put("themeMode", themeMode); put("textScale", textScale)
+        put("themeMode", themeMode); put("textScale", textScale); put("display", display.toJson())
     }
 
     companion object {
-        val THEME_MODES = setOf("system", "light", "dark")
-        val TEXT_SCALES = listOf(85, 100, 115, 130, 150)
+        val THEME_MODES = ThemeMode.entries.map { it.key }.toSet()
+        val TEXT_SCALE = 85..200
 
         fun fromJson(o: JsonObject?, base: NativeSettings): NativeSettings {
             if (o == null) return base
@@ -75,7 +80,8 @@ data class NativeSettings(
                 reminderMinute = (o["reminderMinute"] as? JsonPrimitive)?.intOrNull?.takeIf(ReminderTime::valid) ?: base.reminderMinute,
                 listeningMinutes = (o["listeningMinutes"] as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..ListeningLog.MAX_MINUTES } ?: base.listeningMinutes,
                 themeMode = s("themeMode")?.takeIf { it in THEME_MODES } ?: base.themeMode,
-                textScale = (o["textScale"] as? JsonPrimitive)?.intOrNull?.takeIf { it in TEXT_SCALES } ?: base.textScale,
+                textScale = (o["textScale"] as? JsonPrimitive)?.intOrNull?.takeIf { it in TEXT_SCALE } ?: base.textScale,
+                display = DisplaySettings.from(o["display"] as? JsonObject, base.display),
             )
         }
     }
@@ -99,6 +105,7 @@ class NativePrefs(private val context: Context) {
         val listeningMinutes = intPreferencesKey("listening_minutes")
         val themeMode = stringPreferencesKey("theme_mode")
         val textScale = intPreferencesKey("text_scale")
+        val display = stringPreferencesKey("display")
     }
 
     private fun read(p: Preferences) = NativeSettings(
@@ -114,7 +121,8 @@ class NativePrefs(private val context: Context) {
         listeningEndsAt = p[K.listeningEndsAt] ?: 0L,
         listeningMinutes = p[K.listeningMinutes] ?: 5,
         themeMode = p[K.themeMode]?.takeIf { it in NativeSettings.THEME_MODES } ?: "",
-        textScale = p[K.textScale]?.takeIf { it in NativeSettings.TEXT_SCALES } ?: 100,
+        textScale = p[K.textScale]?.takeIf { it in NativeSettings.TEXT_SCALE } ?: 100,
+        display = DisplaySettings.from(p[K.display]?.let { runCatching { parseObject(it) }.getOrNull() }),
     )
 
     val settings: Flow<NativeSettings> = context.nativeStore.data.map(::read)
@@ -131,7 +139,8 @@ class NativePrefs(private val context: Context) {
             p[K.reminderOn] = n.reminderOn; p[K.reminderMinute] = n.reminderMinute
             p[K.listeningEndsAt] = n.listeningEndsAt; p[K.listeningMinutes] = n.listeningMinutes
             if (n.themeMode in NativeSettings.THEME_MODES) p[K.themeMode] = n.themeMode
-            if (n.textScale in NativeSettings.TEXT_SCALES) p[K.textScale] = n.textScale
+            if (n.textScale in NativeSettings.TEXT_SCALE) p[K.textScale] = n.textScale
+            p[K.display] = n.display.toJson().toString()
         }
     }
 

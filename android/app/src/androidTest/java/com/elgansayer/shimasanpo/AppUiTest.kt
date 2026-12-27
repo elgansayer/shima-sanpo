@@ -2,7 +2,7 @@ package com.elgansayer.shimasanpo
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -50,7 +50,7 @@ class AppUiTest {
     /** Every Study and Settings destination opens without crashing and returns to its tab with Back. */
     @Test
     fun everyStudyAndSettingsDestinationOpensAndReturns() {
-        finishOnboarding()
+        rule.finishOnboarding()
         // Each destination and the title its header shows.
         val study = listOf(
             "Course journey" to "Course journey",
@@ -65,7 +65,15 @@ class AppUiTest {
         val settings = listOf(
             "Offline voices" to "Offline voices",
             "Online voices (optional)" to "Online voices",
-            "Backup & restore" to "Backup & restore",
+            "Backup & restore" to "Import a backup",
+            "Text and size" to "Atkinson Hyperlegible",
+            "Japanese" to "BIZ UDPGothic",
+            "Colours" to "Yellow on black",
+            "Practice and reminders" to "Remind me to practise",
+            "Playback routine" to "How each line plays",
+            "Speed and playback" to "Clear audio cache",
+            "Offline downloads" to "Offline downloads",
+            "About" to "The course",
         )
         visitAll("Study", STUDY_HUB, study)
         visitAll("Settings", SETTINGS_ROOT, settings)
@@ -91,7 +99,7 @@ class AppUiTest {
     /** Tapping Islands while an island page is open returns to the map, not to the same island. */
     @Test
     fun reselectingIslandsTabReturnsToTheMap() {
-        finishOnboarding()
+        rule.finishOnboarding()
         rule.onAllNodesWithText("Island 1")[0].performClick()
         rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Island options").fetchSemanticsNodes().isNotEmpty() }
         rule.openTab("Islands")
@@ -108,15 +116,5 @@ class AppUiTest {
             runCatching { rule.waitUntil(5_000) { rule.shows(marker) } }
         }
         rule.waitUntil(5_000) { rule.shows(marker) }
-    }
-
-    private fun finishOnboarding() {
-        rule.waitUntil(30_000) {
-            rule.onAllNodesWithText("Start learning").fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithText("Continue without both voices").fetchSemanticsNodes().isNotEmpty()
-        }
-        val start = if (rule.onAllNodesWithText("Start learning").fetchSemanticsNodes().isNotEmpty()) "Start learning" else "Continue without both voices"
-        rule.onNodeWithText(start).performScrollTo().performClick()
-        rule.waitUntil(30_000) { rule.onAllNodesWithText("Your islands").fetchSemanticsNodes().isNotEmpty() }
     }
 }

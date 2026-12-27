@@ -4,4 +4,5 @@
     <string name="playback_channel">Lesson playback</string>
     <string name="cmd_replay_line">Replay line</string>
     <string name="cmd_next_island">Next island</string>
+    <string name="import_pack">Import island into Shima Sanpo</string>
 </resources>

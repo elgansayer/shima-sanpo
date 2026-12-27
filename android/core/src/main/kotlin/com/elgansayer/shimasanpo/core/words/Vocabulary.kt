@@ -231,6 +231,35 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
         return WordExamples(false, lines.filter { it.ttsText.contains(jp) && foldedKana.getValue(it.id).contains(k) }.take(3))
     }
 
+    /**
+     * Dictionary words inside a tapped word or phrase, best first: the word itself, then words
+     * written in it with kanji, then a verb or adjective in another form. [written] and [kana] are
+     * the phrase as written and read.
+     */
+    fun inside(written: String, kana: String, limit: Int = 4): List<VocabWord> {
+        val w = LineWords.bare(written)
+        val k = fold(LineWords.bare(kana))
+        // One kana on its own is a particle; the words that sound like it (は: tooth, leaf) would mislead.
+        if (k.isEmpty() || (k.length == 1 && !JapaneseText.hasHan(w))) return emptyList()
+        fun rank(e: VocabWord): Int {
+            val ek = fold(e.k)
+            val han = JapaneseText.hasHan(e.jp)
+            return when {
+                ek == k && (e.jp == w || !JapaneseText.hasHan(w)) -> 0
+                han && w.contains(e.jp) && k.contains(ek) -> 1
+                !han && e.jp.length >= 3 && k.startsWith(ek) -> 2
+                han && e.jp.last() in "うくぐすつぬぶむるい" && e.jp.length > 1 && w.contains(e.jp.dropLast(1)) && k.contains(ek.dropLast(1)) -> 3
+                else -> 9
+            }
+        }
+        val hits = entries.mapNotNull { e -> rank(e).takeIf { it < 9 }?.let { e to it } }
+            .sortedWith(compareBy<Pair<VocabWord, Int>> { it.second }.thenByDescending { it.first.jp.length })
+        // Drop a word written wholly inside a longer hit (大 when 大学 is there).
+        val kept = ArrayList<VocabWord>()
+        for ((e, r) in hits) if (r == 0 || kept.none { it.jp != e.jp && it.jp.contains(e.jp) }) kept += e
+        return kept.take(limit)
+    }
+
     private fun priority(w: VocabWord, skill: Skill, bank: WordBank, today: String): Int =
         if (bank.due(w.id, skill, today)) 0 else if (bank.review(w.id, skill) != null) 2 else 1
 

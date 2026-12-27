@@ -1,0 +1,161 @@
+package com.elgansayer.shimasanpo
+
+import android.content.Intent
+import android.net.Uri
+import android.text.Spanned
+import android.text.style.LocaleSpan
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.core.content.FileProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.elgansayer.shimasanpo.core.backup.UserState
+import com.elgansayer.shimasanpo.core.display.DisplaySettings
+import com.elgansayer.shimasanpo.core.words.WordIslands
+import androidx.lifecycle.ViewModelProvider
+import com.elgansayer.shimasanpo.ui.AppModel
+import com.elgansayer.shimasanpo.ui.words.asShown
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/** Tapping a word, saving it to the Words island, and islands going out and coming back in. */
+@RunWith(AndroidJUnit4::class)
+class WordsAndIslandsTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val graph = (context.applicationContext as ShimaSanpoApp).graph
+    private fun state(): UserState = runBlocking { graph.ready.await().repo.state.value }
+
+    @Before fun start(): Unit = runBlocking {
+        graph.ready.await().repo.replaceAll(UserState(), "test")
+        graph.prefs.update { it.copy(onboardingDone = false, display = DisplaySettings()) }
+    }
+
+    private fun openFirstIsland() {
+        rule.finishOnboarding()
+        rule.onAllNodesWithText("Island 1").onFirst().performClick()
+        rule.waitFor("Play from line 1")
+    }
+
+    private val line = hasText("はじめまして ミナです。") and SemanticsMatcher("has a look-up action") { n ->
+        n.config.getOrElseNullable(SemanticsActions.OnClick) { null }?.label == "Look up its words"
+    }
+
+    @Test fun aWordOpensFromItsLineAndIsSavedAndRemoved() {
+        openFirstIsland()
+        rule.onAllNodes(line).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitFor("Word 1 of 3")
+        rule.onNodeWithText("Save to Words island").performClick()
+        rule.waitFor("Saved to Words island")
+        rule.waitUntil(5_000) { state().sentences.any { it.islandId == WordIslands.ID } }
+        assertEquals("初めまして", state().sentences.single { it.islandId == WordIslands.ID }.ttsText)
+        rule.onNodeWithContentDescription("Next word").performClick()
+        rule.waitFor("Word 2 of 3")
+        rule.onNodeWithContentDescription("Previous word").performClick()
+        rule.onNodeWithText("Saved to Words island").performClick()
+        rule.waitFor("Save to Words island")
+        rule.waitUntil(5_000) { state().sentences.none { it.islandId == WordIslands.ID } }
+    }
+
+    @Test fun aWordCanStartANewIsland() {
+        openFirstIsland()
+        rule.onAllNodes(line).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitFor("Choose islands")
+        rule.onNodeWithText("Choose islands").performScrollTo().performClick()
+        rule.waitFor("Islands for this word")
+        rule.onNodeWithText("New island").performClick()
+        rule.waitFor("Make and save")
+        rule.onNodeWithText("Island name").performTextInput("Greetings")
+        rule.onNodeWithText("Make and save").performClick()
+        rule.waitUntil(5_000) { state().sentences.isNotEmpty() }
+        assertEquals(listOf("Greetings"), state().islands.map { it.name })
+        assertEquals("初めまして", state().sentences.single().ttsText)
+    }
+
+    /** The course explains this line in phrases; a tap still opens one word, in the form a dictionary has. */
+    @Test fun aPhraseOpensWordByWord() {
+        rule.finishOnboarding()
+        val content = runBlocking { graph.ready.await() }.content
+        val phrase = content.courseIslands.flatMap { content.builtinLines(it.id) }.first { it.ttsText == "この自転車が乗りやすいからといって、丈夫だとは限らない。" }
+        rule.runOnUiThread { ViewModelProvider(rule.activity)[AppModel::class.java].openWord(phrase.asShown(), phrase.kana.indexOf("のりやすい")) }
+        rule.waitFor("to board or ride")
+        rule.waitFor("In this phrase")
+        rule.onNodeWithText("Save to Words island").performClick()
+        rule.waitUntil(5_000) { state().sentences.any { it.islandId == WordIslands.ID } }
+        assertEquals("乗る", state().sentences.single { it.islandId == WordIslands.ID }.ttsText)
+    }
+
+    /** TalkBack picks its voice from the text's own language tag, so every line must carry one. */
+    @Test fun japaneseIsTaggedAsJapaneseForScreenReaders() {
+        openFirstIsland()
+        rule.onAllNodes(line).onFirst().performScrollTo()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        var info: AccessibilityNodeInfo? = null
+        rule.waitUntil(15_000) {
+            info = automation.windows.firstNotNullOfOrNull { w -> find(w.root) { it.text?.startsWith("はじめまして ミナ") == true } } ?: find(automation.rootInActiveWindow) { it.text?.startsWith("はじめまして ミナ") == true }
+            info != null
+        }
+        val found = checkNotNull(info)
+        val text = found.text as? Spanned
+        val tags = text?.getSpans(0, text.length, LocaleSpan::class.java)?.map { it.locales.toLanguageTags() }
+        assertEquals(listOf("ja-JP"), tags)
+        assertTrue("it can be activated", found.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK && it.label?.toString() == "Look up its words" })
+    }
+
+    private fun find(n: AccessibilityNodeInfo?, match: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
+        if (n == null) return null
+        if (match(n)) return n
+        for (i in 0 until n.childCount) find(n.getChild(i), match)?.let { return it }
+        return null
+    }
+
+    @Test fun aPackFromAnotherAppIsShownBeforeItIsAdded() {
+        rule.finishOnboarding()
+        open("""{"format":"island-pack","version":1,"language":"ja","app":{"id":"kanapanel","name":"KanaPanel"},"islands":[{"id":"night","name":"Night sky","items":[
+            {"id":"a","kind":"sentence","text":"星がきれいです。","kana":"ほしが きれいです。","translation":{"en":"The stars are beautiful."}}]}]}""")
+        rule.waitFor("Import 1 island?")
+        assertTrue("nothing is added before the learner agrees", state().customIslands.isEmpty())
+        rule.onNodeWithText("Import").performClick()
+        rule.waitFor("Imported")
+        assertEquals("Night sky", state().islands.single().name)
+        rule.onNodeWithText("Open island").performClick()
+        rule.waitFor("The stars are beautiful.")
+    }
+
+    @Test fun aFileThatIsNotAPackChangesNothing() {
+        rule.finishOnboarding()
+        open("""{"hello":"world"}""")
+        rule.waitFor("Not imported")
+        rule.onNodeWithText("Close").performClick()
+        rule.waitUntil(15_000) { !rule.shows("Not imported") }
+        assertTrue(state().customIslands.isEmpty())
+    }
+
+    /** Hands the app a file the way another app does: a content link in a VIEW intent. */
+    private fun open(text: String) {
+        val file = File(File(context.cacheDir, "shared").apply { mkdirs() }, "test.island-pack.json").apply { writeText(text) }
+        val uri: Uri = FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".files", file)
+        rule.runOnUiThread {
+            rule.activity.startActivity(Intent(rule.activity, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setDataAndType(uri, "application/json").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }
+    }
+}

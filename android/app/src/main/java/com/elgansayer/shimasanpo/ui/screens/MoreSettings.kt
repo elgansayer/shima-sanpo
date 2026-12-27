@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.ui.RiDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.DownloadForOffline
@@ -40,6 +42,16 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.elgansayer.shimasanpo.ui.PrimaryButton
+import com.elgansayer.shimasanpo.ui.SpeedSlider
+import com.elgansayer.shimasanpo.ui.theme.Radius
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +70,7 @@ import com.elgansayer.shimasanpo.ui.Kicker
 import com.elgansayer.shimasanpo.ui.LinkRow
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
+import com.elgansayer.shimasanpo.ui.Toggle
 import com.elgansayer.shimasanpo.ui.WebPages
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.withCourse
@@ -65,6 +78,7 @@ import com.elgansayer.shimasanpo.ui.withSetting
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonPrimitive
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
@@ -123,111 +137,156 @@ internal fun LinkCard(content: @Composable () -> Unit) {
 @Composable
 private fun FieldLabel(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary, fontWeight = FontWeight.Medium)
 
-/** The Settings tab: display, voices, practice, audio, reminders, storage, data and about. */
+/** The Settings tab: one row for each group of settings, with what is chosen now. */
 @Composable
 fun SettingsScreen(model: AppModel, open: (String) -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     val native by model.native.collectAsStateWithLifecycle()
     val t = Ri.c
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var cacheBytes by remember { mutableLongStateOf(-1L) }
-    LaunchedEffect(Unit) { cacheBytes = withContext(Dispatchers.IO) { model.graph.cache.sizeBytes() } }
-    val kanji = (s.course["kanji"] as? JsonPrimitive)?.content == "true"
-
     Page("Settings") {
-        Section("Display") { RiCard {
-            FieldLabel("Appearance")
-            Spacer(Modifier.height(Space.xs))
-            val mode = ThemeMode.of(native.themeMode, s.setting("dark")?.booleanOrNull)
-            Choices(ThemeMode.entries.map { it to it.label }, mode, { m ->
-                scope.launch { model.graph.prefs.update { it.copy(themeMode = m.key) } }
-                // The web app has only light and dark; keep its setting in step for backups.
-                if (m != ThemeMode.SYSTEM) model.update { it.withSetting("dark", m == ThemeMode.DARK) }
-            })
-            Spacer(Modifier.height(Space.lg))
-            FieldLabel("App text size")
-            Text("All words, buttons and menus. Android's own font size applies on top.", style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(Space.xs))
-            Choices(NativeSettings.TEXT_SCALES.map { it to "$it%" }, native.textScale, { v -> scope.launch { model.graph.prefs.update { it.copy(textScale = v) } } })
-            Spacer(Modifier.height(Space.lg))
-            FieldLabel("Japanese text size")
-            Spacer(Modifier.height(Space.xs))
-            Choices(listOf(30 to "Small", 44 to "Medium", 56 to "Large", 68 to "Largest"), listOf(30, 44, 56, 68).minBy { kotlin.math.abs(it - s.settingNumber("fontSize")) }, { v -> model.update { it.withSetting("fontSize", v) } })
-            Text("Japanese lines, readings and furigana.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = Space.xs, bottom = Space.sm))
-            Toggle("Show kanji spelling", kanji) { on -> model.update { it.withCourse("kanji", JsonPrimitive(on)) } }
-            Text(
-                "Island lines and the Player keep the kana reading underneath. For kana above each kanji (furigana), use Kanji journey's writing settings.",
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = Space.sm),
-            )
-            Toggle("Show romaji", s.settingBool("romaji")) { on -> model.update { it.withSetting("romaji", on) } }
-        } }
-        Section("Voices") {
+        Section("Look") {
             LinkCard {
-                LinkRow("Offline voices", "Japanese and English voices on this phone", Icons.Filled.RecordVoiceOver, Ri.c.blue) { open("voices") }
+                LinkRow(DisplayGroup.TEXT.title, displaySummary(DisplayGroup.TEXT, s, native), Icons.Filled.FormatSize, t.green) { open("settings/text") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Online voices (optional)", "Only with your consent and your own key", Icons.Filled.Cloud, Ri.c.violet) { open("providers") }
+                LinkRow(DisplayGroup.JAPANESE.title, displaySummary(DisplayGroup.JAPANESE, s, native), Icons.Filled.Translate, t.blue) { open("settings/japanese") }
+                HorizontalDivider(color = t.borderSubtle)
+                LinkRow(DisplayGroup.COLOURS.title, displaySummary(DisplayGroup.COLOURS, s, native), Icons.Filled.Palette, t.violet) { open("settings/colours") }
             }
         }
-        Section("Practice") {
-            ReminderCard(model)
-            RiCard {
-                Toggle("Play the Japanese after answering", s.settingBool("autoAudio")) { on -> model.update { it.withSetting("autoAudio", on) } }
-                Toggle("Listen only (no repeating aloud)", s.settingBool("inputOnly")) { on -> model.update { it.withSetting("inputOnly", on) } }
-                FieldLabel("Questions per practice round")
-                Choices(listOf("2" to "2", "5" to "5", "10" to "10", "continuous" to "Continuous"), s.settingString("practiceRound").ifEmpty { "2" }, { v -> model.update { it.withSetting("practiceRound", v) } })
-            }
-            com.elgansayer.shimasanpo.ui.lesson.LessonSettingsSection(model)
-        }
-        Section("Audio") {
+        Section("Learning") {
             LinkCard {
-                LinkRow("Playback routine", "Repeats, pauses, answer time and route", Icons.Filled.Tune, Ri.c.amber) { open("routine") }
+                LinkRow(
+                    "Practice and reminders",
+                    if (native.reminderOn) "Reminder at " + com.elgansayer.shimasanpo.core.time.ReminderTime.label(native.reminderMinute) else "No reminder",
+                    Icons.Filled.School, t.amber,
+                ) { open("settings/practice") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Offline downloads", "Download audio for whole levels to use without the internet", Icons.Filled.DownloadForOffline, Ri.c.green) { open("offline") }
+                LinkRow("Playback routine", "Repeats, pauses, answer time and route", Icons.Filled.Tune, t.green) { open("routine") }
+                HorizontalDivider(color = t.borderSubtle)
+                LinkRow("AI and translation", "Translator, Coach, Lab and microphone", Icons.Filled.AutoAwesome, t.pink) { open("ai") }
             }
-            RiCard {
-                FieldLabel("Speaking speed")
-                Choices(listOf(0.7, 0.8, 0.9, 1.0, 1.1).map { it to "${(it * 100).toInt()}%" }, Math.round(s.settingNumber("speed") * 10) / 10.0, { v -> model.update { it.withSetting("speed", v) } })
-                Spacer(Modifier.height(Space.sm))
-                FieldLabel("Lock screen and notification")
-                Choices(listOf("full" to "Show sentences", "private" to "Island and line only"), native.lockScreenText, { v -> scope.launch { model.graph.prefs.update { it.copy(lockScreenText = v) } } })
-                Toggle("Announce each phase to TalkBack", native.announcePhases) { on -> scope.launch { model.graph.prefs.update { it.copy(announcePhases = on) } } }
-                Text("Playback continues with the screen off. The app never keeps the screen awake.", style = MaterialTheme.typography.bodySmall)
-            }
-            RiCard {
-                Heading("Storage", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Spoken audio is cached so lines replay instantly: " + (if (cacheBytes < 0) "…" else "%.1f MB".format(cacheBytes / 1_048_576.0)) + " used. " +
-                        "Offline downloads are kept apart from this cache and its limit.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                FieldLabel("Cache limit")
-                Choices(listOf(100 to "100 MB", 300 to "300 MB", 1000 to "1 GB"), native.cacheCapMb, { v -> scope.launch { model.graph.prefs.update { it.copy(cacheCapMb = v) }; withContext(Dispatchers.IO) { model.graph.cache.trim() } } })
-                SecondaryButton("Clear audio cache", {
-                    scope.launch {
-                        withContext(Dispatchers.IO) { model.graph.cache.clear() }
-                        cacheBytes = withContext(Dispatchers.IO) { model.graph.cache.sizeBytes() }
-                        model.toast("Audio cache cleared. Clips in use and offline downloads were kept.")
-                    }
-                })
+        }
+        Section("Sound") {
+            LinkCard {
+                LinkRow("Speed and playback", "Japanese at ${(s.settingNumber("speed") * 100).roundToInt()}%, lock screen, storage", Icons.Filled.Speed, t.blue) { open("settings/audio") }
+                HorizontalDivider(color = t.borderSubtle)
+                LinkRow("Offline voices", "Japanese and English voices on this phone", Icons.Filled.RecordVoiceOver, t.violet) { open("voices") }
+                HorizontalDivider(color = t.borderSubtle)
+                LinkRow("Online voices (optional)", "Only with your consent and your own key", Icons.Filled.Cloud, t.amber) { open("providers") }
+                HorizontalDivider(color = t.borderSubtle)
+                LinkRow("Offline downloads", "Audio for whole levels, without the internet", Icons.Filled.DownloadForOffline, t.green) { open("offline") }
             }
         }
         Section("Your data") {
             LinkCard {
-                LinkRow("Backup & restore", "Import from the website, export, reset", Icons.Filled.Backup, Ri.c.green) { open("backup") }
+                LinkRow("Backup & restore", "Backups, islands in and out, reset", Icons.Filled.Backup, t.blue) { open("backup") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Privacy policy", "What stays on this phone and what is sent", Icons.Filled.PrivacyTip, Ri.c.amber) {
-                    if (!WebPages.open(context, WebPages.PRIVACY)) model.toast("No browser was found. The privacy policy is at ${WebPages.PRIVACY}")
+                PrivacyRow(model)
+                HorizontalDivider(color = t.borderSubtle)
+                LinkRow("About", "Version ${BuildConfig.VERSION_NAME}, course and licences", Icons.Filled.Info, t.amber) { open("settings/about") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrivacyRow(model: AppModel) {
+    val context = LocalContext.current
+    LinkRow("Privacy policy", "What stays on this phone and what is sent", Icons.Filled.PrivacyTip, Ri.c.violet) {
+        if (!WebPages.open(context, WebPages.PRIVACY)) model.toast("No browser was found. The privacy policy is at ${WebPages.PRIVACY}")
+    }
+}
+
+/** Settings, Practice and reminders. */
+@Composable
+fun PracticeSettingsScreen(model: AppModel, onBack: () -> Unit) {
+    val s by model.learner.collectAsStateWithLifecycle()
+    Page("Practice and reminders", onBack) {
+        ReminderCard(model)
+        OptionCard("Practice rounds") {
+            Toggle("Play the Japanese after answering", s.settingBool("autoAudio")) { on -> model.update { it.withSetting("autoAudio", on) } }
+            Toggle("Listen only", s.settingBool("inputOnly"), help = "Hides recording and repeating aloud.") { on -> model.update { it.withSetting("inputOnly", on) } }
+            OptionChoice("Questions in a round", listOf("2" to "2", "5" to "5", "10" to "10", "continuous" to "Continuous"), s.settingString("practiceRound").ifEmpty { "2" }) { v ->
+                model.update { it.withSetting("practiceRound", v) }
+            }
+        }
+        com.elgansayer.shimasanpo.ui.lesson.LessonSettingsSection(model)
+    }
+}
+
+/** Settings, Speed and playback: speaking speed, the lock screen and the audio cache. */
+@Composable
+fun AudioSettingsScreen(model: AppModel, onBack: () -> Unit) {
+    val s by model.learner.collectAsStateWithLifecycle()
+    val native by model.native.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var cacheBytes by remember { mutableLongStateOf(-1L) }
+    LaunchedEffect(Unit) { cacheBytes = withContext(Dispatchers.IO) { model.graph.cache.sizeBytes() } }
+    Page("Speed and playback", onBack) {
+        OptionCard("Speech") {
+            SpeedSlider(s.settingNumber("speed")) { v -> model.update { it.withSetting("speed", v) } }
+        }
+        OptionCard("Playback", "Playback continues with the screen off. The app never keeps the screen awake.") {
+            OptionChoice("Lock screen and notification", listOf("full" to "Show sentences", "private" to "Island and line only"), native.lockScreenText) { v -> model.native { it.copy(lockScreenText = v) } }
+            Toggle("Announce each phase to TalkBack", native.announcePhases, help = "Reads “Japanese”, “Your turn” and so on in the Player.") { on -> model.native { it.copy(announcePhases = on) } }
+        }
+        OptionCard(
+            "Storage",
+            "Spoken audio is kept so lines replay instantly: " + (if (cacheBytes < 0) "…" else "%.1f MB".format(cacheBytes / 1_048_576.0)) + " used. Offline downloads are separate.",
+        ) {
+            OptionChoice("Limit", listOf(100 to "100 MB", 300 to "300 MB", 1000 to "1 GB"), native.cacheCapMb) { v ->
+                scope.launch { model.graph.prefs.update { it.copy(cacheCapMb = v) }; withContext(Dispatchers.IO) { model.graph.cache.trim() } }
+            }
+            SecondaryButton("Clear audio cache", {
+                scope.launch {
+                    withContext(Dispatchers.IO) { model.graph.cache.clear() }
+                    cacheBytes = withContext(Dispatchers.IO) { model.graph.cache.sizeBytes() }
+                    model.toast("Audio cache cleared. Clips in use and offline downloads were kept.")
+                }
+            }, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** Font licences shipped with the app: the name shown and the file under `assets/licences`. */
+private class Licence(val name: String, val terms: String, val file: String)
+
+private val LICENCES = listOf(
+    Licence("BIZ UDPGothic", "Japanese font. SIL Open Font Licence", "biz-udpgothic.txt"),
+    Licence("Atkinson Hyperlegible Next", "English font. SIL Open Font Licence", "atkinson-hyperlegible-next.txt"),
+    Licence("Kuromoji and IPADIC", "Japanese dictionary. Apache and NAIST licences", "kuromoji.txt"),
+)
+
+/** Settings, About: version, what the course is, and the licences of what it is built with. */
+@Composable
+fun AboutScreen(model: AppModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var licence by rememberSaveable { mutableStateOf<String?>(null) }
+    Page("About", onBack) {
+        OptionCard("Shima Sanpo ${BuildConfig.VERSION_NAME}") {
+            Text("Works offline. No account, no tracking, no adverts. Online voices are off unless you turn them on.", style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary)
+        }
+        OptionCard("The course") {
+            Text("Course levels N5 to N2 are practice bands for this course, not official JLPT results. Not affiliated with the Japan Foundation or JEES, which run the JLPT.", style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary)
+            Text("Course content version ${BuildConfig.REFERENCE_COMMIT.take(10)}.", style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
+        }
+        Section("Fonts and dictionary") {
+            LinkCard {
+                LICENCES.forEachIndexed { i, l ->
+                    if (i > 0) HorizontalDivider(color = Ri.c.borderSubtle)
+                    LinkRow(l.name, l.terms, Icons.Filled.TextFields, Ri.c.blue) { licence = l.file }
                 }
             }
         }
-        Section("About") {
-            RiCard {
-                Text("Shima Sanpo ${BuildConfig.VERSION_NAME}. Course levels N5 to N2 are practice bands for this course, not official JLPT results. Not affiliated with the Japan Foundation or JEES, which run the JLPT.", style = MaterialTheme.typography.bodyMedium, color = t.textPrimary)
-                Spacer(Modifier.height(Space.sm))
-                Text("Works offline. No account, no tracking, no adverts. Online voices are off unless you turn them on.", style = MaterialTheme.typography.bodySmall)
-                Text("Course content from the Renshuu Islands website (${BuildConfig.REFERENCE_COMMIT.take(10)}).", style = MaterialTheme.typography.bodySmall)
-            }
-        }
+        LinkCard { PrivacyRow(model) }
+    }
+    licence?.let { file ->
+        val text = remember(file) { runCatching { context.assets.open("licences/$file").bufferedReader().use { it.readText() } }.getOrDefault("This licence could not be opened.") }
+        RiDialog(
+            onDismiss = { licence = null },
+            title = LICENCES.first { it.file == file }.name,
+            text = { Text(text, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyMedium, color = Ri.c.textPrimary) },
+            confirmButton = { PrimaryButton("Close", { licence = null }) },
+        )
     }
 }

@@ -1,5 +1,10 @@
 package com.elgansayer.shimasanpo.ui.theme
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.RippleThemeConfiguration
+import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -14,13 +19,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import com.elgansayer.shimasanpo.R
+import com.elgansayer.shimasanpo.core.display.AppFont
+import com.elgansayer.shimasanpo.core.display.DisplaySettings
+import com.elgansayer.shimasanpo.core.display.JapaneseFont
 
 /**
  * A colour family. [fg] reads as text and icons on every surface (4.5:1 or more); [container] is a
@@ -108,6 +122,74 @@ val LightTokens = RiColors(
     dark = false,
 )
 
+/** White on pure black. Every text and accent pair in the three high-contrast themes is 7:1 or more. */
+val BlackTokens = RiColors(
+    bg = Color(0xFF000000), surface1 = Color(0xFF0B0B0B), surface2 = Color(0xFF161616), surface3 = Color(0xFF242424),
+    borderSubtle = Color(0xFF8C8C8C), borderStrong = Color(0xFFFFFFFF),
+    textPrimary = Color(0xFFFFFFFF), textSecondary = Color(0xFFE4E4E4),
+    primary = Color(0xFF8DF5AB), onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF0C3A1B), onPrimaryContainer = Color(0xFFFFFFFF),
+    info = Color(0xFFA9D2FF), warning = Color(0xFFFFC98A), danger = Color(0xFFFFB3B5), onDanger = Color(0xFF000000),
+    reading = Color(0xFFB5DAFF),
+    green = Accent(Color(0xFF8DF5AB), Color(0xFF0A2A14)),
+    blue = Accent(Color(0xFFA9D2FF), Color(0xFF0A2038)),
+    violet = Accent(Color(0xFFDFC5FF), Color(0xFF271A3C)),
+    amber = Accent(Color(0xFFFFC98A), Color(0xFF331F08)),
+    pink = Accent(Color(0xFFFFB9D1), Color(0xFF381624)),
+    dark = true,
+)
+
+/** Yellow on pure black. */
+val YellowTokens = RiColors(
+    bg = Color(0xFF000000), surface1 = Color(0xFF0C0B00), surface2 = Color(0xFF1A1800), surface3 = Color(0xFF292600),
+    borderSubtle = Color(0xFF8F8736), borderStrong = Color(0xFFFFEE33),
+    textPrimary = Color(0xFFFFEE33), textSecondary = Color(0xFFFFF29A),
+    primary = Color(0xFFFFEE33), onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF3D3800), onPrimaryContainer = Color(0xFFFFF7B8),
+    info = Color(0xFFA9E4FF), warning = Color(0xFFFFCB8C), danger = Color(0xFFFFB8B8), onDanger = Color(0xFF000000),
+    reading = Color(0xFF9FEBFF),
+    green = Accent(Color(0xFF9DF7B2), Color(0xFF0A2A14)),
+    blue = Accent(Color(0xFF9FEBFF), Color(0xFF062430)),
+    violet = Accent(Color(0xFFE3CCFF), Color(0xFF271A3C)),
+    amber = Accent(Color(0xFFFFCB8C), Color(0xFF331F08)),
+    pink = Accent(Color(0xFFFFBFD5), Color(0xFF381624)),
+    dark = true,
+)
+
+/** Black on pure white. */
+val PaperTokens = RiColors(
+    bg = Color(0xFFFFFFFF), surface1 = Color(0xFFFFFFFF), surface2 = Color(0xFFF6F6F6), surface3 = Color(0xFFEAEAEA),
+    borderSubtle = Color(0xFF767676), borderStrong = Color(0xFF000000),
+    textPrimary = Color(0xFF000000), textSecondary = Color(0xFF262626),
+    primary = Color(0xFF0B4521), onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD5F2DD), onPrimaryContainer = Color(0xFF000000),
+    info = Color(0xFF0B3F7A), warning = Color(0xFF5C3300), danger = Color(0xFF7F1010), onDanger = Color(0xFFFFFFFF),
+    reading = Color(0xFF0B3F7A),
+    green = Accent(Color(0xFF0B4521), Color(0xFFE0F5E6)),
+    blue = Accent(Color(0xFF0B3F7A), Color(0xFFE4EEFB)),
+    violet = Accent(Color(0xFF4B2480), Color(0xFFF0E8FA)),
+    amber = Accent(Color(0xFF5C3300), Color(0xFFFCEBD8)),
+    pink = Accent(Color(0xFF7A1840), Color(0xFFFCE6EE)),
+    dark = false,
+)
+
+/** Brown on warm cream: strong contrast without white glare. */
+val CreamTokens = RiColors(
+    bg = Color(0xFFF5EAD3), surface1 = Color(0xFFFFF8E8), surface2 = Color(0xFFFAF0DA), surface3 = Color(0xFFEBDDC0),
+    borderSubtle = Color(0xFFCBB98F), borderStrong = Color(0xFF7D6A48),
+    textPrimary = Color(0xFF2A1D0C), textSecondary = Color(0xFF4C3B22),
+    primary = Color(0xFF1D5230), onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD9E8C6), onPrimaryContainer = Color(0xFF12301C),
+    info = Color(0xFF1C4F88), warning = Color(0xFF6E3F00), danger = Color(0xFF8F2222), onDanger = Color(0xFFFFFFFF),
+    reading = Color(0xFF174A80),
+    green = Accent(Color(0xFF1D5230), Color(0xFFDDEBCB)),
+    blue = Accent(Color(0xFF1C4F88), Color(0xFFDDE6EC)),
+    violet = Accent(Color(0xFF5B3590), Color(0xFFEBE0EE)),
+    amber = Accent(Color(0xFF7A3D00), Color(0xFFF9E0BE)),
+    pink = Accent(Color(0xFF8F2A50), Color(0xFFF6DDDD)),
+    dark = false,
+)
+
 /** Spacing scale (4dp steps). Screens use [gutter] at their edges. */
 object Space {
     val xs = 4.dp
@@ -139,7 +221,7 @@ private val ShapeScale = Shapes(extraSmall = Radius.sm, small = Radius.sm, mediu
  * UI text never goes below 13sp; reading text is 14sp or more. [scale] is the learner's app text
  * size; Android's own font size applies on top of it.
  */
-internal fun typography(t: RiColors, scale: Float = 1f) = Typography(
+internal fun typography(t: RiColors, scale: Float = 1f, font: FontFamily? = null, bold: Boolean = false) = Typography(
     displaySmall = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.5).sp, lineHeight = 40.sp),
     headlineMedium = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.SemiBold, lineHeight = 32.sp),
     headlineSmall = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 28.sp),
@@ -151,17 +233,29 @@ internal fun typography(t: RiColors, scale: Float = 1f) = Typography(
     bodySmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = t.textSecondary),
     labelLarge = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp),
     labelMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp, lineHeight = 18.sp),
-    labelSmall = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, lineHeight = 18.sp),
-).let { if (scale == 1f) it else it.scaled(scale) }
+    labelSmall = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp, lineHeight = 18.sp),
+).let { if (scale == 1f && font == null && !bold) it else it.mapped { s -> s.scaled(scale).copy(fontFamily = font, fontWeight = if (bold) s.fontWeight.bolder() else s.fontWeight) } }
 
-private fun TextStyle.scaled(f: Float) = copy(fontSize = fontSize * f, lineHeight = lineHeight * f)
+internal fun TextStyle.scaled(f: Float) = if (f == 1f) this else copy(fontSize = fontSize * f, lineHeight = lineHeight * f)
 
-private fun Typography.scaled(f: Float) = copy(
-    displayLarge = displayLarge.scaled(f), displayMedium = displayMedium.scaled(f), displaySmall = displaySmall.scaled(f),
-    headlineLarge = headlineLarge.scaled(f), headlineMedium = headlineMedium.scaled(f), headlineSmall = headlineSmall.scaled(f),
-    titleLarge = titleLarge.scaled(f), titleMedium = titleMedium.scaled(f), titleSmall = titleSmall.scaled(f),
-    bodyLarge = bodyLarge.scaled(f), bodyMedium = bodyMedium.scaled(f), bodySmall = bodySmall.scaled(f),
-    labelLarge = labelLarge.scaled(f), labelMedium = labelMedium.scaled(f), labelSmall = labelSmall.scaled(f),
+/** One clear step heavier: normal text becomes bold, and headings extra bold. */
+internal fun FontWeight?.bolder(): FontWeight = if ((this ?: FontWeight.Normal).weight < FontWeight.SemiBold.weight) FontWeight.Bold else FontWeight.ExtraBold
+
+private fun Typography.mapped(f: (TextStyle) -> TextStyle) = copy(
+    displayLarge = f(displayLarge), displayMedium = f(displayMedium), displaySmall = f(displaySmall),
+    headlineLarge = f(headlineLarge), headlineMedium = f(headlineMedium), headlineSmall = f(headlineSmall),
+    titleLarge = f(titleLarge), titleMedium = f(titleMedium), titleSmall = f(titleSmall),
+    bodyLarge = f(bodyLarge), bodyMedium = f(bodyMedium), bodySmall = f(bodySmall),
+    labelLarge = f(labelLarge), labelMedium = f(labelMedium), labelSmall = f(labelSmall),
+)
+
+private val ClearJapanese = FontFamily(Font(R.font.biz_udpgothic_regular, FontWeight.Normal), Font(R.font.biz_udpgothic_bold, FontWeight.Bold))
+
+@OptIn(ExperimentalTextApi::class)
+private val ClearLatin = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold).map { w ->
+        Font(R.font.atkinson_hyperlegible_next, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+    },
 )
 
 val JA = LocaleList("ja-JP")
@@ -171,25 +265,31 @@ fun jaSize(webPx: Double): Float = (webPx.toFloat() * 0.62f).coerceIn(20f, 44f)
 
 /**
  * Japanese text styles. They carry the ja-JP locale, so kanji use Japanese glyph forms on phones set
- * to another language, and they follow the learner's Japanese text size setting.
+ * to another language, and they follow the learner's size, spacing, font and weight.
  */
 @Immutable
-class JpType(webPx: Double) {
-    private val heroSp = jaSize(webPx)
-    private fun style(size: Float, line: Float) = TextStyle(fontSize = size.sp, lineHeight = (size * line).sp, localeList = JA)
+class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings()) {
+    val heroSp = if (display.japaneseSp > 0) display.japaneseSp.toFloat() else jaSize(webPx)
+    private val font = if (display.japaneseFont == JapaneseFont.CLEAR) ClearJapanese else null
+    private fun style(size: Float, line: Float = display.lineGap.factor) = TextStyle(
+        fontSize = size.sp, lineHeight = (size * line).sp, localeList = JA, letterSpacing = display.letterGap.em.em,
+        fontFamily = font, fontWeight = if (display.bold) FontWeight.Bold else FontWeight.Normal,
+    )
 
     /** The line being studied or played. */
-    val hero = style(heroSp, 1.5f).copy(fontWeight = FontWeight.Medium)
+    val hero = style(heroSp).let { if (display.bold) it else it.copy(fontWeight = FontWeight.Medium) }
     /** Lines in lists and practice prompts. */
-    val body = style(maxOf(18f, heroSp * 0.75f), 1.6f)
-    /** Readings and Japanese inside running text. */
-    val inline = style(maxOf(16f, heroSp * 0.6f), 1.6f)
+    val body = style(maxOf(18f, heroSp * 0.75f))
+    /** Japanese inside running text. */
+    val inline = style(maxOf(16f, heroSp * 0.6f))
+    /** The kana reading under a line. */
+    val reading = style(maxOf(12f, inline.fontSize.value * display.readingScale / 100f))
 
-    /** Furigana for [base]: 60% of its size, never below 12sp. */
+    /** Furigana for [base]: 60% of its size at the usual reading size, never below 12sp. */
     fun ruby(base: TextStyle): TextStyle {
         val size: TextUnit = base.fontSize
         val baseSp = if (size.isSpecified) size.value else 16f
-        return style(maxOf(12f, baseSp * 0.6f), 1.2f)
+        return style(maxOf(12f, baseSp * 0.6f * display.readingScale / 100f), 1.2f)
     }
 }
 
@@ -200,13 +300,37 @@ val LocalTextScale = staticCompositionLocalOf { 1f }
 object Ri {
     val c: RiColors @Composable get() = LocalRi.current
     val jp: JpType @Composable get() = LocalJp.current
+    /** How the learner wants lines shown. */
+    val display: DisplaySettings @Composable get() = LocalJp.current.display
+    /** The English of a line, and romaji, at the sizes chosen for them. */
+    val english: TextStyle @Composable get() = MaterialTheme.typography.bodyLarge.scaled(display.englishScale / 100f)
+    val romaji: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.scaled(display.romajiScale / 100f)
     /** Android's font size times the app text size: what layouts compare against to stack or wrap. */
     val fontScale: Float @Composable get() = LocalDensity.current.fontScale * LocalTextScale.current
+    /** How much icons grow with the text: enough to stay in proportion, and still inside a 48dp button. */
+    val iconScale: Float @Composable get() = fontScale.coerceIn(1f, 1.4f)
 }
 
-/** The learner's appearance choice. */
-enum class ThemeMode(val key: String, val label: String) {
-    SYSTEM("system", "System"), LIGHT("light", "Light"), DARK("dark", "Dark");
+/** The learner's appearance choice. [help] says what it looks like, for anyone who cannot see the sample. */
+enum class ThemeMode(val key: String, val label: String, val help: String) {
+    SYSTEM("system", "System", "Follows the phone"),
+    LIGHT("light", "Light", "Dark green on white"),
+    DARK("dark", "Dark", "Pale green on dark green"),
+    PAPER("paper", "Black on white", "Highest contrast, light"),
+    BLACK("black", "White on black", "Highest contrast, dark"),
+    YELLOW("yellow", "Yellow on black", "High contrast, low glare"),
+    CREAM("cream", "Cream", "Brown on warm paper");
+
+    /** The colours of this theme; the system theme is Light or Dark. */
+    fun tokens(systemDark: Boolean): RiColors = when (this) {
+        SYSTEM -> if (systemDark) DarkTokens else LightTokens
+        LIGHT -> LightTokens
+        DARK -> DarkTokens
+        PAPER -> PaperTokens
+        BLACK -> BlackTokens
+        YELLOW -> YellowTokens
+        CREAM -> CreamTokens
+    }
 
     companion object {
         /**
@@ -219,19 +343,14 @@ enum class ThemeMode(val key: String, val label: String) {
 }
 
 @Composable
-fun ThemeMode.isDark(): Boolean = when (this) {
-    ThemeMode.SYSTEM -> isSystemInDarkTheme()
-    ThemeMode.LIGHT -> false
-    ThemeMode.DARK -> true
-}
-
-@Composable
-fun ShimaSanpoTheme(dark: Boolean = isSystemInDarkTheme(), jpWebPx: Double = 44.0, textScale: Float = 1f, content: @Composable () -> Unit) {
-    val t = if (dark) DarkTokens else LightTokens
-    val base = if (dark) darkColorScheme() else lightColorScheme()
+fun ShimaSanpoTheme(
+    t: RiColors = if (isSystemInDarkTheme()) DarkTokens else LightTokens, jpWebPx: Double = 44.0, textScale: Float = 1f,
+    display: DisplaySettings = DisplaySettings(), content: @Composable () -> Unit,
+) {
+    val base = if (t.dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = t.primary, onPrimary = t.onPrimary, primaryContainer = t.primaryContainer, onPrimaryContainer = t.onPrimaryContainer,
-        inversePrimary = if (dark) LightTokens.primary else DarkTokens.primary,
+        inversePrimary = if (t.dark) LightTokens.primary else DarkTokens.primary,
         secondary = t.info, onSecondary = t.onPrimary,
         secondaryContainer = t.primaryContainer, onSecondaryContainer = t.onPrimaryContainer,
         tertiary = t.warning,
@@ -243,9 +362,21 @@ fun ShimaSanpoTheme(dark: Boolean = isSystemInDarkTheme(), jpWebPx: Double = 44.
         outline = t.borderStrong, outlineVariant = t.borderSubtle,
         error = t.danger, onError = t.onDanger,
     )
-    val jp = remember(jpWebPx) { JpType(jpWebPx) }
-    val type = remember(t, textScale) { typography(t, textScale) }
+    val jp = remember(jpWebPx, display) { JpType(jpWebPx, display) }
+    val type = remember(t, textScale, display.appFont, display.bold) {
+        typography(t, textScale, if (display.appFont == AppFont.CLEAR) ClearLatin else null, display.bold)
+    }
+    val focusColours = remember(t) { RippleConfiguration(focus = RippleConfiguration.Focus.InsetRing(outerStrokeColor = t.textPrimary, innerStrokeColor = t.bg)) }
     CompositionLocalProvider(LocalRi provides t, LocalJp provides jp, LocalTextScale provides textScale) {
-        MaterialTheme(colorScheme = scheme, typography = type, shapes = ShapeScale, content = content)
+        MaterialTheme(colorScheme = scheme, typography = type, shapes = ShapeScale) {
+            CompositionLocalProvider(LocalRippleThemeConfiguration provides FOCUS_RING, LocalRippleConfiguration provides focusColours, content = content)
+        }
     }
 }
+
+/**
+ * A ring of two colours around whatever the keyboard, a switch or a remote has reached. Material's
+ * usual sign of focus is a faint tint, too weak to find with low vision.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+private val FOCUS_RING = RippleThemeConfiguration(RippleThemeConfiguration.Focus.InsetRing(outerStrokeInset = 0.dp, outerStrokeWidth = 3.dp, innerStrokeInset = 3.dp, innerStrokeWidth = 2.dp))

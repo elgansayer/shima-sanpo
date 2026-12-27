@@ -1,5 +1,8 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.ui.RiDialog
+import com.elgansayer.shimasanpo.ui.lesson.EqualButtons
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -19,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,11 +63,16 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.Page
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun BackupScreen(model: AppModel, onBack: () -> Unit) {
     val ready by model.ready.collectAsStateWithLifecycle()
     val r = ready ?: return
+    val learner by model.learner.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val manager = remember(r) { BackupManager(context.applicationContext, r, model.graph.prefs, model.graph.clock) }
     val scope = rememberCoroutineScope()
@@ -76,7 +83,6 @@ fun BackupScreen(model: AppModel, onBack: () -> Unit) {
     var confirmReset by remember { mutableStateOf(false) }
     var confirmDeleteLocals by remember { mutableStateOf(false) }
     var locals by remember { mutableStateOf(manager.localBackups()) }
-    var packReport by remember { mutableStateOf<List<String>>(emptyList()) }
 
     fun run(block: suspend () -> Unit) {
         busy = true; error = null
@@ -96,32 +102,8 @@ fun BackupScreen(model: AppModel, onBack: () -> Unit) {
     val saveNative = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) run { manager.exportNative(uri); model.toast("Android backup saved.") }
     }
-    // Island packs (spec/island-pack): personal islands to and from KanaPanel and other apps, and to Anki.
-    fun myIslandsPack(): JsonObject {
-        val s = model.learner.value
-        return IslandPack.fromIslands(s.islands.map { u -> u to s.sentences.filter { it.islandId == u.id } }, Days.isoNow(model.graph.clock.nowMs()))
-    }
-    val openPack = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) run {
-            val pack = manager.readPack(uri)
-            val ids = r.content.contentIds
-            val now = model.learner.value
-            // Checked here so problems are reported; applied to the latest state so nothing saved meanwhile is lost.
-            val result = withContext(Dispatchers.Default) { IslandPack.merge(pack, now.customIslands, now.customSentences, ids) }
-            model.update { st ->
-                runCatching { IslandPack.merge(pack, st.customIslands, st.customSentences, ids) }.getOrNull()
-                    ?.let { m -> st.copy(customIslands = m.customIslands, customSentences = m.customSentences) } ?: st
-            }
-            packReport = listOf(IslandPack.headline(result)) + result.skipped.take(10)
-            model.toast(IslandPack.headline(result))
-        }
-    }
-    val savePack = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) run { writeText(context, uri, IslandPack.encode(myIslandsPack())); model.toast("Island pack saved.") }
-    }
-    val saveAnki = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if (uri != null) run { writeText(context, uri, IslandPack.anki(myIslandsPack())); model.toast("Anki file saved.") }
-    }
+    val pickPack = rememberPackPicker(model)
+    var exporting by rememberSaveable { mutableStateOf(false) }
     val saveRecovery = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) run { manager.exportRecovery(uri); model.toast("Saved data exported.") }
     }
@@ -160,10 +142,10 @@ fun BackupScreen(model: AppModel, onBack: () -> Unit) {
                     "Bookmark: " + (p.bookmarkLineId?.let { id -> r.content.builtinSentence(id)?.english ?: id } ?: "none") + if (p.bookmarkDone) " (end of playlist)" else "",
                     style = MaterialTheme.typography.bodyLarge, color = t.textSecondary,
                 )
-                p.savedAt?.let { Text("Saved $it", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary) }
+                p.savedAt?.let { Text("Saved ${savedOn(it)}", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary) }
                 (p.warnings + p.unsupported).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = t.warning) }
                 p.webVoiceToMap?.let { Text("• The website used the voice \"$it\". Choose offline voices on this phone in Voices.", style = MaterialTheme.typography.bodyMedium, color = t.warning) }
-                Text("Importing replaces the progress on this phone. A safety backup of your current progress is saved first.", style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
+                Text("This replaces your progress, personal islands, favourites and settings with those in the file. Personal islands that are not in the file are removed. A safety backup is saved first.", style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     PrimaryButton("Import", {
                         run {
@@ -200,33 +182,20 @@ fun BackupScreen(model: AppModel, onBack: () -> Unit) {
             if (locals.isNotEmpty()) DangerButton("Delete safety backups", { confirmDeleteLocals = true })
         }
         BackupCard(
-            "Island packs",
-            "Move personal islands between this app, the Renshuu Islands website, KanaPanel and other apps that read island packs, or send them to Anki. Importing adds or updates islands and never removes any.",
+            "Islands",
+            "Move your islands to another phone, the website, KanaPanel or Anki. Importing adds or updates islands and never removes any.",
         ) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                SecondaryButton("Import an island pack", { openPack.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }, icon = Icons.Filled.Upload, enabled = !busy)
-                fun hasIslands() = model.learner.value.customIslands.isNotEmpty()
-                SecondaryButton("Export my islands", {
-                    if (hasIslands()) savePack.launch("Shima-Sanpo-my-islands.island-pack.json") else model.toast("You have no personal islands to export yet.")
-                }, icon = Icons.Filled.Download)
-                SecondaryButton("My islands for Anki", {
-                    if (hasIslands()) saveAnki.launch("Shima-Sanpo-my-islands.anki.txt") else model.toast("You have no personal islands to export yet.")
-                }, icon = Icons.Filled.Download)
-            }
-            if (packReport.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                packReport.forEachIndexed { i, line ->
-                    Text(
-                        if (i == 0) line else "• $line", style = if (i == 0) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-                        color = if (i == 0) t.textPrimary else t.warning,
-                        modifier = if (i == 0) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
-                    )
-                }
+            EqualButtons {
+                SecondaryButton("Import islands", pickPack, icon = Icons.Filled.Upload)
+                SecondaryButton("Export islands", { exporting = true }, icon = Icons.Filled.Download, enabled = learner.customSentences.isNotEmpty())
             }
         }
-        BackupCard("Start again", "Clears progress, personal islands and settings on this phone. Voices stay installed. A safety backup is saved first.") {
+        BackupCard("Start again", RESETS) {
             DangerButton("Reset this app…", { confirmReset = true })
         }
     }
+
+    if (exporting) IslandExportDialog(model, null) { exporting = false }
 
     if (confirmDeleteLocals) {
         ConfirmDialog(
@@ -245,13 +214,13 @@ fun BackupScreen(model: AppModel, onBack: () -> Unit) {
     if (confirmReset) {
         // ConfirmDialog has no room for the typed check, so this keeps its own dialog in the same style.
         var typed by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text("Reset all progress?", style = MaterialTheme.typography.titleLarge) },
+        RiDialog(
+            onDismiss = { confirmReset = false },
+            title = "Reset all progress?",
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     Text(
-                        "This replaces everything on this phone with a fresh start and removes any online voice or AI keys and consent. A safety backup of your progress is kept. Type RESET to confirm.",
+                        "$RESETS Type RESET to confirm.",
                         style = MaterialTheme.typography.bodyLarge, color = t.textSecondary,
                     )
                     OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth(), label = { Text("Type RESET") }, singleLine = true)
@@ -264,7 +233,6 @@ fun BackupScreen(model: AppModel, onBack: () -> Unit) {
                 }, enabled = typed.trim() == "RESET")
             },
             dismissButton = { QuietButton("Cancel", { confirmReset = false }) },
-            shape = Radius.lg,
         )
     }
 }
@@ -289,6 +257,15 @@ private fun BackupCard(title: String, body: String?, highlighted: Boolean = fals
         }
     }
 }
+
+/** What a reset does, said the same way on the card and in the question. */
+private const val RESETS = "Deletes your progress, personal islands, favourites, lesson settings and voice recordings from this phone, and any online voice or AI keys and consent. " +
+    "Colours, text display, voices and the reminder stay as they are. A safety backup of your progress is saved first."
+
+/** The time stored in a backup, as this phone writes dates; the text itself when it is not a time. */
+private fun savedOn(iso: String): String = runCatching {
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(Instant.parse(iso))
+}.getOrDefault(iso)
 
 private fun displayName(context: android.content.Context, uri: Uri): String =
     runCatching {

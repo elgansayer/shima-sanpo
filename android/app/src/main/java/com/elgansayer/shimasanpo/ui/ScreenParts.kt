@@ -20,11 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,6 +42,7 @@ import com.elgansayer.shimasanpo.ui.theme.Accent
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.words.tagged
 
 /**
  * The header of every screen. A screen opened from another passes [onBack] and places the header
@@ -68,21 +66,21 @@ fun ScreenHeader(
         modifier.fillMaxWidth().heightIn(min = if (pushed) 56.dp else 64.dp).padding(start = if (pushed) Space.xs else 0.dp, end = if (pushed) Space.xs else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = backLabel) }
+        if (onBack != null) RiIconButton(backLabel, Icons.AutoMirrored.Filled.ArrowBack, onBack)
         Column(Modifier.weight(1f).padding(start = if (pushed) Space.xs else 0.dp, top = Space.xs, bottom = Space.xs)) {
             if (pushed) {
                 // One line, so the bar stays one row tall at large text sizes: the title shrinks a
                 // step before it is shortened, and TalkBack always reads it whole.
                 val type = MaterialTheme.typography
                 Text(
-                    title, Modifier.semantics { heading() }, color = t.textPrimary, style = type.titleLarge,
+                    tagged(title), Modifier.semantics { heading() }, color = t.textPrimary, style = type.titleLarge,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     autoSize = TextAutoSize.StepBased(minFontSize = type.titleMedium.fontSize, maxFontSize = type.titleLarge.fontSize),
                 )
-                if (context != null) Text(context, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (context != null) Text(tagged(context), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else {
-                Text(title, Modifier.semantics { heading() }, color = t.textPrimary, style = MaterialTheme.typography.headlineMedium)
-                if (context != null) Text(context, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+                Text(tagged(title), Modifier.semantics { heading() }, color = t.textPrimary, style = MaterialTheme.typography.headlineMedium)
+                if (context != null) Text(tagged(context), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
             }
         }
         actions()
@@ -180,11 +178,11 @@ fun OverflowMenu(items: List<MenuItem>, label: String = "More options") {
     if (items.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton({ open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = label) }
-        DropdownMenu(open, { open = false }) {
+        RiIconButton(label, Icons.Filled.MoreVert, { open = true })
+        RiMenu(open, { open = false }) {
             for (item in items) {
                 DropdownMenuItem(
-                    text = { Text(item.label, style = MaterialTheme.typography.bodyLarge, color = if (item.destructive) Ri.c.danger else Ri.c.textPrimary) },
+                    text = { Text(tagged(item.label), style = MaterialTheme.typography.bodyLarge, color = if (item.destructive) Ri.c.danger else Ri.c.textPrimary) },
                     onClick = { open = false; item.onClick() },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
@@ -196,15 +194,14 @@ fun OverflowMenu(items: List<MenuItem>, label: String = "More options") {
 /** Asks before an action. [destructive] actions confirm with a danger button. */
 @Composable
 fun ConfirmDialog(title: String, body: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, destructive: Boolean = true) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-        text = { Text(body, style = MaterialTheme.typography.bodyLarge, color = Ri.c.textSecondary) },
+    RiDialog(
+        onDismiss = onDismiss,
+        title = title,
+        text = { Text(tagged(body), style = MaterialTheme.typography.bodyLarge, color = Ri.c.textSecondary) },
         confirmButton = {
             val go = { onDismiss(); onConfirm() }
             if (destructive) DangerButton(confirm, go) else PrimaryButton(confirm, go)
         },
         dismissButton = { QuietButton("Cancel", onDismiss) },
-        shape = Radius.lg,
     )
 }

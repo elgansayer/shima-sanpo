@@ -266,6 +266,7 @@ private fun WordRow(
     model: AppModel, data: WordsData, w: VocabWord, bank: WordBank, today: String, expanded: Boolean, spacing: Boolean,
     onPark: () -> Unit, onExamples: () -> Unit, learnKanji: (String) -> Unit, onOpenIsland: (String) -> Unit,
 ) {
+    val learner by model.learner.collectAsState()
     val r = bank[w.id]
     val evidence = Skill.entries.filter { r?.reviews?.containsKey(it) == true }.joinToString(" / ") { s ->
         s.title + " · " + when { bank.due(w.id, s, today) -> "due"; bank.checked(w.id, s) -> "checked"; else -> "learning" }
@@ -276,6 +277,7 @@ private fun WordRow(
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 WordTitle(w.jp, w.k, Modifier.weight(1f))
                 LevelTag(w.level)
+                SaveWordIcon(model, learner, w.toSave())
             }
             Text(w.meaning, style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
             if (evidence.isNotEmpty()) Text(evidence, style = MaterialTheme.typography.labelMedium, color = Ri.c.textSecondary)
@@ -306,9 +308,9 @@ private fun Examples(model: AppModel, data: WordsData, w: VocabWord, spacing: Bo
         ex.lines.forEachIndexed { i, s ->
             if (i > 0) HorizontalDivider(Modifier.padding(top = Space.md), color = Ri.c.borderSubtle)
             Spacer(Modifier.height(Space.md))
-            Jp(s.ttsText, style = Ri.jp.body)
-            Jp(shownKana(s, spacing), style = Ri.jp.inline, color = Ri.c.textSecondary)
-            Body(s.english)
+            val learner by model.learner.collectAsState()
+            LineText(model, learner, data.content.builtinSentence(s.id)?.asShown() ?: LineShown(s.ttsText, s.kana, s.english, id = s.id, level = s.level))
+            Text(s.english, style = Ri.english, color = Ri.c.textSecondary)
             Spacer(Modifier.height(Space.sm))
             Actions {
                 AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) })

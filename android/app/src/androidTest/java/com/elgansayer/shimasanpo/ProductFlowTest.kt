@@ -1,7 +1,7 @@
 package com.elgansayer.shimasanpo
 
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -40,7 +40,7 @@ class ProductFlowTest {
 
     @Test
     fun builderCreatesAPersonalIslandFromTheScreen() {
-        finishOnboarding()
+        rule.finishOnboarding()
         rule.openFromStudy("New personal island")
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Create island").fetchSemanticsNodes().isNotEmpty() }
         val fields = rule.onAllNodes(hasSetTextAction())
@@ -60,7 +60,7 @@ class ProductFlowTest {
 
     @Test
     fun quickDiagnosticRunsToResultsAndIsSavedInHistory() {
-        finishOnboarding()
+        rule.finishOnboarding()
         rule.openFromStudy("Exam centre")
         rule.waitUntil(30_000) { rule.onAllNodesWithText("Quick diagnostic").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Quick diagnostic").performScrollTo().performClick()
@@ -87,12 +87,4 @@ class ProductFlowTest {
 
     private fun has(text: String, substring: Boolean = false) =
         rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
-
-
-    private fun finishOnboarding() {
-        rule.waitUntil(30_000) { has("Start learning") || has("Continue without both voices") }
-        val start = if (has("Start learning")) "Start learning" else "Continue without both voices"
-        rule.onNodeWithText(start).performScrollTo().performClick()
-        rule.waitUntil(30_000) { has("Your islands") }
-    }
 }

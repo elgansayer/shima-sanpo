@@ -45,11 +45,14 @@ object IslandPack {
     private val SENTENCE_ID = Regex("^[-a-zA-Z0-9_]{1,100}$")
     private val LANGUAGE = Regex("^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$")
     private val URL = Regex("^https?://[^\\s<>\"]+$")
+    /** Whether a word's meaning is a real one, not the stand-in given to words of a pasted sentence. */
+    fun isGloss(meaning: String): Boolean = meaning.isNotEmpty() && '＿' !in meaning && meaning !in PLACEHOLDER_GLOSS
     private val PLACEHOLDER_GLOSS = setOf("Your phrase", "Part of your sentence")
 
     @OptIn(ExperimentalSerializationApi::class)
     private val pretty = Json { prettyPrint = true; prettyPrintIndent = "  " }
 
+    private val COLOUR = Regex("^#[0-9a-fA-F]{6}$")
     private fun broken(where: String) = BackupException("This island pack could not be read ($where). Nothing was changed.")
     private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
     private fun str(e: JsonElement?, max: Int = 2000): String? = e.text()?.takeIf { it.length <= max }
@@ -175,6 +178,10 @@ object IslandPack {
                 if (island.description.isNotEmpty()) put("description", island.description)
                 if (island.level.isNotEmpty()) put("level", island.level)
                 put("items", JsonArray(sentences.map(::item)))
+                // The colour a learner gave a personal island travels with it.
+                island.color?.takeIf { island.custom && COLOUR.matches(it) }?.let { c ->
+                    put("extra", buildJsonObject { put(APP_ID, buildJsonObject { put("color", c) }) })
+                }
             }
         }))
     }
@@ -193,7 +200,7 @@ object IslandPack {
                 put("kana", t.kana)
                 if (HAN.containsMatchIn(t.tts)) put("surface", t.tts)
                 if (t.romaji.isNotEmpty()) put("romaji", t.romaji)
-                if (t.meaning.isNotEmpty() && '＿' !in t.meaning && t.meaning !in PLACEHOLDER_GLOSS) put("gloss", t.meaning)
+                if (isGloss(t.meaning)) put("gloss", t.meaning)
                 if (t.pos.isNotEmpty()) put("pos", t.pos)
             }
         }))
@@ -370,8 +377,9 @@ object IslandPack {
             }
             if (made.isEmpty()) continue
             val existing = islands.indexOfFirst { it["id"].text() == islandId }
+            val colour = src.o("extra")?.o(APP_ID)?.get("color").text()?.takeIf(COLOUR::matches) ?: "#9dbb8d"
             val island = buildJsonObject {
-                (if (existing >= 0) islands[existing] else buildJsonObject { put("icon", "leaf"); put("color", "#9dbb8d") }).forEach { (k, v) -> put(k, v) }
+                (if (existing >= 0) islands[existing] else buildJsonObject { put("icon", "leaf"); put("color", colour) }).forEach { (k, v) -> put(k, v) }
                 put("id", islandId)
                 put("name", name)
                 put("kana", src["kana"].text()?.takeIf(KANA::matches) ?: "わたしの しま")
