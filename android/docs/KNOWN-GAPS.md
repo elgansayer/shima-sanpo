@@ -32,6 +32,14 @@ are summarised here.
   from the button to the saved island or sentence is covered; the live service is not. The Gemini
   model and API revision names are copied from the website code and could not be checked against
   the live service.
+- **AI services other than Gemini.** OpenAI, Claude, OpenRouter, Mistral, DeepSeek, Groq, xAI and
+  the learner's own server were tested only against mock replies written from their public
+  documentation. No live request was made to any of them, and their model lists change.
+- **Put-together readings.** The phone translator gives no kana, so the app builds the reading word
+  by word from the Kuromoji dictionary and the course vocabulary. Measured on the 9,300 course
+  lines it is right for 95% of them; where a kanji has two readings (開く as あく or ひらく) it can
+  choose the wrong one. The course has a meaning for 92% of the words in its own lines; for others
+  the learner taps "Look it up".
 - **On-device speech recognition.** The mic check and transcription use Android's
   `SpeechRecognizer`, preferring the on-device recogniser. Their behaviour depends on the
   phone's recogniser and Japanese model, which were not exercised in tests.
@@ -92,8 +100,12 @@ are summarised here.
 - A website import keeps this phone's voice choices and takes everything else from the file.
 - Reset also removes online voice and AI keys and consent. Keys are never in backups, so a later
   Restore does not bring them back.
-- AI features use Gemini only, as on the website, but with their own consent, separate from the
-  voice consent.
+- AI features can use Gemini, as on the website, or one of seven other companies or the learner's own
+  server. Each has its own consent, separate from the voice consent. The choice, the model and the
+  server address stay on the phone and are not in backups.
+- "Translate and talk" (Study) is native only. The translator is Google's ML Kit on the phone or the
+  AI helper; the last 2,000 translations are kept on the phone, so the same text is not paid for
+  twice. Kuromoji and ML Kit together add about 20 MB to the download.
 - Native-only additions from the December 2026 shorts review (see `docs/SHORTS-REVIEW.md`):
   speaking breaks, the answer timer and "said at once" count, question and answer recall,
   repeat-until-clean rounds, the native-listening log, sticky-word memory hooks, practice minutes

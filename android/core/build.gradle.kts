@@ -8,6 +8,7 @@ kotlin { jvmToolchain(21) }
 dependencies {
     api(libs.kotlinx.serialization.json)
     api(libs.kotlinx.coroutines.core)
+    implementation(libs.kuromoji.ipadic)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

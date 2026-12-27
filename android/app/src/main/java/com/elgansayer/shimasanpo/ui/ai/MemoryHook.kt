@@ -45,5 +45,5 @@ internal fun MemoryHookEditor(model: AppModel, session: AiSession, kana: String,
         }
     }
     StatusLine(session.error, color = Ri.c.warning)
-    Muted("The more vivid or absurd the picture, the better it sticks. Keep practising the word in its sentences afterwards. AI hooks need the Gemini helper in the Lab.")
+    Muted("The more vivid or absurd the picture, the better it sticks. Keep practising the word in its sentences afterwards. AI hooks need the AI helper in the Lab.")
 }

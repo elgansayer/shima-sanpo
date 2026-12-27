@@ -78,6 +78,13 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- ML Kit tells Google about itself once it runs, so it must not start with the app. The
+             phone translator starts it after the learner agrees. -->
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove" />
+
         <!-- The optional daily reminder and the end of an outside-listening timer. Not exported:
              only the app's own alarms and system broadcasts reach it. -->
         <receiver

@@ -64,7 +64,8 @@ class UrlConnectionTransport(
             conn.instanceFollowRedirects = false
             conn.useCaches = false
             conn.setRequestProperty("User-Agent", userAgent)
-            request.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+            // The platform's own error for a bad value quotes it, and the value can be a key.
+            try { request.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) } } catch (_: IllegalArgumentException) { throw IOException("unusable request header") }
             val body = request.body
             if (body != null) {
                 conn.doOutput = true

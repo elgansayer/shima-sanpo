@@ -22,9 +22,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.elgansayer.shimasanpo.ai.AiPrefs
 import com.elgansayer.shimasanpo.ai.AiPrefsState
-import com.elgansayer.shimasanpo.ai.JapaneseRecognizer
+import com.elgansayer.shimasanpo.ai.LineRecognizer
 import com.elgansayer.shimasanpo.ai.RecognizerAvailability
 import com.elgansayer.shimasanpo.core.ai.AiTerms
 import com.elgansayer.shimasanpo.core.ai.RecognitionErrors
@@ -33,17 +32,19 @@ import com.elgansayer.shimasanpo.core.ai.RecognitionProblem
 import com.elgansayer.shimasanpo.core.ai.RecognizerChoice
 import com.elgansayer.shimasanpo.core.ai.RecognizerPolicy
 import com.elgansayer.shimasanpo.core.ai.SpeechRules
+import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.ui.AppModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.lang.ref.WeakReference
 
 /** A one-utterance mic check (app.js 641) or up to a minute of transcription (app.js 640). */
 enum class CaptureMode { MIC_CHECK, TRANSCRIBE }
 
 /**
- * One microphone at a time for Japanese recognition. Permission is asked only when the learner
+ * One microphone at a time, for Japanese or English: starting one stops any other. Permission is asked only when the learner
  * starts; leaving the screen or sending the app to the background stops the microphone at once,
  * and callbacks from an older session are ignored ([RecognitionGate]).
  */
@@ -51,13 +52,14 @@ enum class CaptureMode { MIC_CHECK, TRANSCRIBE }
 class SpeechCapture internal constructor(
     private val context: Context,
     private val mode: CaptureMode,
+    private val lang: Lang,
     private val scope: CoroutineScope,
 ) {
     var listening by mutableStateOf(false); private set
     var waiting by mutableStateOf(false); private set
     var status by mutableStateOf<String?>(null)
     var seconds by mutableIntStateOf(0); private set
-    var lacksJapanese by mutableStateOf(false); private set
+    var lacksLanguage by mutableStateOf(false); private set
     var availability by mutableStateOf(RecognizerAvailability(onDevice = false, online = false)); internal set
     var probed by mutableStateOf(false); internal set
     var onlineConsented by mutableStateOf(false); internal set
@@ -77,13 +79,16 @@ class SpeechCapture internal constructor(
 
     private fun noTurn() { if (singleTurn && mode == CaptureMode.TRANSCRIBE) onTurnEnd(null) }
 
-    val choice: RecognizerChoice get() = RecognizerPolicy.choose(availability.onDevice, lacksJapanese, availability.online, onlineConsented)
+    val choice: RecognizerChoice get() = RecognizerPolicy.choose(availability.onDevice, lacksLanguage, availability.online, onlineConsented)
     val busy: Boolean get() = listening || waiting
+
+    /** The spoken language in English, for messages. */
+    val language: String get() = if (lang == Lang.JA) "Japanese" else "English"
 
     private val gate = RecognitionGate()
     private var token = 0
-    private var recognizer: JapaneseRecognizer? = null
-    private var downloader: JapaneseRecognizer? = null
+    private var recognizer: LineRecognizer? = null
+    private var downloader: LineRecognizer? = null
     private var timer: Job? = null
     private var wanted = false
     private var onDeviceSession = false
@@ -93,9 +98,11 @@ class SpeechCapture internal constructor(
 
     fun start() {
         if (busy) return
+        active.get()?.takeIf { it !== this }?.cancel()
+        active = WeakReference(this)
         when (choice) {
             RecognizerChoice.NONE -> { status = if (mode == CaptureMode.MIC_CHECK) SpeechRules.MIC_UNSUPPORTED else SpeechRules.TRANSCRIBE_UNSUPPORTED; noTurn(); return }
-            RecognizerChoice.NEEDS_CONSENT -> { status = NEEDS_CONSENT; noTurn(); return }
+            RecognizerChoice.NEEDS_CONSENT -> { status = needsConsent(language); noTurn(); return }
             else -> Unit
         }
         beforeStart()
@@ -121,7 +128,7 @@ class SpeechCapture internal constructor(
 
     private fun begin(t: Int) {
         val onDevice = choice == RecognizerChoice.ON_DEVICE
-        val rec = try { JapaneseRecognizer(context, onDevice, callbacks(t)) } catch (_: Exception) {
+        val rec = try { LineRecognizer(context, lang, onDevice, callbacks(t)) } catch (_: Exception) {
             gate.ended(t)
             status = unavailable()
             noTurn()
@@ -144,7 +151,7 @@ class SpeechCapture internal constructor(
         try { rec.listen() } catch (_: Exception) { end(t, unavailable()) }
     }
 
-    private fun callbacks(t: Int) = object : JapaneseRecognizer.Callbacks {
+    private fun callbacks(t: Int) = object : LineRecognizer.Callbacks {
         override fun onResult(text: String) {
             if (!gate.isCurrent(t)) return
             if (mode == CaptureMode.MIC_CHECK) {
@@ -168,8 +175,8 @@ class SpeechCapture internal constructor(
                 // Some services report a client error after Finish; keep what was already captured.
                 if (segments.isNotEmpty() && problem != RecognitionProblem.PERMISSION && problem != RecognitionProblem.LANGUAGE_MISSING) { end(t, null); return }
             }
-            if (problem == RecognitionProblem.LANGUAGE_MISSING && onDeviceSession) lacksJapanese = true
-            end(t, if (mode == CaptureMode.MIC_CHECK) RecognitionErrors.micCheck(problem) else RecognitionErrors.transcription(problem))
+            if (problem == RecognitionProblem.LANGUAGE_MISSING && onDeviceSession) lacksLanguage = true
+            end(t, if (mode == CaptureMode.MIC_CHECK) RecognitionErrors.micCheck(problem, language) else RecognitionErrors.transcription(problem, language))
         }
     }
 
@@ -205,6 +212,7 @@ class SpeechCapture internal constructor(
 
     /** Stops immediately (screen left, app in the background). Late callbacks are ignored. */
     fun cancel() {
+        if (busy) status = null
         gate.stop()
         stopHardware()
         downloader?.release()
@@ -221,29 +229,34 @@ class SpeechCapture internal constructor(
         wanted = false
     }
 
-    /** Asks the on-device service for Japanese (Android 13+). */
-    fun downloadJapanese() {
+    /** Asks the on-device service for the language (Android 13+). */
+    fun downloadLanguage() {
         val d = runCatching {
-            JapaneseRecognizer(context, true, object : JapaneseRecognizer.Callbacks {
+            LineRecognizer(context, lang, true, object : LineRecognizer.Callbacks {
                 override fun onResult(text: String) {}
                 override fun onProblem(code: Int) {}
             })
         }.getOrNull()
         downloader?.release()
         downloader = d
-        status = if (d?.downloadJapanese() == true) {
-            lacksJapanese = false
-            "Your phone is adding Japanese to on-device recognition. This can take a few minutes; then try again."
-        } else RecognitionErrors.LANGUAGE_TEXT
+        status = if (d?.downloadLanguage() == true) {
+            lacksLanguage = false
+            "Your phone is adding $language to on-device recognition. This can take a few minutes; then try again."
+        } else RecognitionErrors.languageText(language)
     }
 
-    val canDownloadJapanese: Boolean get() = lacksJapanese && availability.onDevice && android.os.Build.VERSION.SDK_INT >= 33
+    val canDownloadLanguage: Boolean get() = lacksLanguage && availability.onDevice && android.os.Build.VERSION.SDK_INT >= 33
 
     private fun unavailable() = if (mode == CaptureMode.MIC_CHECK) SpeechRules.MIC_UNAVAILABLE else SpeechRules.TRANSCRIBE_UNAVAILABLE
 
     companion object {
-        const val NEEDS_CONSENT = "This phone has no on-device Japanese recognition. Agree to online speech recognition below to use the microphone, or type instead."
-        const val PERMISSION_TRANSCRIBE = "Microphone access was not granted. You can still type your words in kana."
+        /** The capture that started last. Main thread only. */
+        private var active = WeakReference<SpeechCapture>(null)
+        /** True while any microphone is on, so that nothing is read out into it. */
+        val micOn: Boolean get() = active.get()?.busy == true
+
+        fun needsConsent(language: String) = "This phone has no on-device $language recognition. Agree to online speech recognition below to use the microphone, or type instead."
+        const val PERMISSION_TRANSCRIBE = "Microphone access was not granted. You can still type."
         const val LISTENING_LONG = "Listening… speak for up to a minute, then choose Finish speaking."
     }
 }
@@ -253,12 +266,11 @@ class SpeechCapture internal constructor(
  * online-recognition consent, and stops the microphone when the screen stops or leaves.
  */
 @Composable
-internal fun rememberSpeechCapture(model: AppModel, mode: CaptureMode, onText: (String) -> String?): SpeechCapture {
+internal fun rememberSpeechCapture(model: AppModel, mode: CaptureMode, lang: Lang = Lang.JA, onText: (String) -> String?): SpeechCapture {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val capture = remember { SpeechCapture(context, mode, scope) }
-    val prefs = remember { AiPrefs(context) }
-    val ai by prefs.state.collectAsStateWithLifecycle(initialValue = AiPrefsState())
+    val capture = remember { SpeechCapture(context, mode, lang, scope) }
+    val ai by model.graph.aiPrefs.state.collectAsStateWithLifecycle(initialValue = AiPrefsState())
     val latest by rememberUpdatedState(onText)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { capture.permissionResult(it) }
     SideEffect {

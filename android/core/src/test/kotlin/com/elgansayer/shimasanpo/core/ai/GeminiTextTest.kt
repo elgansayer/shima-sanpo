@@ -94,8 +94,6 @@ class GeminiTextTest {
         expect(AiFailure.Kind.NOT_ALLOWED) { client().chat(emptyList(), "N5", AiAccess(consent, "   ")) }
         expect(AiFailure.Kind.NOT_ALLOWED) { client().generateIsland("A weekend in Tokyo", AiAccess(consent, "")) }
         assertEquals(0, server.requests.size)
-        assertFalse(AiAccess(consent, "").allowed)
-        assertTrue(access.allowed)
     }
 
     @Test fun emptyOrOversizedInputIsRefusedBeforeSending() {

@@ -97,11 +97,11 @@ class SpeechRulesTest {
     }
 
     @Test fun onDeviceIsPreferredAndOnlineNeedsConsent() {
-        assertEquals(RecognizerChoice.ON_DEVICE, RecognizerPolicy.choose(onDevice = true, onDeviceLacksJapanese = false, online = true, onlineConsented = false))
-        assertEquals(RecognizerChoice.NEEDS_CONSENT, RecognizerPolicy.choose(onDevice = false, onDeviceLacksJapanese = false, online = true, onlineConsented = false))
-        assertEquals(RecognizerChoice.ONLINE, RecognizerPolicy.choose(onDevice = false, onDeviceLacksJapanese = false, online = true, onlineConsented = true))
-        assertEquals(RecognizerChoice.NEEDS_CONSENT, RecognizerPolicy.choose(onDevice = true, onDeviceLacksJapanese = true, online = true, onlineConsented = false))
-        assertEquals(RecognizerChoice.NONE, RecognizerPolicy.choose(onDevice = true, onDeviceLacksJapanese = true, online = false, onlineConsented = true))
-        assertEquals(RecognizerChoice.NONE, RecognizerPolicy.choose(onDevice = false, onDeviceLacksJapanese = false, online = false, onlineConsented = false))
+        assertEquals(RecognizerChoice.ON_DEVICE, RecognizerPolicy.choose(onDevice = true, onDeviceLacksLanguage = false, online = true, onlineConsented = false))
+        assertEquals(RecognizerChoice.NEEDS_CONSENT, RecognizerPolicy.choose(onDevice = false, onDeviceLacksLanguage = false, online = true, onlineConsented = false))
+        assertEquals(RecognizerChoice.ONLINE, RecognizerPolicy.choose(onDevice = false, onDeviceLacksLanguage = false, online = true, onlineConsented = true))
+        assertEquals(RecognizerChoice.NEEDS_CONSENT, RecognizerPolicy.choose(onDevice = true, onDeviceLacksLanguage = true, online = true, onlineConsented = false))
+        assertEquals(RecognizerChoice.NONE, RecognizerPolicy.choose(onDevice = true, onDeviceLacksLanguage = true, online = false, onlineConsented = true))
+        assertEquals(RecognizerChoice.NONE, RecognizerPolicy.choose(onDevice = false, onDeviceLacksLanguage = false, online = false, onlineConsented = false))
     }
 }

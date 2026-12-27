@@ -1,5 +1,7 @@
 package com.elgansayer.shimasanpo.core.ai
 
+import com.elgansayer.shimasanpo.core.translate.Translation
+import com.elgansayer.shimasanpo.core.translate.TranslationInput
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -76,6 +78,21 @@ object AiResults {
 
     /** engine.js 543: one reply turn. */
     fun chat(data: JsonElement): CoachLine = line(data)
+
+    /**
+     * Native: a translation. The translation itself matters more than its extras, so a reading
+     * that is not pure kana or a note with kanji is dropped instead of failing the whole reply.
+     */
+    fun translation(data: JsonElement): Translation {
+        val english = AiText.jsTrim(AiText.string(field(data, "english")).orEmpty())
+        if (english.isEmpty() || english.length > 4 * TranslationInput.MAX) throw AiFailure("The AI returned no usable translation. Please try again.")
+        return Translation(
+            japanese = AiText.jsTrim(AiText.hidden(field(data, "ttsText"))),
+            kana = try { AiText.kanaText(field(data, "kana"), 2000) } catch (_: AiFailure) { null },
+            english = english,
+            note = try { AiText.visible(field(data, "note"), 400) } catch (_: AiFailure) { "" },
+        )
+    }
 
     private fun integer(value: JsonElement?): Int? {
         val p = value as? JsonPrimitive ?: return null

@@ -127,7 +127,8 @@ class BackupManager(private val context: Context, private val ready: Ready, priv
         prefs.saveCheckpoint(null)
         // A fresh start also withdraws online voice and AI consent and deletes saved keys. Keys are
         // never in backups, so a later Restore does not bring them back.
-        com.elgansayer.shimasanpo.ai.AiPrefs(context).clear()
+        context.graph.aiPrefs.clear()
+        context.graph.translator.clear()
         com.elgansayer.shimasanpo.tts.providers.ProviderPrefs(context).clear()
         context.graph.secrets.clear()
         // Voice recordings live only in the cache; a fresh start removes them too.
