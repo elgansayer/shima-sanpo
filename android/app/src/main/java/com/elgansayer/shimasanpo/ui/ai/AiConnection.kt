@@ -113,13 +113,13 @@ internal fun AiHelperSetup(model: AppModel, c: AiConnectionState) {
         setUp = "Set up the AI helper", manage = "Manage the AI helper",
     ) {
         Muted("Choose who answers. A company charges your own account there; your own server is free. Only the text you send with a button leaves this phone.")
-        ChipRow(AiService.entries.map { it to it.label }, service, { scope.launch { c.prefs.setService(it) } })
+        ChipRow(model.graph.ai.services.map { it to it.label }, service, { scope.launch { c.prefs.setService(it) } })
         key(service) {
             if (service == AiService.SERVER) ServerEditor(model, c)
             // The agreement and the key are for one address, so the address comes first.
             if (service != AiService.SERVER || c.state.serverUrl != null) {
                 ConsentBlock(c.prefs, c.state.terms, c.state.record(c.state.terms))
-                KeyEditor(model, service, c.keySaved)
+                if (service == AiService.PLUS) PlusPanel(model, c.keySaved) else KeyEditor(model, service, c.keySaved)
             }
             if (service.choosesModel && c.ready) ModelRow(model, c)
         }

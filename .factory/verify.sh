@@ -4,9 +4,10 @@
 # Checks what can run offline on this host:
 #   1. SHA256SUMS         - tracked files match their recorded checksums.
 #   2. web tests          - node --test web/tests/*.mjs (the README's test command).
-#   3. web build          - node build.mjs in a temporary copy, so tracked web/dist
+#   3. server tests       - node --test server/*.test.mjs (no network beyond 127.0.0.1).
+#   4. web build          - node build.mjs in a temporary copy, so tracked web/dist
 #                           stays untouched, then verify the generated index.html.
-#   4. android tooling    - Python syntax check of android/tools/*.py without
+#   5. android tooling    - Python syntax check of android/tools/*.py without
 #                           creating __pycache__.
 #
 # Deliberately skipped (not available/compatible on this host):
@@ -27,6 +28,13 @@ sha256sum -c SHA256SUMS
 echo "== web tests =="
 if command -v node >/dev/null 2>&1; then
   (cd web && node --test tests/*.mjs)
+else
+  echo "SKIP: node not found"
+fi
+
+echo "== server tests =="
+if command -v node >/dev/null 2>&1; then
+  (cd server && node --test *.test.mjs)
 else
   echo "SKIP: node not found"
 fi

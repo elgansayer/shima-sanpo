@@ -38,7 +38,7 @@ object WebNormaliser {
     private val COLOR = Regex("^#[0-9a-fA-F]{6}$")
     val LEVELS = listOf("N5", "N4", "N3", "N2")
     val TABS = setOf("kanji", "course", "walk", "exams", "shadow", "recall", "practice", "patterns", "islands", "progress")
-    val PROVIDERS = listOf("browser", "gemini", "aivis", "voicevox", "azure", "openai", "eleven")
+    val PROVIDERS = listOf("browser", "gemini", "aivis", "voicevox", "azure", "openai", "eleven", "plus")
     /** Keys the web backup defines; anything else is retained and reported. */
     val KNOWN_TOP = setOf(
         "activeIslandId", "tab", "settings", "comprehension", "speaking", "favorites", "passes", "mnemonics", "vocabMissed",

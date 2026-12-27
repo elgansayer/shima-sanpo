@@ -15,7 +15,11 @@ import com.elgansayer.shimasanpo.data.StateRepository
 import com.elgansayer.shimasanpo.data.UserDatabase
 import com.elgansayer.shimasanpo.translate.PhoneTranslator
 import com.elgansayer.shimasanpo.translate.Translator
+import com.elgansayer.shimasanpo.core.providers.ProviderEndpoints
+import com.elgansayer.shimasanpo.core.providers.SpeechProviders
 import com.elgansayer.shimasanpo.packs.VoicePacks
+import com.elgansayer.shimasanpo.plus.PlusStore
+import com.elgansayer.shimasanpo.plus.createPlusStore
 import com.elgansayer.shimasanpo.tts.ClipCache
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.packs.VoicePack
@@ -71,7 +75,8 @@ class AppGraph(private val app: Application) {
     val providerPrefs = ProviderPrefs(app)
     private val deviceRenderer = DeviceSpeechRenderer(app, cache) { _native.value }
     private val providerRenderer = ProviderSpeechRenderer(cache, providerPrefs, secrets,
-        learner = { runCatching { ready.getCompleted().repo.state.value }.getOrDefault(UserState()) })
+        learner = { runCatching { ready.getCompleted().repo.state.value }.getOrDefault(UserState()) },
+        providers = SpeechProviders(endpoints = ProviderEndpoints(plus = BuildConfig.PLUS_URL)))
     /** Recorded voices. The bundled list is empty until packs are published; then nothing about them is shown. */
     val packs = VoicePacks(File(app.noBackupFilesDir, "voice-packs"), VoicePack.catalog(app.assets.open("voice-packs.json").use { it.readBytes().decodeToString() }), cache)
     /** Device voices unless the learner chose a recorded voice or a consented provider; never falls back silently. */
@@ -81,7 +86,9 @@ class AppGraph(private val app: Application) {
 
     val aiPrefs = AiPrefs(app)
     /** The AI service the learner set up, for the Coach, the Lab and the AI translator. */
-    val ai by lazy { AiHelper(aiPrefs, secrets) }
+    val ai by lazy { AiHelper(aiPrefs, secrets, BuildConfig.PLUS_URL) }
+    /** The subscription in Google Play, or null in a build that does not offer it. */
+    val plus: PlusStore? by lazy { createPlusStore(app, secrets) }
     val phoneTranslator by lazy { PhoneTranslator(app) }
     val translator by lazy {
         Translator(scope, aiPrefs, ai, phoneTranslator, TranslationCache(File(app.noBackupFilesDir, "translations.json"))) { ready.await().content.words.map { GlossEntry(it.written, it.reading, it.meaning) } }

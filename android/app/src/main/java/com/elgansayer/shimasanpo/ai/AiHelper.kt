@@ -21,7 +21,10 @@ import kotlinx.coroutines.withContext
  * Coach, the Lab and the translator goes through [ask]; the client itself refuses to send anything
  * without agreement to that service's terms.
  */
-class AiHelper(private val prefs: AiPrefs, private val secrets: SecretStore) {
+class AiHelper(private val prefs: AiPrefs, private val secrets: SecretStore, private val plusUrl: String = "") {
+    /** The services this build can use. */
+    val services: List<AiService> = if (plusUrl.isEmpty()) AiService.entries - AiService.PLUS else listOf(AiService.PLUS) + (AiService.entries - AiService.PLUS)
+
     /**
      * Instrumented tests point it at a loopback mock server; [GeminiText] refuses any non-HTTPS
      * endpoint that is not loopback.
@@ -32,6 +35,7 @@ class AiHelper(private val prefs: AiPrefs, private val secrets: SecretStore) {
         AiService.GEMINI -> gemini
         AiService.CLAUDE -> ClaudeText(model)
         AiService.SERVER -> ChatText(service, model, base = state.serverUrl ?: throw AiFailure("Save the address of your AI server first.", AiFailure.Kind.NOT_ALLOWED))
+        AiService.PLUS -> ChatText(service, "plus", base = plusUrl.ifEmpty { throw AiFailure("${service.label} is not part of this version of the app. Choose who answers in the AI helper settings.", AiFailure.Kind.NOT_ALLOWED) })
         else -> ChatText(service, model)
     }
 

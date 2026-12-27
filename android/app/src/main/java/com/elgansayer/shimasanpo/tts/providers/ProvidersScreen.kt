@@ -32,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -71,6 +70,7 @@ import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.Tag
+import com.elgansayer.shimasanpo.ui.ai.PlusPanel
 import com.elgansayer.shimasanpo.ui.words.Expandable
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Radius
@@ -108,8 +108,8 @@ fun ProvidersScreen(model: AppModel, onBack: () -> Unit) {
     val learner by model.learner.collectAsStateWithLifecycle()
     val playing by model.preview.playing.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var keysChanged by remember { mutableIntStateOf(0) }
-    val savedKeys by produceState(emptySet<ProviderId>(), keysChanged) {
+    val secretsChanged by model.graph.secrets.changes.collectAsStateWithLifecycle()
+    val savedKeys by produceState(emptySet<ProviderId>(), secretsChanged) {
         value = withContext(Dispatchers.IO) {
             ProviderId.entries.filter { p -> p.keyName?.let { model.graph.secrets.has(it) } == true }.toSet()
         }
@@ -127,7 +127,7 @@ fun ProvidersScreen(model: AppModel, onBack: () -> Unit) {
             )
         }
         val s = state ?: return@Page
-        val selected = ProviderId.fromWeb(learner.settingString("provider"))
+        val selected = ProviderCatalog.chosen(learner.settingString("provider"))
         // The provider whose setup is open, and one the learner chose before it was ready.
         var shownWeb by rememberSaveable { mutableStateOf(selected?.web) }
         var pendingWeb by rememberSaveable { mutableStateOf<String?>(null) }
@@ -177,7 +177,6 @@ fun ProvidersScreen(model: AppModel, onBack: () -> Unit) {
             ProviderPanel(
                 model = model, info = info, prefs = prefs, state = s, learner = learner, selected = selected,
                 keySaved = p in savedKeys, playing = playing, providers = providers, scope = scope,
-                onKeysChanged = { keysChanged++ },
             )
         }
     }
@@ -211,6 +210,7 @@ private fun LessonVoicePanel(
                 val note = when {
                     consented && keyOk && p.cloud -> "Ready. Sends line text to ${info.title}."
                     consented && keyOk -> "Ready. Uses the server on this phone; English uses the device voice."
+                    p == ProviderId.PLUS -> "One subscription for nicer voices and AI translation. No key to set up."
                     p.needsKey -> "Choose to set up: agree to its terms and add your ${info.title} key."
                     else -> "Choose to set up: agree to its terms and connect to its server."
                 }
@@ -226,6 +226,7 @@ private fun LessonVoicePanel(
         if (selected != null) {
             val warning = when {
                 !s.consented(selected) -> "${selected.label} is chosen, but you have not agreed to send it text, so lessons use the device voice."
+                selected == ProviderId.PLUS && selected !in savedKeys -> "You do not subscribe to ${selected.label}, so its lines will stop with an error. Subscribe below or choose the device voice."
                 selected.needsKey && selected !in savedKeys -> "${selected.label} has no key, so its lines will stop with an error. Add a key below or choose the device voice."
                 else -> null
             }
@@ -250,7 +251,6 @@ private fun ProviderPanel(
     playing: String?,
     providers: SpeechProviders,
     scope: CoroutineScope,
-    onKeysChanged: () -> Unit,
 ) {
     val t = Ri.c
     val p = info.id
@@ -286,7 +286,7 @@ private fun ProviderPanel(
             Text(line, style = MaterialTheme.typography.bodyMedium, color = if (c.granted && !consented) t.warning else t.textSecondary)
         }
 
-        if (p.needsKey) KeyEditor(model, info, keySaved, scope, onKeysChanged)
+        if (p == ProviderId.PLUS) PlusPanel(model, keySaved) else if (p.needsKey) KeyEditor(model, info, keySaved, scope)
 
         when (p) {
             ProviderId.GEMINI -> {
@@ -317,6 +317,7 @@ private fun ProviderPanel(
                     if (v.isEmpty()) "Enter a voice ID." else saveWebSetting(model, "elevenVoiceId", v)
                 }
             }
+            ProviderId.PLUS -> {} // the server chooses the voice
             ProviderId.VOICEVOX, ProviderId.AIVIS -> LocalServerFields(model, p, consented, learner, providers, scope)
         }
 
@@ -325,7 +326,7 @@ private fun ProviderPanel(
 }
 
 @Composable
-private fun KeyEditor(model: AppModel, info: ProviderInfo, saved: Boolean, scope: CoroutineScope, onChanged: () -> Unit) {
+private fun KeyEditor(model: AppModel, info: ProviderInfo, saved: Boolean, scope: CoroutineScope) {
     val t = Ri.c
     val name = info.id.keyName ?: return
     if (saved) {
@@ -338,7 +339,6 @@ private fun KeyEditor(model: AppModel, info: ProviderInfo, saved: Boolean, scope
             QuietButton("Delete key", {
                 scope.launch {
                     withContext(Dispatchers.IO) { model.graph.secrets.put(name, null) }
-                    onChanged()
                     model.toast("${info.title} key deleted.")
                 }
             }, color = t.danger)
@@ -354,7 +354,6 @@ private fun KeyEditor(model: AppModel, info: ProviderInfo, saved: Boolean, scope
                 focus.clearFocus()
                 scope.launch {
                     withContext(Dispatchers.IO) { model.graph.secrets.put(name, value) }
-                    onChanged()
                     model.toast("${info.title} key saved.")
                 }
             }

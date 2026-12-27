@@ -19,6 +19,7 @@ class SpeechProviders(
     val openai = OpenAiTts(http, endpoints, timeouts)
     val eleven = ElevenLabsTts(http, endpoints, timeouts)
     val azure = AzureTts(http, endpoints, timeouts)
+    val plus = PlusTts(http, endpoints, timeouts)
     val local = LocalVoiceServer(http, timeouts)
 
     /** True when [provider] can read [lang]. VOICEVOX and AivisSpeech are Japanese only. */
@@ -33,6 +34,7 @@ class SpeechProviders(
         ProviderId.OPENAI -> openai.config(settings, lang)
         ProviderId.ELEVEN -> eleven.config(settings, lang)
         ProviderId.AZURE -> azure.config(settings, lang)
+        ProviderId.PLUS -> plus.config(lang)
         ProviderId.AIVIS, ProviderId.VOICEVOX -> local.config(provider, settings, lang)
     }
 
@@ -45,6 +47,7 @@ class SpeechProviders(
             ProviderId.OPENAI -> openai.synthesize(config, text, speed, requireKey(key, config.provider))
             ProviderId.ELEVEN -> eleven.synthesize(config, text, speed, requireKey(key, config.provider))
             ProviderId.AZURE -> azure.synthesize(config, text, speed, requireKey(key, config.provider))
+            ProviderId.PLUS -> plus.synthesize(config, text, speed, requireKey(key, config.provider))
             ProviderId.AIVIS, ProviderId.VOICEVOX -> local.synthesize(config, text, speed)
         }
     }
@@ -62,6 +65,7 @@ class SpeechProviders(
 
         fun requireKey(key: String?, provider: ProviderId): String {
             val k = key?.trim().orEmpty()
+            if (k.isEmpty() && provider == ProviderId.PLUS) throw SpeechFailure.Provider("Subscribe to ${provider.label} in Online voices first.", false)
             if (k.isEmpty()) throw SpeechFailure.Provider("Add your ${provider.label} API key in Voice providers first.", false)
             return k
         }

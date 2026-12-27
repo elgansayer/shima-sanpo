@@ -8,7 +8,8 @@ data class AiModel(val id: String, val label: String)
 
 /**
  * Who answers the Coach, the Lab and the AI translator. The learner pays the company directly with
- * their own key, or runs [SERVER] on their own computer for nothing.
+ * their own key, runs [SERVER] on their own computer for nothing, or subscribes to [PLUS] where the
+ * build offers it.
  */
 enum class AiService(
     /** Kept in settings and consent records; never change one. */
@@ -32,11 +33,13 @@ enum class AiService(
     GROQ("groq", "Groq", "groqKey", "https://console.groq.com/keys", "https://api.groq.com/openai/v1", Regex("gpt-oss|llama")),
     XAI("xai", "xAI (Grok)", "xaiKey", "https://console.x.ai", "https://api.x.ai/v1", Regex("fast|mini")),
     /** Ollama, LM Studio or any server with the OpenAI chat interface. Its key is optional. */
-    SERVER("server", "My own AI server", "aiServerKey", null, "", null);
+    SERVER("server", "My own AI server", "aiServerKey", null, "", null),
+    /** The developer's server for subscribers. Its key is the Google Play purchase; its address comes with the build. */
+    PLUS("plus", "Shima Sanpo Plus", "plusToken", null, "", null);
 
     val needsKey: Boolean get() = this != SERVER
-    /** Gemini uses the model the app was made for; every other service has a list to choose from. */
-    val choosesModel: Boolean get() = this != GEMINI
+    /** Gemini uses the model the app was made for and Plus the one it pays for; the others have a list to choose from. */
+    val choosesModel: Boolean get() = this != GEMINI && this != PLUS
 
     companion object {
         fun of(id: String?): AiService = entries.firstOrNull { it.id == id } ?: GEMINI
