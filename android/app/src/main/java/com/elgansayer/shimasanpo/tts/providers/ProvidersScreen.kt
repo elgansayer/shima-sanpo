@@ -144,13 +144,31 @@ fun ProvidersScreen(model: AppModel, onBack: () -> Unit) {
             }
         }
 
-        LessonVoicePanel(selected, pending, savedKeys, s) { p ->
-            shownWeb = p?.web
+        // Recorded voices: one choice per voice, with a pack for each level. An online voice comes first.
+        val recorded = model.graph.packs.catalog.groupBy { it.voice }
+        val installed by model.graph.packs.installed.collectAsStateWithLifecycle()
+        val packVoice = s.packVoice.takeIf { selected == null && it in recorded }
+        val chooseLocal = { voice: String ->
+            shownWeb = null
             pendingWeb = null
+            saveWebSetting(model, "provider", "browser")
+            scope.launch { prefs.setPackVoice(voice) }
+        }
+
+        LessonVoicePanel(selected, pending, savedKeys, s, packVoice?.let { recorded.getValue(it).first().name }, {
+            recorded.forEach { (voice, levels) ->
+                HorizontalDivider(color = t.borderSubtle)
+                VoiceOption(levels.first().name, packNote(levels, installed), packVoice == voice && pending == null, true) { chooseLocal(voice) }
+                if (packVoice == voice && pending == null) VoicePackLevels(model, levels, installed, playing, scope)
+            }
+        }) { p ->
             when {
-                p == null -> saveWebSetting(model, "provider", "browser")
-                ready(p) -> saveWebSetting(model, "provider", p.web)
-                else -> { pendingWeb = p.web }
+                p == null -> chooseLocal("")
+                else -> {
+                    shownWeb = p.web
+                    pendingWeb = if (ready(p)) null else p.web
+                    if (ready(p)) saveWebSetting(model, "provider", p.web)
+                }
             }
         }
 
@@ -172,15 +190,19 @@ private fun LessonVoicePanel(
     pending: ProviderId?,
     savedKeys: Set<ProviderId>,
     s: ProviderPrefsState,
+    /** The recorded voice in use, or null; [recordedOptions] lists them all. */
+    recorded: String?,
+    recordedOptions: @Composable () -> Unit,
     onChoose: (ProviderId?) -> Unit,
 ) {
     val t = Ri.c
     Panel {
         Heading("Voice for lessons")
         Column(Modifier.selectableGroup()) {
-            VoiceOption("Device voice", "Works offline on this phone. No key, no cost, nothing is sent.", selected == null && pending == null, true) {
+            VoiceOption("Device voice", "Works offline on this phone. No key, no cost, nothing is sent.", selected == null && pending == null && recorded == null, true) {
                 onChoose(null)
             }
+            recordedOptions()
             ProviderCatalog.all.forEach { info ->
                 HorizontalDivider(color = t.borderSubtle)
                 val p = info.id
@@ -197,7 +219,7 @@ private fun LessonVoicePanel(
         }
         if (pending != null && pending != selected) {
             Text(
-                "Finish setting up ${pending.label} below. Lessons keep using ${selected?.label ?: "the device voice"} until it is ready.",
+                "Finish setting up ${pending.label} below. Lessons keep using ${selected?.label ?: recorded ?: "the device voice"} until it is ready.",
                 style = MaterialTheme.typography.bodyMedium, color = t.warning, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -416,7 +438,7 @@ private fun TestRow(model: AppModel, info: ProviderInfo, selected: ProviderId?, 
 }
 
 @Composable
-private fun TestButton(model: AppModel, key: String, label: String, text: String, lang: Lang, enabled: Boolean, playing: String?) {
+internal fun TestButton(model: AppModel, key: String, label: String, text: String, lang: Lang, enabled: Boolean, playing: String?) {
     val on = playing == key
     SecondaryButton(
         if (on) "Stop" else label,

@@ -34,6 +34,9 @@ Each of these is off until you turn it on and agree to its terms in the app.
   the lines and translations you play, or download for offline use, is sent to the provider you chose, using
   your own API key, over HTTPS.
   No audio and no progress is sent. The provider's own terms and privacy policy apply.
+- **Recorded voices.** If you download a recorded voice, the file comes from GitHub, which sees
+  your internet address as with any download. Nothing about you or your study is sent, and the
+  voice then plays without the internet.
 - **AI helper** in the Coach, the Lab and the translator. You choose who answers: Google Gemini,
   OpenAI, Claude (Anthropic), OpenRouter, Mistral, DeepSeek, Groq, xAI, or an AI server of your
   own. Only the text you choose to send is sent: words or sentences to translate, a topic, a pasted

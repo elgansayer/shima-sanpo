@@ -13,6 +13,7 @@ import com.elgansayer.shimasanpo.core.offline.SpeechItem
 import com.elgansayer.shimasanpo.core.playback.RenderRequest
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.data.ContentStore
+import com.elgansayer.shimasanpo.packs.VoicePacks
 import com.elgansayer.shimasanpo.ui.course.CourseData
 import com.elgansayer.shimasanpo.ui.islandOf
 import com.elgansayer.shimasanpo.ui.words.WordsData
@@ -36,7 +37,7 @@ data class PackStatus(val id: String, val title: String, val total: Int, val rea
 
 /**
  * Downloads spoken audio for offline use: every level (N5 to N2), the learner's personal islands,
- * or one island. Clips are rendered with the voice and speed in use, through the same renderer
+ * one island, or a level of a recorded voice. Clips are rendered with the voice and speed in use, through the same renderer
  * and cache as playback, and kept out of cache eviction. The work runs in
  * [OfflineDownloadService] so it carries on with the screen off.
  */
@@ -46,10 +47,13 @@ class OfflineDownloads(private val graph: AppGraph) {
 
     private val downloader = OfflineDownloader(object : OfflineAudio {
         override suspend fun keys(lang: Lang, speed: Float) = graph.renderer.keys(lang, speed)
-        override fun has(key: String) = graph.cache.has(key)
-        override fun keep(key: String) = graph.cache.keep(key)
+        override fun has(key: String) = onPhone(key)
+        // A recorded clip stays in its pack; keeping a decoded copy as well would only fill the phone.
+        override fun keep(key: String) { if (!key.startsWith(VoicePacks.KEY)) graph.cache.keep(key) }
         override suspend fun render(request: RenderRequest) = graph.renderer.render(request)
     })
+
+    private fun onPhone(key: String) = key.startsWith(VoicePacks.KEY) || graph.cache.has(key)
 
     @Volatile private var built: Pair<ContentStore, OfflineCatalog>? = null
     /** Level clip lists, built once per content database (the bundled content never changes). */
@@ -94,7 +98,7 @@ class OfflineDownloads(private val graph: AppGraph) {
         val items = items(id)
         val speed = learner().speed
         val keys = Lang.entries.associateWith { lang -> if (items.any { it.lang == lang }) graph.renderer.keys(lang, speed) else null }
-        val missing = items.filterNot { graph.cache.has(keys.getValue(it.lang)!!(it.text)) }
+        val missing = items.filterNot { onPhone(keys.getValue(it.lang)!!(it.text)) }
         val cloud = Lang.entries.filter { graph.renderer.routeFor(it)?.cloud == true }.toSet()
         PackStatus(id, title, items.size, items.size - missing.size, OfflineSize.bytes(missing, speed), OfflineSize.characters(missing, cloud))
     }
@@ -127,15 +131,18 @@ class OfflineDownloads(private val graph: AppGraph) {
         stopReason = null
         _state.value = last
         try {
-            val items = ids.flatMap { items(it) }.distinct()
             var shown = 0L
-            downloader.download(items, learner().speed) { p ->
-                last = DownloadState.Running(title, p.done, p.total)
+            fun show(done: Int, total: Int) {
+                last = DownloadState.Running(title, done, total)
                 // A fast voice finishes many clips a second; the screen needs a few updates a second.
                 val now = System.nanoTime()
-                if (now - shown >= SHOW_EVERY_NS || p.done == p.total) { shown = now; _state.value = last }
+                if (now - shown >= SHOW_EVERY_NS || done == total) { shown = now; _state.value = last }
             }
-            _state.value = DownloadState.Finished(title, items.size)
+            val recorded = graph.packs.catalog.filter { VOICE + it.id in ids }
+            for (pack in recorded) graph.packs.download(pack) { bytes -> show((pack.clips * bytes / pack.bytes).toInt(), pack.clips) }
+            val items = ids.filterNot { it.startsWith(VOICE) }.flatMap { items(it) }.distinct()
+            if (items.isNotEmpty()) downloader.download(items, learner().speed) { p -> show(p.done, p.total) }
+            _state.value = DownloadState.Finished(title, items.size + recorded.sumOf { it.clips })
         } catch (e: CancellationException) {
             _state.value = DownloadState.Stopped(title, stopReason ?: CANCELLED, last.done, last.total)
             throw e
@@ -150,6 +157,8 @@ class OfflineDownloads(private val graph: AppGraph) {
     companion object {
         const val MINE = "mine"
         const val ISLAND = "island:"
+        /** Plus the ID of a recorded voice pack. */
+        const val VOICE = "voice:"
         const val CANCELLED = "Download cancelled. The clips already downloaded are kept."
         private const val SHOW_EVERY_NS = 250_000_000L
     }
