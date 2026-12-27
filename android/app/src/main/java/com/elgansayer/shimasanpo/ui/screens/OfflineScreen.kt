@@ -84,11 +84,12 @@ fun OfflineScreen(model: AppModel, onBack: () -> Unit, open: (String) -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
 
     // Recount when the voice, speed or provider choice changes, and when a download ends.
-    val voiceKey = listOf(s.speed, s.settingString("provider"), native.jaVoice, native.enVoice, native.jaEngine, native.enEngine)
+    val voice by model.graph.providerPrefs.state.collectAsStateWithLifecycle(initialValue = null)
+    val voiceKey = listOf(voice, s.speed, s.settingString("provider"), native.jaVoice, native.enVoice, native.jaEngine, native.enEngine)
     LaunchedEffect(voiceKey, running, refresh) {
         if (running) return@LaunchedEffect
         problem = null
-        voices = model.graph.renderer.routeFor(Lang.JA)?.label to model.graph.renderer.routeFor(Lang.EN)?.label
+        voices = model.graph.renderer.voiceName(Lang.JA) to model.graph.renderer.voiceName(Lang.EN)
         kept = withContext(Dispatchers.IO) { model.graph.cache.keptBytes() }
         free = withContext(Dispatchers.IO) { model.graph.cache.usableBytes() }
         if (packs.isEmpty()) packs += offline.packs()
@@ -197,7 +198,7 @@ fun OfflineScreen(model: AppModel, onBack: () -> Unit, open: (String) -> Unit) {
 
 /** The running, stopped or finished download, shown where the Download button is. */
 @Composable
-private fun DownloadCard(download: DownloadState, onCancel: () -> Unit, onDismiss: () -> Unit) {
+internal fun DownloadCard(download: DownloadState, onCancel: () -> Unit, onDismiss: () -> Unit) {
     val t = Ri.c
     when (val d = download) {
         // No live region while running: the count changes many times a second and TalkBack would read every one.
@@ -261,7 +262,7 @@ private fun PackRow(id: String, title: String, status: PackStatus?, checked: Boo
 /** Free space kept back so a download never fills the phone. */
 private const val RESERVE = 500L * 1000 * 1000
 
-private fun size(bytes: Long): String = when {
+internal fun size(bytes: Long): String = when {
     bytes >= 1_000_000_000 -> "%.1f GB".format(bytes / 1e9)
     else -> "${Math.round(bytes / 1e6).coerceAtLeast(if (bytes > 0) 1 else 0)} MB"
 }

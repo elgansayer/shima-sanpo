@@ -28,6 +28,8 @@ data class ProviderPrefsState(
     val geminiModel: String = "",
     /** Azure voice for English lines; empty means en-GB-SoniaNeural. */
     val azureEnglishVoice: String = "",
+    /** Recorded voice for Japanese while no online voice is chosen; empty means the device voice. */
+    val packVoice: String = "",
 ) {
     /** Consent counts only if it was given to the consent text shown now. */
     fun consented(p: ProviderId): Boolean =
@@ -50,6 +52,7 @@ class ProviderPrefs(context: Context) {
     private fun version(p: ProviderId) = stringPreferencesKey("consent_${p.web}_version")
     private val geminiModel = stringPreferencesKey("gemini_model")
     private val azureEnglishVoice = stringPreferencesKey("azure_english_voice")
+    private val packVoice = stringPreferencesKey("pack_voice")
 
     val state: Flow<ProviderPrefsState> = store.data.map { p ->
         ProviderPrefsState(
@@ -59,6 +62,7 @@ class ProviderPrefs(context: Context) {
             }.toMap(),
             geminiModel = p[geminiModel] ?: "",
             azureEnglishVoice = p[azureEnglishVoice] ?: "",
+            packVoice = p[packVoice] ?: "",
         )
     }
 
@@ -75,6 +79,7 @@ class ProviderPrefs(context: Context) {
 
     suspend fun setGeminiModel(value: String) { store.edit { it[geminiModel] = value.trim() } }
     suspend fun setAzureEnglishVoice(value: String) { store.edit { it[azureEnglishVoice] = value.trim() } }
+    suspend fun setPackVoice(value: String) { store.edit { it[packVoice] = value } }
 
     /** Forgets every consent and option (for example on Reset). Keys are cleared separately. */
     suspend fun clear() { store.edit { it.clear() } }

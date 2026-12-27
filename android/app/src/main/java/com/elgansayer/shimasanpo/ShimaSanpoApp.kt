@@ -15,8 +15,10 @@ import com.elgansayer.shimasanpo.data.StateRepository
 import com.elgansayer.shimasanpo.data.UserDatabase
 import com.elgansayer.shimasanpo.translate.PhoneTranslator
 import com.elgansayer.shimasanpo.translate.Translator
+import com.elgansayer.shimasanpo.packs.VoicePacks
 import com.elgansayer.shimasanpo.tts.ClipCache
 import com.elgansayer.shimasanpo.core.backup.UserState
+import com.elgansayer.shimasanpo.core.packs.VoicePack
 import com.elgansayer.shimasanpo.tts.DeviceSpeechRenderer
 import com.elgansayer.shimasanpo.tts.providers.ProviderPrefs
 import com.elgansayer.shimasanpo.tts.providers.ProviderSpeechRenderer
@@ -70,8 +72,10 @@ class AppGraph(private val app: Application) {
     private val deviceRenderer = DeviceSpeechRenderer(app, cache) { _native.value }
     private val providerRenderer = ProviderSpeechRenderer(cache, providerPrefs, secrets,
         learner = { runCatching { ready.getCompleted().repo.state.value }.getOrDefault(UserState()) })
-    /** Device voices unless the learner chose a consented provider; never falls back silently. */
-    val renderer = RoutedSpeechRenderer(deviceRenderer, providerRenderer)
+    /** Recorded voices. The bundled list is empty until packs are published; then nothing about them is shown. */
+    val packs = VoicePacks(File(app.noBackupFilesDir, "voice-packs"), VoicePack.catalog(app.assets.open("voice-packs.json").use { it.readBytes().decodeToString() }), cache)
+    /** Device voices unless the learner chose a recorded voice or a consented provider; never falls back silently. */
+    val renderer = RoutedSpeechRenderer(deviceRenderer, providerRenderer, packs, { providerPrefs.current().packVoice })
     /** Audio downloaded ahead for offline use (Settings, Offline downloads). */
     val offline by lazy { com.elgansayer.shimasanpo.offline.OfflineDownloads(this) }
 

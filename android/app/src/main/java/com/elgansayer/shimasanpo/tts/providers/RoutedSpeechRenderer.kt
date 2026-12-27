@@ -2,10 +2,12 @@ package com.elgansayer.shimasanpo.tts.providers
 
 import com.elgansayer.shimasanpo.core.playback.RenderRequest
 import com.elgansayer.shimasanpo.core.playback.RenderedClip
+import com.elgansayer.shimasanpo.core.playback.SpeechFailure
 import com.elgansayer.shimasanpo.core.playback.SpeechRenderer
 import com.elgansayer.shimasanpo.core.providers.ProviderId
 import com.elgansayer.shimasanpo.core.providers.ProviderRouting
 import com.elgansayer.shimasanpo.core.walk.Lang
+import com.elgansayer.shimasanpo.packs.VoicePacks
 import com.elgansayer.shimasanpo.tts.DeviceSpeechRenderer
 
 /**
@@ -18,12 +20,16 @@ import com.elgansayer.shimasanpo.tts.DeviceSpeechRenderer
  * - English lines follow the web's screen-off tracks: a cloud provider reads them with its English
  *   voice. VOICEVOX and AivisSpeech cannot, so English uses the device voice. With
  *   [englishWithProvider] false, English always uses the device voice (the web's live player).
+ * - With no provider, a recorded voice ([packVoice]) reads the Japanese its downloaded levels hold.
+ *   Everything else, such as English and the learner's own lines, uses [device].
  * - If the provider fails, the failure is thrown to the player. Nothing falls back to another
  *   voice or service on its own.
  */
 class RoutedSpeechRenderer(
     private val device: DeviceSpeechRenderer,
     private val provider: ProviderSpeechRenderer,
+    private val packs: VoicePacks,
+    private val packVoice: suspend () -> String,
     private val englishWithProvider: Boolean = true,
 ) : SpeechRenderer {
 
@@ -33,15 +39,26 @@ class RoutedSpeechRenderer(
         return ProviderRouting.route(p, consented = true, lang = lang, englishWithProvider = englishWithProvider)
     }
 
+    /** The recorded voice for [lang] lines now, or null. */
+    private suspend fun recorded(lang: Lang): String? =
+        if (lang == Lang.JA && provider.selected() == null) packVoice().takeIf { packs.name(it) != null } else null
+
+    /** The name of the voice for [lang] lines, or null for the device voice. */
+    suspend fun voiceName(lang: Lang): String? = routeFor(lang)?.label ?: recorded(lang)?.let(packs::name)
+
     override suspend fun render(request: RenderRequest): RenderedClip {
-        val p = routeFor(request.lang) ?: return device.render(request)
-        return provider.render(request, p)
+        routeFor(request.lang)?.let { return provider.render(request, it) }
+        recorded(request.lang)?.let { voice -> packs.render(voice, request)?.let { return it } }
+        return device.render(request)
     }
 
     /** Cache keys for [lang] text with the voice [render] would use now. */
     suspend fun keys(lang: Lang, speed: Float): (String) -> String {
-        val p = routeFor(lang) ?: return device.keys(lang, speed)
-        return provider.keys(p, lang, speed)
+        routeFor(lang)?.let { return provider.keys(it, lang, speed) }
+        val voice = recorded(lang) ?: return device.keys(lang, speed)
+        // A phone without a Japanese voice can still speak every line the recordings hold.
+        val rest = try { Result.success(device.keys(lang, speed)) } catch (e: SpeechFailure) { Result.failure(e) }
+        return { text -> packs.key(voice, text, speed) ?: rest.getOrThrow()(text) }
     }
 
     /** Same as [DeviceSpeechRenderer.reset], so existing `graph.renderer.reset()` calls keep working. */

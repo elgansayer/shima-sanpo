@@ -93,6 +93,9 @@ are summarised here.
 - Exam "Hear options" speaks each number ("1番。") and its option as two clips; the website speaks
   them as one. The options are shuffled per sitting, so only separate clips can be downloaded for
   offline use.
+- Recorded voices (`tools/voice-packs`) are built and tested, but no recording is published, so the
+  app shows nothing about them. They speak only Japanese the app ships with; English, personal lines
+  and AI answers use the device voice. Exam texts have no kana to check a recording against.
 - Offline downloads (Settings) render whole levels ahead with the voice and speed in use and keep
   them out of the cache limit. They are 16-bit WAV, so the whole course is large (estimated 1.1 GB
   for N5 up to about 5 GB for N2 at 90% speed). Coach and Lab speech is made by AI on demand and

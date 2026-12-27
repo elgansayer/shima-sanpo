@@ -101,4 +101,7 @@ The page is `tools/voice-lab/out/index.html` (set `VOICE_LAB_OUT` to write elsew
 needs `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the kokoro-onnx releases in
 `~/.local/opt/kokoro-onnx/`.
 
+`tools/voice-packs/` then records the whole course with the voice you like best, so learners can
+download it and listen free and offline: see [its README](tools/voice-packs/README.md).
+
 The website builds on its own: in `web/`, run `node build.mjs` and `node --test tests/*.mjs`.
