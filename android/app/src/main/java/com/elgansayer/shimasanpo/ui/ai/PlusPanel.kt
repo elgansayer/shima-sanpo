@@ -91,7 +91,14 @@ internal fun PlusPanel(model: AppModel, subscribed: Boolean, agreed: Boolean) {
         SecondaryButton("Manage or cancel in Google Play", { if (!WebPages.open(activity ?: return@SecondaryButton, url)) model.toast("Open the Play Store, then Payments and subscriptions.") }, Modifier.fillMaxWidth())
     } else {
         Text(
-            "Nicer voices and AI translation with nothing to set up: for lessons, the translator, the Coach and the Lab, up to a monthly allowance. Everything else in the app stays free.",
+            "Nicer voices and AI translation with nothing to set up: for lessons, the translator, the Coach and the Lab, up to a monthly allowance.",
+            style = MaterialTheme.typography.bodyLarge, color = t.textPrimary,
+        )
+        // A promise about the price: see "What it can cost you" in server/README.md.
+        Text("Why it is not free", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
+        Text(
+            "AI companies charge for every line their voices speak and every answer their AI gives. The price only covers that, Google's fee and the server. " +
+                "The app itself stays free, and so do the phone's own voice and translator.",
             style = MaterialTheme.typography.bodyLarge, color = t.textPrimary,
         )
         offers?.forEach { o ->
