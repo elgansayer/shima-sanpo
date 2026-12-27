@@ -1,8 +1,11 @@
 package com.elgansayer.shimasanpo
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -10,11 +13,17 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.elgansayer.shimasanpo.ai.AiPrefs
+import com.elgansayer.shimasanpo.ai.TranslatorChoice
+import com.elgansayer.shimasanpo.core.ai.AiFailure
+import com.elgansayer.shimasanpo.core.ai.AiService
 import com.elgansayer.shimasanpo.core.ai.AiTerms
 import com.elgansayer.shimasanpo.core.ai.GeminiText
 import com.elgansayer.shimasanpo.core.backup.UserState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
@@ -56,16 +65,20 @@ class AiFlowTest {
         graph.ready.await().repo.replaceAll(UserState(), "test")
         graph.prefs.update { it.copy(onboardingDone = false) }
         server = MockGemini()
-        graph.ai = GeminiText(base = server.base, retryDelaysMs = emptyList(), timeoutMs = 10_000)
-        AiPrefs(context).setConsent(AiTerms.gemini, true)
-        graph.secrets.put(AiPrefs.GEMINI_KEY, KEY)
+        graph.ai.gemini = GeminiText(base = server.base, retryDelaysMs = emptyList(), timeoutMs = 10_000)
+        graph.aiPrefs.setConsent(AiTerms.gemini, true)
+        graph.secrets.put(AiService.GEMINI.keyName, KEY)
+        graph.aiPrefs.setTranslator(TranslatorChoice.AI)
+        graph.aiPrefs.setSayAloud(false)
+        graph.translator.clear()
     }
 
     @After
     fun restoreGemini(): Unit = runBlocking {
-        graph.ai = GeminiText()
-        graph.secrets.put(AiPrefs.GEMINI_KEY, null)
-        AiPrefs(context).setConsent(AiTerms.gemini, false)
+        graph.ai.gemini = GeminiText()
+        graph.secrets.put(AiService.GEMINI.keyName, null)
+        graph.aiPrefs.clear()
+        graph.translator.clear()
         server.close()
     }
 
@@ -117,6 +130,66 @@ class AiFlowTest {
         rule.onNodeWithContentDescription("Add suggestion 1 to my island").performScrollTo().performClick()
         rule.waitUntil(15_000) { state().customSentences.isNotEmpty() }
         assertEquals("I went to school today.", (state().customSentences.single()["english"] as JsonPrimitive).content)
+    }
+
+    @Test
+    fun talkTranslatesExplainsTheWordsAndSaves() {
+        server.reply = reply(buildJsonObject {
+            put("kana", "えきは どこですか。")
+            put("ttsText", "駅はどこですか。")
+            put("english", "Where is the station?")
+            put("note", "")
+        }.toString())
+        finishOnboarding()
+        rule.openFromStudy("Translate and talk")
+        rule.waitUntil(15_000) { has("English or Japanese") }
+        repeat(2) { round ->
+            rule.onNodeWithText("English or Japanese").performScrollTo().performTextInput("Where is the station?")
+            rule.waitUntil(15_000) { rule.onAllNodes(hasText("Translate") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithText("Translate").performScrollTo().performClick()
+            rule.waitUntil(30_000) { rule.onAllNodesWithText("えきは どこですか。").fetchSemanticsNodes().size == round + 1 }
+        }
+        assertEquals("the same text is not paid for twice", 1, server.requests.size)
+
+        rule.onAllNodesWithText("Words").onFirst().performScrollTo().performClick()
+        rule.waitUntil(5_000) { has("station") }
+        rule.onAllNodesWithContentDescription("Save to my island").onFirst().performScrollTo().performClick()
+        rule.waitUntil(15_000) { state().customSentences.isNotEmpty() }
+        assertEquals("駅はどこですか。", (state().customSentences.single()["ttsText"] as JsonPrimitive).content)
+    }
+
+    @Test
+    fun aNewServerForgetsTheOldKeyAndAgreement(): Unit = runBlocking {
+        val terms = AiTerms.of(AiService.SERVER)
+        graph.aiPrefs.setService(AiService.SERVER)
+        graph.ai.setServer("https://one.example")
+        graph.aiPrefs.setConsent(terms, true)
+        graph.secrets.put(AiService.SERVER.keyName, KEY)
+        graph.ai.setServer("https://two.example")
+        assertEquals(null, graph.secrets.get(AiService.SERVER.keyName))
+        assertEquals(false, graph.aiPrefs.current().accepts(terms))
+        val e = runCatching { graph.ai.ask { client, access -> client.coach("ねこ です", access) } }.exceptionOrNull()
+        assertEquals(AiFailure.Kind.NOT_ALLOWED, (e as AiFailure).kind)
+    }
+
+    @Test
+    fun withdrawingTheAgreementStopsARunningJob(): Unit = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val job = async { runCatching { graph.ai.ask<Unit> { _, _ -> started.complete(Unit); awaitCancellation() } } }
+        started.await()
+        graph.aiPrefs.setConsent(AiTerms.gemini, false)
+        val e = withTimeout(5_000) { job.await() }.exceptionOrNull()
+        assertEquals(AiFailure.Kind.NOT_ALLOWED, (e as AiFailure).kind)
+        assertEquals(0, server.requests.size)
+    }
+
+    @Test
+    fun deletingTheKeyStopsARunningJob(): Unit = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val job = async { runCatching { graph.ai.ask<Unit> { _, _ -> started.complete(Unit); awaitCancellation() } } }
+        started.await()
+        graph.secrets.put(AiService.GEMINI.keyName, null)
+        assertTrue(withTimeout(5_000) { job.await() }.exceptionOrNull() is AiFailure)
     }
 
     private fun has(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()

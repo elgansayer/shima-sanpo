@@ -8,15 +8,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.elgansayer.shimasanpo.ai.AiPrefs
 import com.elgansayer.shimasanpo.core.ai.AiAccess
+import com.elgansayer.shimasanpo.core.ai.AiClient
 import com.elgansayer.shimasanpo.core.ai.AiFailure
 import com.elgansayer.shimasanpo.core.ai.AiIslands
 import com.elgansayer.shimasanpo.core.ai.AiPrompts
-import com.elgansayer.shimasanpo.core.ai.AiTerms
 import com.elgansayer.shimasanpo.core.ai.ChatTurn
 import com.elgansayer.shimasanpo.core.ai.CoachLine
-import com.elgansayer.shimasanpo.core.ai.GeminiText
 import com.elgansayer.shimasanpo.core.ai.GeneratedIsland
 import com.elgansayer.shimasanpo.core.ai.SpeechRules
 import com.elgansayer.shimasanpo.core.backup.UserState
@@ -25,10 +23,8 @@ import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
 import com.elgansayer.shimasanpo.ui.islandOf
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * One chat turn as shown: [kana] is never kanji; [ttsText] is the hidden speech text. A [hidden]
@@ -41,7 +37,6 @@ data class ChatEntry(val role: String, val kana: String, val english: String, va
  * Port of app.js 655 `withAI`: one request at a time; leaving the screen cancels it.
  */
 class AiSession(app: Application) : AndroidViewModel(app) {
-    private val prefs = AiPrefs(app)
     private var job: Job? = null
 
     var busy by mutableStateOf(false); private set
@@ -75,15 +70,13 @@ class AiSession(app: Application) : AndroidViewModel(app) {
     // Native addition to the Coach: hands-free turns
     var handsFree by mutableStateOf(false)
 
-    private fun <T> withAI(model: AppModel, work: suspend (GeminiText, AiAccess, String) -> T, onFailure: () -> Unit = {}, onSuccess: (T) -> Unit) {
+    private fun <T> withAI(model: AppModel, work: suspend (AiClient, AiAccess, String) -> T, onFailure: () -> Unit = {}, onSuccess: (T) -> Unit) {
         if (busy) { onFailure(); return }
         busy = true
         error = null
         job = viewModelScope.launch {
             try {
-                val record = prefs.current().record(AiTerms.gemini)
-                val key = withContext(Dispatchers.IO) { model.graph.secrets.get(AiPrefs.GEMINI_KEY) }
-                val result = work(model.graph.ai, AiAccess(record, key), model.learner.value.courseLevel)
+                val result = model.graph.ai.ask { client, access -> work(client, access, model.learner.value.courseLevel) }
                 busy = false
                 onSuccess(result)
             } catch (e: CancellationException) {

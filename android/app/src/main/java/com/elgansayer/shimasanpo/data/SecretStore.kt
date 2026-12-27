@@ -4,6 +4,9 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -18,6 +21,9 @@ import javax.crypto.spec.GCMParameterSpec
 class SecretStore(context: Context) {
     private val file = File(context.noBackupFilesDir, "secrets.properties")
     private val lock = Any()
+    private val _changes = MutableStateFlow(0)
+    /** Goes up whenever a key is saved or deleted, so a running request can stop using it. */
+    val changes: StateFlow<Int> = _changes
 
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -58,14 +64,16 @@ class SecretStore(context: Context) {
         val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.outputStream().use { p.store(it, null) }
         tmp.renameTo(file)
+        _changes.update { it + 1 }
     }
 
     fun has(name: String): Boolean = get(name) != null
 
-    fun clear() = synchronized(lock) { file.delete() }
+    fun clear() = synchronized(lock) { file.delete(); _changes.update { it + 1 } }
 
     companion object {
         private const val ALIAS = "renshuu_provider_keys"
-        val NAMES = listOf("geminiKey", "azureKey", "openaiKey", "elevenKey")
+        /** Keys are plain ASCII without spaces. Anything else (a line break in a paste) cannot go into a request. */
+        fun usable(key: String): Boolean = key.isNotEmpty() && key.all { it.code in 0x21..0x7E }
     }
 }

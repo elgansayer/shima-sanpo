@@ -2,14 +2,19 @@ package com.elgansayer.shimasanpo
 
 import android.app.Application
 import android.content.Context
-import com.elgansayer.shimasanpo.core.ai.GeminiText
+import com.elgansayer.shimasanpo.ai.AiHelper
+import com.elgansayer.shimasanpo.ai.AiPrefs
 import com.elgansayer.shimasanpo.core.playback.Clock
+import com.elgansayer.shimasanpo.core.translate.GlossEntry
+import com.elgansayer.shimasanpo.core.translate.TranslationCache
 import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.data.NativePrefs
 import com.elgansayer.shimasanpo.data.NativeSettings
 import com.elgansayer.shimasanpo.data.SecretStore
 import com.elgansayer.shimasanpo.data.StateRepository
 import com.elgansayer.shimasanpo.data.UserDatabase
+import com.elgansayer.shimasanpo.translate.PhoneTranslator
+import com.elgansayer.shimasanpo.translate.Translator
 import com.elgansayer.shimasanpo.tts.ClipCache
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.tts.DeviceSpeechRenderer
@@ -43,8 +48,8 @@ class Ready(val content: ContentStore, val repo: StateRepository)
 
 /**
  * Process-wide objects. Content (read-only, bundled) and learner data (Room) are separate stores.
- * Nothing here talks to the network unless the learner consents to an optional voice provider
- * (More, Online voices) and saves their own key; device voices are the default.
+ * Nothing here talks to the network unless the learner consents to an optional voice provider, AI
+ * helper or translator first; device voices are the default.
  */
 class AppGraph(private val app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -70,11 +75,13 @@ class AppGraph(private val app: Application) {
     /** Audio downloaded ahead for offline use (Settings, Offline downloads). */
     val offline by lazy { com.elgansayer.shimasanpo.offline.OfflineDownloads(this) }
 
-    /**
-     * Gemini text client for the Coach and Lab. Instrumented tests point it at a loopback mock
-     * server; [GeminiText] refuses any non-HTTPS endpoint that is not loopback.
-     */
-    @Volatile var ai: GeminiText = GeminiText()
+    val aiPrefs = AiPrefs(app)
+    /** The AI service the learner set up, for the Coach, the Lab and the AI translator. */
+    val ai by lazy { AiHelper(aiPrefs, secrets) }
+    val phoneTranslator by lazy { PhoneTranslator(app) }
+    val translator by lazy {
+        Translator(scope, aiPrefs, ai, phoneTranslator, TranslationCache(File(app.noBackupFilesDir, "translations.json"))) { ready.await().content.words.map { GlossEntry(it.written, it.reading, it.meaning) } }
+    }
 
     /** Opens the content database (copied and verified on first run) and loads learner state. */
     val ready: Deferred<Ready> = scope.async(Dispatchers.IO) {

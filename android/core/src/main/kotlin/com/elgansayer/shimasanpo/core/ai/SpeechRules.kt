@@ -45,10 +45,10 @@ object SpeechRules {
     const val CAPTURED_HIDDEN = "Your spoken transcript is captured. Original text stays hidden until the coach returns kana."
     const val CAPTURED_KANA = "Your words have been captured."
     const val READY_FOR_COACH = "Your spoken words are ready for the coach."
-    const val TRANSCRIBE_BLOCKED = "Speech recognition is blocked here. You can still type in kana."
-    const val TRANSCRIBE_PAUSED = "Transcription paused. You can try again, or type in kana."
-    const val TRANSCRIBE_UNSUPPORTED = "This phone cannot transcribe speech here. Type your words in kana to get feedback."
-    const val TRANSCRIBE_UNAVAILABLE = "Transcription is unavailable here. Type your words in kana for feedback."
+    const val TRANSCRIBE_BLOCKED = "Speech recognition is blocked here. You can still type."
+    const val TRANSCRIBE_PAUSED = "Transcription paused. You can try again, or type instead."
+    const val TRANSCRIBE_UNSUPPORTED = "This phone cannot turn speech into text here. Type your words instead."
+    const val TRANSCRIBE_UNAVAILABLE = "Transcription is unavailable here. Type your words instead."
 
     /** What the coach text box shows for a transcript: the text if kana-only, else the placeholder (app.js 640). */
     fun boxText(transcript: String): String = if (AiText.HAN.containsMatchIn(transcript)) SPOKEN_PLACEHOLDER else transcript
@@ -113,23 +113,25 @@ object RecognitionErrors {
         else -> RecognitionProblem.OTHER
     }
 
-    const val LANGUAGE_TEXT = "Japanese speech recognition is not installed on this phone. Add Japanese to your phone's speech recognition (offline speech) languages, or type instead."
+    /** [language] in English, as the phone's settings name it. */
+    fun languageText(language: String): String =
+        "$language speech recognition is not installed on this phone. Add $language to your phone's speech recognition (offline speech) languages, or type instead."
     const val NETWORK_TEXT = "The speech recognition service could not be reached. Check your connection, then try again."
     const val BUSY_TEXT = "The speech recognition service is busy. Wait a moment, then try again."
 
     /** app.js 650 wording for the mic check, with Android-specific causes. */
-    fun micCheck(problem: RecognitionProblem): String = when (problem) {
+    fun micCheck(problem: RecognitionProblem, language: String = "Japanese"): String = when (problem) {
         RecognitionProblem.PERMISSION -> SpeechRules.MIC_PERMISSION
-        RecognitionProblem.LANGUAGE_MISSING -> LANGUAGE_TEXT
+        RecognitionProblem.LANGUAGE_MISSING -> languageText(language)
         RecognitionProblem.NETWORK -> NETWORK_TEXT
         RecognitionProblem.BUSY -> BUSY_TEXT
         RecognitionProblem.NO_SPEECH, RecognitionProblem.OTHER -> SpeechRules.NO_SPEECH
     }
 
     /** app.js 640 wording for studio transcription, with Android-specific causes. */
-    fun transcription(problem: RecognitionProblem): String = when (problem) {
+    fun transcription(problem: RecognitionProblem, language: String = "Japanese"): String = when (problem) {
         RecognitionProblem.PERMISSION -> SpeechRules.TRANSCRIBE_BLOCKED
-        RecognitionProblem.LANGUAGE_MISSING -> LANGUAGE_TEXT
+        RecognitionProblem.LANGUAGE_MISSING -> languageText(language)
         RecognitionProblem.NETWORK -> NETWORK_TEXT
         RecognitionProblem.BUSY -> BUSY_TEXT
         RecognitionProblem.NO_SPEECH, RecognitionProblem.OTHER -> SpeechRules.TRANSCRIBE_PAUSED
@@ -144,11 +146,11 @@ enum class RecognizerChoice { ON_DEVICE, ONLINE, NEEDS_CONSENT, NONE }
 
 object RecognizerPolicy {
     /**
-     * [onDevice]: an on-device recogniser exists (API 31+). [onDeviceLacksJapanese]: it reported
-     * that Japanese is not installed. [online]: some other recognition service exists.
+     * [onDevice]: an on-device recogniser exists (API 31+). [onDeviceLacksLanguage]: it reported
+     * that the spoken language is not installed. [online]: some other recognition service exists.
      */
-    fun choose(onDevice: Boolean, onDeviceLacksJapanese: Boolean, online: Boolean, onlineConsented: Boolean): RecognizerChoice = when {
-        onDevice && !onDeviceLacksJapanese -> RecognizerChoice.ON_DEVICE
+    fun choose(onDevice: Boolean, onDeviceLacksLanguage: Boolean, online: Boolean, onlineConsented: Boolean): RecognizerChoice = when {
+        onDevice && !onDeviceLacksLanguage -> RecognizerChoice.ON_DEVICE
         online && onlineConsented -> RecognizerChoice.ONLINE
         online -> RecognizerChoice.NEEDS_CONSENT
         else -> RecognizerChoice.NONE

@@ -69,7 +69,7 @@ fun CoachScreen(model: AppModel, onBack: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge, color = t.textSecondary,
         )
 
-        GeminiConnection(model, conn)
+        AiHelperSetup(model, conn)
         if (capture.probed && (capture.choice == RecognizerChoice.NEEDS_CONSENT || capture.choice == RecognizerChoice.ONLINE)) OnlineSpeechConsent(conn)
 
         if (chatMode) HandsFree(model, session, capture)
@@ -90,7 +90,7 @@ fun CoachScreen(model: AppModel, onBack: () -> Unit) {
                     if (capture.busy) "Finish speaking" else "Record & transcribe", { capture.toggle() },
                     icon = if (capture.busy) Icons.Filled.Stop else Icons.Filled.Mic, selected = capture.busy,
                 )
-                if (capture.canDownloadJapanese) SecondaryButton("Get Japanese recognition", { capture.downloadJapanese() })
+                if (capture.canDownloadLanguage) SecondaryButton("Get Japanese recognition", { capture.downloadLanguage() })
             }
             StatusLine(capture.status ?: if (session.coachText == SpeechRules.SPOKEN_PLACEHOLDER) SpeechRules.READY_FOR_COACH else null)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -108,7 +108,7 @@ fun CoachScreen(model: AppModel, onBack: () -> Unit) {
             }
             StatusLine(session.error, color = t.warning)
             Muted(
-                (if (chatMode) "AI replies use Gemini. " else "Feedback uses Gemini. ") +
+                "${if (chatMode) "AI replies use" else "Feedback uses"} ${conn.service.label}. " +
                     "Microphone access is requested when you record. " + recogniserNote(capture),
             )
         }

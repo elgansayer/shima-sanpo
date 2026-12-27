@@ -49,7 +49,7 @@ fun SpeakingCheck(model: AppModel, expectedJapanese: String, modifier: Modifier 
                 if (capture.busy) "Stop listening" else "Mic check", { heard = null; capture.toggle() },
                 icon = if (capture.busy) Icons.Filled.Stop else Icons.Filled.Mic, selected = capture.busy,
             )
-            if (capture.canDownloadJapanese) SecondaryButton("Get Japanese recognition", { capture.downloadJapanese() })
+            if (capture.canDownloadLanguage) SecondaryButton("Get Japanese recognition", { capture.downloadLanguage() })
         }
         StatusLine(capture.status)
         heard?.takeIf { !capture.busy }?.let { kana ->

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.elgansayer.shimasanpo.core.ai.AiService
 import com.elgansayer.shimasanpo.core.ai.AiTerms
 import com.elgansayer.shimasanpo.core.ai.ConsentRecord
 import com.elgansayer.shimasanpo.core.ai.ConsentTerms
@@ -17,15 +18,31 @@ import kotlinx.coroutines.flow.map
 
 private val Context.aiStore: DataStore<Preferences> by preferencesDataStore(name = "ai_prefs")
 
-/** Consent decisions for the optional AI helper and online speech recognition. Both start off. */
-data class AiPrefsState(val records: Map<String, ConsentRecord> = emptyMap()) {
+/** Who translates: Google's translator on the phone, or the AI helper. */
+enum class TranslatorChoice(val id: String) { PHONE("phone"), AI("ai") }
+
+/** Consent decisions and choices for the optional online helpers. Everything starts off. */
+data class AiPrefsState(
+    val records: Map<String, ConsentRecord> = emptyMap(),
+    /** Who answers the Coach, the Lab and the AI translator. */
+    val service: AiService = AiService.GEMINI,
+    /** The chosen model of each service, by [AiService.id]. */
+    val models: Map<String, String> = emptyMap(),
+    /** The learner's own server, or null until they save its address. */
+    val serverUrl: String? = null,
+    val translator: TranslatorChoice = TranslatorChoice.PHONE,
+    /** Reads each translation out as soon as it arrives. */
+    val sayAloud: Boolean = true,
+) {
+    /** The terms of the service in use. */
+    val terms: ConsentTerms get() = AiTerms.of(service)
     fun record(terms: ConsentTerms): ConsentRecord? = records[terms.id]
     fun accepts(terms: ConsentTerms): Boolean = terms.accepts(records[terms.id])
 }
 
 /**
- * DataStore file "ai_prefs" (native only, never in backups). Nothing here is a secret: the Gemini
- * key lives in SecretStore under `geminiKey`, shared with the Gemini voice.
+ * DataStore file "ai_prefs" (native only, never in backups). Nothing here is a secret: keys live in
+ * SecretStore under [AiService.keyName], shared with the voices of the same company.
  */
 class AiPrefs(context: Context) {
     private val store = context.applicationContext.aiStore
@@ -36,12 +53,37 @@ class AiPrefs(context: Context) {
 
     val state: Flow<AiPrefsState> = store.data.map { p ->
         AiPrefsState(
-            TERMS.mapNotNull { t ->
+            records = AiTerms.all.mapNotNull { t ->
                 val g = p[granted(t)] ?: return@mapNotNull null
                 t.id to ConsentRecord(g, p[version(t)] ?: "", p[at(t)] ?: 0L)
             }.toMap(),
+            service = AiService.of(p[SERVICE]),
+            models = AiService.entries.mapNotNull { s -> p[modelOf(s)]?.let { s.id to it } }.toMap(),
+            serverUrl = p[SERVER_URL],
+            translator = TranslatorChoice.entries.firstOrNull { it.id == p[TRANSLATOR] } ?: TranslatorChoice.PHONE,
+            sayAloud = p[SAY_ALOUD] ?: true,
         )
     }
+
+    private fun modelOf(s: AiService) = stringPreferencesKey("model_${s.id}")
+
+    suspend fun setService(value: AiService) { store.edit { it[SERVICE] = value.id } }
+    /** Kept only while the learner agrees to [service], so an answer that arrives after Reset leaves nothing behind. */
+    suspend fun setModel(service: AiService, value: String) { store.edit { if (it[granted(AiTerms.of(service))] == true) it[modelOf(service)] = value } }
+
+    /**
+     * [value] must come from `ServerAddress.normalise`. The agreement and the model were for the old
+     * address, so both go. Call it through [AiHelper.setServer], which forgets the key as well.
+     */
+    suspend fun setServerUrl(value: String) {
+        val terms = AiTerms.of(AiService.SERVER)
+        store.edit { p ->
+            p[SERVER_URL] = value
+            p.remove(modelOf(AiService.SERVER)); p.remove(granted(terms)); p.remove(at(terms)); p.remove(version(terms))
+        }
+    }
+    suspend fun setTranslator(value: TranslatorChoice) { store.edit { it[TRANSLATOR] = value.id } }
+    suspend fun setSayAloud(value: Boolean) { store.edit { it[SAY_ALOUD] = value } }
 
     suspend fun current(): AiPrefsState = state.first()
 
@@ -54,12 +96,13 @@ class AiPrefs(context: Context) {
         }
     }
 
-    /** Forgets every decision (for example on Reset). The key is cleared separately. */
+    /** Forgets every decision and choice (for example on Reset). Keys are cleared separately. */
     suspend fun clear() { store.edit { it.clear() } }
 
-    companion object {
-        val TERMS = listOf(AiTerms.gemini, AiTerms.onlineSpeech)
-        /** SecretStore name of the learner's Gemini key (the web's `secrets.geminiKey`). */
-        const val GEMINI_KEY = "geminiKey"
+    private companion object {
+        val SERVICE = stringPreferencesKey("service")
+        val SERVER_URL = stringPreferencesKey("server_url")
+        val TRANSLATOR = stringPreferencesKey("translator")
+        val SAY_ALOUD = booleanPreferencesKey("say_aloud")
     }
 }

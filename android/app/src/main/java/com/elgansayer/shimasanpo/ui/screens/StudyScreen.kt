@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Translate
@@ -33,9 +34,11 @@ fun StudyScreen(open: (String) -> Unit) {
         }
         Section("Listen and speak") {
             LinkCard {
+                LinkRow("Translate and talk", "Say it in English, hear it in Japanese, and back", Icons.Filled.RecordVoiceOver, Ri.c.green) { open("talk") }
+                HorizontalDivider(color = t.borderSubtle)
                 LinkRow("Native listening", "Timed listening to real Japanese, and how much you understood", Icons.Filled.Headphones, Ri.c.blue) { open("listening") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Coach (optional AI)", "Conversation practice with your own key", Icons.Filled.Forum, Ri.c.pink) { open("coach") }
+                LinkRow("Coach (optional AI)", "Conversation practice with your own key or computer", Icons.Filled.Forum, Ri.c.pink) { open("coach") }
                 HorizontalDivider(color = t.borderSubtle)
                 LinkRow("Lab (optional AI)", "Islands from transcripts or topics, sound hooks", Icons.Filled.Science, Ri.c.violet) { open("lab") }
             }

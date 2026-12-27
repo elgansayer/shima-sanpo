@@ -7,8 +7,10 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.elgansayer.shimasanpo.tts.providers.ProvidersScreen
+import com.elgansayer.shimasanpo.ui.ai.AiSettingsScreen
 import com.elgansayer.shimasanpo.ui.ai.CoachScreen
 import com.elgansayer.shimasanpo.ui.ai.LabScreen
+import com.elgansayer.shimasanpo.ui.ai.TalkScreen
 import com.elgansayer.shimasanpo.ui.course.CourseScreen
 import com.elgansayer.shimasanpo.ui.course.openCourseUnit
 import com.elgansayer.shimasanpo.ui.exams.ExamsScreen
@@ -40,6 +42,8 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
             onPlayFrom = { id -> model.playFrom(id); nav.navigate("player") { launchSingleTop = true } },
         )
     }
+    composable("talk") { TalkScreen(model, onBack = back, open = { nav.navigate(it) }) }
+    composable("ai") { AiSettingsScreen(model, onBack = back, open = { nav.navigate(it) }) }
     composable("coach") { CoachScreen(model, onBack = back) }
     composable("lab") { LabScreen(model, onBack = back) }
     composable("dictionary") {

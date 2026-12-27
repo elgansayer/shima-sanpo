@@ -36,6 +36,7 @@ object AiReport {
         QUESTION("Lab question"),
         COACH_FEEDBACK("Coach feedback"),
         COACH_REPLY("Coach conversation reply"),
+        TRANSLATION("AI translation"),
     }
 
     /** The prefilled issue form. Field ids match the template's `id:` keys. */

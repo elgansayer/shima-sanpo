@@ -8,10 +8,11 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.elgansayer.shimasanpo.core.ai.RecognitionErrors
+import com.elgansayer.shimasanpo.core.walk.Lang
 
 /** What this phone offers for speech recognition. */
 data class RecognizerAvailability(
-    /** An on-device recogniser exists (Android 12+). It may still lack the Japanese model. */
+    /** An on-device recogniser exists (Android 12+). It may still lack the language. */
     val onDevice: Boolean,
     /** Some recognition service exists. It is treated as online: it may send audio to a server. */
     val online: Boolean,
@@ -25,10 +26,10 @@ data class RecognizerAvailability(
 }
 
 /**
- * One Japanese (ja-JP) recogniser. Must be used on the main thread. Final results only; partial
+ * One recogniser for Japanese or English. Must be used on the main thread. Final results only; partial
  * text is never shown. Nothing is recorded or kept: the service returns text.
  */
-class JapaneseRecognizer(context: Context, val onDevice: Boolean, private val callbacks: Callbacks) {
+class LineRecognizer(context: Context, lang: Lang, val onDevice: Boolean, private val callbacks: Callbacks) {
     interface Callbacks {
         /** A final result (the top hypothesis). */
         fun onResult(text: String)
@@ -42,8 +43,8 @@ class JapaneseRecognizer(context: Context, val onDevice: Boolean, private val ca
 
     private val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE, LANGUAGE)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, LANGUAGE)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang.tag)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang.tag)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
@@ -80,15 +81,11 @@ class JapaneseRecognizer(context: Context, val onDevice: Boolean, private val ca
     }
 
     /**
-     * Asks the on-device service to download Japanese (Android 13+). Returns false when that is not
-     * possible here; the learner can then add Japanese in the phone's settings.
+     * Asks the on-device service to download the language (Android 13+). Returns false when that is
+     * not possible here; the learner can then add it in the phone's settings.
      */
-    fun downloadJapanese(): Boolean {
+    fun downloadLanguage(): Boolean {
         if (!onDevice || Build.VERSION.SDK_INT < 33) return false
         return runCatching { recognizer.triggerModelDownload(intent) }.isSuccess
-    }
-
-    companion object {
-        const val LANGUAGE = "ja-JP"
     }
 }

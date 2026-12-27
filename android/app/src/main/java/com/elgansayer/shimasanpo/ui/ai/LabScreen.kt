@@ -82,7 +82,7 @@ fun LabScreen(model: AppModel, onBack: () -> Unit) {
             "Turn a transcript or a topic into a kana-only island to study before you listen.",
             style = MaterialTheme.typography.bodyLarge, color = t.textSecondary,
         )
-        GeminiConnection(model, conn)
+        AiHelperSetup(model, conn)
         StatusLine(session.error, color = t.warning)
         TranscriptPanel(model, session)
         TopicPanel(model, session, s)
@@ -120,7 +120,7 @@ private fun TranscriptPanel(model: AppModel, session: AiSession) {
             )
             if (session.transcript.isNotEmpty()) QuietButton("Clear", { session.clearTranscript() })
         }
-        Muted("When you choose Build, the transcript is sent to Gemini using your key. Nothing is sent while you paste.")
+        Muted("When you choose Build, the transcript is sent to the AI helper above. Nothing is sent while you paste.")
     }
 }
 
@@ -163,7 +163,7 @@ private fun TopicPanel(model: AppModel, session: AiSession, s: UserState) {
             if (session.busy) "Building your island…" else "Generate my island", { session.generate(model) },
             icon = Icons.Filled.AutoAwesome, enabled = session.topic.isNotBlank() && !session.busy,
         )
-        Muted("Uses your Gemini connection. AI suggestions can make mistakes; review new sentences as you learn.")
+        Muted("Uses the AI helper above. AI suggestions can make mistakes; review new sentences as you learn.")
     }
 }
 
@@ -206,7 +206,7 @@ private fun OwnListPanel(model: AppModel, session: AiSession, s: UserState) {
             if (session.busy) "Translating…" else "Make my island", { session.translateOwnList(model) },
             icon = Icons.Filled.AutoAwesome, enabled = lines in 1..AiPrompts.LIST_MAX && !session.busy,
         )
-        Muted("Lists longer than ${AiPrompts.LIST_BATCH} lines are sent in parts. Uses your Gemini connection; check the translations as you learn.")
+        Muted("Lists longer than ${AiPrompts.LIST_BATCH} lines are sent in parts. Uses the AI helper above; check the translations as you learn.")
     }
 }
 
@@ -341,6 +341,6 @@ private fun SoundHooks(model: AppModel, session: AiSession, s: UserState) {
             model.preview.play(key, listOf(PreviewPlayer.Part(word.tts.ifEmpty { word.kana }, Lang.JA, null)))
         }, Modifier.semantics { contentDescription = "Listen to ${word.kana}" }, icon = Icons.AutoMirrored.Filled.VolumeUp)
         MemoryHookEditor(model, session, word.kana, word.meaning)
-        Muted("AI sound hooks need the Gemini AI helper above. They are memory cues, not pronunciation guides.")
+        Muted("AI sound hooks need the AI helper above. They are memory cues, not pronunciation guides.")
     }
 }

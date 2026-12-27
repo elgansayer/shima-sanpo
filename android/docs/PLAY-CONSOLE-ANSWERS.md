@@ -28,15 +28,21 @@ is declared conservatively as collected.
 
 | Data type | Collected | Shared | Ephemeral | Required | Purpose |
 |---|---|---|---|---|---|
-| App activity > Other user-generated content (lines played through an online voice; topics, transcripts, coach turns and words sent to the AI helper) | Yes | No | No | Optional | App functionality |
+| App activity > Other user-generated content (lines played through an online voice; topics, transcripts, coach turns, words and sentences sent to the AI helper) | Yes | No | No | Optional | App functionality |
 | Audio > Voice or sound recordings (only when the phone has no on-device recogniser and the learner agrees to its online one) | Yes | No | No | Optional | App functionality |
+| App info and performance > Diagnostics (ML Kit, only after the learner turns on the phone translator) | Yes | No | No | Optional | Analytics |
+| Device or other IDs (ML Kit's per-installation identifier, same condition) | Yes | No | No | Optional | Analytics |
+
+**The last two rows are new and not yet in the console.** Add them before the first release that
+contains the phone translator (any version after 1.0.0), and check them against Google's current
+[ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure).
 
 "Shared: No" relies on Google's exemption for transfers the user starts and expects: each
 transfer goes to the provider the learner chose, with their own key, after they agreed in the
 app. If a reviewer disagrees, mark the same two rows as shared for App functionality.
 
 Not collected: location, personal info, financial info, contacts, photos, files, calendar,
-messages, health, web history, device IDs, app info and performance. API keys are credentials
+messages, health, web history. API keys are credentials
 stored encrypted on the device and sent only to their own provider.
 
 **Security practices**
@@ -49,7 +55,7 @@ stored encrypted on the device and sent only to their own provider.
 - Independent security review: no.
 
 Evidence: `core/providers/Http.kt`, `core/providers/ProviderModels.kt`, `core/ai/GeminiText.kt`,
-`core/ai/AiConsent.kt`, `app/ai/JapaneseRecognizer.kt`, `app/data/SecretStore.kt`,
+`core/ai/AiConsent.kt`, `core/ai/ChatText.kt`, `app/ai/LineRecognizer.kt`, `app/translate/PhoneTranslator.kt`, `app/data/SecretStore.kt`,
 `res/xml/network_security_config.xml`, `res/xml/data_extraction_rules.xml`.
 
 ## Content rating (IARC questionnaire)
@@ -61,7 +67,7 @@ PEGI 3, all ages (ClassInd).
 |---|---|
 | Ratings-relevant content in the app package | No |
 | Users interact or exchange content with each other | No |
-| Content that isn't part of the initial download | Yes: the question names AI-generated content, and the app has optional text generation with the learner's own Gemini key |
+| Content that isn't part of the initial download | Yes: the question names AI-generated content, and the app has optional text generation with the learner's own AI key or server |
 | That content can include violence, sexual material, offensive language or drugs | No: the system instruction forbids the harmful categories, and every output has a report button |
 | Promotes or sells age-restricted products | No |
 | Shares precise location with other users | No |
