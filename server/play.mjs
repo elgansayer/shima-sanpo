@@ -13,32 +13,24 @@ export class GooglePlay {
   }
 
   /**
-   * The time (ms) until which this purchase gives access, or 0. Throws when Google does not answer,
-   * so that an outage is never mistaken for an ended subscription.
+   * `until`: the time (ms) until which this purchase gives access, or 0. `replaces`: the token that this
+   * one took the place of, when someone subscribed again before the old subscription ended.
+   * Throws when Google does not answer, so that an outage is never mistaken for an ended subscription.
    */
-  async paidUntil(purchaseToken) {
+  async subscription(purchaseToken) {
     const res = await this.#request(`purchases/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}`);
-    if ([400, 404, 410].includes(res.status)) return 0;
+    if ([400, 404, 410].includes(res.status)) return { until: 0 };
     if (!res.ok) throw new Error(`Google Play answered ${res.status} to a subscription check`);
     const sub = await res.json();
     const item = (sub.lineItems ?? []).find((i) => i.productId === this.product);
     const until = Date.parse(item?.expiryTime ?? '');
     // A cancelled subscription is paid for until it expires.
-    if (!HAS_ACCESS.has(sub.subscriptionState) || !(until > Date.now())) return 0;
-    if (sub.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING') await this.#acknowledge(purchaseToken);
-    return until;
+    return { until: HAS_ACCESS.has(sub.subscriptionState) && until > Date.now() ? until : 0, replaces: sub.linkedPurchaseToken };
   }
 
-  /** Google refunds a purchase that nobody acknowledges within three days. */
-  async #acknowledge(purchaseToken) {
-    const res = await this.#request(
-      `purchases/subscriptions/${encodeURIComponent(this.product)}/tokens/${encodeURIComponent(purchaseToken)}:acknowledge`, 'POST');
-    if (!res.ok) throw new Error(`Google Play answered ${res.status} to an acknowledgement`);
-  }
-
-  async #request(path, method = 'GET') {
+  async #request(path) {
     return fetch(`${this.api}/androidpublisher/v3/applications/${this.packageName}/${path}`, {
-      method, headers: { Authorization: `Bearer ${await this.#accessToken()}` }, signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: { Authorization: `Bearer ${await this.#accessToken()}` }, signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   }
 

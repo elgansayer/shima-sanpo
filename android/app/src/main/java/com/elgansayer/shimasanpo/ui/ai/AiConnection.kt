@@ -119,7 +119,7 @@ internal fun AiHelperSetup(model: AppModel, c: AiConnectionState) {
             // The agreement and the key are for one address, so the address comes first.
             if (service != AiService.SERVER || c.state.serverUrl != null) {
                 ConsentBlock(c.prefs, c.state.terms, c.state.record(c.state.terms))
-                if (service == AiService.PLUS) PlusPanel(model, c.keySaved) else KeyEditor(model, service, c.keySaved)
+                if (service == AiService.PLUS) PlusPanel(model, c.keySaved, c.state.accepts(c.state.terms)) else KeyEditor(model, service, c.keySaved)
             }
             if (service.choosesModel && c.ready) ModelRow(model, c)
         }

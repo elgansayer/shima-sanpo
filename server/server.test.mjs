@@ -39,12 +39,12 @@ const fake = await listen(http.createServer(async (req, res) => {
     assert.ok(crypto.verify('RSA-SHA256', Buffer.from(`${head}.${claim}`), publicKey, Buffer.from(signature, 'base64url')));
     return send(200, { access_token: 'google-access', expires_in: 3600 });
   }
-  if (req.url.startsWith('/androidpublisher/')) return req.url.endsWith(':acknowledge') ? send(200, {}) : send(...google(decodeURIComponent(req.url.split('/').pop())));
+  if (req.url.startsWith('/androidpublisher/')) return send(...google(decodeURIComponent(req.url.split('/').pop())));
   return send(...paid(req.url, JSON.parse(body)));
 }));
 const asked = (part) => seen.filter((s) => s.path.includes(part));
 const subscription = (over = {}) => ({
-  subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE', acknowledgementState: 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
+  subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE',
   lineItems: [{ productId: 'plus', expiryTime: new Date(Date.now() + 20 * DAY).toISOString() }], ...over,
 });
 
@@ -78,7 +78,7 @@ test('a subscriber is answered with the owner\'s key and model, and nothing else
   assert.equal(sent.auth, 'Bearer text-key');
   assert.deepEqual(JSON.parse(sent.body), { reasoning_effort: 'low', model: 'small', messages: [{ role: 'user', content: 'hello' }], response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema: SCHEMA } } });
   const left = await (await call('/v1/allowance')).json();
-  assert.equal(left.used.text, 'hello'.length + JSON.stringify(SCHEMA).length + '{"jp":"はい"}'.length);
+  assert.equal(left.used.text, 20 + 'hello'.length + JSON.stringify(SCHEMA).length + '{"jp":"はい"}'.length);
   assert.equal(asked('subscriptionsv2').length, 1, 'Google is asked once an hour, not for each request');
 });
 
@@ -98,23 +98,22 @@ test('only a paid and unexpired subscription to this product counts', async () =
   ];
   for (const [over, ok] of cases) {
     google = () => [200, subscription(over)];
-    assert.equal(await play().paidUntil(TOKEN) > 0, ok, JSON.stringify(over));
+    assert.equal((await play().subscription(TOKEN)).until > 0, ok, JSON.stringify(over));
   }
-  assert.equal(asked(':acknowledge').length, 0);
-  google = () => [200, subscription({ acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING' })];
-  assert.ok(await play().paidUntil(TOKEN));
-  assert.equal(asked('purchases/subscriptions/plus/tokens/').filter((s) => s.method === 'POST').length, 1);
 });
 
 test('an outage of Google Play keeps known subscribers and refuses new ones', async () => {
   let now = Date.now();
   let until = now + 20 * DAY;
-  const fakePlay = { paidUntil: async () => { if (until === null) throw new Error('down'); return until; } };
+  let questions = 0;
+  const fakePlay = { subscription: async () => { questions++; if (until === null) throw new Error('down'); return { until }; } };
   const subs = new Subscribers(fakePlay, new Usage(folder(), settings().limits, () => now), () => now);
   assert.ok((await subs.check(TOKEN)).until);
   until = null;
   now += 2 * 3600_000;
   assert.ok((await subs.check(TOKEN)).until, 'two hours later');
+  assert.ok((await subs.check(TOKEN)).until);
+  assert.equal(questions, 2, 'in an outage Google is not asked at each request');
   await assert.rejects(subs.check('some-other-token-1'), { status: 503 });
   now += DAY;
   await assert.rejects(subs.check(TOKEN), { status: 503 });
@@ -129,9 +128,9 @@ test('an outage of Google Play keeps known subscribers and refuses new ones', as
 test('made-up tokens cannot flood Google Play', async () => {
   let questions = 0;
   const now = Date.now();
-  const subs = new Subscribers({ paidUntil: async () => { questions++; return 0; } }, new Usage(folder(), settings().limits), () => now);
-  for (let i = 0; i < 200; i++) await assert.rejects(subs.check(`made-up-token-number-${i}`));
-  assert.equal(questions, 60);
+  const subs = new Subscribers({ subscription: async () => { questions++; return { until: 0 }; } }, new Usage(folder(), settings().limits), () => now);
+  for (let i = 0; i < 1100; i++) await assert.rejects(subs.check(`made-up-token-number-${i}`));
+  assert.equal(questions, 1000);
 });
 
 test('speech is paid for once, whoever asks', async () => {
@@ -197,7 +196,7 @@ test('the speech cache stays under its size and survives a restart', () => {
 
 test('bad requests are refused before they cost anything', async () => {
   const call = await start();
-  const bad = [['/v1/chat/completions', { messages: [] }], ['/v1/chat/completions', { messages: [{ role: 'tool', content: 'x' }] }], ['/v1/chat/completions', { messages: [{ role: 'user', content: [{}] }] }],
+  const bad = [['/v1/chat/completions', { messages: [] }], ['/v1/chat/completions', { messages: [{ role: 'user', content: '' }, { role: 'user', content: 'x' }] }], ['/v1/chat/completions', { messages: [{ role: 'tool', content: 'x' }] }], ['/v1/chat/completions', { messages: [{ role: 'user', content: [{}] }] }],
     ['/v1/chat/completions', ask('x'.repeat(30_001))], ['/v1/audio/speech', say('')], ['/v1/audio/speech', say('x'.repeat(2001))]];
   for (const [route, body] of bad) assert.equal((await call(route, body)).status, 400, route);
   assert.equal((await call('/v1/audio/speech', say('x'.repeat(70_000)))).status, 413);
@@ -211,4 +210,87 @@ test('settings without a spending limit are refused', () => {
   assert.throws(() => readConfig({ ...env, TEXT_ALL_MONTH: '' }), /TEXT_ALL_MONTH/);
   assert.throws(() => readConfig({ ...env, TEXT_EACH_MONTH: 'lots' }), /TEXT_EACH_MONTH/);
   assert.throws(() => readConfig({ DATA_DIR: '/x' }), /TEXT_URL/);
+});
+
+test('subscribing again moves the counts and ends the old token', async () => {
+  const dir = folder();
+  const limits = settings().limits;
+  const usage = new Usage(dir, limits);
+  const links = { [TOKEN]: undefined, 'token-second-time': TOKEN, 'token-third-time': 'token-second-time' };
+  const fakePlay = { subscription: async (t) => ({ until: Date.now() + DAY, replaces: links[t] }) };
+  const { user } = await new Subscribers(fakePlay, usage).check(TOKEN);
+  usage.take(user, 'speech', 15);
+  usage.save();
+  // The second token was never seen by the server.
+  const after = new Usage(dir, limits);
+  const subs = new Subscribers(fakePlay, after);
+  const third = await subs.check('token-third-time');
+  assert.equal(after.of(third.user).speech, 15);
+  assert.throws(() => after.take(third.user, 'speech', 10), { status: 402 });
+  for (const old of [TOKEN, 'token-second-time']) await assert.rejects(subs.check(old), { status: 401 });
+  after.save();
+  await assert.rejects(new Subscribers(fakePlay, new Usage(dir, limits)).check(TOKEN), { status: 401 }, 'also after a restart');
+});
+
+test('work that was probably paid for is counted, also when its answer is lost', async () => {
+  const config = settings({ limits: { each: { text: 20_000, speech: 1000 }, all: { text: 1e6, speech: 1000 } } });
+  const call = await start(config);
+  paid = () => [200, Buffer.from('{"choices": the learner wrote this')];
+  const errors = [];
+  const { error } = console;
+  console.error = (line) => errors.push(line);
+  try {
+    for (const res of [await call('/v1/chat/completions', ask('hello')), await call('/v1/audio/speech', say('おはよう'))]) assert.equal(res.status, 504);
+  } finally { console.error = error; }
+  assert.deepEqual((await (await call('/v1/allowance')).json()).used, { text: 10_025, speech: 4 });
+  assert.doesNotMatch(errors.join(), /learner/, 'logs hold no text');
+});
+
+test('a full disk stops the spending, not the server', async () => {
+  const config = settings();
+  const usage = new Usage(config.dir, config.limits);
+  const cache = new SpeechCache(config.dir, 1e6);
+  const base = await listen(createServer(config, { play: play(), usage, cache }));
+  const speak = (text) => fetch(`${base}/v1/audio/speech`, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}` }, body: JSON.stringify(say(text)) });
+  const { error } = console;
+  console.error = () => {};
+  try {
+    fs.rmSync(path.join(config.dir, 'speech'), { recursive: true });
+    const res = await speak('はい');
+    assert.equal((await res.arrayBuffer()).byteLength, 4800, 'audio that cannot be kept is still played');
+    fs.mkdirSync(path.join(config.dir, 'usage.json.part'));
+    usage.save();
+    assert.equal((await speak('いいえ')).status, 503);
+    fs.rmdirSync(path.join(config.dir, 'usage.json.part'));
+    usage.save();
+    assert.equal((await speak('いいえ')).status, 200);
+  } finally { console.error = error; }
+});
+
+test('characters given back after midnight do not make the new month larger', () => {
+  let now = Date.UTC(2027, 0, 31, 23, 59);
+  const usage = new Usage(folder(), settings().limits, () => now);
+  const giveBack = usage.take('u', 'text', 50);
+  now += 120_000;
+  giveBack();
+  assert.equal(usage.of('u').text, 0);
+  assert.equal(usage.data.all.text, 0);
+});
+
+test('a reader that does not read keeps its place in the queue', async () => {
+  paid = () => [200, Buffer.alloc(30_000_000)];
+  const config = settings({ limits: { each: { text: 100, speech: 1000 }, all: { text: 100, speech: 1000 } }, cacheBytes: 1e9 });
+  const base = await listen(createServer(config, { play: play() }));
+  const headers = { Authorization: `Bearer ${TOKEN}` };
+  const open = (text) => new Promise((done) => {
+    const req = http.request(`${base}/v1/audio/speech`, { method: 'POST', headers, agent: false }, (res) => { res.pause(); res.on('error', () => {}); done([req, res.statusCode]); });
+    req.on('error', () => {});
+    req.end(JSON.stringify(say(text)));
+  });
+  const slow = [await open('一'), await open('二'), await open('三')];
+  assert.deepEqual(slow.map((s) => s[1]), [200, 200, 200]);
+  assert.equal((await open('四'))[1], 429);
+  slow.forEach(([req]) => req.destroy());
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal((await fetch(`${base}/v1/audio/speech`, { method: 'POST', headers, body: JSON.stringify(say('五')) })).status, 200);
 });

@@ -75,12 +75,15 @@ class PlusTest {
     }
 
     @Test fun refusalsSayWhatToDo() {
-        for ((status, words) in listOf(401 to "Check again", 402 to "starts again next month")) {
+        for ((status, words) in listOf(401 to "Check again", 402 to "starts again next month", 504 to "complete answer")) {
             val text = assertThrows(AiFailure::class.java) { runBlocking { ChatText(AiService.PLUS, "plus", url, server(status, "{}")).translate("station", Lang.JA, access) } }
             assertTrue(text.message!!.contains(words))
+            assertEquals("not tried again by itself", 1, sent.size)
             val voice = SpeechProviders(server(status, "{}"), ProviderEndpoints(plus = url))
             val spoken = assertThrows(SpeechFailure.Provider::class.java) { runBlocking { voice.synthesize(voice.resolve(ProviderId.PLUS, ProviderSettings(), Lang.JA), "はい", 1f, "t") } }
             assertTrue(spoken.message!!.contains(words))
+            assertEquals(2, sent.size)
+            sent.clear()
         }
     }
 

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.elgansayer.shimasanpo.ai.AiHelper
 import com.elgansayer.shimasanpo.ai.AiPrefs
+import com.elgansayer.shimasanpo.core.ai.AiFailure
 import com.elgansayer.shimasanpo.core.playback.Clock
 import com.elgansayer.shimasanpo.core.translate.GlossEntry
 import com.elgansayer.shimasanpo.core.translate.TranslationCache
@@ -88,7 +89,9 @@ class AppGraph(private val app: Application) {
     /** The AI service the learner set up, for the Coach, the Lab and the AI translator. */
     val ai by lazy { AiHelper(aiPrefs, secrets, BuildConfig.PLUS_URL) }
     /** The subscription in Google Play, or null in a build that does not offer it. */
-    val plus: PlusStore? by lazy { createPlusStore(app, secrets) }
+    val plus: PlusStore? by lazy { createPlusStore(app, secrets, scope) }
+    /** For each time the app opens: see [PlusStore.refresh]. */
+    fun checkPlus() { plus?.let { scope.launch { try { it.refresh() } catch (_: AiFailure) {} } } }
     val phoneTranslator by lazy { PhoneTranslator(app) }
     val translator by lazy {
         Translator(scope, aiPrefs, ai, phoneTranslator, TranslationCache(File(app.noBackupFilesDir, "translations.json"))) { ready.await().content.words.map { GlossEntry(it.written, it.reading, it.meaning) } }

@@ -14,17 +14,23 @@ import { pathToFileURL } from 'node:url';
 import { GooglePlay } from './play.mjs';
 
 const CHECK_AGAIN_MS = 60 * 60_000;
-/** A refused token is asked about again soon: a slow payment can still arrive. */
-const REFUSED_AGAIN_MS = 60_000;
+/** After a refusal (a slow payment can still arrive) or an outage, Google is asked again this soon. */
+const SOON_MS = 60_000;
 /** How long a known subscriber is still served while Google Play does not answer. */
 const OUTAGE_MS = 24 * 60 * 60_000;
-const NEW_TOKENS_A_MINUTE = 60;
+/** For everyone together; Google allows 3,000 questions a minute. The proxy limits each address (README.md). */
+const NEW_TOKENS_A_MINUTE = 1000;
 const AT_ONCE = 3;
 const MAX_BODY = 64 * 1024;
 const MAX_TEXT = 30_000;
 const MAX_SPEECH = 2_000;
+/** Services also charge for the wrapping of each message. */
+const EACH_MESSAGE = 20;
+/** Counted for an answer that broke off or came too late: the service has probably charged for it. */
+const LOST_ANSWER = 10_000;
 
 const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
+const userOf = (token) => sha(token).slice(0, 32);
 
 class Refusal extends Error {
   constructor(status, code, message) { super(message); Object.assign(this, { status, code }); }
@@ -36,42 +42,65 @@ export class Usage {
     Object.assign(this, { file: path.join(dir, 'usage.json'), limits, now });
     try { this.data = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch (e) {
       if (e.code !== 'ENOENT') throw e; // a damaged count must not become a free month
-      this.data = { month: '', all: { text: 0, speech: 0 }, each: {} };
+      this.data = { month: '', replaced: {} };
     }
     this.#month();
   }
 
   #month() {
     const month = new Date(this.now()).toISOString().slice(0, 7);
-    if (this.data.month !== month) this.data = { month, all: { text: 0, speech: 0 }, each: {} };
+    if (this.data.month !== month) this.data = { month, all: { text: 0, speech: 0 }, each: {}, replaced: this.data.replaced };
   }
 
   of(user) { this.#month(); return this.data.each[user] ?? { text: 0, speech: 0 }; }
   knows(user) { return user in this.data.each; }
+  isReplaced(user) { return user in this.data.replaced; }
+
+  /** Subscribing again is no way to a second allowance: the counts move to the new token and the old one ends. */
+  replace(old, user) {
+    this.#month();
+    const { text, speech } = this.of(old);
+    const mine = (this.data.each[user] ??= { text: 0, speech: 0 });
+    mine.text += text;
+    mine.speech += speech;
+    delete this.data.each[old];
+    this.data.replaced[old] = true;
+    this.#saveSoon(1000);
+  }
 
   /** Counts [n] characters before they are paid for, or refuses. The returned function gives them back. */
   take(user, kind, n) {
     this.#month();
+    if (this.broken) throw new Refusal(503, 'not_counting', 'The counts cannot be saved, so nothing is spent.');
     const mine = (this.data.each[user] ??= { text: 0, speech: 0 });
     if (mine[kind] + n > this.limits.each[kind]) throw new Refusal(402, 'allowance_used', 'The allowance of this month is used up.');
     if (this.data.all[kind] + n > this.limits.all[kind]) throw new Refusal(503, 'service_full', 'The service has reached its limit for this month.');
     this.add(user, kind, n);
     const month = this.data.month;
-    return () => { if (this.data.month === month) this.add(user, kind, -n); };
+    return () => { this.#month(); if (this.data.month === month) this.add(user, kind, -n); };
   }
 
   add(user, kind, n) {
     this.#month();
     (this.data.each[user] ??= { text: 0, speech: 0 })[kind] += n;
     this.data.all[kind] += n;
-    this.timer ??= setTimeout(() => this.save(), 1000).unref();
+    this.#saveSoon(1000);
   }
+
+  #saveSoon(ms) { this.timer ??= setTimeout(() => this.save(), ms).unref(); }
 
   save() {
     clearTimeout(this.timer);
     this.timer = undefined;
-    fs.writeFileSync(`${this.file}.part`, JSON.stringify(this.data));
-    fs.renameSync(`${this.file}.part`, this.file);
+    try {
+      fs.writeFileSync(`${this.file}.part`, JSON.stringify(this.data));
+      fs.renameSync(`${this.file}.part`, this.file);
+      this.broken = false;
+    } catch (e) {
+      console.error(`counts not saved: ${e.code}`);
+      this.broken = true;
+      this.#saveSoon(10_000);
+    }
   }
 }
 
@@ -81,7 +110,9 @@ export class SpeechCache {
     this.dir = path.join(dir, 'speech');
     this.maxBytes = maxBytes;
     fs.mkdirSync(this.dir, { recursive: true });
-    const files = fs.readdirSync(this.dir).map((name) => ({ name, stat: fs.statSync(path.join(this.dir, name)) }));
+    const names = fs.readdirSync(this.dir);
+    names.filter((n) => n.endsWith('.part')).forEach((n) => fs.rmSync(path.join(this.dir, n), { force: true }));
+    const files = names.filter((n) => !n.endsWith('.part')).map((name) => ({ name, stat: fs.statSync(path.join(this.dir, name)) }));
     files.sort((a, b) => a.stat.mtimeMs - b.stat.mtimeMs);
     this.sizes = new Map(files.map((f) => [f.name, f.stat.size]));
     this.total = files.reduce((n, f) => n + f.stat.size, 0);
@@ -96,7 +127,15 @@ export class SpeechCache {
   }
 
   put(key, audio) {
-    fs.writeFileSync(path.join(this.dir, key), audio);
+    const part = path.join(this.dir, `${key}.part`);
+    try {
+      fs.writeFileSync(part, audio);
+      fs.renameSync(part, path.join(this.dir, key));
+    } catch (e) { // the learner still gets the audio
+      console.error(`audio not kept: ${e.code}`);
+      fs.rmSync(part, { force: true });
+      return;
+    }
     this.total += audio.length - (this.sizes.get(key) ?? 0);
     this.sizes.set(key, audio.length);
     for (const [old, size] of this.sizes) {
@@ -117,10 +156,10 @@ export class Subscribers {
   constructor(play, usage, now = Date.now) { Object.assign(this, { play, usage, now }); }
 
   async check(token) {
-    const user = sha(token).slice(0, 32);
+    const user = userOf(token);
+    if (this.usage.isReplaced(user)) return this.#answer(user, { until: 0 });
     const known = this.#known.get(user);
-    const fresh = known && known.checked + (known.until ? CHECK_AGAIN_MS : REFUSED_AGAIN_MS) > this.now();
-    if (fresh && (!known.until || known.until > this.now())) return this.#answer(user, known);
+    if (known?.askAgain > this.now()) return this.#answer(user, known);
     // Requests at the same moment share one question.
     if (!this.#asking.has(user)) this.#asking.set(user, this.#ask(user, token, known).finally(() => this.#asking.delete(user)));
     return this.#answer(user, await this.#asking.get(user));
@@ -139,13 +178,24 @@ export class Subscribers {
       if (++this.#minute.count > NEW_TOKENS_A_MINUTE) throw new Refusal(429, 'busy', 'Too many new subscribers at once. Try again in a minute.');
     }
     try {
-      const entry = { until: await this.play.paidUntil(token), checked: this.now() };
+      const { until, replaces } = await this.play.subscription(token);
+      const old = [];
+      for (let next = until && replaces; next && old.length < 10 && !this.usage.isReplaced(userOf(next));) {
+        old.push(userOf(next));
+        next = (await this.play.subscription(next)).replaces;
+      }
+      old.forEach((o) => this.usage.replace(o, user));
+      const checked = this.now();
+      const entry = { until, checked, askAgain: until ? Math.min(until, checked + CHECK_AGAIN_MS) : checked + SOON_MS };
       if (this.#known.size > 50_000) this.#known.clear();
       this.#known.set(user, entry);
       return entry;
     } catch (e) {
-      console.error(`subscription check failed: ${e.message}`);
-      if (known?.until && known.checked + OUTAGE_MS > this.now()) return known;
+      console.error(`subscription check failed: ${e.name === 'Error' ? e.message : e.name}`);
+      if (known?.until && known.checked + OUTAGE_MS > this.now()) {
+        known.askAgain = this.now() + SOON_MS;
+        return known;
+      }
       throw new Refusal(503, 'play_unavailable', 'Google Play could not be asked about the subscription.');
     }
   }
@@ -156,33 +206,38 @@ export function createServer(config, { play, usage = new Usage(config.dir, confi
   const busy = new Map();
   const speaking = new Map();
 
-  async function upstream({ url, key }, route, body) {
+  /** 502: the service did nothing, so the characters are given back. 504: it has probably charged for them. */
+  async function upstream({ url, key }, route, body, read) {
     const res = await fetch(`${url}${route}`, {
       method: 'POST', signal: AbortSignal.timeout(80_000), body: JSON.stringify(body),
       headers: { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }) },
-    }).catch((e) => { throw new Refusal(502, 'no_answer', `${route}: ${e.name}`); });
-    if (!res.ok) { await res.body?.cancel(); throw new Refusal(502, 'no_answer', `${route}: status ${res.status}`); }
-    return res;
+    }).catch((e) => { throw new Refusal(e.name === 'TimeoutError' ? 504 : 502, 'no_answer', `${route}: ${e.name}`); });
+    if (!res.ok) { res.body?.cancel().catch(() => {}); throw new Refusal(502, 'no_answer', `${route}: status ${res.status}`); }
+    try { return await read(res); } catch (e) { throw new Refusal(504, 'no_answer', `${route}: unusable answer (${e.name})`); }
   }
 
   async function chat(user, body) {
     if (!config.text) throw new Refusal(404, 'not_offered', 'This server offers no text.');
     const messages = Array.isArray(body.messages) ? body.messages : [];
-    const fine = messages.length > 0 && messages.length <= 40 && messages.every((m) => ['system', 'user', 'assistant'].includes(m?.role) && typeof m.content === 'string');
+    const fine = messages.length > 0 && messages.length <= 40 && messages.every((m) => ['system', 'user', 'assistant'].includes(m?.role) && typeof m.content === 'string' && m.content);
     // The shape of the answer is read by the model too, so it counts like the messages.
     const schema = body.response_format?.json_schema?.schema;
-    const size = fine ? messages.reduce((n, m) => n + m.content.length, schema ? JSON.stringify(schema).length : 0) : 0;
+    const size = fine ? messages.reduce((n, m) => n + m.content.length + EACH_MESSAGE, schema ? JSON.stringify(schema).length : 0) : 0;
     if (!size || size > MAX_TEXT) throw new Refusal(400, 'bad_request', 'Send between 1 and 30,000 characters of messages.');
     const giveBack = usage.take(user, 'text', size);
     let answer;
     try {
-      const res = await upstream(config.text, '/chat/completions', {
+      answer = await upstream(config.text, '/chat/completions', {
         ...config.text.extra, model: config.text.model, messages: messages.map(({ role, content }) => ({ role, content })),
         ...(schema && { response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema } } }),
+      }, async (res) => {
+        const choice = (await res.json()).choices?.[0];
+        return { content: String(choice?.message?.content ?? ''), finish: String(choice?.finish_reason ?? 'stop') };
       });
-      const choice = (await res.json()).choices?.[0];
-      answer = { content: String(choice?.message?.content ?? ''), finish: String(choice?.finish_reason ?? 'stop') };
-    } catch (e) { giveBack(); throw e; }
+    } catch (e) {
+      if (e.status === 502) giveBack(); else usage.add(user, 'text', LOST_ANSWER);
+      throw e;
+    }
     usage.add(user, 'text', answer.content.length);
     return { choices: [{ index: 0, message: { role: 'assistant', content: answer.content }, finish_reason: answer.finish }] };
   }
@@ -201,12 +256,14 @@ export function createServer(config, { play, usage = new Usage(config.dir, confi
     const giveBack = usage.take(user, 'speech', input.length);
     speaking.set(key, (async () => {
       try {
-        const res = await upstream(config.speech, '/audio/speech', { model: config.speech.model, voice, input, speed, response_format: 'pcm' });
-        const audio = Buffer.from(await res.arrayBuffer());
-        if (audio.length < 1000 || res.headers.get('content-type')?.includes('json')) throw new Refusal(502, 'no_answer', '/audio/speech: no audio');
+        const audio = await upstream(config.speech, '/audio/speech', { model: config.speech.model, voice, input, speed, response_format: 'pcm' }, async (res) => {
+          const bytes = Buffer.from(await res.arrayBuffer());
+          if (bytes.length < 1000 || res.headers.get('content-type')?.includes('json')) throw new Error('no audio');
+          return bytes;
+        });
         cache.put(key, audio);
         return audio;
-      } catch (e) { giveBack(); throw e; }
+      } catch (e) { if (e.status === 502) giveBack(); throw e; }
     })().finally(() => speaking.delete(key)));
     return speaking.get(key);
   }
@@ -225,7 +282,7 @@ export function createServer(config, { play, usage = new Usage(config.dir, confi
     return body;
   }
 
-  async function answer(req) {
+  async function answer(req, res) {
     const route = `${req.method} ${req.url.split('?')[0]}`;
     if (route === 'GET /healthz') return { ok: true };
     const token = /^Bearer ([A-Za-z0-9._-]{16,1000})$/.exec(req.headers.authorization ?? '')?.[1];
@@ -235,21 +292,23 @@ export function createServer(config, { play, usage = new Usage(config.dir, confi
     const work = { 'POST /v1/chat/completions': chat, 'POST /v1/audio/speech': speech }[route];
     if (!work) throw new Refusal(404, 'not_found', 'There is nothing here.');
     if ((busy.get(user) ?? 0) >= AT_ONCE) throw new Refusal(429, 'busy', 'Wait for your other requests to finish.');
+    if (res.destroyed) return null;
     busy.set(user, (busy.get(user) ?? 0) + 1);
-    try { return await work(user, await read(req)); } finally {
-      if (busy.get(user) === 1) busy.delete(user); else busy.set(user, busy.get(user) - 1);
-    }
+    // Until the reply has left, so that slow readers cannot fill the memory.
+    res.once('close', () => { if (busy.get(user) === 1) busy.delete(user); else busy.set(user, busy.get(user) - 1); });
+    return work(user, await read(req));
   }
 
   const server = http.createServer(async (req, res) => {
     let status = 200;
     let body;
-    try { body = await answer(req); } catch (e) {
+    try { body = await answer(req, res); } catch (e) {
       const known = e instanceof Refusal;
       status = known ? e.status : 500;
-      // The reason can name the company behind the service, so it goes to the log only. Neither has text or a token in it.
-      if (status >= 500) console.error(`${status} ${known ? `${e.code} ${e.message}` : e.stack}`);
-      body = { error: { code: known ? e.code : 'internal', message: status === 502 || !known ? 'The service had a problem. Try again later.' : e.message } };
+      // The reason can name the company behind the service, so it goes to the log only. The message of an
+      // unexpected error can quote what a learner wrote, so only its place is logged.
+      if (status >= 500) console.error(`${status} ${known ? `${e.code} ${e.message}` : `${e.name} ${e.stack?.split('\n').find((l) => /^\s+at /.test(l))?.trim()}`}`);
+      body = { error: { code: known ? e.code : 'internal', message: status === 502 || status === 504 || !known ? 'The service had a problem. Try again later.' : e.message } };
     }
     if (res.destroyed) return;
     const bytes = Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body));
@@ -260,6 +319,7 @@ export function createServer(config, { play, usage = new Usage(config.dir, confi
     res.end(bytes);
   });
   server.requestTimeout = 30_000;
+  server.timeout = 120_000; // longer than the slowest answer; ends readers that stopped reading
   server.on('close', () => usage.save());
   return server;
 }

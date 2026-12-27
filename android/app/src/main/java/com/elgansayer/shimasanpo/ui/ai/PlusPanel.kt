@@ -35,16 +35,16 @@ import com.elgansayer.shimasanpo.ui.WebPages
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * The subscription, where another service has its key: what it gives and costs, or how much of it is
- * used this month. [subscribed] is true once the purchase is saved on this phone.
+ * used this month. [subscribed] is true once the purchase is saved on this phone. The server is asked
+ * nothing before the learner [agreed] to its terms.
  */
 @Composable
-internal fun PlusPanel(model: AppModel, subscribed: Boolean) {
+internal fun PlusPanel(model: AppModel, subscribed: Boolean, agreed: Boolean) {
     val store = model.graph.plus ?: return
     val t = Ri.c
     val label = AiService.PLUS.label
@@ -55,25 +55,22 @@ internal fun PlusPanel(model: AppModel, subscribed: Boolean) {
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
 
-    // The app's scope, so a payment is still saved and confirmed when the learner leaves the screen.
     suspend fun load() {
         busy = true
         problem = null
         try {
-            model.graph.scope.async {
-                if (store.refresh()) allowance = Plus.allowance(BuildConfig.PLUS_URL, withContext(Dispatchers.IO) { model.graph.secrets.get(AiService.PLUS.keyName) }.orEmpty())
-                else offers = store.offers()
-            }.await()
+            if (!store.refresh()) offers = store.offers()
+            else if (agreed) allowance = Plus.allowance(BuildConfig.PLUS_URL, withContext(Dispatchers.IO) { model.graph.secrets.get(AiService.PLUS.keyName) }.orEmpty())
         } catch (e: AiFailure) { problem = e.message } finally { busy = false }
     }
-    LaunchedEffect(Unit) { load() }
+    // A purchase that has just been saved changes [subscribed].
+    LaunchedEffect(subscribed, agreed) { load() }
 
     fun buy(offer: PlusOffer) {
         busy = true
         problem = null
         scope.launch {
-            val bought = try { model.graph.scope.async { store.buy(activity ?: return@async false, offer) }.await() } catch (e: AiFailure) { problem = e.message; false } finally { busy = false }
-            if (bought) load()
+            try { activity?.let { store.buy(it, offer) } } catch (e: AiFailure) { problem = e.message } finally { busy = false }
         }
     }
 
@@ -82,6 +79,7 @@ internal fun PlusPanel(model: AppModel, subscribed: Boolean) {
             Icon(Icons.Filled.CheckCircle, null, Modifier.size(24.dp), tint = t.primary)
             Text("You subscribe to $label.", Modifier.padding(start = Space.sm), style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
         }
+        if (!agreed) Text("Turn on the agreement above to use it.", style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
         allowance?.let { a ->
             val used = listOfNotNull(
                 PlusAllowance.percent(a.textUsed, a.textLimit)?.let { "$it% of the translations and AI answers" },

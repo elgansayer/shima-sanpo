@@ -286,7 +286,7 @@ private fun ProviderPanel(
             Text(line, style = MaterialTheme.typography.bodyMedium, color = if (c.granted && !consented) t.warning else t.textSecondary)
         }
 
-        if (p == ProviderId.PLUS) PlusPanel(model, keySaved) else if (p.needsKey) KeyEditor(model, info, keySaved, scope)
+        if (p == ProviderId.PLUS) PlusPanel(model, keySaved, consented) else if (p.needsKey) KeyEditor(model, info, keySaved, scope)
 
         when (p) {
             ProviderId.GEMINI -> {

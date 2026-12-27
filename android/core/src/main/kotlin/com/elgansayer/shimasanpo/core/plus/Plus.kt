@@ -38,10 +38,12 @@ object Plus {
     fun refusal(status: Int): String? = when (status) {
         401 -> "Your ${AiService.PLUS.label} subscription could not be confirmed. Open it in the AI helper settings and tap Check again."
         402 -> "You have used this month's ${AiService.PLUS.label} allowance. It starts again next month. The phone's own translator and voice still work."
+        // The answer was lost after the service had worked on it, so asking again by itself would use more of the allowance.
+        504 -> "${AiService.PLUS.label} did not get a complete answer. Please try again."
         else -> null
     }
 
-    /** Asks the server about a subscription. This also confirms a new purchase to Google. */
+    /** Asks the server how much of this month's allowance is used. */
     suspend fun allowance(url: String, token: String, transport: HttpTransport = UrlConnectionTransport(maxResponseBytes = 64 * 1024)): PlusAllowance {
         val response = try {
             transport.execute(HttpRequest("GET", "$url/v1/allowance", mapOf("Authorization" to "Bearer $token"), timeoutMs = 20_000))

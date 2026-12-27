@@ -25,9 +25,13 @@ data class PlusOffer(
 interface PlusStore {
     suspend fun offers(): List<PlusOffer>
 
-    /** Asks Google Play whether this account subscribes, and saves or forgets the purchase to match. */
+    /**
+     * Asks Google Play whether this account subscribes, and saves or forgets the purchase to match.
+     * A new purchase is confirmed to Google, which refunds it after three days otherwise. It can come
+     * from the Play Store or finish while the app is closed, so this also runs whenever the app opens.
+     */
     suspend fun refresh(): Boolean
 
-    /** Opens Google Play's payment sheet. False when the learner closed it. */
+    /** Opens Google Play's payment sheet. False when the learner closed it. The purchase is kept even if nobody waits any more. */
     suspend fun buy(activity: Activity, offer: PlusOffer): Boolean
 }
