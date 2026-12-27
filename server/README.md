@@ -37,6 +37,9 @@ less than what is left after Google's fee and tax. The allowance follows the cal
 someone who pays once on the 15th can use two of them, and a free trial comes with a full one. So plan
 with **two allowances for a first payment**, and keep a trial short or leave it out.
 
+The app tells learners that the price only covers the AI companies, Google's fee and the server
+(`PlusPanel.kt`). Choose a price that keeps this true, or change the sentence.
+
 Services charge by tokens, not characters. For Japanese, reckon with one token for each character; for
 English, one for about four. Text counts what is sent and what comes back:
 one translation is about 2,200 characters, because the instructions are sent with it. The Japanese of the
