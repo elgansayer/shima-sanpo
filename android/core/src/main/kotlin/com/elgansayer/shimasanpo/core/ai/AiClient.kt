@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.core.ai
 
+import com.elgansayer.shimasanpo.core.plus.Plus
 import com.elgansayer.shimasanpo.core.providers.HttpRequest
 import com.elgansayer.shimasanpo.core.providers.HttpResponse
 import com.elgansayer.shimasanpo.core.providers.HttpTransport
@@ -29,6 +30,7 @@ class AiAccess(private val consent: ConsentRecord?, private val key: String?) {
             throw AiFailure("Set up ${service.label} in the AI helper and agree to its terms first. Nothing was sent.", AiFailure.Kind.NOT_ALLOWED)
         }
         val k = key?.trim().orEmpty()
+        if (k.isEmpty() && service == AiService.PLUS) throw AiFailure("Subscribe to ${service.label} in the AI helper settings first. Nothing was sent.", AiFailure.Kind.NOT_ALLOWED)
         if (k.isEmpty() && service.needsKey) throw AiFailure("Add your ${service.label} key first. Nothing was sent.", AiFailure.Kind.NOT_ALLOWED)
         return k
     }
@@ -131,6 +133,7 @@ internal class AiHttp(
     private val retryDelaysMs: List<Long>,
     private val who: String,
     private val ownServer: Boolean = false,
+    private val plus: Boolean = false,
 ) {
     suspend fun call(request: HttpRequest): HttpResponse {
         var attempt = 0
@@ -167,6 +170,7 @@ internal class AiHttp(
 
     private fun statusFailure(response: HttpResponse): AiFailure {
         val status = response.status
+        if (plus) Plus.refusal(status)?.let { return AiFailure(it, AiFailure.Kind.PROVIDER) }
         // Companies use different codes for an empty account, so the reply is searched but never shown.
         if (status == 402 || (status in 400..499 && NO_CREDIT.containsMatchIn(response.body.toString(Charsets.UTF_8)))) {
             return AiFailure("Your $who account has no credit left.", AiFailure.Kind.PROVIDER)

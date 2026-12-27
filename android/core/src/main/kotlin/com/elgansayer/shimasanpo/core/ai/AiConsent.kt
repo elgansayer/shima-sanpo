@@ -68,6 +68,14 @@ object AiTerms {
             privacy = "What happens to the text is up to your server. AI suggestions can be wrong. If the server needs a key, it is encrypted on this phone, " +
                 "sent only to that address, never included in backups and not shown again after you save it.",
             agreement = "I agree that Shima Sanpo may send the text I choose to the server at the address I saved.",
+        ) else if (s == AiService.PLUS) ConsentTerms(
+            id = "ai-plus",
+            title = s.label,
+            sends = SENDS,
+            where = "The developer's own server, over an encrypted (HTTPS) connection. It passes the text on to an AI company without saying who you are.",
+            cost = "Included in your subscription, up to a monthly allowance. Google Play takes the payment.",
+            privacy = "The server keeps no text and no name. It counts the characters used each month under a code made from your purchase. AI suggestions can be wrong.",
+            agreement = "I agree that Shima Sanpo may send the text I choose to the Shima Sanpo Plus server.",
         ) else ConsentTerms(
             id = "ai-${s.id}",
             title = s.label,

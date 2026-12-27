@@ -49,15 +49,15 @@ class ChatText(
     private val timeoutMs: Int = if (service == AiService.SERVER) 180_000 else 90_000,
 ) : AiClient(service) {
     private val own = service == AiService.SERVER
-    private val base = if (own) "$base/v1" else base
-    private val http = AiHttp(transport, retryDelaysMs, if (own) "Your AI server" else service.label, own)
+    private val base = if (own || service == AiService.PLUS) "$base/v1" else base
+    private val http = AiHttp(transport, retryDelaysMs, if (own) "Your AI server" else service.label, own, service == AiService.PLUS)
 
     init { requireSafe(base) }
 
     private fun headers(key: String) = if (key.isEmpty()) JSON_TYPE else JSON_TYPE + ("Authorization" to "Bearer $key")
 
-    /** These two hold a model to a schema. The others promise only JSON, so the prompt says which. */
-    private val takesSchema = own || service == AiService.OPENAI
+    /** These hold a model to a schema. The others promise only JSON, so the prompt says which. */
+    private val takesSchema = own || service == AiService.OPENAI || service == AiService.PLUS
 
     override suspend fun ask(prompt: String, schema: JsonObject, access: AiAccess, instructions: String): JsonElement {
         val key = access.authorise(service)

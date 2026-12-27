@@ -105,3 +105,9 @@ needs `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the kokoro-onnx releases in
 download it and listen free and offline: see [its README](tools/voice-packs/README.md).
 
 The website builds on its own: in `web/`, run `node build.mjs` and `node --test tests/*.mjs`.
+
+## Subscription (off)
+
+`server/` is a small server for an optional subscription, "Shima Sanpo Plus": nicer voices and AI
+translation for learners who do not want a key of their own. No released build contains it. What it
+costs, and what to do before turning it on, is in [its README](server/README.md).

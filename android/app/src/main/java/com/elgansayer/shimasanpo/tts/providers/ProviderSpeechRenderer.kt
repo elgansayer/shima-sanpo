@@ -36,7 +36,7 @@ class ProviderSpeechRenderer(
     private val gate = Semaphore(2)
 
     /** The provider chosen in settings, or null when the device voice ("browser") is chosen. */
-    fun selected(): ProviderId? = ProviderId.fromWeb(learner().settingString("provider"))
+    fun selected(): ProviderId? = ProviderCatalog.chosen(learner().settingString("provider"))
 
     /** The provider to use now: chosen in settings and consented to; otherwise null. */
     suspend fun active(): ProviderId? = selected()?.takeIf { prefs.current().consented(it) }

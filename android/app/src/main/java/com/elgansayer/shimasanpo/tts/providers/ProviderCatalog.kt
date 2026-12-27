@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.tts.providers
 
+import com.elgansayer.shimasanpo.BuildConfig
 import com.elgansayer.shimasanpo.core.providers.ProviderId
 
 /**
@@ -28,7 +29,19 @@ object ProviderCatalog {
     private const val SENDS_LOCAL = "The text of each Japanese line you play, and the speaker ID below. English lines keep using the voice on this phone."
     private const val KEY_NOTE = "Your key is encrypted on this phone. It is sent only to this provider, is never included in backups and is not shown again after you save it."
 
-    val all: List<ProviderInfo> = listOf(
+    private val plus = ProviderInfo(
+        ProviderId.PLUS, ProviderId.PLUS.label,
+        "The text of each line you play, and the speed. Japanese lines, and English lines in lessons that include English. Nothing else about you or your progress.",
+        "The developer's own server, over an encrypted (HTTPS) connection. It passes the text on to a voice company without saying who you are.",
+        "Included in your subscription, up to a monthly allowance. Google Play takes the payment.",
+        "The server keeps no text and no name. It counts the characters used each month under a code made from your purchase, and it keeps the audio, " +
+            "so that the next learner who plays the same line does not use it up again. This is an AI-generated voice.",
+        "I agree that Shima Sanpo may send the text of lines I play to the Shima Sanpo Plus server.",
+        "plus-2026-12-27", null,
+    )
+
+    /** The voices this build can use. */
+    val all: List<ProviderInfo> = (if (BuildConfig.PLUS_URL.isEmpty()) emptyList() else listOf(plus)) + listOf(
         ProviderInfo(
             ProviderId.GEMINI, "Gemini",
             SENDS_CLOUD,
@@ -89,5 +102,8 @@ object ProviderCatalog {
         ),
     )
 
-    fun of(id: ProviderId): ProviderInfo = all.first { it.id == id }
+    fun of(id: ProviderId): ProviderInfo = if (id == ProviderId.PLUS) plus else all.first { it.id == id }
+
+    /** The saved voice choice; null, the phone's voice, also when this build does not offer the chosen one. */
+    fun chosen(web: String): ProviderId? = all.firstOrNull { it.id.web == web }?.id
 }

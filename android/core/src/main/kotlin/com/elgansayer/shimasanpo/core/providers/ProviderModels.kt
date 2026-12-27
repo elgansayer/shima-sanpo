@@ -14,7 +14,9 @@ enum class ProviderId(val web: String, val label: String, val cloud: Boolean, va
     VOICEVOX("voicevox", "VOICEVOX", false, null, false),
     AZURE("azure", "Azure Speech", true, "azureKey", true),
     OPENAI("openai", "OpenAI", true, "openaiKey", true),
-    ELEVEN("eleven", "ElevenLabs", true, "elevenKey", true);
+    ELEVEN("eleven", "ElevenLabs", true, "elevenKey", true),
+    /** The developer's server for subscribers; not on the web. The key is the Google Play purchase. */
+    PLUS("plus", "Shima Sanpo Plus", true, "plusToken", true);
 
     val needsKey: Boolean get() = keyName != null
 
@@ -89,9 +91,11 @@ data class ProviderEndpoints(
     val eleven: String = "https://api.elevenlabs.io",
     /** `{region}` is replaced by the learner's Azure region. */
     val azure: String = "https://{region}.tts.speech.microsoft.com",
+    /** The subscription server; empty in a build that does not offer it. */
+    val plus: String = "",
 ) {
     init {
-        listOf(gemini, openai, eleven, azure.replace("{region}", "region")).forEach { url ->
+        (listOf(gemini, openai, eleven, azure.replace("{region}", "region")) + listOf(plus).filter { it.isNotEmpty() }).forEach { url ->
             require(url.startsWith("https://") || LocalEndpoint.isLoopback(url)) { "cloud voice endpoints must use HTTPS" }
         }
     }

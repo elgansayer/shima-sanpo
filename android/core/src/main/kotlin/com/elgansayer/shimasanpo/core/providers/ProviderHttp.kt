@@ -1,6 +1,7 @@
 package com.elgansayer.shimasanpo.core.providers
 
 import com.elgansayer.shimasanpo.core.playback.SpeechFailure
+import com.elgansayer.shimasanpo.core.plus.Plus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -53,6 +54,7 @@ class ProviderHttp(
     companion object {
         fun statusFailure(status: Int, provider: ProviderId): SpeechFailure.Provider {
             val who = provider.label
+            if (provider == ProviderId.PLUS) Plus.refusal(status)?.let { return SpeechFailure.Provider(it, false) }
             return when {
                 status == 401 || status == 403 -> SpeechFailure.Provider(
                     if (provider.needsKey) "$who rejected the API key or its permissions. Check the key in Voice providers."

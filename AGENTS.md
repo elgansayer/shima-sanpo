@@ -11,8 +11,9 @@ What it checks, offline:
 
 1. `SHA256SUMS`: every tracked file it lists matches its recorded hash.
 2. Web tests: `node --test tests/*.mjs` inside `web/` (the README command).
-3. Web build: `node build.mjs` in a temporary copy of `web/`.
-4. Android tooling: Python syntax check of `android/tools/*.py` via `ast.parse`.
+3. Server tests: `node --test *.test.mjs` inside `server/`.
+4. Web build: `node build.mjs` in a temporary copy of `web/`.
+5. Android tooling: Python syntax check of `android/tools/*.py` via `ast.parse`.
 
 What it deliberately skips on a host without the toolchain:
 

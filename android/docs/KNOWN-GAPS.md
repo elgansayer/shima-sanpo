@@ -35,6 +35,10 @@ are summarised here.
 - **AI services other than Gemini.** OpenAI, Claude, OpenRouter, Mistral, DeepSeek, Groq, xAI and
   the learner's own server were tested only against mock replies written from their public
   documentation. No live request was made to any of them, and their model lists change.
+- **Shima Sanpo Plus.** The subscription (`server/README.md`) is not part of a normal build. The
+  server was tested against a fake Google Play and local AI and voice services, and the app against
+  that server. No product exists in the Play Console, so buying, renewing and cancelling were
+  never tried.
 - **Put-together readings.** The phone translator gives no kana, so the app builds the reading word
   by word from the Kuromoji dictionary and the course vocabulary. Measured on the 9,300 course
   lines it is right for 95% of them; where a kanji has two readings (開く as あく or ひらく) it can

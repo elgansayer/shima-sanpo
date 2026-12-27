@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         model.player.connect()
+        model.graph.checkPlus()
     }
 
     override fun onStop() {

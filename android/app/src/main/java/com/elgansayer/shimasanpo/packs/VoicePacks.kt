@@ -91,7 +91,7 @@ class VoicePacks(
     suspend fun download(pack: VoicePack, progress: (Long) -> Unit) = withContext(Dispatchers.IO) {
         if (pack.id in _installed.value) return@withContext
         val part = part(pack)
-        if (dir.usableSpace < pack.bytes - part.length() + MIN_FREE_BYTES) throw SpeechFailure.LowStorage("There is not enough free space for ${pack.name} ${pack.level}.")
+        if (cache.usableBytes() < pack.bytes - part.length() + MIN_FREE_BYTES) throw SpeechFailure.LowStorage("There is not enough free space for ${pack.name} ${pack.level}.")
         try {
             // A finished half that was never checked (the app was closed at that moment) needs no request.
             if (part.length() < pack.bytes) {

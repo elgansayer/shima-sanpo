@@ -10,6 +10,9 @@ plugins {
 val riApplicationId = providers.gradleProperty("riApplicationId").orElse("com.elgansayer.shimasanpo")
 val riVersionCode = providers.gradleProperty("riVersionCode").orElse("1")
 val riVersionName = providers.gradleProperty("riVersionName").orElse("1.0.0")
+// The Shima Sanpo Plus subscription (server/README.md). Without an address the app has no billing code at all.
+val riPlusUrl = providers.gradleProperty("riPlusUrl").orElse("").get().trimEnd('/')
+require(riPlusUrl.isEmpty() || riPlusUrl.startsWith("https://") || riPlusUrl.startsWith("http://127.0.0.1:")) { "riPlusUrl must use HTTPS" }
 // Optional release signing, supplied only from outside source control (e.g. ~/.gradle/gradle.properties
 // or -P flags). Without riStoreFile the release APK is built unsigned.
 val riStoreFile = providers.gradleProperty("riStoreFile").orNull
@@ -29,6 +32,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The web reference version this build ports (Sites version 8).
         buildConfigField("String", "REFERENCE_COMMIT", "\"fae298609381868676aed0bc3a00c3d05c0952f2\"")
+        buildConfigField("String", "PLUS_URL", "\"$riPlusUrl\"")
     }
 
     if (riStoreFile != null) signingConfigs.create("ri") {
@@ -58,6 +62,7 @@ android {
         compose = true
         buildConfig = true
     }
+    sourceSets.getByName("main").kotlin.directories += "src/${if (riPlusUrl.isEmpty()) "noplus" else "plus"}/java"
     // Room schema JSON for migration tests.
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     testOptions {
@@ -133,6 +138,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.media3.exoplayer)
+    if (riPlusUrl.isNotEmpty()) implementation(libs.play.billing)
     implementation(libs.media3.session)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

@@ -172,7 +172,7 @@ class ProviderErrorsTest {
     }
 
     @Test fun providerIdsMatchTheWebSetting() {
-        assertEquals(listOf("gemini", "aivis", "voicevox", "azure", "openai", "eleven"), ProviderId.entries.map { it.web })
+        assertEquals(listOf("gemini", "aivis", "voicevox", "azure", "openai", "eleven"), (ProviderId.entries - ProviderId.PLUS).map { it.web })
         assertEquals(null, ProviderId.fromWeb("browser"))
         assertEquals(ProviderId.ELEVEN, ProviderId.fromWeb("eleven"))
     }
