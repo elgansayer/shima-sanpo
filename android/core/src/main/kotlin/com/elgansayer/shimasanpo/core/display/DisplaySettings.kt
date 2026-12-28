@@ -81,7 +81,7 @@ data class DisplaySettings(
     val japaneseFont: JapaneseFont = JapaneseFont.PHONE,
     val appFont: AppFont = AppFont.PHONE,
     val bold: Boolean = false,
-    /** Two fingers change the size of all app text. */
+    /** Two fingers change the size of all text. */
     val pinch: Boolean = true,
 ) {
     fun toJson(): JsonObject = buildJsonObject {
@@ -124,7 +124,7 @@ data class DisplaySettings(
 
         /** "Large and clear": one tap to big, bold, widely spaced text in the high-legibility fonts. */
         fun largeAndClear(from: DisplaySettings) = from.copy(
-            japaneseSp = 44, readingScale = 130, romajiScale = 130, englishScale = 130,
+            japaneseSp = 34, readingScale = 130, romajiScale = 130, englishScale = 130,
             letterGap = LetterGap.WIDE, wordGap = WordGap.WIDE, lineGap = LineGap.EXTRA,
             japaneseFont = JapaneseFont.CLEAR, appFont = AppFont.CLEAR, bold = true,
         )

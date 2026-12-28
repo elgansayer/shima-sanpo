@@ -186,12 +186,12 @@ private fun TextOptions(model: AppModel) {
     val native by model.native.collectAsStateWithLifecycle()
     val d = native.display
     Presets(model)
-    OptionCard("Size", "Android’s own font size applies on top.") {
+    OptionCard("Size", "All text includes Japanese, which has a size of its own too. Android’s font size applies on top.") {
         // Applied when the finger lifts: this slider changes the size of its own row.
-        SliderRow("All app text", native.textScale, NativeSettings.TEXT_SCALE, 5, percent, live = false) { v -> model.native { it.copy(textScale = v) } }
+        SliderRow("All text", native.textScale, NativeSettings.TEXT_SCALE, 5, percent, live = false) { v -> model.native { it.copy(textScale = v) } }
         SliderRow("English of a line", d.englishScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(englishScale = v) } }
         SliderRow("Romaji", d.romajiScale, DisplaySettings.PART_SCALE, 10, percent, help = "Seen when romaji is on, under Japanese.") { v -> model.display { it.copy(romajiScale = v) } }
-        Toggle("Pinch to resize", d.pinch, help = "Two fingers make all app text larger or smaller.") { on -> model.display { it.copy(pinch = on) } }
+        Toggle("Pinch to resize", d.pinch, help = "Two fingers make all text larger or smaller.") { on -> model.display { it.copy(pinch = on) } }
         Toggle("Bold text", d.bold) { on -> model.display { it.copy(bold = on) } }
     }
     OptionCard("Letters") {
@@ -209,7 +209,7 @@ private fun JapaneseOptions(model: AppModel, s: UserState) {
     val d = Ri.display
     val kanji = !s.kanaOnly()
     OptionCard("Size") {
-        SliderRow("Japanese text", Ri.jp.heroSp.roundToInt(), DisplaySettings.JAPANESE_SP, 2, { "$it" }) { v ->
+        SliderRow("Japanese text", Ri.jp.chosenSp.roundToInt(), DisplaySettings.JAPANESE_SP, 2, { "$it" }) { v ->
             model.display { it.copy(japaneseSp = v) }
             // The website keeps its own, narrower size; follow it as far as it goes.
             model.update { it.withSetting("fontSize", (v / 0.62).roundToInt().coerceIn(30, 68)) }

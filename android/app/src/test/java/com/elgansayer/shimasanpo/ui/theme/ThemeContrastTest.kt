@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.theme
 
+import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
@@ -128,6 +129,18 @@ class ThemeContrastTest {
         assertEquals(12f, smallest.ruby(TextStyle()).fontSize.value, 0.01f)
         val largest = JpType(68.0)
         assertTrue(largest.hero.fontSize.value > 40f)
+    }
+
+    @Test fun japaneseGrowsWithTheSizeOfAllText() {
+        val chosen = DisplaySettings(japaneseSp = 30)
+        val usual = JpType(44.0, chosen)
+        val double = JpType(44.0, chosen, 2f)
+        for ((name, one, two) in listOf(
+            Triple("hero", usual.hero, double.hero), Triple("body", usual.body, double.body), Triple("inline", usual.inline, double.inline),
+        )) assertEquals("$name does not grow", one.fontSize.value * 2, two.fontSize.value, 0.01f)
+        assertTrue("the readings do not grow", double.ruby(double.inline).fontSize.value > usual.ruby(usual.inline).fontSize.value * 1.5f)
+        assertEquals("the slider shows what was chosen", 30f, double.chosenSp, 0.01f)
+        assertEquals("the largest of both", JpType.MAX_SP, JpType(44.0, DisplaySettings(japaneseSp = 96), 2f).hero.fontSize.value, 0.01f)
     }
 
     @Test fun themeModeFollowsTheSystemUnlessChosen() {

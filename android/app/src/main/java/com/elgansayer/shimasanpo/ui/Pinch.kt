@@ -30,14 +30,14 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** The app text size, in percent, after two fingers spread by [zoom]: a step of the slider that sets the same size. */
+/** The size of all text, in percent, after two fingers spread by [zoom]: a step of the slider that sets the same size. */
 internal fun pinched(from: Int, zoom: Float): Int = ((from * zoom / STEP).roundToInt() * STEP).coerceIn(NativeSettings.TEXT_SCALE)
 private const val STEP = 5
 /** Fingers that only rest on the screen, or scroll it together, do not change the size. */
 private const val SLOP = 0.08f
 
 /**
- * Two fingers change the size of all app text, as they do in a photo or a web page. The new size shows
+ * Two fingers change the size of all text, as they do in a photo or a web page. The new size shows
  * while the fingers move and is applied when they lift, so the text does not jump under them. The
  * slider in the display options does the same for anyone who cannot pinch.
  */

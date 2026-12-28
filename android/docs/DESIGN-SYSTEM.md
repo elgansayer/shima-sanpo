@@ -39,10 +39,11 @@ There is no fainter text colour; do not dim text with alpha, except for disabled
 ## Type
 
 Material slots, never `fontSize` literals **(tested)**. UI text is 13sp or more, and reading text 14sp or more.
-Sizes below are at the default app text size.
+Sizes below are at the default size of all text.
 
-Settings > Text and size has an "All app text" slider (85 to 200%, the native `textScale` preference).
-It scales every Material slot on top of Android's own font size. For layout decisions that depend on
+Settings > Text and size has an "All text" slider (85 to 200%, the native `textScale` preference).
+It scales every Material slot and all Japanese text, on top of Android's own font size. The separate
+sizes of Japanese, readings, romaji and English set how large each is next to the rest. For layout decisions that depend on
 text size (segmented controls, stacked buttons), read `Ri.fontScale`, which combines both; never
 read `LocalDensity.current.fontScale` directly.
 
@@ -80,8 +81,8 @@ in view.
 
 | Choice | Values |
 |---|---|
-| App text | 85 to 200% |
-| Japanese text | 18 to 96 sp |
+| All text, Japanese included | 85 to 200% |
+| Japanese text | 18 to 96 sp, times the size of all text, up to 120 sp |
 | Kana reading and furigana, romaji, English of a line | 70 to 250% each |
 | Space between kana, space between words | None, Narrow, Normal, Wide, Extra wide |
 | Space between lines | Compact, Comfort, Extra |
@@ -153,7 +154,7 @@ bars. A shape nested in another uses the outer radius minus the inset.
   ends in an ellipsis rather than wrapping, so a long island name cannot eat the screen. Show the
   full name in the screen's own hero instead. `context` is one short line of facts under the title.
 - Every `ScreenHeader` has the text size button, which opens the display options over the screen. Two fingers
-  change the app text size anywhere (`PinchToResize`), and can be switched off.
+  change the size of all text anywhere (`PinchToResize`), and can be switched off.
 - Header actions: at most one icon besides that button and `OverflowMenu`. Modes such as Focus mode live in the
   overflow menu, not as extra header icons.
 - `LinkRow` leads with an `IconTile` (a 44dp tile in an accent's container colour with its `fg`

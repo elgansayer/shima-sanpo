@@ -145,6 +145,8 @@ fun ComposeTestRule.visitDeepScreens(graph: AppGraph, back: () -> Unit, visit: (
 fun shoot(name: String) {
     if (InstrumentationRegistry.getArguments().getString("shots") != "true") return
     val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir.resolve("shots").apply { mkdirs() }
+    // The test goes on as soon as the screen is composed, which is before the phone has drawn it.
+    Thread.sleep(400)
     val picture = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
     dir.resolve(name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-') + ".png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
