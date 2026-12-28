@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo
 
+import com.elgansayer.shimasanpo.core.backup.UserState
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -86,6 +87,13 @@ class AccessibilityTest {
         done()
     }
 
+    @Test fun papersLessonsAndIslandWindowsPass() {
+        runBlocking { graph.ready.await().repo.replaceAll(UserState(), "test") }
+        rule.finishOnboarding()
+        rule.visitDeepScreens(graph, { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() } }) { check(it) }
+        done()
+    }
+
     @Test fun readingScreensPassInEveryTheme() {
         rule.finishOnboarding()
         rule.onAllNodesWithText("Island 1").onFirst().performClick()
@@ -95,7 +103,7 @@ class AccessibilityTest {
             rule.waitForIdle()
             check("Lines, ${mode.label}")
         }
-        for (tab in listOf("Study", "Recall", "Practice", "Patterns")) {
+        for (tab in listOf("Listen", "Recall", "Practice", "Patterns")) {
             rule.onAllNodesWithText(tab).onFirst().performScrollTo().performClick()
             rule.waitForIdle()
             check("Island, $tab")
@@ -129,6 +137,7 @@ class AccessibilityTest {
     /** Runs the checks on every window that is open, and keeps going so one run lists every problem. */
     private fun check(screen: String) {
         rule.waitForIdle()
+        shoot("normal $screen")
         rule.enableAccessibilityChecks(validator)
         val roots = rule.onAllNodes(isRoot())
         for (i in roots.fetchSemanticsNodes().indices) {
@@ -136,6 +145,15 @@ class AccessibilityTest {
         }
         rule.disableAccessibilityChecks()
         val min = 48 * rule.density.density - 1
+        // TalkBack reads Japanese with an English voice, as nonsense, unless the text itself is tagged; a content description cannot be.
+        for (n in rule.onAllNodes(SemanticsMatcher("any") { true }).fetchSemanticsNodes()) {
+            n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().filter(JAPANESE::containsMatchIn).forEach { problems += "$screen: the description “$it” holds Japanese" }
+            for (text in n.config.getOrNull(SemanticsProperties.Text).orEmpty()) for (run in JAPANESE.findAll(text.text)) {
+                if (text.spanStyles.none { it.item.localeList?.firstOrNull()?.language == "ja" && it.start <= run.range.first && it.end > run.range.last }) problems += "$screen: “${run.value}” in “${text.text.take(60)}” is not tagged as Japanese"
+            }
+        }
+        rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().map(::named).groupingBy { it }.eachCount().filter { it.key.isNotBlank() && it.value > 1 }
+            .forEach { (name, n) -> problems += "$screen: $n buttons are called “$name”" }
         for (n in rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()) {
             if (named(n).isBlank()) problems += "$screen: a control at ${n.boundsInRoot} has no name"
             val t = n.touchBoundsInRoot
@@ -151,6 +169,7 @@ class AccessibilityTest {
     private fun done() = assertEquals(problems.distinct().joinToString("\n"), 0, problems.size)
 
     internal companion object {
+        private val JAPANESE = Regex("[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}ー]+")
         val SETTINGS = listOf(
             "Text and size", "Japanese", "Colours", "Practice and reminders", "Playback routine", "AI and translation",
             "Speed and playback", "Offline voices", "Online voices (optional)", "Offline downloads", "Backup & restore", "About",

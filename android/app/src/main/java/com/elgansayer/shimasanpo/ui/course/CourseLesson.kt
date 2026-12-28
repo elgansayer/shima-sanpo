@@ -59,7 +59,7 @@ internal fun LazyListScope.lessonView(ctl: CourseController, s: UserState, c: Co
         Para(writer.plain(u.description))
         WalkButton(ctl, j.firstFor(s, c, u.id, lines), "Play from here", primary = true, modifier = Modifier.fillMaxWidth())
         ActionGrid { cell ->
-            listOf("shadow" to "Study", "recall" to "Recall cards", "practice" to "Practice").forEach { (m, label) -> ActButton(Act(label, "study", m), ctl, modifier = cell) }
+            listOf("shadow" to "Listen and repeat", "recall" to "Recall cards", "practice" to "Practice").forEach { (m, label) -> ActButton(Act(label, "study", m), ctl, modifier = cell) }
             KanjiIslandButton(ctl, s, lines, cell)
         }
     }
@@ -172,7 +172,7 @@ private fun LineCard(ctl: CourseController, s: UserState, c: Course, writer: Wri
             Expandable("Meaning & grammar · line $number", false) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Para(line.english)
-                    if (JapaneseText.hasHan(line.ttsText)) Buttons { SecondaryButton("Kanji in this line", { ctl.act("kanji-open") }) }
+                    if (JapaneseText.hasHan(line.ttsText)) Buttons { SecondaryButton("Kanji in this line", { ctl.openKanji(line.ttsText, "Kanji in line $number") }) }
                     line.patternNote?.takeIf { it.isNotEmpty() }?.let { Para(writer.plain(it), muted = true) }
                     for (t in line.tokens) Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Jp(t.kana, Modifier.weight(1f), style = Ri.jp.inline)
@@ -199,7 +199,7 @@ private fun KanjiIslandButton(ctl: CourseController, s: UserState, lines: List<S
     if (set.isEmpty()) return
     val bank = com.elgansayer.shimasanpo.core.words.KanjiBank.from(s.kanji)
     val all = JapaneseText.codePoints(set)
-    SecondaryButton("Kanji · ${all.count(bank::known)} / ${all.size}", { ctl.act("kanji-open") }, modifier)
+    SecondaryButton("Kanji · ${all.count(bank::known)} / ${all.size}", { ctl.openKanji(set, "Kanji on this island") }, modifier)
 }
 
 /** journey.js:244 `retell(u)`: say it from memory, then answer a question back. */
@@ -215,7 +215,7 @@ internal fun LazyListScope.retellView(ctl: CourseController, s: UserState, c: Co
             RetellRecorder(ctl, u.id)
             Para("Say two or three connected sentences out loud. Add one true detail. Use the prompt only if you get stuck.")
             ActionGrid { cell ->
-                ActButton(Act("Show examples", "model"), ctl, selected = ui.model, modifier = cell)
+                ActButton(Act("Show examples", "model"), ctl, expanded = ui.model, modifier = cell)
                 ActButton(Act("Return to lesson", "open", u.id), ctl, modifier = cell)
             }
             if (ui.model) for (line in set.take(3)) {
@@ -231,7 +231,7 @@ internal fun LazyListScope.retellView(ctl: CourseController, s: UserState, c: Co
             Heading("Listen and answer in your own words")
             ActionGrid { cell ->
                 ActButton(Act("Hear the question", "ask", u.id, true), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
-                ActButton(Act("Show question", "show-ask"), ctl, selected = ui.showAsk, modifier = cell)
+                ActButton(Act("Show question", "show-ask"), ctl, expanded = ui.showAsk, modifier = cell)
             }
             if (ui.showAsk) {
                 JpLine(ctl.model, s, writer, LineShown(u.follow, u.followKana, u.followEn))

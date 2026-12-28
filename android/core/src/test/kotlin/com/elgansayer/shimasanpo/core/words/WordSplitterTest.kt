@@ -1,7 +1,5 @@
 package com.elgansayer.shimasanpo.core.words
 
-import com.elgansayer.shimasanpo.core.translate.GlossEntry
-import com.elgansayer.shimasanpo.core.translate.WordGlosses
 import com.elgansayer.shimasanpo.core.words.WordsFixture.writing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -88,6 +86,6 @@ class WordSplitterTest {
     private fun sound(text: String) = JapaneseText.fold(text).filterNot { it in "、。？！?!" }
 
     private companion object {
-        val splitter by lazy { WordSplitter(WordGlosses((WordsFixture.words + WordsFixture.extra).map { GlossEntry(it.jp, it.k, it.meaning) }), writing) }
+        val splitter by lazy { WordSplitter(WordsFixture.glosses, writing) }
     }
 }

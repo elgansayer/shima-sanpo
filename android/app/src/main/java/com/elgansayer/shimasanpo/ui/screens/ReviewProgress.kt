@@ -1,9 +1,11 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.compose.runtime.mutableIntStateOf
+import com.elgansayer.shimasanpo.ui.lesson.PracticePanel
+import androidx.compose.runtime.key
 import com.elgansayer.shimasanpo.ui.words.asShown
 import com.elgansayer.shimasanpo.ui.words.EnglishText
 import com.elgansayer.shimasanpo.ui.words.LineText
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import com.elgansayer.shimasanpo.core.content.Sentence
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +59,9 @@ import com.elgansayer.shimasanpo.ui.withSetting
 import com.elgansayer.shimasanpo.ui.words.plural
 import com.elgansayer.shimasanpo.ui.theme.Space
 
+/** Lines in one review. */
+private const val REVIEW = 5
+
 @Composable
 fun ReviewScreen(model: AppModel, openIsland: (String) -> Unit, openIslands: () -> Unit) {
     val ready by model.ready.collectAsStateWithLifecycle()
@@ -68,19 +73,28 @@ fun ReviewScreen(model: AppModel, openIsland: (String) -> Unit, openIslands: () 
         val ids = s.progress.records.keys.filter { Progress.due(s.progress, it, day) }
         Progress.rank(s.progress, ids, day).mapNotNull { content.line(s, it) }
     }
-    var reviewing by rememberSaveable { mutableStateOf(false) }
+    // The lines of the review under way. They stay together although each right answer takes one off the due list.
+    var session by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var reviews by rememberSaveable { mutableIntStateOf(0) }
+    fun begin() { session = due.take(REVIEW).map { it.id }; reviews++ }
     val explain = "Reviews come back after a day, then a week when you get them right. Listening alone never marks a line as known."
     Page("Review", context = when (due.size) { 0 -> null; 1 -> "1 sentence is due"; else -> "${due.size} sentences are due" }) {
-        if (due.isEmpty()) {
-            EmptyState(Icons.Filled.TaskAlt, "No reviews due", body = explain, action = "Go to your islands", onAction = openIslands)
-        } else if (reviewing) {
+        if (session.isNotEmpty()) {
             // Practice questions (blank, builder) need word tokens: load full lines, as the island screen does.
-            val round = remember(due) { due.take(5).map { l -> if (l.tokens.isEmpty()) content.fullSentence(l.id) ?: l else l } }
-            PracticePanel(model, s, round, due + content.courseIslands.take(20).flatMap { content.builtinLines(it.id) })
-            SecondaryButton("Finish review", { reviewing = false }, Modifier.fillMaxWidth())
+            val lines = remember(session) { session.mapNotNull { content.line(s, it) }.map { l -> if (l.tokens.isEmpty()) content.fullSentence(l.id) ?: l else l } }
+            val pool = remember(session) { lines + due + content.courseIslands.take(20).flatMap { content.builtinLines(it.id) } }
+            key(reviews) {
+                PracticePanel(model, s, lines, pool, firstRound = lines.size) {
+                    if (due.isNotEmpty()) PrimaryButton("Review ${minOf(REVIEW, due.size)} more", ::begin)
+                    else Text("Nothing else is due today.", style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
+                }
+            }
+            SecondaryButton("Finish review", { session = emptyList() }, Modifier.fillMaxWidth())
+        } else if (due.isEmpty()) {
+            EmptyState(Icons.Filled.TaskAlt, "No reviews due", body = explain, action = "Go to your islands", onAction = openIslands)
         } else {
             Text(explain, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
-            PrimaryButton(if (due.size == 1) "Review 1 due sentence" else "Review ${minOf(5, due.size)} of ${due.size}", { reviewing = true }, Modifier.fillMaxWidth())
+            PrimaryButton(if (due.size == 1) "Review 1 due sentence" else "Review ${minOf(REVIEW, due.size)} of ${due.size}", ::begin, Modifier.fillMaxWidth())
             LineList(due.take(30)) { l -> LineSummary(model, s, l, tappable = false, Modifier.clickable(role = Role.Button, onClickLabel = "Open its island") { openIsland(l.islandId) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.textSecondary) } }
             if (due.size > 30) Text("Showing the first 30. The rest come up as you review.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
         }
@@ -91,8 +105,8 @@ fun ReviewScreen(model: AppModel, openIsland: (String) -> Unit, openIslands: () 
                 Column {
                     LineSummary(model, s, l, tappable = true)
                     Row(Modifier.fillMaxWidth().padding(start = Space.sm, end = Space.sm, bottom = Space.sm)) {
-                        QuietButton("Japanese", { model.preview.line(l, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-                        QuietButton("Open island", { openIsland(l.islandId) })
+                        QuietButton("Japanese", { model.preview.line(l, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = "Hear in Japanese: ${l.english}")
+                        QuietButton("Open island", { openIsland(l.islandId) }, spoken = "Open island of: ${l.english}")
                     }
                 }
             }

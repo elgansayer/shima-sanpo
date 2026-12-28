@@ -1,5 +1,10 @@
 package com.elgansayer.shimasanpo.ui
 
+import com.elgansayer.shimasanpo.ui.screens.ExportHost
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import com.elgansayer.shimasanpo.ui.words.LineSaveHost
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.VerticalDivider
 import android.os.SystemClock
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -128,20 +133,24 @@ fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = nu
     SystemBarIcons(tokens.dark)
     ShimaSanpoTheme(tokens, learner.settingNumber("fontSize"), native.textScale / 100f, native.display) {
         Surface(Modifier.fillMaxSize(), color = Ri.c.bg) {
-            when {
-                // Outside the shell's Scaffold, these screens keep clear of the system bars themselves.
-                loadError != null -> Box(Modifier.safeDrawingPadding()) {
-                    EmptyNote("The course could not be opened. Your progress is still on this phone. Close the app and open it again. If this stays, install the newest version over this one. Do not uninstall the app: that deletes your progress. ($loadError)")
-                }
-                ready == null || !nativeReady -> Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(color = Ri.c.primary)
-                        Spacer(Modifier.heightIn(min = 16.dp))
-                        Text("Opening your islands…", color = Ri.c.textSecondary)
+            CompositionLocalProvider(LocalDisplayOptions provides { model.displayOpen.value = true }) {
+              PinchToResize(model, Modifier.fillMaxSize()) {
+                when {
+                    // Outside the shell's Scaffold, these screens keep clear of the system bars themselves.
+                    loadError != null -> Box(Modifier.safeDrawingPadding()) {
+                        EmptyNote("The course could not be opened. Your progress is still on this phone. Close the app and open it again. If this stays, install the newest version over this one. Do not uninstall the app: that deletes your progress. ($loadError)")
                     }
+                    ready == null || !nativeReady -> Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(color = Ri.c.primary)
+                            Spacer(Modifier.heightIn(min = 16.dp))
+                            Text("Opening your islands…", color = Ri.c.textSecondary)
+                        }
+                    }
+                    !native.onboardingDone -> Box(Modifier.safeDrawingPadding()) { VoicesScreen(model, onboarding = true, onBack = {}) }
+                    else -> Shell(model, openPlayer, openRoute)
                 }
-                !native.onboardingDone -> Box(Modifier.safeDrawingPadding()) { VoicesScreen(model, onboarding = true, onBack = {}) }
-                else -> Shell(model, openPlayer, openRoute)
+              }
             }
             DisplaySheetHost(model)
         }
@@ -173,19 +182,23 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
     // The tab whose stack is showing stays highlighted on the screens opened from it.
     val tab = remember(entry) { TABS.map { it.route }.lastOrNull { r -> runCatching { nav.getBackStackEntry(r) }.isSuccess } ?: "islands" }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    // Island focus mode (app.js:604) hides the app's own navigation while the island is open.
+    // Island focus mode (app.js:604) and an open exam paper hide the app's own navigation.
     var focus by remember { mutableStateOf(false) }
-    LaunchedEffect(route) { if (!route.startsWith("island/")) focus = false }
+    LaunchedEffect(route) { if (!route.startsWith("island/") && route != "exams") focus = false }
     // A wide window has room at its side and, on a phone in landscape, none to spare at its bottom:
     // there the bar and the mini player together covered more than half of a line at large text.
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val wide = with(density) { window.width.toDp() >= 600.dp }
     // Switching tabs restores the other tab's saved screens. Tapping the tab that is already open
     // (for example Islands while an island page is showing) returns to that tab's first screen.
-    val go: (String) -> Unit = { r ->
+    val guard = LocalLeaveGuard.current
+    val go: (String) -> Unit = go@{ r ->
         // Islands is always at the bottom of the stack and switching tabs pops back to it, so at
         // most one other tab is in the stack: the open tab is the last one found.
         val openTab = TABS.map { it.route }.lastOrNull { t -> runCatching { nav.getBackStackEntry(t) }.isSuccess }
+        // This closes the open screen for good, where another tab only sets it aside.
+        val ask = guard.ask
+        if (openTab == r && ask != null) return@go ask { nav.popBackStack(r, inclusive = false) }
         if (openTab != r || !nav.popBackStack(r, inclusive = false)) {
             nav.navigate(r) { popUpTo("islands") { saveState = true }; launchSingleTop = true; restoreState = true }
         }
@@ -236,11 +249,13 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
                 }
             },
         ) { pad ->
-            Box(Modifier.padding(pad).trackTouches(model)) { Routes(model, nav) { focus = it } }
+            Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().trackTouches(model)) { Routes(model, nav) { focus = it } }
         }
     }
     StudyClock(model, route)
     WordSheetHost(model) { nav.navigate("ai") }
+    LineSaveHost(model)
+    ExportHost(model)
     IslandImportHost(model) { nav.navigate("island/$it") }
 }
 
@@ -325,7 +340,7 @@ private fun Routes(model: AppModel, nav: NavHostController, onFocusChange: (Bool
         composable("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
         composable("routine") { RoutineScreen(model, onBack = back) }
         composable("builder") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
-        extraRoutes(model, nav)
+        extraRoutes(model, nav, onFocusChange)
     }
 }
 

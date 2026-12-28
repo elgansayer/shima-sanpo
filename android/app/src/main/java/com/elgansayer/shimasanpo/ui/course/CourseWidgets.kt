@@ -122,11 +122,11 @@ internal fun JpLine(model: AppModel, s: UserState, writer: Writer, line: LineSho
 @Composable
 internal fun ActButton(
     act: Act, ctl: CourseController, modifier: Modifier = Modifier, enabled: Boolean = true, selected: Boolean = false,
-    icon: ImageVector? = null, description: String? = null, label: String = act.label,
+    icon: ImageVector? = null, description: String? = null, label: String = act.label, expanded: Boolean? = null,
 ) {
     val m = if (description != null) modifier.semantics { contentDescription = description } else modifier
     if (act.primary) PrimaryButton(label, { ctl.act(act.name, act.id) }, m, icon = icon, enabled = enabled)
-    else SecondaryButton(label, { ctl.act(act.name, act.id) }, m, icon = icon, enabled = enabled, selected = selected)
+    else SecondaryButton(label, { ctl.act(act.name, act.id) }, m, icon = icon, enabled = enabled, selected = selected, expanded = expanded)
 }
 
 /** A few short actions that wrap onto as many rows as they need. */

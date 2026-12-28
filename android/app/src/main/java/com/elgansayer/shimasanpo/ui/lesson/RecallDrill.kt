@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.lesson
 
+import com.elgansayer.shimasanpo.ui.startsHere
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.ui.semantics.semantics
@@ -20,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +45,6 @@ import com.elgansayer.shimasanpo.core.session.Study
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Choices
-import com.elgansayer.shimasanpo.ui.EmptyState
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
@@ -54,7 +53,6 @@ import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.Toggle
-import com.elgansayer.shimasanpo.ui.screens.kanaOnly
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.Jp
@@ -105,8 +103,8 @@ private fun RecallCards(
     var queue by rememberSaveable { mutableStateOf(freshQueue(s)) }
     var at by rememberSaveable { mutableIntStateOf(0) }
     var round by rememberSaveable { mutableIntStateOf(1) }
-    var reveal by remember { mutableStateOf(false) }
-    var hint by remember { mutableStateOf(false) }
+    var reveal by rememberSaveable { mutableStateOf(false) }
+    var hint by rememberSaveable { mutableStateOf(false) }
     // This round's grades, kept across rotation: one "GRADE<tab>clean<tab>lineId" entry per line.
     var log by rememberSaveable { mutableStateOf("") }
     val entries = remember(log) { log.lineSequence().filter { it.isNotEmpty() }.map { it.split('\t', limit = 3) }.toList() }
@@ -117,7 +115,7 @@ private fun RecallCards(
     var elapsed by remember { mutableStateOf<Long?>(null) }
     var now by remember { mutableLongStateOf(0L) }
 
-    if (queue.isEmpty() || (pairs == null && studyDeck.isEmpty())) { EmptyState(Icons.Filled.RecordVoiceOver, "Start with a few sentences."); return }
+    if (queue.isEmpty()) { NoLines(model, s, lines); return }
 
     fun restart(next: List<String>, nextRound: Int) {
         queue = next; at = 0; round = nextRound; log = ""; reveal = false; hint = false
@@ -127,11 +125,11 @@ private fun RecallCards(
         val e = grades.count { it == Study.Grade.EASY }; val h = grades.count { it == Study.Grade.HARD }; val m = grades.count { it == Study.Grade.MISSED }
         val again = RecallRounds.nextRound(results)
         if (untilClean && again.isNotEmpty()) {
-            Heading("Round $round done. ${again.size} to go again.")
+            Heading("Round $round done. ${again.size} to go again.", Modifier.startsHere("$round/end", now = true))
             Text("$e easy · $h hard · $m missed. A card is clean when you rate it Easy without a hint.", color = t.textSecondary)
             PrimaryButton("Start round ${round + 1}", { restart(again, round + 1) })
         } else {
-            Heading(if (untilClean) "Every card came out cleanly." else "You showed up. That counts.")
+            Heading(if (untilClean) "Every card came out cleanly." else "You showed up. That counts.", Modifier.startsHere("$round/end", now = true))
             Text(
                 "$e easy · $h hard · $m missed" + if (untilClean && round > 1) " · $round rounds" else "",
                 color = t.textSecondary,
@@ -151,7 +149,9 @@ private fun RecallCards(
 
     // Start the clock: at once for English prompts, after the spoken question in answer mode.
     LaunchedEffect(id, at, round) {
-        reveal = false; hint = false; elapsed = null; startedAt = 0L
+        elapsed = null; startedAt = 0L
+        // Back from another tab or a rotation, a card that was open stays open and is not timed again.
+        if (reveal) return@LaunchedEffect
         if (pair != null) {
             model.preview.play("${pair.question.id}/ja-JP", listOf(PreviewPlayer.Part(pair.question.ttsText, Lang.JA, null))) {
                 if (!reveal) startedAt = SystemClock.elapsedRealtime()
@@ -166,7 +166,7 @@ private fun RecallCards(
     val card = remember { BringIntoViewRequester() }
     var opened by remember { mutableStateOf(false) }
     LaunchedEffect(at, round, reveal) { if (opened) card.bringIntoView() else opened = true }
-    Kicker((if (untilClean) "Round $round · " else "") + "Card ${at + 1} of ${queue.size}")
+    Kicker((if (untilClean) "Round $round · " else "") + "Card ${at + 1} of ${queue.size}", Modifier.startsHere("$round/$at"))
     RiCard(Modifier.bringIntoViewRequester(card)) {
         if (pair != null) {
             Text("Answer the question", style = MaterialTheme.typography.labelLarge, color = t.textSecondary)

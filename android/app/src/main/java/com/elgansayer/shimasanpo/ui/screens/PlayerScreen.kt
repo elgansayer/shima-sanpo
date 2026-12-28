@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.compose.material.icons.filled.BookmarkBorder
 import com.elgansayer.shimasanpo.ui.lesson.EqualButtons
 import com.elgansayer.shimasanpo.ui.words.asShown
 import com.elgansayer.shimasanpo.ui.words.EnglishText
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
@@ -34,13 +34,9 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,13 +50,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.walk.ListenOrder
@@ -85,7 +79,6 @@ import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.withSetting
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.booleanOrNull
 import com.elgansayer.shimasanpo.ui.theme.Space
 
 /** Guided routines as one choice; the web `walk` fields they map to. */
@@ -136,7 +129,6 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Un
     val playing = v.ready && line != null
 
     Page("Player", onBack = onBack, actions = {
-        DisplayButton(model)
         if (playing) RiIconButton("Stop", Icons.Filled.Stop, { model.player.stop() })
     }) {
         if (!playing) {
@@ -210,6 +202,7 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Un
             SecondaryButton("Replay line", { model.player.send(Cmd.REPLAY) }, icon = Icons.Filled.Replay)
             SecondaryButton("Skip pause", { model.player.send(Cmd.SKIP_GAP) }, icon = Icons.Filled.FastForward, enabled = v.inGap)
         }
+        SecondaryButton("Save this line to an island", { model.savingLine.value = line.asShown() }, Modifier.fillMaxWidth(), icon = Icons.Filled.BookmarkBorder)
 
         SleepTimer(model, v)
 
@@ -219,7 +212,7 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Un
                     Text("Routine", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
                     Text(Routine.of(s.walk).label + " · " + scopeLabel(s.walk.scope), color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
                 }
-                SecondaryButton(if (showRoutine) "Done" else "Change", { showRoutine = !showRoutine })
+                SecondaryButton(if (showRoutine) "Done" else "Change", { showRoutine = !showRoutine }, expanded = showRoutine, spoken = if (showRoutine) "Done with the routine" else "Change the routine")
             }
             if (showRoutine) {
                 Spacer(Modifier.height(Space.md))

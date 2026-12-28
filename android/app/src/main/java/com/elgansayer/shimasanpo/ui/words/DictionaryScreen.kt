@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.words
 
+import com.elgansayer.shimasanpo.ui.startsHere
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +66,6 @@ import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
-import com.elgansayer.shimasanpo.ui.Tag
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
@@ -275,7 +275,7 @@ private fun WordRow(
         HorizontalDivider(color = Ri.c.borderSubtle)
         Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                WordTitle(w.jp, w.k, Modifier.weight(1f))
+                WordTitle(w.jp, w.k, Modifier.weight(1f).semantics { heading() })
                 LevelTag(w.level)
                 SaveWordIcon(model, learner, w.toSave())
             }
@@ -283,11 +283,12 @@ private fun WordRow(
             if (evidence.isNotEmpty()) Text(evidence, style = MaterialTheme.typography.labelMedium, color = Ri.c.textSecondary)
             Spacer(Modifier.height(Space.xs))
             Actions {
-                AudioButton("Japanese", { model.say("word:${w.id}:ja", w.k, Lang.JA) })
-                AudioButton("English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) })
-                SecondaryButton("Examples", onExamples, selected = expanded)
-                if (data.kanji.chars(w.jp).isNotEmpty()) QuietButton("Learn kanji", { learnKanji(w.jp) })
-                QuietButton(if (r?.parked == true) "Bring back" else "I know this", onPark)
+                // Every row has the same buttons, so TalkBack also hears which word each belongs to.
+                AudioButton("Japanese", { model.say("word:${w.id}:ja", w.k, Lang.JA) }, spoken = "Hear in Japanese, ${w.k}")
+                AudioButton("English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) }, spoken = "Hear in English, ${w.k}")
+                SecondaryButton("Examples", onExamples, expanded = expanded, spoken = "Examples, ${w.k}")
+                if (data.kanji.chars(w.jp).isNotEmpty()) QuietButton("Learn kanji", { learnKanji(w.jp) }, spoken = "Learn kanji, ${w.k}")
+                (if (r?.parked == true) "Bring back" else "I know this").let { QuietButton(it, onPark, spoken = "$it, ${w.k}") }
             }
             if (expanded) Examples(model, data, w, spacing, onOpenIsland)
         }
@@ -313,8 +314,8 @@ private fun Examples(model: AppModel, data: WordsData, w: VocabWord, spacing: Bo
             Text(s.english, style = Ri.english, color = Ri.c.textSecondary)
             Spacer(Modifier.height(Space.sm))
             Actions {
-                AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) })
-                AudioButton("English", { model.sayLine(s.id, Lang.EN) })
+                AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) }, spoken = "Hear example ${i + 1} in Japanese")
+                AudioButton("English", { model.sayLine(s.id, Lang.EN) }, spoken = "Hear example ${i + 1} in English")
                 data.content.island(s.islandId)?.let { u -> SecondaryButton(u.name, { model.preview.stop(); onOpenIsland(u.id) }) }
             }
         }
@@ -344,7 +345,7 @@ private fun DrillView(
                     if (unit != null) SecondaryButton("Return to island", { model.preview.stop(); onOpenIsland(unit) })
                     if (d.finished) {
                         RiCard {
-                            Heading("${d.words.size - d.misses.size} / ${d.words.size} correct", style = MaterialTheme.typography.headlineSmall)
+                            Heading("${d.words.size - d.misses.size} / ${d.words.size} correct", Modifier.startsHere("end", now = true), style = MaterialTheme.typography.headlineSmall)
                             Spacer(Modifier.height(Space.sm))
                             Body("Missed words stay due. Get a word right on a different day to extend its review interval.")
                             Spacer(Modifier.height(Space.md))
@@ -385,7 +386,7 @@ private fun Question(
     RiCard {
         Heading(
             when { reading -> "How do you read this?"; audio -> "Which meaning did you hear?"; else -> "What does it mean?" },
-            style = MaterialTheme.typography.headlineSmall,
+            Modifier.startsHere("${d.skill}/${d.at}"), style = MaterialTheme.typography.headlineSmall,
         )
         Spacer(Modifier.height(Space.md))
         if (!(audio || (!d.answered && reading))) {
@@ -435,7 +436,7 @@ private fun Question(
                 })
                 if (data.kanji.chars(w.jp).isNotEmpty()) SecondaryButton("Learn kanji", { learnKanji(w.jp) })
                 AudioButton("Hear English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) })
-                SecondaryButton("Examples", { setExample(if (example == w.id) null else w.id) }, selected = example == w.id)
+                SecondaryButton("Examples", { setExample(if (example == w.id) null else w.id) }, expanded = example == w.id)
             }
             if (example == w.id) Examples(model, data, w, spacing, onOpenIsland)
             // Native addition: a word that keeps slipping gets a memory-hook suggestion.

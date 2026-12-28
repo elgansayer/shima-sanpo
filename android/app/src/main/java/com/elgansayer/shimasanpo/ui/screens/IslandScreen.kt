@@ -1,42 +1,22 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.compose.ui.semantics.heading
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.ui.lesson.PracticePanel
+import com.elgansayer.shimasanpo.ui.lesson.NoLines
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import com.elgansayer.shimasanpo.ui.RiDialog
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.OutlinedTextField
-import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.words.WordIslands
-import com.elgansayer.shimasanpo.ui.theme.Radius
-import com.elgansayer.shimasanpo.ui.words.Jp
 import com.elgansayer.shimasanpo.ui.words.tagged
 import com.elgansayer.shimasanpo.ui.words.asShown
 import com.elgansayer.shimasanpo.ui.words.EnglishText
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.RiIconButton
-import android.content.Context
-import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,17 +27,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
@@ -71,47 +45,33 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.ai.AiIslands
 import com.elgansayer.shimasanpo.core.ai.AiReport
-import com.elgansayer.shimasanpo.core.audio.Wav
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.Island
 import com.elgansayer.shimasanpo.core.content.Sentence
-import com.elgansayer.shimasanpo.core.interop.IslandPack
 import com.elgansayer.shimasanpo.core.lesson.LessonRules
-import com.elgansayer.shimasanpo.core.playback.RenderRequest
 import com.elgansayer.shimasanpo.core.progress.Progress
 import com.elgansayer.shimasanpo.core.session.Study
-import com.elgansayer.shimasanpo.core.time.Days
-import com.elgansayer.shimasanpo.core.walk.ClipPlanner
 import com.elgansayer.shimasanpo.core.walk.Lang
-import com.elgansayer.shimasanpo.core.walk.Section
 import com.elgansayer.shimasanpo.offline.OfflineDownloads
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.EmptyNote
-import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.IslandArtwork
-import com.elgansayer.shimasanpo.ui.Kicker
 import com.elgansayer.shimasanpo.ui.LevelTag
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
 import com.elgansayer.shimasanpo.ui.PrimaryButton
-import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
-import com.elgansayer.shimasanpo.ui.Tag
 import com.elgansayer.shimasanpo.ui.isFavourite
 import com.elgansayer.shimasanpo.ui.isParked
 import com.elgansayer.shimasanpo.ui.islandColor
@@ -123,15 +83,12 @@ import com.elgansayer.shimasanpo.ui.lesson.StudyTab
 import com.elgansayer.shimasanpo.ui.lesson.rememberLessonRunner
 import com.elgansayer.shimasanpo.ui.lesson.rememberPatternsUi
 import com.elgansayer.shimasanpo.ui.lesson.rememberStudyUi
-import com.elgansayer.shimasanpo.ui.lesson.shown
 import com.elgansayer.shimasanpo.ui.linesOf
 import com.elgansayer.shimasanpo.ui.retire
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.toggleFavourite
-import java.io.File
 import com.elgansayer.shimasanpo.ui.ai.ReportAiDialog
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -177,15 +134,12 @@ fun IslandScreen(
     val study = rememberStudyUi()
     val patterns = rememberPatternsUi()
     val runner = rememberLessonRunner(model)
+    val tabs = rememberSaveableStateHolder()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var deleting by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
     var exporting by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
-    val wavLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
-        if (uri != null) scope.launch { exportAudio(model, context, uri, island, lines.filterNot { s.isParked(it.id) }) }
-    }
 
     fun selectTab(i: Int) {
         if (i == tab) return
@@ -217,10 +171,11 @@ fun IslandScreen(
             entry == "study" -> selectTab(STUDY)
             entry.startsWith("study:") -> jumpTo(entry.removePrefix("study:"))
             entry == "patterns" -> selectTab(PATTERNS)
+            entry == "recall" -> selectTab(RECALL)
+            entry == "practice" -> selectTab(PRACTICE)
             entry == "two-story" -> { patterns.twoStory(); selectTab(PATTERNS) }
             entry == "short-listening-check" -> {
-                // app.js:709: a two-question listening round.
-                model.update { LessonRules.withSetting(it, "practiceRound", "2") }
+                // app.js:709: a two-question listening round. The learner's own round size stays as it is.
                 practiceStart = Study.Mode.LISTENING.web; deckGen++
                 selectTab(PRACTICE)
             }
@@ -241,16 +196,14 @@ fun IslandScreen(
         } else {
             val skipped = island.id in s.retired
             ScreenHeader(island.name, onBack = onBack) {
-                DisplayButton(model)
                 OverflowMenu(
                     listOfNotNull(
                         // app.js:604 `focus`: hide the page chrome and keep the practice.
                         MenuItem("Focus mode") { focus = true },
-                        if (island.custom) MenuItem("Edit name and colour") { editing = true } else null,
+                        if (island.custom) MenuItem("Name, colour and category") { editing = true } else null,
                         MenuItem("Export or share island") {
                             if (lines.isEmpty()) model.toast("This island has no lines to export yet.") else exporting = true
                         },
-                        MenuItem("Export island audio (WAV)") { wavLauncher.launch("Shima-Sanpo-${island.id}.wav") },
                         MenuItem("Download island audio") {
                             model.graph.offline.start(context, listOf(OfflineDownloads.ISLAND + island.id), island.name)
                             model.toast("Downloading this island's audio. The notification shows progress.")
@@ -269,23 +222,31 @@ fun IslandScreen(
                 TABS.forEachIndexed { i, label -> Tab(tab == i, { selectTab(i) }, text = { Text(label) }) }
             }
         }
-        val deckKey = listOf(deckGen, LessonRules.deckFocus(s), LessonRules.levelFilter(s), LessonRules.sessionSize(s), full != null)
+        val deckKey = listOf(deckGen, LessonRules.deckFocus(s), LessonRules.levelFilter(s), LessonRules.sessionSize(s))
         val day = model.today()
-        when (tab) {
-            LINES -> LinesTab(model, s, island, lines, openPlayer, onStudy = ::jumpTo, onParkChange = { study.index = 0; deckGen++ })
-            STUDY -> StudyTab(model, s, island, deck, study, runner, focus, onDeckChange = { deckGen++ }, onExploreIslands = onBack)
-            RECALL -> key(deckKey) { RecallTab(model, s, deck, LessonRules.studyDeck(s, deck, day)) }
-            // Scrolls like Recall. Review shows the same panel on a page that scrolls already, so the panel itself does not.
-            PRACTICE -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                key(deckKey) {
-                    PracticePanel(
-                        model, s, LessonRules.studyDeck(s, deck, day),
-                        lines + content.courseIslands.filter { it.level == island.level }.take(8).flatMap { content.builtinLines(it.id) },
-                        excludeParked = false, initialMode = Study.Mode.entries.firstOrNull { it.web == practiceStart },
-                    )
+        // A round of Recall or Practice, and the place in a list, are still there after a look at another tab.
+        tabs.SaveableStateProvider(tab) {
+            when (tab) {
+                LINES -> LinesTab(model, s, island, lines, openPlayer, onStudy = ::jumpTo, onParkChange = { study.index = 0; deckGen++ })
+                STUDY -> StudyTab(model, s, island, deck, study, runner, focus, onDeckChange = { deckGen++ })
+                // Their questions need the words of each line, which arrive a moment after the lines.
+                RECALL -> if (full != null) key(deckKey) { RecallTab(model, s, deck, LessonRules.studyDeck(s, deck, day)) }
+                // Scrolls like Recall. Review shows the same panel on a page that scrolls already, so the panel itself does not.
+                PRACTICE -> if (full != null) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val open = LessonRules.studyDeck(s, deck, day)
+                    key(deckKey) {
+                        // A round that is under way goes on when its own answers empty the list, as in "Due for review".
+                        var begun by rememberSaveable { mutableStateOf(open.isNotEmpty()) }
+                        LaunchedEffect(open.isNotEmpty()) { if (open.isNotEmpty()) begun = true }
+                        if (!begun && open.isEmpty()) NoLines(model, s, deck) { deckGen++ }
+                        else PracticePanel(
+                            model, s, open, lines + content.courseIslands.filter { it.level == island.level }.take(8).flatMap { content.builtinLines(it.id) }, source = deck,
+                            initialMode = Study.Mode.entries.firstOrNull { it.web == practiceStart }, firstRound = if (practiceStart != null) 2 else null,
+                        )
+                    }
                 }
+                else -> PatternsTab(model, s, patterns, runner, focus)
             }
-            else -> PatternsTab(model, s, patterns, runner, focus)
         }
     }
     if (exporting) IslandExportDialog(model, island.id) { exporting = false }
@@ -316,7 +277,7 @@ private const val STUDY = 1
 private const val RECALL = 2
 private const val PRACTICE = 3
 private const val PATTERNS = 4
-private val TABS = listOf("Lines", "Study", "Recall", "Practice", "Patterns")
+private val TABS = listOf("Lines", "Listen", "Recall", "Practice", "Patterns")
 /** The web's `S.tab` for each tab (saved so the website opens the same place); Lines has none. */
 private val WEB_TABS = listOf(null, "shadow", "recall", "practice", "patterns")
 
@@ -341,7 +302,7 @@ private fun LinesTab(
                     IslandArtwork(islandColor(island.color, island.level), island.level, Modifier.size(width = 120.dp, height = 80.dp))
                     Column(Modifier.weight(1f).padding(start = Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                         LevelTag(if (island.custom) "mine" else island.level, if (island.custom) "Personal island" else island.level)
-                        Jp(island.kana, style = Ri.jp.inline, color = t.reading)
+                        LineText(model, s, LineShown(island.kana, island.kana, island.name), style = Ri.jp.inline, color = t.reading)
                         Text("${lines.size} ${if (lines.size == 1) "line" else "lines"}", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
                     }
                 }
@@ -352,7 +313,7 @@ private fun LinesTab(
                 PrimaryButton("Play from line 1", { first?.let { model.playFrom(it.id); openPlayer() } }, Modifier.fillMaxWidth(), icon = Icons.Filled.Headphones, enabled = first != null)
                 SecondaryButton("Play this island only", { first?.let { model.playFrom(it.id, com.elgansayer.shimasanpo.core.walk.WalkScope.ISLAND); openPlayer() } }, Modifier.fillMaxWidth(), enabled = first != null)
                 when {
-                    lines.isEmpty() -> Text("This island has no lines yet. Tap a word in any line and save it here.", style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
+                    lines.isEmpty() -> Text("This island has no lines yet. Tap a word in any line and save it here, or save a whole line from its menu.", style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
                     first == null -> Text("These lines are set aside. Bring one back to listen.", style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
                     else -> Text("Tap any word to see what it means, hear it or save it.", style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
                 }
@@ -360,23 +321,25 @@ private fun LinesTab(
         }
         itemsIndexed(lines, key = { _, l -> l.id }) { i, l ->
             val parked = s.isParked(l.id)
+            val n = i + 1
             RiCard(Modifier.widthIn(max = 720.dp), highlighted = s.walk.id == l.id) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Says in words what the card's edge and the dimmer text show.
                     Text(
-                        listOfNotNull("Line ${i + 1}", if (s.walk.id == l.id) "your place" else null, if (parked) "set aside" else null).joinToString(" · "),
-                        Modifier.weight(1f), color = if (s.walk.id == l.id) t.primary else t.textSecondary, style = MaterialTheme.typography.labelLarge,
+                        listOfNotNull("Line $n", if (s.walk.id == l.id) "your place" else null, if (parked) "set aside" else null).joinToString(" · "),
+                        Modifier.weight(1f).semantics { heading() }, color = if (s.walk.id == l.id) t.primary else t.textSecondary, style = MaterialTheme.typography.labelLarge,
                     )
                     val fav = s.isFavourite(l.id)
                     RiIconButton(
-                        if (fav) "Remove from favourites" else "Add to favourites", if (fav) Icons.Filled.Star else Icons.Filled.StarBorder,
+                        if (fav) "Remove line $n from favourites" else "Add line $n to favourites", if (fav) Icons.Filled.Star else Icons.Filled.StarBorder,
                         { model.update { it.toggleFavourite(l.id) } }, tint = t.warning,
                     )
                     OverflowMenu(
                         listOfNotNull(
                             MenuItem("Play from here") { model.playFrom(l.id); openPlayer() },
-                            // app.js:726 `jump`: open this line in the Study tab.
-                            MenuItem("Study this line") { onStudy(l.id) },
+                            // app.js:726 `jump`: open this line in the Listen tab.
+                            MenuItem("Listen and repeat") { onStudy(l.id) },
+                            MenuItem("Save to an island") { model.savingLine.value = l.asShown() },
                             MenuItem(if (parked) "Bring back" else "I know this") {
                                 model.update { st ->
                                     val p = Progress.mark(st.progress, l.id, if (parked) "restore" else "easy", model.today())
@@ -386,14 +349,16 @@ private fun LinesTab(
                                 // journey.js:533 `park` restarts the Study, Recall and Practice positions.
                                 onParkChange()
                             },
-                            if (island.custom) MenuItem("Remove this line", destructive = true) { removing = l } else null,
+                            if (l.custom && island.id != "saved") MenuItem("Remove this line", destructive = true) { removing = l } else null,
                         ),
-                        label = "More for line ${i + 1}",
+                        label = "More for line $n",
                     )
                 }
                 LineText(model, s, l.asShown(), color = if (parked) t.textSecondary else t.textPrimary)
-                EnglishText(l.english, l.id)
-                l.patternNote?.takeIf { it.isNotBlank() }?.let { Text(tagged(it), color = t.textSecondary, style = MaterialTheme.typography.bodyMedium) }
+                Column(Modifier.semantics(mergeDescendants = true) {}) {
+                    EnglishText(l.english, l.id)
+                    l.patternNote?.takeIf { it.isNotBlank() }?.let { Text(tagged(it), color = t.textSecondary, style = MaterialTheme.typography.bodyMedium) }
+                }
                 Spacer(Modifier.height(Space.sm))
                 EqualButtons {
                     // A course lesson's "Japanese" (journey.js `audio` -> app.js `listenCourse`): a completed
@@ -402,8 +367,8 @@ private fun LinesTab(
                         model.preview.play("${l.id}/ja-JP", listOf(PreviewPlayer.Part(l.ttsText, Lang.JA, null))) { done ->
                             if (done) model.update { LessonRules.heardCourse(it, l.id, model.today()) }
                         }
-                    }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-                    SecondaryButton("English", { model.preview.line(l, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
+                    }, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = "Hear line $n in Japanese")
+                    SecondaryButton("English", { model.preview.line(l, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = "Hear line $n in English")
                 }
             }
         }
@@ -415,199 +380,3 @@ private fun LinesTab(
         )
     }
 }
-
-/** Renames a personal island and picks its colour. */
-@Composable
-private fun IslandEditDialog(model: AppModel, island: Island, close: () -> Unit) {
-    val t = Ri.c
-    var name by rememberSaveable { mutableStateOf(island.name) }
-    var colour by rememberSaveable { mutableStateOf(island.color) }
-    var problem by remember { mutableStateOf<String?>(null) }
-    RiDialog(
-        onDismiss = close,
-        title = "Name and colour",
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                OutlinedTextField(
-                    name, { name = it.take(120); problem = null }, Modifier.fillMaxWidth(), label = { Text("Island name") }, singleLine = true,
-                    isError = problem != null, supportingText = problem?.let { why -> { Text(why, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = t.danger) } },
-                )
-                FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    for ((hex, label) in WordIslands.COLOURS) {
-                        val on = hex == colour
-                        Row(
-                            Modifier.heightIn(min = 48.dp).clip(Radius.sm).background(if (on) t.primaryContainer else t.surface2)
-                                .border(if (on) 2.dp else 1.dp, if (on) t.primary else t.borderStrong, Radius.sm)
-                                .selectable(on, role = Role.RadioButton) { colour = hex }.padding(horizontal = Space.md),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                        ) {
-                            Box(Modifier.size(24.dp).clip(CircleShape).background(Color(hex.toColorInt())).border(1.dp, t.borderStrong, CircleShape))
-                            Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) t.onPrimaryContainer else t.textPrimary)
-                            if (on) Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = t.onPrimaryContainer)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            PrimaryButton("Save", {
-                try {
-                    WordIslands.edit(model.learner.value, island.id, name, colour)
-                    model.update { st -> runCatching { WordIslands.edit(st, island.id, name, colour) }.getOrDefault(st) }
-                    close()
-                } catch (e: BackupException) { problem = e.message }
-            })
-        },
-        dismissButton = { QuietButton("Cancel", close) },
-    )
-}
-
-@Composable
-fun PracticePanel(
-    model: AppModel, s: UserState, lines: List<Sentence>, pool: List<Sentence>,
-    /** False when [lines] is already the web's `studyDeck` (which keeps parked lines for "All"). */
-    excludeParked: Boolean = true,
-    initialMode: Study.Mode? = null,
-) {
-    val t = Ri.c
-    val open = if (excludeParked) lines.filterNot { s.isParked(it.id) } else lines
-    var mode by rememberSaveable { mutableStateOf(initialMode ?: Study.Mode.BLANK) }
-    var round by remember(mode) { mutableStateOf(open.shuffled().take(roundSize(s))) }
-    var at by remember(mode) { mutableIntStateOf(0) }
-    var chosen by remember(mode, at) { mutableStateOf<String?>(null) }
-    var placed by remember(mode, at) { mutableStateOf(listOf<Int>()) }
-    var heard by remember(mode, at) { mutableStateOf(false) }
-    var hinted by remember(mode, at) { mutableStateOf(false) }
-    var correct by remember(mode) { mutableIntStateOf(0) }
-    var missed by remember(mode) { mutableStateOf(listOf<String>()) }
-    if (open.isEmpty()) { EmptyNote("This island needs some sentences."); return }
-    Column(Modifier.padding(16.dp).widthIn(max = 860.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        com.elgansayer.shimasanpo.ui.Choices(com.elgansayer.shimasanpo.core.session.Study.Mode.entries.map { it to it.label }, mode, { mode = it })
-        if (at >= round.size) {
-            val pct = if (round.isEmpty()) 0 else Math.round(correct * 100.0 / round.size).toInt()
-            Heading("$pct%")
-            Text("$correct of ${round.size} correct · ${missed.distinct().size} sentences to revisit", color = t.textSecondary)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryButton("Start another round", { round = open.shuffled().take(roundSize(s)); at = 0; correct = 0; missed = emptyList() })
-                if (missed.isNotEmpty()) SecondaryButton("Review missed", { round = open.filter { it.id in missed }; at = 0; correct = 0; missed = emptyList() })
-            }
-            return@Column
-        }
-        val l = round[at]
-        val q = remember(l.id, mode) { com.elgansayer.shimasanpo.core.session.Study.question(l, mode, pool, kotlin.random.Random(l.id.hashCode() xor mode.ordinal)) }
-        val answered = chosen != null
-        // At a large text size an answer and the next question are off screen, so each comes into view.
-        val question = remember { BringIntoViewRequester() }
-        val result = remember { BringIntoViewRequester() }
-        LaunchedEffect(at) { if (at > 0) question.bringIntoView() }
-        LaunchedEffect(answered) { if (answered) result.bringIntoView() }
-        Kicker("Question ${at + 1} of ${round.size}", Modifier.bringIntoViewRequester(question))
-        RiCard {
-            when (mode) {
-                com.elgansayer.shimasanpo.core.session.Study.Mode.BLANK -> {
-                    Text("Choose the missing piece.", color = t.textSecondary)
-                    // app.js:554: words joined with the learner's spacing, then 。
-                    val gap = if (LessonRules.spacing(s)) " " else ""
-                    val prompt = l.tokens.mapIndexed { i, tk -> if (i == l.blankIndex) "•••" else tk.kana }.joinToString(gap) + "。"
-                    // TalkBack says "blank" where the dots are.
-                    Jp(prompt, Modifier.semantics { contentDescription = prompt.replace("•••", " blank ") }, style = Ri.jp.body)
-                    Text(l.english, style = Ri.english, color = t.textSecondary)
-                }
-                com.elgansayer.shimasanpo.core.session.Study.Mode.BUILDER -> {
-                    Text("Rebuild the study sentence.", color = t.textSecondary)
-                    Text(l.english, style = Ri.english, color = t.textPrimary)
-                    val built = placed.joinToString(if (LessonRules.spacing(s)) " " else "") { l.tokens[it].kana }
-                    Jp(built.ifEmpty { "…" }, Modifier.semantics { liveRegion = LiveRegionMode.Polite; if (built.isEmpty()) contentDescription = "Nothing placed yet" }, style = Ri.jp.body, color = t.primary)
-                }
-                com.elgansayer.shimasanpo.core.session.Study.Mode.MEANING -> {
-                    // Words open only once the question is answered; before that they would give it away.
-                    LineText(model, s, l.asShown(), tappable = answered)
-                    QuietButton("Listen", { model.preview.line(l, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-                }
-                com.elgansayer.shimasanpo.core.session.Study.Mode.LISTENING -> {
-                    Text("Listen, then choose the meaning.", color = t.textSecondary)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PrimaryButton("Play", {
-                            // app.js practice listening: heard (and credited) only once the play completes.
-                            model.preview.play("practice-${l.id}", listOf(PreviewPlayer.Part(l.ttsText, Lang.JA, l.id))) { ok -> if (ok) heard = true }
-                        }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-                        SecondaryButton("Reveal kana hint", { hinted = true }, enabled = !hinted)
-                    }
-                    if (hinted) Jp(LessonRules.kana(l, LessonRules.spacing(s)), style = Ri.jp.body, color = t.reading)
-                }
-            }
-        }
-        if (mode == com.elgansayer.shimasanpo.core.session.Study.Mode.BUILDER) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (i in q.tokenOrder) if (i !in placed) SecondaryButton(l.tokens[i].kana, { if (!answered) placed = placed + i })
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuietButton("Undo", { placed = placed.dropLast(1) })
-                QuietButton("Clear", { placed = emptyList() })
-                PrimaryButton("Check sentence", {
-                    val ok = com.elgansayer.shimasanpo.core.session.Study.builderCorrect(l, placed)
-                    chosen = if (ok) q.correct else "x"
-                    if (ok) correct++ else missed = missed + l.id
-                    model.update { st -> com.elgansayer.shimasanpo.core.session.Study.answer(st, l.id, ok, mode, false, model.today()) }
-                }, enabled = placed.size == l.tokens.size && !answered)
-            }
-        } else {
-            val locked = mode == com.elgansayer.shimasanpo.core.session.Study.Mode.LISTENING && !heard && !hinted
-            q.options.forEach { o ->
-                val isRight = answered && o == q.correct
-                val isWrong = answered && o == chosen && o != q.correct
-                SecondaryButton(
-                    o + if (isRight) "  ✓" else if (isWrong) "  ✗" else "",
-                    {
-                        if (answered || locked) return@SecondaryButton
-                        chosen = o
-                        val ok = o == q.correct
-                        if (ok) correct++ else missed = missed + l.id
-                        model.update { st -> com.elgansayer.shimasanpo.core.session.Study.answer(st, l.id, ok, mode, hinted, model.today()) }
-                        if (s.settingBool("autoAudio")) model.preview.line(l, Lang.JA)
-                    },
-                    Modifier.fillMaxWidth(), enabled = !locked, selected = isRight,
-                )
-            }
-        }
-        if (answered) Column(Modifier.bringIntoViewRequester(result), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val ok = chosen == q.correct
-            Text(if (ok) "Correct. Nicely connected." else "Not this time. Keep this one, it will get easier.", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (ok) t.primary else t.danger, style = MaterialTheme.typography.titleMedium)
-            LineText(model, s, l.asShown())
-            Text(l.english, style = Ri.english, color = t.textSecondary)
-            l.patternNote?.takeIf { it.isNotBlank() }?.let { Text(tagged(it), color = t.textSecondary, style = MaterialTheme.typography.bodyMedium) }
-            PrimaryButton("Next", { at++ })
-        }
-    }
-}
-
-private fun roundSize(s: UserState): Int = when (s.settingString("practiceRound")) { "5" -> 5; "10" -> 10; "continuous" -> 1000; else -> 2 }
-
-internal suspend fun writeText(context: Context, uri: Uri, text: String) = withContext(Dispatchers.IO) {
-    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-}
-
-/** Renders the island into a finite WAV file (speech plus timed pauses) for use in other players. */
-private suspend fun exportAudio(model: AppModel, context: Context, uri: Uri, island: Island, lines: List<Sentence>) {
-    val s = model.learner.value
-    try {
-        model.toast("Preparing island audio…")
-        val rate = 24_000
-        val parts = ArrayList<Pair<ShortArray?, Long>>()
-        lines.forEachIndexed { i, l ->
-            val clips = ClipPlanner.clips(s.walk, s.practice, l, Section(island, lines.first()), i == 0)
-            for (c in clips) {
-                val r = model.graph.renderer.render(RenderRequest(c.text, c.lang, s.speed))
-                val pcm = withContext(Dispatchers.IO) { val f = File(java.net.URI(r.uri)); Wav.readMono(f, Wav.inspect(f), rate) }
-                parts += pcm to c.gapMs.toLong()
-            }
-        }
-        withContext(Dispatchers.IO) {
-            context.contentResolver.openOutputStream(uri, "wt")?.use { out -> Wav.writeLesson(out, rate, parts) }
-        }
-        model.toast("Island audio saved.")
-    } catch (e: Exception) {
-        model.toast(e.message ?: "Audio export failed.")
-    }
-}
-

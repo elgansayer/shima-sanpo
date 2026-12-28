@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.core.content
 
+import com.elgansayer.shimasanpo.core.interop.IslandPack
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -123,6 +124,8 @@ data class Island(
     val raw: JsonObject = JsonObject(emptyMap()),
 ) {
     val isCourse: Boolean get() = track == "course"
+    /** What the learner sorted a personal island under, or null. */
+    val category: String? get() = if (custom) IslandPack.cleanCategory(raw["category"]) else null
 
     companion object {
         fun from(o: JsonObject, custom: Boolean = false) = Island(

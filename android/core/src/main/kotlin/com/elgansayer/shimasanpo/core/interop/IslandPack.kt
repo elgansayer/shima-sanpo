@@ -147,6 +147,11 @@ object IslandPack {
         return buildJsonObject { put("app", app); put("id", id) }
     }
 
+    /** The category a learner sorted a personal island into, or null. */
+    fun cleanCategory(e: JsonElement?): String? =
+        e.text()?.let { Normalizer.normalize(clip(it), Normalizer.Form.NFC) }?.takeIf { it.isNotEmpty() && it.length <= MAX_CATEGORY && !UNSAFE.containsMatchIn(it) }
+    const val MAX_CATEGORY = 40
+
     /** Where a personal sentence came from (series, chapter, panel), or null. */
     fun cleanContext(e: JsonElement?): JsonObject? {
         val c = e as? JsonObject ?: return null
@@ -178,10 +183,12 @@ object IslandPack {
                 if (island.description.isNotEmpty()) put("description", island.description)
                 if (island.level.isNotEmpty()) put("level", island.level)
                 put("items", JsonArray(sentences.map(::item)))
-                // The colour a learner gave a personal island travels with it.
-                island.color?.takeIf { island.custom && COLOUR.matches(it) }?.let { c ->
-                    put("extra", buildJsonObject { put(APP_ID, buildJsonObject { put("color", c) }) })
+                // The colour and category a learner gave a personal island travel with it.
+                val own = if (!island.custom) JsonObject(emptyMap()) else buildJsonObject {
+                    if (COLOUR.matches(island.color)) put("color", island.color)
+                    island.category?.let { put("category", it) }
                 }
+                if (own.isNotEmpty()) put("extra", buildJsonObject { put(APP_ID, own) })
             }
         }))
     }
@@ -258,6 +265,33 @@ object IslandPack {
                 "<div lang=\"$lang\">${esc(kana)}</div>", back.joinToString("<br>")).joinToString("\t")
         }
         return lines.joinToString("\n") + "\n"
+    }
+
+    // ---- Spreadsheet (Android only). ----------------------------------------------------------
+
+    /** A cell in quotes. A cell a spreadsheet would run as a formula starts with an apostrophe instead. */
+    private fun cell(v: String): String {
+        val text = if (v.firstOrNull() in FORMULA) "'$v" else v
+        return "\"" + text.replace("\"", "\"\"") + "\""
+    }
+    private val FORMULA = setOf('=', '+', '-', '@', '\t', '\r')
+
+    /** One row for each line, for Excel, Google Sheets and similar; the byte order mark tells Excel it is UTF-8. */
+    fun csv(pack: JsonObject): String = buildString {
+        append('\uFEFF')
+        fun row(vararg cells: String) { append(cells.joinToString(",", transform = ::cell)).append("\r\n") }
+        row("Island", "Category", "Japanese", "Kana", "Romaji", "English", "Level", "Note")
+        for (island in pack.a("islands")!!.map { it as JsonObject }) {
+            val category = cleanCategory(island.o("extra")?.o(APP_ID)?.get("category")).orEmpty()
+            for (it in island.a("items")!!.map { e -> e as JsonObject }) {
+                val kana = it["kana"].text().orEmpty()
+                val t = it.o("translation")!!
+                row(
+                    island["name"].text().orEmpty(), category, it["text"].text().orEmpty().ifEmpty { kana }, kana, it["romaji"].text().orEmpty(),
+                    t["en"]?.text() ?: t.values.firstOrNull()?.text().orEmpty(), it["level"].text() ?: island["level"].text().orEmpty(), it["note"].text().orEmpty(),
+                )
+            }
+        }
     }
 
     // ---- Import: islands become personal islands. Matching ones are updated, never removed. ---
@@ -377,9 +411,11 @@ object IslandPack {
             }
             if (made.isEmpty()) continue
             val existing = islands.indexOfFirst { it["id"].text() == islandId }
-            val colour = src.o("extra")?.o(APP_ID)?.get("color").text()?.takeIf(COLOUR::matches) ?: "#9dbb8d"
+            val given = src.o("extra")?.o(APP_ID)
+            val colour = given?.get("color").text()?.takeIf(COLOUR::matches) ?: "#9dbb8d"
+            val fresh = buildJsonObject { put("icon", "leaf"); put("color", colour); cleanCategory(given?.get("category"))?.let { put("category", it) } }
             val island = buildJsonObject {
-                (if (existing >= 0) islands[existing] else buildJsonObject { put("icon", "leaf"); put("color", colour) }).forEach { (k, v) -> put(k, v) }
+                (if (existing >= 0) islands[existing] else fresh).forEach { (k, v) -> put(k, v) }
                 put("id", islandId)
                 put("name", name)
                 put("kana", src["kana"].text()?.takeIf(KANA::matches) ?: "わたしの しま")
@@ -388,12 +424,12 @@ object IslandPack {
                 put("level", src["level"].text()?.takeIf { it in LEVELS } ?: "Mixed")
             }
             if (existing >= 0) { islands[existing] = island; updated++ } else { islands += island; added++ }
-            val fresh = LinkedHashMap<String, JsonObject>()
-            for (s in made) fresh[(s["id"] as JsonPrimitive).content] = s
+            val incoming = LinkedHashMap<String, JsonObject>()
+            for (s in made) incoming[(s["id"] as JsonPrimitive).content] = s
             sentences = sentences.map { s ->
                 val sid = s["id"].text()
-                if (s["islandId"].text() != islandId || sid == null || sid !in fresh) s else fresh.remove(sid)!!
-            } + fresh.values
+                if (s["islandId"].text() != islandId || sid == null || sid !in incoming) s else incoming.remove(sid)!!
+            } + incoming.values
             lines += made.size
         }
         if (islands.size > 300) throw BackupException("This pack would take you past 300 personal islands. Nothing was changed.")

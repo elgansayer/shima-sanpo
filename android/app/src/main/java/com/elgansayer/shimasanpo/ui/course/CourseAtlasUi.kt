@@ -172,7 +172,7 @@ internal fun LazyListScope.grammarView(ctl: CourseController, s: UserState, c: C
 /** journey.js:222 `spelling()`: "Show all here" toggles kanji in the course only. */
 @Composable
 internal fun Spelling(ctl: CourseController, c: Course, modifier: Modifier = Modifier) {
-    ActButton(Act(if (c.kanji) "Use my writing setting" else "Show all here", "kanji"), ctl, selected = c.kanji, modifier = modifier)
+    ActButton(Act(if (c.kanji) "Use my writing setting" else "Show all here", "kanji"), ctl, modifier = modifier)
 }
 
 /** English for a line (`listen-english`): no listening credit. */
@@ -211,7 +211,7 @@ internal fun LazyListScope.wordsView(ctl: CourseController, s: UserState, c: Cou
             ActionGrid { cell ->
                 ActButton(Act("Japanese", "sample", line.id), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
                 EnglishButton(ctl, line, modifier = cell)
-                if (JapaneseText.hasHan(line.ttsText)) SecondaryButton("Kanji in this line", { ctl.act("kanji-open") }, cell)
+                if (JapaneseText.hasHan(line.ttsText)) SecondaryButton("Kanji in this line", { ctl.openKanji(line.ttsText, "Kanji in this line") }, cell)
                 ActButton(Act("Open island", "open", line.islandId), ctl, modifier = cell)
                 val parked = ctl.journey.parked(s, line.id)
                 ActButton(Act(if (parked) "Bring back" else "I know this", "park", line.id), ctl, modifier = cell)

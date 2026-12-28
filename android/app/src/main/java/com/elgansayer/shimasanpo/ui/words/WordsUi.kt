@@ -196,9 +196,9 @@ internal fun Small(text: String, modifier: Modifier = Modifier) {
 
 /** A button with the speaker icon ("Japanese", "English", "Hear meaning"). */
 @Composable
-internal fun AudioButton(label: String, onClick: () -> Unit, primary: Boolean = false) {
+internal fun AudioButton(label: String, onClick: () -> Unit, primary: Boolean = false, spoken: String? = null) {
     if (primary) com.elgansayer.shimasanpo.ui.PrimaryButton(label, onClick, icon = Icons.AutoMirrored.Filled.VolumeUp)
-    else com.elgansayer.shimasanpo.ui.SecondaryButton(label, onClick, icon = Icons.AutoMirrored.Filled.VolumeUp)
+    else com.elgansayer.shimasanpo.ui.SecondaryButton(label, onClick, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = spoken)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -329,10 +329,10 @@ internal fun Expandable(title: String, initiallyOpen: Boolean, content: @Composa
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 .toggleable(open, role = Role.Button, onValueChange = { open = it })
-                .semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
+                .semantics { stateDescription = com.elgansayer.shimasanpo.ui.openState(open) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
+            Text(tagged(title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
             Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = Ri.c.textSecondary)
         }
         if (open) {

@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.lesson
 
+import com.elgansayer.shimasanpo.ui.openState
 import kotlin.math.roundToInt
 import com.elgansayer.shimasanpo.ui.words.asShown
 import com.elgansayer.shimasanpo.ui.words.LineText
@@ -37,7 +38,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -128,7 +128,6 @@ fun StudyTab(
     runner: LessonRunner,
     focus: Boolean,
     onDeckChange: () -> Unit,
-    onExploreIslands: () -> Unit,
 ) {
     val t = Ri.c
     val day = model.today()
@@ -182,7 +181,8 @@ fun StudyTab(
                 ui.chosen = v; ui.index = 0; ui.peek = false; ui.word = -1
                 model.update { LessonRules.setStage(it, v) }
             }
-            if (line == null) EmptyStudy(stage, ui, runner, model, onExploreIslands)
+            if (line == null && stage == Stage.KNOWN.value) EmptyKnown(ui, runner, model)
+            else if (line == null) NoLines(model, s, deck, onDeckChange)
             else {
                 StudyCard(model, s, line, at, list.size, ui, runner, ::nav, ::shadowLoop)
                 DifficultyCard(model, s, line, deck, ui, runner, onDeckChange)
@@ -208,7 +208,7 @@ private fun StudyChoices(model: AppModel, s: UserState, onDeckChange: () -> Unit
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClickLabel = if (open) "Hide study choices" else "Show study choices") { open = !open }
-                .semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
+                .semantics { stateDescription = openState(open) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -222,19 +222,15 @@ private fun StudyChoices(model: AppModel, s: UserState, onDeckChange: () -> Unit
 }
 
 @Composable
-private fun EmptyStudy(stage: Int, ui: StudyUi, runner: LessonRunner, model: AppModel, onExploreIslands: () -> Unit) {
-    val known = stage == Stage.KNOWN.value
-    val backToStudy: () -> Unit = {
-        runner.stop(); ui.chosen = Stage.STUDY.value; ui.index = 0; ui.peek = false
-        model.update { LessonRules.setStage(it, Stage.STUDY.value) }
-    }
+private fun EmptyKnown(ui: StudyUi, runner: LessonRunner, model: AppModel) {
     EmptyState(
-        Icons.Filled.Headphones,
-        if (known) "A playlist you already understand." else "A little island of your own.",
-        body = if (known) "Mark a sentence as known yourself, or pass an unaided listening check on two different days. Previous known marks are kept and labelled."
-        else "This filter has no sentences. Show all sentences, change the level, or choose another island.",
-        action = if (known) "Return to Study" else "Explore islands",
-        onAction = if (known) backToStudy else onExploreIslands,
+        Icons.Filled.Headphones, "A playlist you already understand.",
+        body = "Mark a sentence as known yourself, or pass an unaided listening check on two different days. Previous known marks are kept and labelled.",
+        action = "Return to Study",
+        onAction = {
+            runner.stop(); ui.chosen = Stage.STUDY.value; ui.index = 0; ui.peek = false
+            model.update { LessonRules.setStage(it, Stage.STUDY.value) }
+        },
     )
 }
 
@@ -349,7 +345,7 @@ private fun Breakdown(model: AppModel, line: Sentence, ui: StudyUi, runner: Less
                     SecondaryButton(tk.kana, {
                         ui.word = i
                         model.single(runner, "word-${line.id}-$i", tk.tts.ifEmpty { tk.kana }, Lang.JA)
-                    }, Modifier.semantics { contentDescription = "${tk.kana} — ${tk.meaning}"; selected = on }, icon = if (on) Icons.Filled.Check else null, selected = on)
+                    }, icon = if (on) Icons.Filled.Check else null, selected = on, spoken = "${tk.kana}, ${tk.meaning}")
                 }
             }
             val tk = line.tokens.getOrNull(ui.word)

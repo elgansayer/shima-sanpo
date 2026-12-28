@@ -87,7 +87,8 @@ in view.
 | Space between lines | Compact, Comfort, Extra |
 | Kanji | On or off; the reading under the line, above the kanji or hidden |
 | Romaji | Separately under lines, in the Player and in the word window |
-| English of a line | Shown, or shown when tapped |
+| English | Under lines: shown, or shown when tapped. In the word window: shown, or behind "Show English" |
+| Two-finger resize | On or off |
 | Words | Every other word in a second colour, underlines |
 | Font | The phone's, or BIZ UDPGothic (Japanese) and Atkinson Hyperlegible (English) |
 | Bold | On or off |
@@ -103,7 +104,8 @@ Show a line with `LineText(model, state, line)`, never with `Text`. It applies e
 makes the words tappable. A tap opens the word window (`WordSheet`) at the nearest word: meaning,
 reading, dictionary form, sound, and Save to an island. For TalkBack a line is one item whose double
 tap opens the first word; Next word and Previous word reach the others. A line that is part of a
-question passes `tappable = false`, so it does not give the answer away.
+question passes `tappable = false`, so it does not give the answer away; in the Exam centre it becomes
+tappable once the question is answered.
 
 Course lines are cut into words when the content database is built (`WordSplitter`, `cuts` column).
 The learner's own lines are cut on the phone when a word is opened. A particle keeps close to its
@@ -150,7 +152,9 @@ bars. A shape nested in another uses the outer radius minus the inset.
   a large title that scrolls. A pushed header is one line (56dp): its title shrinks a step and then
   ends in an ellipsis rather than wrapping, so a long island name cannot eat the screen. Show the
   full name in the screen's own hero instead. `context` is one short line of facts under the title.
-- Header actions: at most one icon besides `OverflowMenu`. Modes such as Focus mode live in the
+- Every `ScreenHeader` has the text size button, which opens the display options over the screen. Two fingers
+  change the app text size anywhere (`PinchToResize`), and can be switched off.
+- Header actions: at most one icon besides that button and `OverflowMenu`. Modes such as Focus mode live in the
   overflow menu, not as extra header icons.
 - `LinkRow` leads with an `IconTile` (a 44dp tile in an accent's container colour with its `fg`
   icon). Give related links different accents so each is easy to spot; keep a link's accent the same
@@ -159,6 +163,13 @@ bars. A shape nested in another uses the outer radius minus the inset.
 - Secondary screen actions go in `OverflowMenu`; destructive ones are marked and confirmed with
   `ConfirmDialog`. Buttons: `PrimaryButton` (one per area), `TonalButton`, `SecondaryButton`,
   `QuietButton`, `DangerButton`.
+- Two buttons on one screen never have the same spoken name (`AccessibilityTest` fails when they do): pass `spoken` with the row's number or name
+  ("Hear line 3 in Japanese"). A button that opens something passes `expanded`.
+- When a round moves on, the new question takes the reading position with `Modifier.startsHere(key, now)`, so
+  TalkBack and a keyboard start at it and not at the top of the screen.
+- A round keeps its questions and its place when the learner changes tab, turns the phone or leaves the app:
+  keep ids in `rememberSaveable`, not the lines themselves.
+- A screen with text the learner typed and has not saved wraps its Back in `askBeforeLeaving(typed, onBack)`.
 - Empty lists use `EmptyState` (icon, title, one line, next step). Counts use `StatGrid`, whose tiles
   take the green, blue, violet and amber fills in turn so neighbouring counts are easy to tell apart
   (there the colour separates tiles; it does not stand for a level).

@@ -1,5 +1,9 @@
 package com.elgansayer.shimasanpo.ui.ai
 
+import com.elgansayer.shimasanpo.ui.askBeforeLeaving
+import com.elgansayer.shimasanpo.ui.words.tagged
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +83,8 @@ fun LabScreen(model: AppModel, onBack: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     val t = Ri.c
 
-    Page("Lab", onBack) {
+    val back = askBeforeLeaving(session.unsaved(s), onBack)
+    Page("Lab", back) {
         Text(
             "Turn a transcript or a topic into a kana-only island to study before you listen.",
             style = MaterialTheme.typography.bodyLarge, color = t.textSecondary,
@@ -320,7 +325,6 @@ private fun SoundHooks(model: AppModel, session: AiSession, s: UserState) {
                         .background(if (on) t.primaryContainer else t.surface2)
                         .border(1.dp, if (on) t.primary else t.borderStrong, Radius.md)
                         .androidSelectable(on) { session.wordKana = w.kana }
-                        .semantics { if (missed) contentDescription = "${w.kana}, to review" }
                         .padding(horizontal = Space.md, vertical = Space.sm),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
@@ -329,7 +333,7 @@ private fun SoundHooks(model: AppModel, session: AiSession, s: UserState) {
                         Icon(Icons.Filled.Check, null, Modifier.size(20.dp), tint = t.onPrimaryContainer)
                         Spacer(Modifier.width(Space.xs))
                     }
-                    JaText(w.kana + if (missed) " ·" else "", style = MaterialTheme.typography.bodyLarge, color = if (on) t.onPrimaryContainer else t.textPrimary)
+                    JaText(w.kana + if (missed) " ·" else "", if (missed) Modifier.clearAndSetSemantics { text = tagged("${w.kana}, to review") } else Modifier, style = MaterialTheme.typography.bodyLarge, color = if (on) t.onPrimaryContainer else t.textPrimary)
                 }
             }
         }
@@ -341,7 +345,7 @@ private fun SoundHooks(model: AppModel, session: AiSession, s: UserState) {
         val key = "hook/${word.kana}"
         QuietButton(if (playing == key) "Playing…" else "Listen", {
             model.preview.play(key, listOf(PreviewPlayer.Part(word.tts.ifEmpty { word.kana }, Lang.JA, null)))
-        }, Modifier.semantics { contentDescription = "Listen to ${word.kana}" }, icon = Icons.AutoMirrored.Filled.VolumeUp)
+        }, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = "Listen to ${word.kana}")
         MemoryHookEditor(model, session, word.kana, word.meaning)
         Muted("AI sound hooks need the AI helper above. They are memory cues, not pronunciation guides.")
     }

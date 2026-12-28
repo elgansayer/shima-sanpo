@@ -30,8 +30,6 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,7 +67,6 @@ import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Choices
 import com.elgansayer.shimasanpo.ui.EmptyState
-import com.elgansayer.shimasanpo.ui.Grow
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Meter
 import com.elgansayer.shimasanpo.ui.PrimaryButton
@@ -78,7 +75,6 @@ import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.TonalButton
 import com.elgansayer.shimasanpo.ui.Toggle
-import com.elgansayer.shimasanpo.ui.screens.kanaOnly
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import androidx.compose.ui.text.font.FontWeight
 import com.elgansayer.shimasanpo.ui.words.Jp
@@ -248,7 +244,6 @@ private fun VerbPicker(b: PatternBook, ui: PatternsUi, runner: LessonRunner) {
                     // The chosen verb has a 2dp edge, so it never rests on colour alone.
                     .border(if (on) 2.dp else 1.dp, if (on) t.primary else t.borderStrong, Radius.sm)
                     .selectable(on, role = Role.RadioButton) { runner.stop(); ui.verb = i; ui.unmasked = emptySet() }
-                    .semantics { contentDescription = "${v.kana}, ${v.english}" }
                     .padding(horizontal = Space.md, vertical = Space.sm),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -316,9 +311,7 @@ private fun StoryView(model: AppModel, s: UserState, b: PatternBook, story: Stor
                 val on = ui.span == v
                 val done = Patterns.spanDone(s, story, v)
                 SecondaryButton(label, { runner.stop(); ui.span = v },
-                    Modifier.semantics { selected = on; if (done) stateDescription = "Followed" }
-                        .then(if (on) Modifier.border(2.dp, t.primary, Radius.md) else Modifier),
-                    icon = if (done) Icons.Filled.Check else null, selected = on)
+                    icon = if (done) Icons.Filled.Check else null, selected = on, spoken = if (done) "$label, followed" else null)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {

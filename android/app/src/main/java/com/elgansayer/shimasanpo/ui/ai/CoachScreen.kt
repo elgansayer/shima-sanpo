@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.ai
 
+import com.elgansayer.shimasanpo.ui.KeepScreenOn
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -91,7 +92,7 @@ fun CoachScreen(model: AppModel, onBack: () -> Unit) {
                 if (capture.listening) Text(SpeechRules.timer(capture.seconds), Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
                 SecondaryButton(
                     if (capture.busy) "Finish speaking" else "Record & transcribe", { capture.toggle() },
-                    icon = if (capture.busy) Icons.Filled.Stop else Icons.Filled.Mic, selected = capture.busy,
+                    icon = if (capture.busy) Icons.Filled.Stop else Icons.Filled.Mic, selected = capture.busy, state = if (capture.busy) "Listening" else null,
                 )
                 if (capture.canDownloadLanguage) SecondaryButton("Get Japanese recognition", { capture.downloadLanguage() })
             }
@@ -127,7 +128,6 @@ fun CoachScreen(model: AppModel, onBack: () -> Unit) {
  */
 @Composable
 private fun HandsFree(model: AppModel, session: AiSession, capture: SpeechCapture) {
-    val view = androidx.compose.ui.platform.LocalView.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     fun stop(message: String? = null) {
         if (!session.handsFree) return
@@ -152,10 +152,7 @@ private fun HandsFree(model: AppModel, session: AiSession, capture: SpeechCaptur
             }
         }
     }
-    androidx.compose.runtime.DisposableEffect(session.handsFree) {
-        view.keepScreenOn = session.handsFree
-        onDispose { view.keepScreenOn = false }
-    }
+    KeepScreenOn(session.handsFree)
     // Hidden app: the microphone has stopped, so end hands-free and drop a reply still on its way.
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
         if (session.handsFree) { stop(); session.cancel() }

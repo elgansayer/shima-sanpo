@@ -201,6 +201,10 @@ class AiSession(app: Application) : AndroidViewModel(app) {
 
     // ---- Lab ----
 
+    /** True while the Lab holds text the learner typed or pasted that is not part of an island or a saved hook. */
+    fun unsaved(s: UserState): Boolean = listOf(transcript, topic, questionTopic, ownList).any { it.isNotBlank() } ||
+        answers.values.any { it.isNotBlank() } || noteDrafts.any { (kana, text) -> text != s.mnemonics[kana].orEmpty() }
+
     /** `ai-mnemonic` (app.js 784). */
     fun aiMnemonic(model: AppModel, kana: String, meaning: String) {
         withAI(model, { c, a, _ -> c.mnemonic(kana, meaning, a) }) { text ->

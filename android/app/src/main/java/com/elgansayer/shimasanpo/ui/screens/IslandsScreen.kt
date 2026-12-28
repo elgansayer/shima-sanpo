@@ -1,5 +1,7 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.core.words.WordIslands
+import com.elgansayer.shimasanpo.ui.ChipRow
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.Download
@@ -61,12 +63,10 @@ import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
-import com.elgansayer.shimasanpo.ui.Tag
 import com.elgansayer.shimasanpo.ui.islandColor
 import com.elgansayer.shimasanpo.ui.line
 import com.elgansayer.shimasanpo.ui.linesOf
 import com.elgansayer.shimasanpo.ui.retire
-import com.elgansayer.shimasanpo.ui.theme.JA
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.withSetting
 import com.elgansayer.shimasanpo.ui.theme.Space
@@ -100,8 +100,12 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
         lineHits = if (query.trim().length >= 2) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { content.searchLines(query.trim(), 30) } else emptyList()
     }
     val retired = s.retired
-    val islands: List<Island> = remember(tab, s.customIslands, content) {
-        if (tab == "mine") s.islands else content.courseIslands.filter { it.level == tab }
+    val mine = remember(s.customIslands) { s.islands }
+    val categories = remember(mine) { WordIslands.categories(mine) }
+    var picked by rememberSaveable { mutableStateOf("") }
+    val category = picked.takeIf { it in categories }
+    val islands: List<Island> = remember(tab, mine, category, content) {
+        if (tab == "mine") mine.filter { category == null || it.category == category } else content.courseIslands.filter { it.level == tab }
     }
     val q = ContentStore.fold(query.trim())
     val shown = if (q.isEmpty()) islands else (content.courseIslands + s.islands).filter {
@@ -122,7 +126,6 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
         item {
             Column(Modifier.widthIn(max = MAX).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 ScreenHeader("Your islands") {
-                    DisplayButton(model)
                     OverflowMenu(
                         listOf(
                             MenuItem("New island", onClick = openBuilder),
@@ -144,6 +147,10 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
                 )
                 if (tab == "mine") {
+                    if (categories.isNotEmpty() && q.isEmpty()) {
+                        Text("Category", style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
+                        ChipRow(listOf("" to "All") + categories.map { it to it }, category.orEmpty(), { picked = it })
+                    }
                     SecondaryButton("New island", openBuilder, Modifier.fillMaxWidth(), icon = Icons.Filled.Add)
                     EqualButtons {
                         SecondaryButton("Import islands", pickPack, icon = Icons.Filled.Upload)
@@ -176,13 +183,13 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
             item {
                 Row(Modifier.widthIn(max = MAX).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Skipped islands · ${skipped.size}", Modifier.weight(1f), color = t.textSecondary)
-                    QuietButton(if (showSkipped) "Hide" else "Show", { showSkipped = !showSkipped })
+                    QuietButton(if (showSkipped) "Hide" else "Show", { showSkipped = !showSkipped }, expanded = showSkipped, spoken = "Skipped islands")
                 }
             }
             if (showSkipped) items(skipped, key = { "skip-" + it.id }) { island ->
                 Row(Modifier.widthIn(max = MAX).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(island.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
-                    QuietButton("Bring back", { model.update { it.retire(island.id, false) } })
+                    QuietButton("Bring back", { model.update { it.retire(island.id, false) } }, spoken = "Bring back ${island.name}")
                 }
             }
         }
@@ -239,7 +246,7 @@ fun IslandRow(content: ContentStore, s: UserState, island: Island, modifier: Mod
             Spacer(Modifier.width(Space.md))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    LevelTag(if (island.custom) "mine" else island.level, if (island.custom) "${island.level} · your island" else island.level)
+                    LevelTag(if (island.custom) "mine" else island.level, if (island.custom) "${island.category ?: island.level} · your island" else island.level)
                     island.number?.takeIf { it > 0 }?.let { Text("Island $it", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary) }
                 }
                 Text(island.name, style = MaterialTheme.typography.titleMedium, color = t.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)

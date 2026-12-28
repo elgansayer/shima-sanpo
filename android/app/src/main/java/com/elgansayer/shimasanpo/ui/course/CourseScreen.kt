@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.course
 
+import com.elgansayer.shimasanpo.core.words.JapaneseText
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -60,8 +61,10 @@ import kotlinx.coroutines.launch
 fun CourseScreen(
     model: AppModel,
     onBack: () -> Unit,
-    onOpenIsland: (String) -> Unit,
-    onOpenKanji: () -> Unit,
+    /** An island, and the part of it to open (the `entry` of its route), or null for its lines. */
+    onOpenIsland: (String, entry: String?) -> Unit,
+    /** The kanji journey, on a set of characters with its title when there are any. */
+    onOpenKanji: (List<String>, String) -> Unit,
     onOpenDictionary: () -> Unit,
     onOpenExams: () -> Unit,
     onPlayFrom: (lineId: String) -> Unit,
@@ -97,6 +100,7 @@ fun CourseScreen(
         else -> "map"
     }
     BackHandler { if (view == "map") onBack() else ctl.act("map") }
+    EndRetellTake(retell?.id)
     val full by rememberFullLines(content, if (view == "lesson") c.unit else null)
 
     val quizAt = c.quiz?.let { journey.position(it) } ?: 0
@@ -151,8 +155,8 @@ private fun TopBar(backLabel: String, caption: String?, onBack: () -> Unit, onSt
 /** The six screen callbacks (app.js actions that leave the course). */
 internal class CourseNav(
     val back: () -> Unit,
-    val island: (String) -> Unit,
-    val kanji: () -> Unit,
+    val island: (String, entry: String?) -> Unit,
+    val kanji: (List<String>, String) -> Unit,
     val dictionary: () -> Unit,
     val exams: () -> Unit,
     val play: (String) -> Unit,
@@ -257,8 +261,8 @@ internal class CourseController(
             "mask" -> { ui.hideSounds = !ui.hideSounds; return }
             "sample" -> { book.sentence(id)?.let { listen(id, listOf(Say(it.ttsText, Lang.JA, it.id))) }; return }
             "walk" -> { stopAudio(); nav.play(id); return }
-            "choose-island" -> { stopAudio(); nav.island(id); return }
-            "kanji-open" -> { stopAudio(); nav.kanji(); return }
+            "choose-island" -> { stopAudio(); nav.island(id, null); return }
+            "kanji-open" -> return openKanji("", "")
             "wordlist-open" -> { stopAudio(); nav.dictionary(); return }
             "exam-home" -> { stopAudio(); nav.exams(); return }
             "lex-drill" -> { go(CourseGo.Review(id.split(',').filter { it in book.coreIds })); return }
@@ -311,12 +315,18 @@ internal class CourseController(
         ui.selected = emptySet(); ui.bulk = false
     }
 
+    /** Opens the kanji of [text] in the kanji journey, or all of it when there are none. */
+    fun openKanji(text: String, title: String) {
+        stopAudio()
+        nav.kanji(JapaneseText.codePoints(JapaneseText.han(text)), title)
+    }
+
     private fun go(g: CourseGo) {
         stopAudio()
         when (g) {
-            is CourseGo.Study -> nav.island(g.islandId)
+            is CourseGo.Study -> nav.island(g.islandId, when (g.mode) { "shadow" -> g.lineId?.let { "study:$it" } ?: "study"; else -> g.mode })
             is CourseGo.Review -> if (g.ids.isNotEmpty()) model.toast("Your due sentences are waiting in the Review tab.")
-            is CourseGo.Build -> nav.island(g.parent)
+            is CourseGo.Build -> nav.island(g.parent, null)
         }
     }
 

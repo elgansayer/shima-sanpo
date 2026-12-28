@@ -21,6 +21,13 @@ class NativeSettingsTest {
         assertEquals(130, NativeSettings.fromJson(buildJsonObject { }, base.copy(textScale = 130)).textScale)
     }
 
+    @Test fun examTimeRoundTripsAndRejectsUnknownTimes() {
+        val base = NativeSettings()
+        assertEquals(150, NativeSettings.fromJson(base.copy(examTime = 150).toJson(), base).examTime)
+        assertEquals(100, NativeSettings.fromJson(buildJsonObject { put("examTime", 900) }, base).examTime)
+        assertEquals(125, NativeSettings.fromJson(buildJsonObject { }, base.copy(examTime = 125)).examTime)
+    }
+
     @Test fun displayOptionsAndEveryThemeRoundTrip() {
         val base = NativeSettings()
         val mine = base.copy(display = DisplaySettings.largeAndClear(base.display).copy(playerRomaji = true, colourWords = true, kanaReading = KanaReading.ABOVE))

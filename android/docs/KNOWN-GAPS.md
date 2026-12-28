@@ -65,6 +65,8 @@ are summarised here.
 - **Blind and low-vision users.** `UX-SCORE.md` lists what was checked for them and how. Every check
   was made by a tool or from screenshots. No blind or low-vision person has tested the app, and
   TalkBack was not listened to from start to end.
+- **Numbers and Latin letters.** A line of a personal island holds kana only, so a translation with "7" or
+  "Wi-Fi" in it cannot be saved. The app says which part is the problem; it does not turn it into kana.
 - **Word cutting.** The words of the 9,380 course lines were cut by the Kuromoji dictionary when the
   content was built, not by a person. The tests check that nothing is lost, that every reading
   matches the line, and that at least 99% of the words have a meaning. They cannot check that every cut is where
@@ -93,6 +95,10 @@ are summarised here.
 
 ## Intentional differences from the website
 
+- A correction or translation is saved to the open island only when that is one of the learner's own, else
+  to "My own words". The website also adds it to course islands.
+- Timed exam papers can have 25, 50 or 100% extra time. Words of an exam question can be looked up once it is
+  answered.
 - Single-word look-up, the Words island, the display options beyond kanji, romaji, spacing and one text
   size, the high-contrast themes and the two high-legibility fonts are in the Android app only. The
   website keeps the islands and words in a backup and ignores the display options.
@@ -142,8 +148,7 @@ are summarised here.
 - **Course journey:** outside links (official workbooks, Irodori, Tadoku) show as plain text.
   Build, Personalise and New island from inside the course are hidden; use More > New personal
   island. "Practise these lines" in sentence search is hidden. Related words and the due-words
-  daily fallback from the vocabulary module are not shown in the course. Word tokens show kana only. Exam
-  questions and the Japanese names of islands are plain text, so their words cannot be tapped.
+  daily fallback from the vocabulary module are not shown in the course. Word tokens show kana only.
 - **Island lessons:** the Study, Pattern and Story resume point inside an island is not saved
   (the player bookmark is). "Prepare this session" for screen-off audio is not offered on Study
   or Patterns; use the player instead. There are no keyboard shortcuts. Pattern text shows kana

@@ -1,5 +1,7 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.ui.LocalDisplayOptions
+import androidx.compose.runtime.CompositionLocalProvider
 import com.elgansayer.shimasanpo.ui.RiSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.HorizontalDivider
@@ -80,7 +81,6 @@ import com.elgansayer.shimasanpo.ui.words.EnglishText
 import com.elgansayer.shimasanpo.ui.words.LineShown
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.words.wordGap
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlin.math.roundToInt
@@ -92,18 +92,13 @@ enum class DisplayGroup(val label: String, val title: String) {
 
 private val SAMPLE = LineShown("駅で友だちと会います。", "えきで ともだちと あいます。", "I’m meeting a friend at the station.", "Eki de tomodachi to aimasu.", cuts = "2/1 -2/1 4/3 -2/1 5")
 
-/** Opens the display options over the screen the learner is reading. */
-@Composable
-fun DisplayButton(model: AppModel) = RiIconButton("Text and display options", Icons.Filled.FormatSize, { model.displayOpen.value = true })
-
 /** A sample line in the current settings. Its height is fixed, so the slider in use never moves under the finger. */
 @Composable
 private fun DisplayPreview(model: AppModel, s: UserState, group: DisplayGroup) {
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    val share = if (Ri.fontScale > 1.3f) 0.34f else 0.26f
     val t = Ri.c
     Box(
-        Modifier.fillMaxWidth().height((window * share).coerceIn(112.dp, 340.dp)).clip(Radius.lg).background(t.surface1).border(1.dp, t.borderStrong, Radius.lg)
+        Modifier.fillMaxWidth().height((window * 0.26f).coerceIn(112.dp, 260.dp)).clip(Radius.lg).background(t.surface1).border(1.dp, t.borderStrong, Radius.lg)
             .verticalScroll(rememberScrollState()).padding(Space.card),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -119,7 +114,7 @@ private fun DisplayPreview(model: AppModel, s: UserState, group: DisplayGroup) {
 fun DisplayScreen(model: AppModel, group: DisplayGroup, onBack: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        ScreenHeader(group.title, onBack = onBack)
+        CompositionLocalProvider(LocalDisplayOptions provides null) { ScreenHeader(group.title, onBack = onBack) }
         Box(Modifier.widthIn(max = 720.dp).padding(horizontal = Space.gutter)) { DisplayPreview(model, s, group) }
         Column(
             Modifier.widthIn(max = 720.dp).fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = Space.gutter, end = Space.gutter, top = Space.md, bottom = Space.xl),
@@ -128,7 +123,7 @@ fun DisplayScreen(model: AppModel, group: DisplayGroup, onBack: () -> Unit) {
     }
 }
 
-/** The quick panel behind [DisplayButton]: every display option without leaving the line being read. */
+/** The quick panel behind the button in every screen's header: every display option without leaving the line being read. */
 @Composable
 fun DisplaySheetHost(model: AppModel) {
     val open by model.displayOpen.collectAsStateWithLifecycle()
@@ -190,21 +185,23 @@ private val percent: (Int) -> String = { "$it%" }
 private fun TextOptions(model: AppModel) {
     val native by model.native.collectAsStateWithLifecycle()
     val d = native.display
+    Presets(model)
     OptionCard("Size", "Android’s own font size applies on top.") {
         // Applied when the finger lifts: this slider changes the size of its own row.
         SliderRow("All app text", native.textScale, NativeSettings.TEXT_SCALE, 5, percent, live = false) { v -> model.native { it.copy(textScale = v) } }
         SliderRow("English of a line", d.englishScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(englishScale = v) } }
         SliderRow("Romaji", d.romajiScale, DisplaySettings.PART_SCALE, 10, percent, help = "Seen when romaji is on, under Japanese.") { v -> model.display { it.copy(romajiScale = v) } }
+        Toggle("Pinch to resize", d.pinch, help = "Two fingers make all app text larger or smaller.") { on -> model.display { it.copy(pinch = on) } }
         Toggle("Bold text", d.bold) { on -> model.display { it.copy(bold = on) } }
     }
     OptionCard("Letters") {
         OptionChoice("Font for English", AppFont.entries.map { it to it.label }, d.appFont) { v -> model.display { it.copy(appFont = v) } }
         Text("Atkinson Hyperlegible is made for low vision by the Braille Institute: letters that look alike, such as I, l and 1, have different shapes.", style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
     }
-    OptionCard("English under lines") {
-        Toggle("Show English", d.englishShown, help = "When this is off, a button shows the English of each line.") { on -> model.display { it.copy(englishShown = on) } }
+    OptionCard("English") {
+        Toggle("Under lines", d.englishShown, help = "When this is off, a button shows the English of each line.") { on -> model.display { it.copy(englishShown = on) } }
+        Toggle("In the word window", d.wordEnglish, help = "When this is off, a button shows what a word means.") { on -> model.display { it.copy(wordEnglish = on) } }
     }
-    Presets(model)
 }
 
 @Composable
@@ -244,7 +241,6 @@ private fun JapaneseOptions(model: AppModel, s: UserState) {
         Toggle("Colour every other word", d.colourWords) { on -> model.display { it.copy(colourWords = on) } }
         Toggle("Underline words", d.underlineWords, help = "Shows which words can be tapped.") { on -> model.display { it.copy(underlineWords = on) } }
     }
-    Presets(model)
 }
 
 /** Every colour theme, each drawn in its own colours. The chosen one also has a tick and a thicker edge. */
@@ -285,7 +281,7 @@ private fun ColourOptions(model: AppModel, s: UserState) {
 private fun Presets(model: AppModel) {
     var asking by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
-    OptionCard("Start from") {
+    OptionCard("Quick set-up") {
         SecondaryButton("Large and clear", {
             model.display { DisplaySettings.largeAndClear(it) }
             model.native { it.copy(textScale = maxOf(it.textScale, 130)) }

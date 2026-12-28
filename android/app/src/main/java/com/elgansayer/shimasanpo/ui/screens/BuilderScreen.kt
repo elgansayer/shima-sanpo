@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.ui.askBeforeLeaving
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -49,7 +50,8 @@ fun BuilderScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> U
     var source by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Page("New personal island", onBack, backLabel = "Close island builder") {
+    val back = askBeforeLeaving(name.isNotBlank() || source.isNotBlank(), onBack)
+    Page("New personal island", back, backLabel = "Close island builder") {
         Text(
             "Write the phrases you wish you’d had in a conversation. You can practise them straight away, with no API key.",
             style = MaterialTheme.typography.bodyLarge, color = t.textSecondary,

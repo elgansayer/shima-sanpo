@@ -1,5 +1,14 @@
 package com.elgansayer.shimasanpo.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.draw.drawBehind
@@ -215,31 +224,82 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
-/** An outlined action. Disabled, it drops its fill and strong edge so it never looks available. */
+/**
+ * An outlined action. Disabled, it drops its fill and strong edge so it never looks available.
+ * [selected] marks the current choice and [expanded] a button that opens a part below it; both show as
+ * a filled button and are spoken. [state] says anything else that is on now ("Correct answer"), and
+ * [spoken] replaces a [text] that does not say enough on its own.
+ */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false) {
+fun SecondaryButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false,
+    expanded: Boolean? = null, state: String? = null, spoken: String? = null,
+) {
     val t = Ri.c
-    val edge = when { selected -> t.primary; enabled -> t.borderStrong; else -> t.borderSubtle }
+    val on = selected || expanded == true
+    val edge = when { on -> t.primary; enabled -> t.borderStrong; else -> t.borderSubtle }
     OutlinedButton(
-        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
-        border = BorderStroke(1.dp, edge),
+        onClick,
+        modifier.heightIn(min = 48.dp).semantics {
+            val now = state ?: expanded?.let(::openState)
+            if (now != null) stateDescription = now else if (selected) this.selected = true
+        },
+        enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
+        border = BorderStroke(if (on) 2.dp else 1.dp, edge),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (selected) t.primaryContainer else t.surface2,
-            contentColor = if (selected) t.onPrimaryContainer else t.textPrimary,
+            containerColor = if (on) t.primaryContainer else t.surface2,
+            contentColor = if (on) t.onPrimaryContainer else t.textPrimary,
             disabledContainerColor = Color.Transparent,
             disabledContentColor = t.textSecondary.copy(alpha = 0.6f),
         ),
     ) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        ButtonText(text, spoken)
     }
 }
 
+/** What TalkBack says about a control that opens and closes a part of the screen. */
+fun openState(open: Boolean): String = if (open) "Expanded" else "Collapsed"
+
+/** A button's label. [spoken] takes its place for TalkBack, with Japanese tagged as Japanese. */
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = Ri.c.primary) {
-    TextButton(onClick, modifier.heightIn(min = 48.dp), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
+private fun ButtonText(text: String, spoken: String?) = Text(
+    tagged(text), if (spoken == null) Modifier else Modifier.clearAndSetSemantics { this.text = tagged(spoken) },
+    style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+)
+
+/** Names a control without a label. A content description cannot carry a language, so a name with Japanese in it is set as text. */
+fun SemanticsPropertyReceiver.name(label: String) {
+    val words = tagged(label)
+    if (words.spanStyles.isEmpty()) contentDescription = label else text = words
+}
+
+/**
+ * Where a new question or page starts. When [key] changes, this place comes into view and TalkBack and
+ * the keyboard go on from it, instead of staying where the last button was. [now] is for a screen that
+ * is built anew for each question: true when there was one before it.
+ */
+@Composable
+fun Modifier.startsHere(key: Any?, now: Boolean = false): Modifier {
+    val view = remember { BringIntoViewRequester() }
+    val focus = remember { FocusRequester() }
+    var seen by rememberSaveable { mutableStateOf(if (now) "" else key.toString()) }
+    LaunchedEffect(key) {
+        if (seen == key.toString()) return@LaunchedEffect
+        seen = key.toString()
+        view.bringIntoView()
+        focus.requestFocus()
+    }
+    return bringIntoViewRequester(view).focusRequester(focus).focusable()
+}
+@Composable
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = Ri.c.primary, expanded: Boolean? = null, spoken: String? = null) {
+    TextButton(
+        onClick, modifier.heightIn(min = 48.dp).semantics { if (expanded != null) stateDescription = openState(expanded) },
+        shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color),
+    ) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge)
+        ButtonText(text, spoken)
     }
 }
 
@@ -327,7 +387,7 @@ fun RiIconButton(
 ) {
     val t = Ri.c
     WithTooltip(label, modifier) {
-        val named = Modifier.size(size).semantics { contentDescription = label; if (state != null) stateDescription = state }
+        val named = Modifier.size(size).semantics { name(label); if (state != null) stateDescription = state }
         val body = @Composable { Icon(icon, null, Modifier.size(iconSize * Ri.iconScale)) }
         when {
             filled -> FilledIconButton(onClick, named, enabled, CircleShape, IconButtonDefaults.filledIconButtonColors(containerColor = t.primary, contentColor = t.onPrimary), content = body)

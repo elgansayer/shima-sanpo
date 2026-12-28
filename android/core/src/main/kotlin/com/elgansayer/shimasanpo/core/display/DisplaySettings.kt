@@ -70,6 +70,8 @@ data class DisplaySettings(
     val playerRomaji: Boolean? = null,
     /** Romaji in the window of a tapped word. */
     val wordRomaji: Boolean = true,
+    /** False hides a tapped word's English until it is asked for. */
+    val wordEnglish: Boolean = true,
     /** False hides the English of a line until it is tapped. */
     val englishShown: Boolean = true,
     /** Gives every other word a second colour, so words stand apart without wider gaps. */
@@ -79,13 +81,15 @@ data class DisplaySettings(
     val japaneseFont: JapaneseFont = JapaneseFont.PHONE,
     val appFont: AppFont = AppFont.PHONE,
     val bold: Boolean = false,
+    /** Two fingers change the size of all app text. */
+    val pinch: Boolean = true,
 ) {
     fun toJson(): JsonObject = buildJsonObject {
         put("japaneseSp", japaneseSp); put("readingScale", readingScale); put("romajiScale", romajiScale); put("englishScale", englishScale)
         put("letterGap", letterGap.key); put("wordGap", wordGap.key); put("lineGap", lineGap.key); put("kanaReading", kanaReading.key)
         playerRomaji?.let { put("playerRomaji", it) }
-        put("wordRomaji", wordRomaji); put("englishShown", englishShown); put("colourWords", colourWords); put("underlineWords", underlineWords)
-        put("japaneseFont", japaneseFont.key); put("appFont", appFont.key); put("bold", bold)
+        put("wordRomaji", wordRomaji); put("wordEnglish", wordEnglish); put("englishShown", englishShown); put("colourWords", colourWords); put("underlineWords", underlineWords)
+        put("japaneseFont", japaneseFont.key); put("appFont", appFont.key); put("bold", bold); put("pinch", pinch)
     }
 
     companion object {
@@ -107,12 +111,14 @@ data class DisplaySettings(
                 kanaReading = KanaReading.of(o.str("kanaReading")) ?: base.kanaReading,
                 playerRomaji = o.bool("playerRomaji") ?: base.playerRomaji,
                 wordRomaji = o.bool("wordRomaji") ?: base.wordRomaji,
+                wordEnglish = o.bool("wordEnglish") ?: base.wordEnglish,
                 englishShown = o.bool("englishShown") ?: base.englishShown,
                 colourWords = o.bool("colourWords") ?: base.colourWords,
                 underlineWords = o.bool("underlineWords") ?: base.underlineWords,
                 japaneseFont = JapaneseFont.of(o.str("japaneseFont")) ?: base.japaneseFont,
                 appFont = AppFont.of(o.str("appFont")) ?: base.appFont,
                 bold = o.bool("bold") ?: base.bold,
+                pinch = o.bool("pinch") ?: base.pinch,
             )
         }
 

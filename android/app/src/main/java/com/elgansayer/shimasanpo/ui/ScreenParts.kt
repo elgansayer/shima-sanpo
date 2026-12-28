@@ -1,5 +1,10 @@
 package com.elgansayer.shimasanpo.ui
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.TextAutoSize
@@ -44,8 +49,12 @@ import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.tagged
 
+/** Opens the display options, or null on the screens that hold them. */
+val LocalDisplayOptions = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /**
- * The header of every screen. A screen opened from another passes [onBack] and places the header
+ * The header of every screen. The button for text and display options is always in the same place, before
+ * the screen's own [actions]. A screen opened from another passes [onBack] and places the header
  * above its scrolling content, full width; its title is the only title on the screen. A tab's first
  * screen leaves [onBack] out and places the header as the first item of its padded content, where it
  * shows a large title. [context] is a short line under the title (a level, a count, a position),
@@ -83,6 +92,7 @@ fun ScreenHeader(
                 if (context != null) Text(tagged(context), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
             }
         }
+        LocalDisplayOptions.current?.let { RiIconButton("Text and display options", Icons.Filled.FormatSize, it) }
         actions()
     }
 }
@@ -204,4 +214,35 @@ fun ConfirmDialog(title: String, body: String, confirm: String, onConfirm: () ->
         },
         dismissButton = { QuietButton("Cancel", onDismiss) },
     )
+}
+
+/** What a screen with unsaved text does when something else in the app is about to close it. */
+class LeaveGuard { var ask: ((leave: () -> Unit) -> Unit)? = null }
+val LocalLeaveGuard = staticCompositionLocalOf { LeaveGuard() }
+
+/**
+ * Asks before text that was typed on a screen and kept nowhere is lost, by Back or by the tab the screen
+ * belongs to. Returns what the screen's own Back button runs.
+ */
+@Composable
+fun askBeforeLeaving(typed: Boolean, leave: () -> Unit): () -> Unit {
+    val guard = LocalLeaveGuard.current
+    var going by remember { mutableStateOf<(() -> Unit)?>(null) }
+    DisposableEffect(typed) {
+        guard.ask = if (typed) { go -> going = go } else null
+        onDispose { guard.ask = null }
+    }
+    BackHandler(enabled = typed) { going = leave }
+    going?.let { go -> ConfirmDialog("Leave this screen?", "What you typed here is not saved yet and will be lost.", "Leave", onConfirm = go, onDismiss = { going = null }) }
+    return { if (typed) going = leave else leave() }
+}
+
+/** Keeps the screen from switching itself off while [on]. */
+@Composable
+fun KeepScreenOn(on: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(on) {
+        view.keepScreenOn = on
+        onDispose { view.keepScreenOn = false }
+    }
 }

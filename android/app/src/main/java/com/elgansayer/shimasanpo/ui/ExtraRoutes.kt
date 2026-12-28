@@ -22,11 +22,11 @@ fun kanjiRoute(chars: List<String> = emptyList(), title: String = "", missedLeve
     "kanji?chars=${Uri.encode(chars.joinToString(""))}&title=${Uri.encode(title)}&missed=${Uri.encode(missedLevel ?: "")}"
 
 /** Feature screens reached from More and from links between screens. */
-fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
+fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController, onFocusChange: (Boolean) -> Unit) {
     val back: () -> Unit = { nav.popBackStack() }
     composable("exams") {
         ExamsScreen(
-            model, onBack = back,
+            model, onBack = back, onFocusChange = onFocusChange,
             onStudyKanji = { chars, title, missed -> nav.navigate(kanjiRoute(chars, title, missed)) },
             // exam.js `course-open`: the suggested unit opens as the course lesson.
             onOpenIsland = { id -> if (openCourseUnit(model, id)) nav.navigate("course") else nav.navigate("island/$id") },
@@ -35,8 +35,8 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
     composable("course") {
         CourseScreen(
             model, onBack = back,
-            onOpenIsland = { id -> nav.navigate("island/$id") },
-            onOpenKanji = { nav.navigate("kanji") },
+            onOpenIsland = { id, entry -> nav.navigate("island/$id" + entry?.let { "?entry=${Uri.encode(it)}" }.orEmpty()) },
+            onOpenKanji = { chars, title -> nav.navigate(kanjiRoute(chars, title)) },
             onOpenDictionary = { nav.navigate("dictionary") },
             onOpenExams = { nav.navigate("exams") },
             onPlayFrom = { id -> model.playFrom(id); nav.navigate("player") { launchSingleTop = true } },

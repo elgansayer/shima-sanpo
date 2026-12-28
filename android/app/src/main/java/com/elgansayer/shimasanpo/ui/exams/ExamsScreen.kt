@@ -1,5 +1,20 @@
 package com.elgansayer.shimasanpo.ui.exams
 
+import com.elgansayer.shimasanpo.ui.theme.Ri
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.background
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import com.elgansayer.shimasanpo.ui.KeepScreenOn
+import com.elgansayer.shimasanpo.ui.words.WordsData
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.core.words.WordSplitter
+import com.elgansayer.shimasanpo.core.exams.ExamWords
+import com.elgansayer.shimasanpo.core.exams.ExamItem
+import androidx.compose.runtime.SideEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +69,8 @@ fun ExamsScreen(
     onStudyKanji: (chars: List<String>, title: String, missedLevel: String?) -> Unit = { _, _, _ -> },
     /** Opens a suggested island (web `course-open`). */
     onOpenIsland: (String) -> Unit = {},
+    /** True while a paper is open: the app's tabs and mini player make room for it. */
+    onFocusChange: (Boolean) -> Unit = {},
 ) {
     val ready by model.ready.collectAsState()
     val content = ready?.content
@@ -61,7 +78,7 @@ fun ExamsScreen(
         Column { TopBar(onBack); EmptyNote("Loading the exam papers…") }
         return
     }
-    val centre = remember(content) { ExamCentre(PaperBank.of(content.papers)) }
+    val centre = remember(content) { ExamCentre(PaperBank.of(content.papers)) { model.native.value.examTime } }
     val scope = rememberCoroutineScope()
     val ctl = rememberSaveable(centre, saver = ExamController.saver(model, centre, scope)) { ExamController(model, centre, scope) }
     ctl.studyKanji = onStudyKanji
@@ -102,16 +119,32 @@ fun ExamsScreen(
     val back = { if (view is ExamView.Home) onBack() else ctl.goHome() }
     BackHandler(enabled = view !is ExamView.Home) { ctl.goHome() }
 
+    val run = (view as? ExamView.Running)?.run?.takeIf { !it.pause }
+    val focusChanged by rememberUpdatedState(onFocusChange)
+    LaunchedEffect(run != null) { focusChanged(run != null) }
+    DisposableEffect(Unit) { onDispose { focusChanged(false) } }
+    // The clock does not wait for a phone that went dark in the middle of a long text.
+    KeepScreenOn(run?.timed == true)
+    // On a low window (a phone on its side) a bar would leave no room to read, so it follows the question.
+    val low = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }
+
     Column(Modifier.fillMaxSize()) {
-        TopBar(back)
+        if (run == null) TopBar(back)
+        else ScreenHeader("Question ${run.at + 1 - centre.bounds(run).first()} of ${centre.bounds(run).size}", onBack = back, context = centre.title(run))
         val scrollKey: Any = when (view) {
             is ExamView.Running -> "run-${view.run.at}-${view.run.pause}-${view.run.mode}"
             is ExamView.Results -> "result-${view.index}"
             is ExamView.Preview -> "preview-${view.form}"
             ExamView.Home -> "home"
         }
+        // In view above the question however far it scrolls.
+        if (run?.timed == true) ExamClock { centre.remainingSeconds(run, now.longValue) }
+        // The question that was open before, so the next one takes over TalkBack and the keyboard.
+        val before = remember { arrayOf<Any>(scrollKey) }
+        val moved = before[0] != scrollKey
+        SideEffect { before[0] = scrollKey }
         key(scrollKey) {
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                 Column(
                     Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.gutter, end = Space.gutter, top = Space.sm, bottom = Space.xl),
                     verticalArrangement = Arrangement.spacedBy(Space.md),
@@ -119,12 +152,21 @@ fun ExamsScreen(
                     when (view) {
                         ExamView.Home -> ExamHome(ctl, exams)
                         is ExamView.Preview -> ExamPreview(ctl, exams.level, view.form)
-                        is ExamView.Running -> if (view.run.pause) ExamBreak(ctl, view.run) else ExamRunner(ctl, view.run) { now.longValue }
+                        is ExamView.Running -> if (view.run.pause) ExamBreak(ctl, view.run) else {
+                            ExamRunner(ctl, view.run, moved)
+                            if (low) ExamSteps(ctl, view.run)
+                        }
                         is ExamView.Results -> ExamResults(ctl, exams, view.index)
                     }
                 }
             }
         }
+        // Always in reach: on most phones the answers alone fill the screen.
+        if (run != null && !low) Column(Modifier.fillMaxWidth().background(Ri.c.surface1)) {
+            HorizontalDivider(color = Ri.c.borderSubtle)
+            Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 760.dp).padding(horizontal = Space.gutter, vertical = Space.sm)) { ExamSteps(ctl, run) }
+        }
+        if (run != null && ctl.confirm) SubmitDialog(ctl, run)
     }
 }
 
@@ -231,6 +273,21 @@ internal class ExamController(val model: AppModel, val centre: ExamCentre, priva
             if (!ok) warning = "Audio did not finish. Check your Japanese voice in Settings and try again." else onDone()
         }
     }
+
+    /** Opens the word at [offset] of [text], a part of [q], or its first word. Call only once [q] may give its answer away. */
+    fun lookUp(q: ExamItem, text: String, offset: Int = 0) {
+        lookUpJob?.cancel()
+        lookUpJob = scope.launch {
+            val content = model.ready.value?.content ?: return@launch
+            val lines = withContext(Dispatchers.Default) {
+                val dictionary = model.graph.translator.glosses()
+                ExamWords.lines(q, text, dictionary, WordSplitter(dictionary, WordsData.of(content).writing))
+            }
+            val (line, at) = ExamWords.find(lines, offset) ?: return@launch model.toast("The dictionary on this phone does not have this.")
+            model.openWords(lines.map { LineShown(it.written, it.kana) }, line, at)
+        }
+    }
+    private var lookUpJob: Job? = null
 
     fun checkAudio() = speak("test", listOf(ExamCentre.AUDIO_CHECK to Lang.JA))
 

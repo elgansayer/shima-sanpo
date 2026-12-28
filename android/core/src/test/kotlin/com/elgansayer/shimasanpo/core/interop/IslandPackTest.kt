@@ -120,6 +120,32 @@ class IslandPackTest {
         assertEquals("#7fbdb6", colour(text, listOf(JsonObject(built.island + ("color" to JsonPrimitive("#7fbdb6"))))))
     }
 
+    @Test fun `the category of a personal island travels in packs and backups, and a bad one is dropped`() {
+        val built = IslandBuilder.create("My commute", "N5", "I take the train. | でんしゃ に のります。", emptyList(), emptyList(), "seed")
+        val sorted = JsonObject(built.island + ("category" to JsonPrimitive("Travel")))
+        val text = IslandPack.encode(IslandPack.fromIslands(listOf(Island.from(sorted, custom = true) to built.sentences.map { Sentence.from(it, custom = true) }), null))
+        fun category(pack: String, mine: List<JsonObject> = emptyList()) =
+            Island.from(IslandPack.merge(IslandPack.parse(pack), mine, emptyList(), ids).customIslands.single(), custom = true).category
+        assertEquals("Travel", category(text))
+        assertEquals(null, category(text.replace("Travel", "<i>")))
+        assertEquals("an island the learner has keeps its place", "Work", category(text, listOf(JsonObject(sorted + ("category" to JsonPrimitive("Work"))))))
+        fun backup(island: JsonObject) = buildJsonObject {
+            put("version", 1); put("customIslands", JsonArray(listOf(island))); put("customSentences", JsonArray(built.sentences))
+        }
+        assertEquals("Travel", WebNormaliser.normalise(backup(sorted), ids).state.islands.single().category)
+        assertFalse("an island without one is stored as the website stores it", "category" in WebNormaliser.normalise(backup(built.island), ids).state.customIslands.single())
+    }
+
+    @Test fun `a spreadsheet has one quoted row for each line and no formulas`() {
+        val built = IslandBuilder.create("Trip, part 1", "N5", "=SUM(1) \"now\" | でんしゃ に のります。\nI get off. | おります。 | で marks it.", emptyList(), emptyList(), "seed")
+        val island = Island.from(JsonObject(built.island + ("category" to JsonPrimitive("Travel"))), custom = true)
+        val rows = IslandPack.csv(IslandPack.fromIslands(listOf(island to built.sentences.map { Sentence.from(it, custom = true) }), null)).split("\r\n")
+        assertEquals("\uFEFF\"Island\",\"Category\",\"Japanese\",\"Kana\",\"Romaji\",\"English\",\"Level\",\"Note\"", rows[0])
+        assertTrue(rows[1], rows[1].startsWith("\"Trip, part 1\",\"Travel\",\"でんしゃにのります。\",\"でんしゃ に のります。\",\"densha ni norimasu\",\"'=SUM(1) \"\"now\"\"\",\"N5\","))
+        assertTrue(rows[2], rows[2].endsWith("\"で marks it.\""))
+        assertEquals(listOf(""), rows.drop(3))
+    }
+
     @Test fun `a course island exports with its glosses and comes back as a renamed personal copy`() {
         val unit = TestData.catalog.courseIslands.first()
         val lines = TestData.catalog.builtinLines(unit.id)

@@ -1,10 +1,19 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.lifecycle.withResumed
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.provider.DocumentsContract
+import com.elgansayer.shimasanpo.core.walk.Section
+import com.elgansayer.shimasanpo.core.walk.ClipPlanner
+import com.elgansayer.shimasanpo.core.playback.RenderRequest
+import com.elgansayer.shimasanpo.core.audio.Wav
+import com.elgansayer.shimasanpo.ui.isParked
+import com.elgansayer.shimasanpo.ui.linesOf
+import java.io.OutputStream
 import com.elgansayer.shimasanpo.ui.RiDialog
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +37,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,7 +63,6 @@ import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.islandOf
-import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.plural
@@ -202,31 +209,41 @@ private suspend fun packOf(model: AppModel, islandIds: List<String>): JsonObject
     )
 }
 
+/** What an export can be: its name, what it is good for, and its kind of file. */
+private enum class ExportFormat(val label: String, val help: String, val type: String, val ending: String) {
+    PACK("Island pack", "Opens in Shima Sanpo on another phone, on the website and in KanaPanel.", "application/json", ".island-pack.json"),
+    ANKI("Anki cards", "Flashcards for Anki. They cannot be imported back here.", "text/plain", ".anki.txt"),
+    CSV("Spreadsheet", "A table (CSV) for Excel, Google Sheets and similar. It cannot be imported back here.", "text/csv", ".csv"),
+    AUDIO("Audio", "One sound file (WAV) of the lines you have not set aside, with time to repeat each. It is made in your voice for lines, so it can take a few minutes.", "audio/wav", ".wav"),
+}
+
 /**
- * Exports one island, or a choice of the learner's own when [islandId] is null, as an island pack or
- * an Anki file: saved to a file or shared with another app.
+ * Exports one island, or a choice of the learner's own when [islandId] is null: saved to a file or
+ * shared with another app. [ExportHost] shows how far the file is.
  */
 @Composable
 fun IslandExportDialog(model: AppModel, islandId: String?, close: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     val t = Ri.c
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val files = LocalContext.current.applicationContext
     val counts = remember(s.customSentences) { s.sentences.groupingBy { it.islandId }.eachCount() }
     val mine = s.islands.filter { (counts[it.id] ?: 0) > 0 }
     var chosen by rememberSaveable { mutableStateOf(if (islandId != null) listOf(islandId) else mine.map { it.id }) }
-    var anki by rememberSaveable { mutableStateOf(false) }
-    val name = "Shima-Sanpo-" + (chosen.singleOrNull() ?: "my-islands") + if (anki) ".anki.txt" else ".island-pack.json"
+    var format by rememberSaveable { mutableStateOf(ExportFormat.PACK) }
+    val name = "Shima-Sanpo-" + (chosen.singleOrNull() ?: "my-islands") + format.ending
 
-    suspend fun text() = packOf(model, chosen).let { if (anki) IslandPack.anki(it) else IslandPack.encode(it) }
-    fun work(done: String?, block: suspend () -> Unit) {
-        scope.launch {
-            try { block(); done?.let(model::toast); close() } catch (e: CancellationException) { throw e } catch (_: Exception) { model.toast("That did not work. Nothing was exported."); close() }
+    // One picker for each kind of file, because the kind is part of the picker.
+    val pickers = ExportFormat.entries.associateWith { f ->
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(f.type)) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val ids = chosen
+            model.make(undo = { runCatching { DocumentsContract.deleteDocument(files.contentResolver, uri) } }) {
+                withContext(Dispatchers.IO) { checkNotNull(files.contentResolver.openOutputStream(uri, "wt")) }.use { write(model, ids, f, it) }
+                model.toast("Saved ${if (ids.size == 1) "1 island" else "${ids.size} islands"}.")
+            }
+            close()
         }
     }
-    val save: (Uri?) -> Unit = { uri -> if (uri != null) work("Saved ${if (chosen.size == 1) "1 island" else "${chosen.size} islands"}.") { writeText(context, uri, text()) } }
-    val savePack = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json"), save)
-    val saveAnki = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain"), save)
 
     if (islandId == null && mine.isEmpty()) {
         RiDialog(
@@ -248,22 +265,74 @@ fun IslandExportDialog(model: AppModel, islandId: String?, close: () -> Unit) {
                     }
                     if (mine.size > 1) QuietButton(if (chosen.size == mine.size) "Choose none" else "Choose all", { chosen = if (chosen.size == mine.size) emptyList() else mine.map { it.id } })
                 }
-                Choices(listOf(false to "Island pack", true to "Anki cards"), anki, { anki = it })
-                Text(
-                    if (anki) "Flashcards for Anki. They cannot be imported back here."
-                    else "Opens in Shima Sanpo on another phone, on the website and in KanaPanel.",
-                    style = MaterialTheme.typography.bodyLarge, color = t.textSecondary,
-                )
+                Choices(ExportFormat.entries.filter { it != ExportFormat.AUDIO || islandId != null }.map { it to it.label }, format, { format = it })
+                Text(format.help, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
             }
         },
         confirmButton = {
-            PrimaryButton("Save to a file", { if (anki) saveAnki.launch(name) else savePack.launch(name) }, icon = Icons.Filled.Download, enabled = chosen.isNotEmpty())
+            PrimaryButton("Save to a file", { pickers.getValue(format).launch(name) }, icon = Icons.Filled.Download, enabled = chosen.isNotEmpty())
         },
         dismissButton = {
-            SecondaryButton("Share", { work(null) { share(context, name, text(), anki) } }, icon = Icons.Filled.Share, enabled = chosen.isNotEmpty())
+            SecondaryButton("Share", {
+                val ids = chosen
+                val kind = format
+                model.make(undo = {}) { model.sharing.value = shareable(files, name, kind.type) { write(model, ids, kind, it) } }
+                close()
+            }, icon = Icons.Filled.Share, enabled = chosen.isNotEmpty())
             QuietButton("Cancel", close)
         },
     )
+}
+
+private suspend fun write(model: AppModel, islandIds: List<String>, format: ExportFormat, out: OutputStream) {
+    if (format == ExportFormat.AUDIO) return writeAudio(model, islandIds.single(), out) { n, of -> model.making.value = "Speaking line $n of $of…" }
+    val pack = packOf(model, islandIds)
+    val text = when (format) { ExportFormat.ANKI -> IslandPack.anki(pack); ExportFormat.CSV -> IslandPack.csv(pack); else -> IslandPack.encode(pack) }
+    withContext(Dispatchers.IO) { out.write(text.toByteArray(Charsets.UTF_8)) }
+}
+
+/** Shows a file that is being made, over whichever screen is open, and hands a finished one to another app. Only Cancel stops it. */
+@Composable
+fun ExportHost(model: AppModel) {
+    val making by model.making.collectAsStateWithLifecycle()
+    making?.let { now ->
+        RiDialog(
+            onDismiss = {},
+            title = "Making the file",
+            // Lines go by faster than TalkBack can read them, so only the start is announced.
+            text = { Text(now, style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary) },
+            confirmButton = { SecondaryButton("Cancel", model::stopMaking) },
+            announce = true,
+        )
+    }
+    val sharing by model.sharing.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(sharing) {
+        val send = sharing ?: return@LaunchedEffect
+        // Android lets no app open another one from the background, so it waits for the learner to come back.
+        lifecycle.withResumed { context.startActivity(send) }
+        model.sharing.value = null
+    }
+}
+
+/** Speaks the lines of an island into one WAV file: speech and timed pauses, for use in other players. */
+private suspend fun writeAudio(model: AppModel, islandId: String, out: OutputStream, progress: (Int, Int) -> Unit) {
+    val s = model.learner.value
+    val content = checkNotNull(model.ready.value).content
+    val island = checkNotNull(content.islandOf(s, islandId))
+    val lines = content.linesOf(s, islandId).let { all -> all.filterNot { s.isParked(it.id) }.ifEmpty { all } }
+    val rate = 24_000
+    val parts = ArrayList<Pair<ShortArray?, Long>>()
+    lines.forEachIndexed { i, l ->
+        progress(i + 1, lines.size)
+        for (c in ClipPlanner.clips(s.walk, s.practice, l, Section(island, lines.first()), i == 0)) {
+            val r = model.graph.renderer.render(RenderRequest(c.text, c.lang, s.speed))
+            val pcm = withContext(Dispatchers.IO) { val f = File(java.net.URI(r.uri)); Wav.readMono(f, Wav.inspect(f), rate) }
+            parts += pcm to c.gapMs.toLong()
+        }
+    }
+    withContext(Dispatchers.IO) { Wav.writeLesson(out, rate, parts) }
 }
 
 /** A labelled checkbox; the whole row ticks it. */
@@ -282,15 +351,12 @@ internal fun CheckRow(label: String, note: String?, checked: Boolean, onChange: 
     }
 }
 
-/** Offers [text] to other apps as a file. Only the newest shared file is kept, in the app's cache. */
-private suspend fun share(context: Context, name: String, text: String, anki: Boolean) {
-    val uri = withContext(Dispatchers.IO) {
-        val dir = File(context.cacheDir, "shared").apply { deleteRecursively(); mkdirs() }
-        val file = File(dir, name).apply { writeText(text) }
-        FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".files", file)
-    }
-    val send = Intent(Intent.ACTION_SEND).setType(if (anki) "text/plain" else "application/json").putExtra(Intent.EXTRA_STREAM, uri)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+/** Offers what [write] writes to other apps as a file. Only the newest shared file is kept, in the app's cache. */
+private suspend fun shareable(context: Context, name: String, type: String, write: suspend (OutputStream) -> Unit): Intent {
+    val file = withContext(Dispatchers.IO) { File(File(context.cacheDir, "shared").apply { deleteRecursively(); mkdirs() }, name).also { it.createNewFile() } }
+    withContext(Dispatchers.IO) { file.outputStream() }.use { write(it) }
+    val uri = FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".files", file)
+    val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(null, uri)
-    context.startActivity(Intent.createChooser(send, null))
+    return Intent.createChooser(send, null)
 }

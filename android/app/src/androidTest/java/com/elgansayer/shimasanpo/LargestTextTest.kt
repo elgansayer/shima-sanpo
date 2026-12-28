@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo
 
+import com.elgansayer.shimasanpo.core.backup.UserState
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -46,7 +47,7 @@ class LargestTextTest {
         rule.onAllNodesWithText("Island 1").onFirst().performClick()
         rule.waitFor("Play from line 1")
         check("Lines")
-        for (tab in listOf("Study", "Recall", "Patterns", "Practice")) {
+        for (tab in listOf("Listen", "Recall", "Patterns", "Practice")) {
             rule.onAllNodesWithText(tab).onFirst().performScrollTo().performClick()
             check(tab)
         }
@@ -56,13 +57,20 @@ class LargestTextTest {
         }
         // The answer that is right does not matter: both show the result and the way on.
         rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().last { inScroll(it) }.let { n -> rule.runOnUiThread { n.config[SemanticsActions.OnClick].action?.invoke() } }
-        rule.waitFor("Next")
+        rule.waitFor("Next question")
         check("Practice, answered")
-        rule.onNodeWithText("Next").performScrollTo().performClick()
+        rule.onNodeWithText("Next question").performScrollTo().performClick()
         rule.waitFor("Question 2 of 2")
         rule.onNodeWithContentDescription("Text and display options").performClick()
         rule.waitFor("Text and display")
         check("Display panel")
+        done()
+    }
+
+    @Test fun papersLessonsAndIslandWindowsCanBeReached() {
+        runBlocking { graph.ready.await().repo.replaceAll(UserState(), "test") }
+        rule.finishOnboarding()
+        rule.visitDeepScreens(graph, { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() } }) { check(it) }
         done()
     }
 
@@ -88,6 +96,7 @@ class LargestTextTest {
 
     private fun check(screen: String) {
         rule.waitForIdle()
+        shoot("largest $screen")
         for (n in rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()) {
             if (generateSequence(n.parent) { it.parent }.any { it.config.getOrNull(SemanticsActions.ScrollBy) != null }) continue
             val name = (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
