@@ -179,6 +179,7 @@ bars. A shape nested in another uses the outer radius minus the inset.
 
 ## Navigation
 
+- On a keyboard, Ctrl and 1 to 5 open the tabs, because Tab reaches them only after the whole page.
 - Tabs: Islands, Study, Review, Progress, Settings. Study gathers the learning tools in titled groups;
   Settings is a tab root. Screens opened from a tab keep that tab highlighted.
 - Tab labels share one size: the largest (up to `labelMedium`) at which the longest label fits its

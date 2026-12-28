@@ -292,7 +292,7 @@ class LessonEngineTest {
         val all = route(guided, from = r.lines.last().id)
         rig.engine.load(all, rig.planner, 1f, all.at, play = false)
         assertFalse(rig.engine.state.value.done)
-        rig.engine.play(); runCurrent()
+        rig.engine.play(); advanceTimeBy(500); runCurrent()
         assertEquals(r.lines.last().id, rig.engine.state.value.line?.id)
         assertEquals(EngineStatus.PLAYING, rig.engine.state.value.status)
     }

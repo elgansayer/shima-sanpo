@@ -193,6 +193,8 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
     // there the bar and the mini player together covered more than half of a line at large text.
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val wide = with(density) { window.width.toDp() >= 600.dp }
+    // On a phone on its side a lesson that is paused leaves its room to the page. Home still has it.
+    val low = with(density) { window.height.toDp() < 480.dp }
     // Switching tabs restores the other tab's saved screens. Tapping the tab that is already open
     // (for example Islands while an island page is showing) returns to that tab's first screen.
     val guard = LocalLeaveGuard.current
@@ -236,7 +238,7 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
             snackbarHost = { SnackbarHost(snack) },
             bottomBar = {
                 Column {
-                    if (route != "player" && !focus) MiniPlayer(model) { nav.navigate("player") { launchSingleTop = true } }
+                    if (route != "player" && !focus) MiniPlayer(model, onlyPlaying = low && route != "islands") { nav.navigate("player") { launchSingleTop = true } }
                     if (!wide && !focus) BoxWithConstraints {
                         // NavigationBar spaces its items 8dp apart; keep 4dp clear of each label's neighbours.
                         val labelStyle = navLabelStyle((maxWidth - 8.dp * (TABS.size - 1)) / TABS.size - 4.dp)
@@ -357,9 +359,10 @@ private fun Routes(model: AppModel, nav: NavHostController, onFocusChange: (Bool
 }
 
 @Composable
-fun MiniPlayer(model: AppModel, open: () -> Unit) {
+fun MiniPlayer(model: AppModel, onlyPlaying: Boolean = false, open: () -> Unit) {
     val v by model.player.view.collectAsStateWithLifecycle()
     if (!v.ready || v.lineId == null || (v.status == "IDLE" && !v.playWhenReady)) return
+    if (onlyPlaying && !v.playWhenReady) return
     val t = Ri.c
     HorizontalDivider(color = t.borderSubtle)
     Row(

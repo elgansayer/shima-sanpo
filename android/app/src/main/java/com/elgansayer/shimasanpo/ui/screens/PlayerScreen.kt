@@ -77,6 +77,7 @@ import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.display
 import com.elgansayer.shimasanpo.ui.islandColor
+import com.elgansayer.shimasanpo.ui.isParked
 import com.elgansayer.shimasanpo.ui.line
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.withSetting
