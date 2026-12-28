@@ -100,6 +100,11 @@ jobs:
             api: "35"
             font: "2.0"
             args: "-e shots true -e class com.elgansayer.shimasanpo.LargestTextTest,com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.KeyboardTest"
+          - name: Android 15 tablet
+            api: "35"
+            font: "1.0"
+            profile: pixel_tablet
+            args: "-e shots true -e class com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.LearningFlowTest"
           - { name: Release build, api: "35", font: "2.0", walk: true }
     name: ${{ matrix.name }}
     steps:
@@ -118,7 +123,7 @@ jobs:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          profile: pixel_7
+          profile: ${{ matrix.profile || 'pixel_7' }}
           cores: 4
           ram-size: 4096M
           script: >-

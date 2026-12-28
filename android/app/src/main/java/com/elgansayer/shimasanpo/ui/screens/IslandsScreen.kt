@@ -1,9 +1,13 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.semantics.liveRegion
@@ -135,6 +139,9 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openLine: (Sent
     var exporting by rememberSaveable { mutableStateOf(false) }
     if (exporting) IslandExportDialog(model, null) { exporting = false }
 
+    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val pairs = width >= 840.dp * maxOf(1f, Ri.fontScale)
+    val max = if (pairs) 1080.dp else 720.dp
     LazyColumn(
         Modifier.fillMaxWidth(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Space.gutter, vertical = Space.lg),
@@ -142,7 +149,7 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openLine: (Sent
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
-            Column(Modifier.widthIn(max = MAX).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            Column(Modifier.widthIn(max = max).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 ScreenHeader("Your islands") {
                     OverflowMenu(
                         listOf(
@@ -180,43 +187,50 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openLine: (Sent
             }
         }
         if (searching) item {
-            Text("Searching the sentences…", Modifier.widthIn(max = MAX).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, color = t.textSecondary, style = MaterialTheme.typography.bodyLarge)
+            Text("Searching the sentences…", Modifier.widthIn(max = max).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, color = t.textSecondary, style = MaterialTheme.typography.bodyLarge)
         }
         if (lineHits.isNotEmpty()) {
             val first = minOf(showing, lineHits.size)
-            item { Heading(if (first < lineHits.size) "Sentences · $first of ${lineHits.size}" else "Sentences · $first", Modifier.widthIn(max = MAX).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
+            item { Heading(if (first < lineHits.size) "Sentences · $first of ${lineHits.size}" else "Sentences · $first", Modifier.widthIn(max = max).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
             items(lineHits.take(first), key = { "line-" + it.id }) { l ->
-                RiCard(Modifier.widthIn(max = MAX), onClick = { focusManager.clearFocus(); openLine(l) }) {
+                RiCard(Modifier.widthIn(max = max), onClick = { focusManager.clearFocus(); openLine(l) }) {
                     LineText(model, s, l.asShown(), style = Ri.jp.inline, tappable = false, romaji = false)
                     Text(l.english, style = Ri.english, color = t.textSecondary)
                     content.island(l.islandId)?.let { Text("${it.level} · ${it.name}", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary) }
                 }
             }
             if (first < lineHits.size) item {
-                SecondaryButton("Show more sentences", { showing += HITS }, Modifier.widthIn(max = MAX).fillMaxWidth())
+                SecondaryButton("Show more sentences", { showing += HITS }, Modifier.widthIn(max = max).fillMaxWidth())
             }
-            item { Heading("Islands", Modifier.widthIn(max = MAX).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
+            item { Heading("Islands", Modifier.widthIn(max = max).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
         }
         if (active.isEmpty() && skipped.isEmpty() && !searching) item {
             if (tab == "mine" && q.isEmpty()) EmptyState(
-                Icons.Filled.Landscape, "No personal islands yet", modifier = Modifier.widthIn(max = MAX),
+                Icons.Filled.Landscape, "No personal islands yet", modifier = Modifier.widthIn(max = max),
                 body = "Create one with phrases you wish you’d had, import one, or tap a word in any line and save it to your Words island.",
             )
-            else if (lineHits.isNotEmpty()) Text("No island has it in its name or topic.", Modifier.widthIn(max = MAX).fillMaxWidth(), color = t.textSecondary, style = MaterialTheme.typography.bodyLarge)
-            else EmptyState(Icons.Filled.SearchOff, "Nothing matches that search", modifier = Modifier.widthIn(max = MAX), body = "Try part of a word, the English meaning or another level.")
+            else if (lineHits.isNotEmpty()) Text("No island has it in its name or topic.", Modifier.widthIn(max = max).fillMaxWidth(), color = t.textSecondary, style = MaterialTheme.typography.bodyLarge)
+            else EmptyState(Icons.Filled.SearchOff, "Nothing matches that search", modifier = Modifier.widthIn(max = max), body = "Try part of a word, the English meaning or another level.")
         }
-        items(active, key = { it.id }) { island ->
-            IslandRow(content, s, island, Modifier.widthIn(max = MAX)) { openIsland(island.id) }
+        // Two next to each other where a tablet or a phone on its side has the room for it.
+        if (pairs) items(active.chunked(2), key = { it.first().id }) { row ->
+            Row(Modifier.widthIn(max = max).fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                for (island in row) IslandRow(content, s, island, Modifier.weight(1f).fillMaxHeight()) { openIsland(island.id) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        else items(active, key = { it.id }) { island ->
+            IslandRow(content, s, island, Modifier.widthIn(max = max)) { openIsland(island.id) }
         }
         if (skipped.isNotEmpty()) {
             item {
-                Row(Modifier.widthIn(max = MAX).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.widthIn(max = max).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Skipped islands · ${skipped.size}", Modifier.weight(1f), color = t.textSecondary)
                     QuietButton(if (showSkipped) "Hide" else "Show", { showSkipped = !showSkipped }, expanded = showSkipped, spoken = "Skipped islands")
                 }
             }
             if (showSkipped) items(skipped, key = { "skip-" + it.id }) { island ->
-                Row(Modifier.widthIn(max = MAX).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.widthIn(max = max).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(island.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
                     QuietButton("Bring back", { model.update { it.retire(island.id, false) } }, spoken = "Bring back ${island.name}")
                 }
@@ -225,8 +239,6 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openLine: (Sent
         item { Spacer(Modifier.height(Space.xl)) }
     }
 }
-
-private val MAX = 720.dp
 
 /** Sentences shown at first, and added by each "Show more". */
 private const val HITS = 12
