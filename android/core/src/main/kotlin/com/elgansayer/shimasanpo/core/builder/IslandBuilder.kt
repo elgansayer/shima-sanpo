@@ -133,6 +133,15 @@ object IslandBuilder {
         })
     }
 
+    /** A personal island's name as it is stored, or a [BackupException] saying what to change. [others] are the names in use. */
+    fun checkName(name: String, others: List<JsonObject>): String {
+        if (name.isBlank()) throw BackupException("Give your island a name.")
+        val cleanedName = nfc(name.trim())
+        if (cleanedName.length > 120 || HAN.containsMatchIn(cleanedName) || UNSAFE.containsMatchIn(cleanedName)) throw BackupException("Use up to 120 characters of plain English or kana for the name.")
+        if (others.any { cleanName((it["name"] as? JsonPrimitive)?.content ?: "") == cleanName(cleanedName) }) throw BackupException("You already have an island with this name. Choose a different name.")
+        return cleanedName
+    }
+
     /**
      * Creates the island and its sentences, validated with the same rules as backup import.
      * [idSeed] replaces `Date.now().toString(36) + random` so tests are deterministic.
@@ -145,12 +154,9 @@ object IslandBuilder {
         customSentences: List<JsonObject>,
         idSeed: String,
     ): Result {
-        if (name.isBlank()) throw BackupException("Give your island a name.")
-        val cleanedName = nfc(name.trim())
-        if (cleanedName.length > 120 || HAN.containsMatchIn(cleanedName) || UNSAFE.containsMatchIn(cleanedName)) throw BackupException("Use up to 120 characters of plain English or kana for the name.")
+        val cleanedName = checkName(name, customIslands)
         if (level !in LEVELS) throw BackupException("Choose a level from N5 to N2.")
         if (customIslands.size >= 300) throw BackupException("You have reached the limit of 300 personal islands.")
-        if (customIslands.any { cleanName((it["name"] as? JsonPrimitive)?.content ?: "") == cleanName(cleanedName) }) throw BackupException("You already have an island with this name. Choose a different name.")
         if (source.isBlank()) throw BackupException("Enter at least one English and kana pair.")
         val seen = HashMap<String, Int>()
         val rows = ArrayList<Row>()

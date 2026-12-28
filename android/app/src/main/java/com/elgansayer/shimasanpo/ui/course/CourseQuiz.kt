@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.course
 
+import com.elgansayer.shimasanpo.ui.words.LineShown
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import com.elgansayer.shimasanpo.ui.words.Jp
 import com.elgansayer.shimasanpo.ui.words.Mark
 import com.elgansayer.shimasanpo.ui.words.OptionButton
 import com.elgansayer.shimasanpo.ui.words.Picker
+import com.elgansayer.shimasanpo.ui.words.tagged
 
 /** journey.js:281 `challenge()`: one question at a time, then the result. */
 internal fun LazyListScope.quizView(ctl: CourseController, s: UserState, c: Course, writer: Writer) {
@@ -52,7 +54,7 @@ internal fun LazyListScope.quizView(ctl: CourseController, s: UserState, c: Cour
     val q = c.quiz ?: return
     val qs = ctl.book.targets(q.type, q.key) ?: return
     val n = j.position(q)
-    if (n >= qs.size) return resultsView(ctl, c, writer)
+    if (n >= qs.size) return resultsView(ctl, s, c, writer)
     val item = qs[n]
     val a = if (q.feedback) q.answers.getOrNull(n) else null
     val ui = ctl.ui
@@ -71,7 +73,7 @@ internal fun LazyListScope.quizView(ctl: CourseController, s: UserState, c: Cour
                 }
                 if (!textOn) ActButton(Act("Show text instead", "hint"), ctl, modifier = cell) else Spelling(ctl, c, cell)
             }
-            if (textOn) { if (item.written.isNotEmpty()) JpLine(writer, item.written, item.reading) }
+            if (textOn) { if (item.written.isNotEmpty()) JpLine(ctl.model, s, writer, LineShown(item.written, item.reading), tappable = false) }
             else Para("Listen first. Showing the text records a supported answer.", muted = true)
             Heading(item.ask)
             val japanese = item.readings != null || (item.kind == "Language" && q.type in CourseBook.UNIT_QUIZZES)
@@ -115,7 +117,7 @@ private fun option(writer: Writer, item: CourseQuestion, index: Int): String {
 }
 
 /** journey.js:305 `results(q)`. */
-private fun LazyListScope.resultsView(ctl: CourseController, c: Course, writer: Writer) {
+private fun LazyListScope.resultsView(ctl: CourseController, s: UserState, c: Course, writer: Writer) {
     val q = c.quiz ?: return
     val r = ctl.journey.results(c, q)
     block("results-head") { PageHeading(r.title) }
@@ -132,7 +134,7 @@ private fun LazyListScope.resultsView(ctl: CourseController, c: Course, writer: 
             Card {
                 Expandable((if (a.choice == 0) "Correct" else "Review") + " · " + item.ask + " · ${n + 1}", a.choice != 0) {
                     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        JpLine(writer, item.written, item.reading)
+                        JpLine(ctl.model, s, writer, LineShown(item.written, item.reading, item.english))
                         Para("Answer · " + if (item.readings != null && !c.kanji) item.readings!![0] else item.options.getOrElse(0) { "" })
                         Para(item.english, muted = true)
                         if (item.english.isNotEmpty()) Buttons { ActButton(Act("Hear English", "audio", "review-english-$n"), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp) }
@@ -172,9 +174,9 @@ internal fun LazyListScope.kanaView(ctl: CourseController, c: Course) {
                         // The speaker marks the tile as something to listen to.
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                             Icon(Icons.AutoMirrored.Filled.VolumeUp, null, Modifier.size(20.dp), tint = Ri.c.primary)
-                            Jp("Hear · ${p.word}", style = MaterialTheme.typography.titleSmall)
+                            Text(tagged("Hear · ${p.word}"), style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
                         }
-                        Text(p.meaning, style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
+                        Text(p.meaning, style = Ri.english, color = Ri.c.textSecondary)
                     }
                 }
             }

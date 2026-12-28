@@ -1,5 +1,8 @@
 package com.elgansayer.shimasanpo.ui.lesson
 
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.RiIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +77,7 @@ import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.TonalButton
-import com.elgansayer.shimasanpo.ui.screens.Toggle
+import com.elgansayer.shimasanpo.ui.Toggle
 import com.elgansayer.shimasanpo.ui.screens.kanaOnly
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +87,7 @@ import kotlinx.coroutines.withContext
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Space
 import androidx.compose.foundation.shape.CircleShape
+import com.elgansayer.shimasanpo.ui.words.tagged
 
 /** Session state of the Patterns tab (the web's `ui.pattern`, `verb`, `mask`, `unmasked`, `step`, `monologue`, `storySpan`, `storyEnglish`). */
 @Stable
@@ -171,8 +175,8 @@ fun PatternsTab(model: AppModel, s: UserState, ui: PatternsUi, runner: LessonRun
             }, Modifier.semantics { selectableGroup() })
             RiCard {
                 val (title, sub) = Patterns.title(ui.mode)
-                Text(title, style = MaterialTheme.typography.titleMedium, color = t.textPrimary, modifier = Modifier.semantics { heading() })
-                Text(sub, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+                Text(tagged(title), style = MaterialTheme.typography.titleMedium, color = t.textPrimary, modifier = Modifier.semantics { heading() })
+                Text(tagged(sub), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
                 Spacer(Modifier.height(Space.sm))
                 if (ui.mode != PatternMode.MONOLOGUES) Toggle("Recall mask · hide the kana", ui.mask) { on -> ui.mask = on; ui.unmasked = emptySet() }
                 PrimaryButton(
@@ -249,7 +253,7 @@ private fun VerbPicker(b: PatternBook, ui: PatternsUi, runner: LessonRunner) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Jp(v.kana, color = if (on) t.onPrimaryContainer else t.textPrimary, style = Ri.jp.inline, weight = FontWeight.SemiBold)
-                Text(v.english, style = MaterialTheme.typography.labelSmall, color = if (on) t.onPrimaryContainer else t.textSecondary)
+                Text(v.english, style = Ri.english, color = if (on) t.onPrimaryContainer else t.textSecondary)
             }
         }
     }
@@ -270,9 +274,7 @@ private fun StepNumber(i: Int, active: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Japanese of a pattern line: kana with spacing, or the written form (app.js:574 `kanji.writing`). */
-private fun patternText(f: PatternLine, s: UserState): String =
-    if (s.kanaOnly()) LessonRules.kanaText(f.kana, LessonRules.spacing(s)) else f.ttsText
+private fun PatternLine.asShown() = LineShown(ttsText, kana, english)
 
 /** app.js:574 `patternCard`. */
 @Composable
@@ -284,20 +286,15 @@ private fun PatternCard(model: AppModel, s: UserState, f: PatternLine, i: Int, u
     val marked = playingHere || active
     RiCard(if (marked) Modifier.border(2.dp, t.primary, Radius.lg) else Modifier, padding = Space.card, highlighted = marked) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(Patterns.cardLabel(f, i).uppercase(), style = MaterialTheme.typography.labelMedium, color = t.primary, modifier = Modifier.weight(1f))
+            Text(tagged(Patterns.cardLabel(f, i)), style = MaterialTheme.typography.labelMedium, color = t.primary, modifier = Modifier.weight(1f))
             // app.js:766 `pattern-audio`: one Japanese play, no listening credit.
-            IconButton({ model.single(runner, "pattern-audio-$i", f.ttsText, Lang.JA) }, Modifier.semantics { contentDescription = Patterns.audioLabel(f, i) }) {
-                Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = t.primary)
-            }
+            RiIconButton(Patterns.audioLabel(f, i), Icons.AutoMirrored.Filled.VolumeUp, { model.single(runner, "pattern-audio-$i", f.ttsText, Lang.JA) }, tint = t.primary)
         }
         if (hidden) SecondaryButton("Tap to reveal kana", { ui.unmasked = ui.unmasked + i }, Modifier.fillMaxWidth(), icon = Icons.Filled.Visibility)
-        else {
-            Jp(patternText(f, s), style = Ri.jp.body.copy(fontWeight = FontWeight.SemiBold))
-            if (!s.kanaOnly()) Jp(LessonRules.kanaText(f.kana, LessonRules.spacing(s)), color = t.textSecondary, style = Ri.jp.inline)
-        }
-        Text(f.english, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+        else LineText(model, s, f.asShown())
+        Text(f.english, style = Ri.english, color = t.textSecondary)
         QuietButton("English", { model.single(runner, "pattern-en-$i", f.english, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp, color = t.textSecondary)
-        f.note?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary) }
+        f.note?.takeIf { it.isNotBlank() }?.let { Text(tagged(it), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary) }
     }
 }
 
@@ -327,12 +324,11 @@ private fun StoryView(model: AppModel, s: UserState, b: PatternBook, story: Stor
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             lines.forEachIndexed { i, l ->
                 val now = runner.kind == "pattern" && runner.current == i
-                Jp(
-                    patternText(l, s),
+                LineText(
+                    model, s, l.asShown(),
                     Modifier.fillMaxWidth().clip(Radius.sm).background(if (now) t.primaryContainer else Color.Transparent)
                         .then(if (now) Modifier.border(2.dp, t.primary, Radius.sm) else Modifier)
                         .padding(horizontal = Space.sm, vertical = Space.xs),
-                    style = Ri.jp.body.copy(fontWeight = FontWeight.SemiBold),
                 )
             }
         }
@@ -344,7 +340,7 @@ private fun StoryView(model: AppModel, s: UserState, b: PatternBook, story: Stor
         if (ui.english) Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             lines.forEachIndexed { i, l ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(l.english, Modifier.weight(1f), color = t.textPrimary)
+                    Text(l.english, Modifier.weight(1f), style = Ri.english, color = t.textPrimary)
                     // app.js:738 `pattern-english`.
                     QuietButton("English", { model.single(runner, "story-en-$i", l.english, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp, color = t.textSecondary)
                 }

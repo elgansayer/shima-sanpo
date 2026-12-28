@@ -66,6 +66,8 @@ data class Sentence(
     /** Precomputed display kana and romaji when tokens are loaded lazily. */
     val kanaText: String? = null,
     val romajiText: String? = null,
+    /** The single words of a course line, as the content database stores them (WordCut). */
+    val cuts: String = "",
 ) {
     /**
      * Spaced kana as the web app shows it: app.js `kana(s)` joins token kana with spaces and adds
@@ -80,7 +82,10 @@ data class Sentence(
     }
 
     /** Sentence-final mark used after the kana (web: `s.end || ttsText ending ？！!? || '。'`). */
-    val ending: String get() = end?.takeIf { it.isNotEmpty() } ?: Regex("[？！!?]$").find(ttsText)?.value ?: "。"
+    val ending: String get() = if (isWord) "" else end?.takeIf { it.isNotEmpty() } ?: Regex("[？！!?]$").find(ttsText)?.value ?: "。"
+
+    /** A single saved word rather than a sentence: one token, written without a closing mark. */
+    val isWord: Boolean get() = custom && tokens.size == 1 && ttsText.isNotEmpty() && ttsText.last() !in "。．.！？!?"
     val romaji: String get() = romajiText ?: tokens.joinToString(" ") { it.romaji }
 
     companion object {

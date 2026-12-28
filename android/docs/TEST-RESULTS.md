@@ -315,6 +315,9 @@ What changed:
   bottom bar is used.
 - The rail scrolls if it is still too short.
 
+Since version 1.0.1 the rail is used at any height from 600 dp wide, because the bottom bar and the
+mini player together left about one line of a lesson in landscape (section 9d).
+
 After the fix (`font200-islands-fixed.png`, `font200-landscape-nav-fixed.png`,
 `font200-landscape-player-fixed.png`), all five tabs were reachable in both orientations, with
 no crash.
@@ -469,6 +472,39 @@ number and the option as separate clips, so all of them can be downloaded.
 
 Not verified: an online voice (needs the owner's key and is billed), a download long enough to
 reach Android 15's six-hour `dataSync` limit, and the owner's phone.
+
+## 9d. Version 1.0.1: display options, word look-up, island transfer
+
+Run on 27 December 2026 on two emulators: Android 17 (API 37) and Android 8 (API 26).
+
+| Check | Result |
+|---|---|
+| `:core:test`, `:app:testDebugUnitTest` | 354 and 39 passed |
+| `:app:lintDebug` | no errors, no warnings |
+| Instrumented tests, API 37 | 30 of 30 passed |
+| Instrumented tests, API 26 | 27 of 27 passed; `AccessibilityTest` needs a newer Android and does not run there |
+| `tools/ui-walk.py` on the minified release build, from a clean install | 26 of 26 screens opened, no crash |
+| The same walk on the debug build at font scale 2.0 | 26 of 26; no word broken and no button clipped in the first screenful of each |
+| `LargestTextTest`, every control on screen or in something that scrolls at 200% app text | passed; with the Practice fault below put back it fails and names the two hidden buttons |
+| Landscape at font scale 2.0, also at 640 by 360 dp | all five tabs in view, content scrolls |
+| Keyboard only: Tab to a line, Enter, Tab to Save, Enter | works, focus ring clear |
+| Word cutting of the course when the content is built | 101,412 words in 9,380 lines, no line kept whole |
+
+Defects found by these checks and fixed:
+
+- The app crashed at start on Android 8: a regular expression used `\p{IsHan}`. `RegexCompatTest` now
+  loads that class on the device and `DesignRulesTest` rejects such expressions in the source.
+- On an island's Practice tab the page did not scroll, so at 200% text the last answers and Next could not
+  be reached. `LargestTextTest` was written for this.
+- Several texts did not say what is lost: importing a backup removes personal islands that are not in
+  the file, a reset deletes voice recordings, reporting an island deletes all of it, and uninstalling
+  the app deletes progress (the text shown when the course cannot be opened said the opposite).
+- Two island import tests failed about once in ten runs. The test rule ran effects on worker threads,
+  which the app never does. The tests now use the v2 rule; 15 runs in a row passed.
+- In the black themes, menus, dialogs and sheets had no visible edge, and the filled and empty parts
+  of a slider had the same colour.
+- Lines handed to TalkBack had a space before each particle, which can make は read as "ha".
+- Labels were set in capitals.
 
 ## 10. Not verified
 

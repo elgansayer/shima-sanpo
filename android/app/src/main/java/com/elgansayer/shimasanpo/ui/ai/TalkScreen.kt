@@ -64,6 +64,12 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.text.font.FontWeight
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.words.WordTitle
+import com.elgansayer.shimasanpo.ui.words.tagged
+import com.elgansayer.shimasanpo.ui.screens.kanaOnly
 
 /** The learner's translator: which one it is and whether it could answer now. */
 private class TranslatorState(val choice: TranslatorChoice, val phoneInstalled: Boolean?, val ready: Boolean, val refresh: () -> Unit)
@@ -166,6 +172,7 @@ private fun MicButton(capture: SpeechCapture, enabled: Boolean, onClick: () -> U
 
 @Composable
 private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, playing: String?) {
+    val s by model.learner.collectAsStateWithLifecycle()
     val t = Ri.c
     val made = turn.translation
     var words by rememberSaveable { mutableStateOf(false) }
@@ -184,10 +191,11 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
 
     AiPanel {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            JaText(made.kana ?: made.japanese, style = MaterialTheme.typography.headlineSmall)
-            if (made.kana != null && made.kana != made.japanese) JaText(made.japanese, style = MaterialTheme.typography.titleMedium, color = t.textSecondary)
+            LineText(model, s, LineShown(made.japanese, made.kana ?: made.japanese, made.english), style = Ri.jp.hero)
+            // The learner reads kana, and whoever they show the phone to reads this.
+            if (s.kanaOnly() && made.kana != null && made.kana != made.japanese) JaText(made.japanese, style = Ri.jp.body, color = t.textSecondary)
         }
-        Text(made.english, style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
+        Text(made.english, style = Ri.english.copy(fontWeight = FontWeight.Medium), color = t.textPrimary)
         if (made.note.isNotBlank()) Text(made.note, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Listen(Lang.JA)
@@ -201,10 +209,13 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
         if (words) turn.words.distinctBy { it.text }.forEachIndexed { i, w ->
             if (i > 0) HorizontalDivider(color = t.borderSubtle)
             Column(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                JaText(listOfNotNull(w.text, w.kana?.takeIf { it != w.text }, w.base.takeIf { it != w.text }?.let { "($it)" }).joinToString("  "))
                 val meaning = w.meaning ?: turn.looked[w.base]
-                if (meaning != null) Text(meaning, style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
-                else QuietButton("Look it up", { session.lookUp(model, turn, w) }, Modifier.semantics { contentDescription = "Look up ${w.text}" })
+                Column(Modifier.semantics(mergeDescendants = true) {}) {
+                    WordTitle(w.text, w.kana ?: w.text)
+                    if (w.base != w.text) Text(tagged("From ${w.base}"), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+                    if (meaning != null) Text(meaning, style = Ri.english, color = t.textSecondary)
+                }
+                if (meaning == null) QuietButton("Look it up", { session.lookUp(model, turn, w) }, Modifier.semantics { contentDescription = "Look up ${w.text}" })
             }
         }
     }

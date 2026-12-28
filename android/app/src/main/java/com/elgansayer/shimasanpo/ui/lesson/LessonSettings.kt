@@ -20,15 +20,15 @@ import com.elgansayer.shimasanpo.core.lesson.Stage
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Choices
 import com.elgansayer.shimasanpo.ui.RiCard
-import com.elgansayer.shimasanpo.ui.screens.Toggle
+import com.elgansayer.shimasanpo.ui.Toggle
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.Picker
 
 /**
- * Settings-screen card for the three island lesson settings, saved in the web's JSON shape:
- * `spacing` (app.js:632 "Space between words"), `deckFocus` and `sessionSize` (app.js:497
- * `learningControls`).
+ * Settings-screen card for the two island lesson settings, saved in the web's JSON shape:
+ * `deckFocus` and `sessionSize` (app.js:497 `learningControls`). Spaces between words are with the
+ * other Japanese text options.
  */
 @Composable
 fun LessonSettingsSection(model: AppModel) {
@@ -37,7 +37,6 @@ fun LessonSettingsSection(model: AppModel) {
     RiCard {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Text("Island lessons", style = MaterialTheme.typography.titleSmall, color = t.textPrimary, modifier = Modifier.semantics { heading() })
-            Toggle("Space between words", LessonRules.spacing(s)) { on -> model.update { LessonRules.withSetting(it, "spacing", on) } }
             Text("Sentence set", color = t.textPrimary)
             Choices(LessonRules.DECK_FOCUS, LessonRules.deckFocus(s), { v -> model.update { LessonRules.withDeckSetting(it, "deckFocus", v) } }, Modifier.semantics { selectableGroup() })
             Text("Session", color = t.textPrimary)

@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.words
 
+import com.elgansayer.shimasanpo.ui.RiMenu
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -160,7 +161,7 @@ internal val Narrow = Modifier.widthIn(max = 760.dp).fillMaxWidth()
 
 @Composable
 internal fun Jp(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyLarge, color: Color = Ri.c.textPrimary, weight: FontWeight? = null) {
-    Text(text, modifier, style = style.copy(localeList = JA), color = color, fontWeight = weight)
+    Text(remember(text) { japanese(text) }, modifier, style = style.copy(localeList = JA), color = color, fontWeight = weight)
 }
 
 /**
@@ -170,13 +171,13 @@ internal fun Jp(text: String, modifier: Modifier = Modifier, style: TextStyle = 
 @Composable
 internal fun WordTitle(written: String, reading: String, modifier: Modifier = Modifier) {
     val t = Ri.c
-    val readingSize = Ri.jp.inline.fontSize
+    val readingSize = Ri.jp.reading.fontSize
     Text(
         buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(written) }
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, localeList = JA)) { append(written) }
             if (reading != written) {
                 append("　")
-                withStyle(SpanStyle(fontSize = readingSize, color = t.textSecondary)) { append(reading) }
+                withStyle(SpanStyle(fontSize = readingSize, color = t.reading, localeList = JA)) { append(reading) }
             }
         },
         modifier, style = Ri.jp.body, color = t.textPrimary,
@@ -185,12 +186,12 @@ internal fun WordTitle(written: String, reading: String, modifier: Modifier = Mo
 
 @Composable
 internal fun Body(text: String, modifier: Modifier = Modifier, muted: Boolean = false) {
-    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = if (muted) Ri.c.textSecondary else Ri.c.textPrimary)
+    Text(tagged(text), modifier, style = MaterialTheme.typography.bodyMedium, color = if (muted) Ri.c.textSecondary else Ri.c.textPrimary)
 }
 
 @Composable
 internal fun Small(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = Ri.c.textSecondary)
+    Text(tagged(text), modifier, style = MaterialTheme.typography.bodySmall, color = Ri.c.textSecondary)
 }
 
 /** A button with the speaker icon ("Japanese", "English", "Hear meaning"). */
@@ -218,14 +219,14 @@ internal fun <T> Picker(label: String, options: List<Pair<T, String>>, selected:
         ) {
             Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.labelMedium, color = Ri.c.textSecondary)
-                Text(current, style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary)
+                Text(tagged(current), style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary)
             }
             Icon(Icons.Filled.ArrowDropDown, null, tint = Ri.c.textSecondary)
         }
-        DropdownMenu(open, { open = false }) {
+        RiMenu(open, { open = false }) {
             for ((value, text) in options) {
                 DropdownMenuItem(
-                    text = { Text(text, style = MaterialTheme.typography.bodyLarge) }, onClick = { open = false; onSelect(value) },
+                    text = { Text(tagged(text), style = MaterialTheme.typography.bodyLarge) }, onClick = { open = false; onSelect(value) },
                     leadingIcon = if (value == selected) ({ Icon(Icons.Filled.Check, null) }) else null,
                     modifier = Modifier.semantics { if (value == selected) stateDescription = "Selected" },
                 )
@@ -286,7 +287,7 @@ internal fun OptionButton(text: String, mark: Mark, enabled: Boolean, japanese: 
     ) {
         Row(Modifier.padding(horizontal = Space.lg, vertical = Space.md), verticalAlignment = Alignment.CenterVertically) {
             val style = if (japanese) MaterialTheme.typography.titleMedium.copy(localeList = JA) else MaterialTheme.typography.bodyLarge
-            Text(text, Modifier.weight(1f), style = style, color = ink)
+            Text(tagged(text), Modifier.weight(1f), style = style, color = ink)
             when (mark) {
                 Mark.CORRECT -> Icon(Icons.Filled.CheckCircle, null, Modifier.padding(start = Space.sm).size(24.dp), tint = t.primary)
                 Mark.WRONG -> Icon(Icons.Filled.Cancel, null, Modifier.padding(start = Space.sm).size(24.dp), tint = t.danger)
@@ -306,13 +307,13 @@ internal fun RubyText(pieces: List<Piece>, style: TextStyle, modifier: Modifier 
         return
     }
     val rubyStyle = Ri.jp.ruby(style)
-    FlowRow(modifier.clearAndSetSemantics { contentDescription = written }) {
+    FlowRow(modifier.clearAndSetSemantics { this.text = japanese(written) }) {
         for (p in pieces) {
             if (p.ruby == null) {
                 for (ch in JapaneseText.codePoints(p.text)) Jp(ch, Modifier.align(Alignment.Bottom), style)
             } else {
                 Column(Modifier.align(Alignment.Bottom), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(p.ruby!!, style = rubyStyle, color = Ri.c.textSecondary)
+                    Text(p.ruby!!, style = rubyStyle, color = Ri.c.reading)
                     Jp(p.text, style = style)
                 }
             }
@@ -338,18 +339,5 @@ internal fun Expandable(title: String, initiallyOpen: Boolean, content: @Composa
             Spacer(Modifier.size(Space.sm))
             content()
         }
-    }
-}
-
-/** A labelled switch row whose whole width toggles it. */
-@Composable
-internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Ri.c.textPrimary)
-        Spacer(Modifier.width(Space.md))
-        Switch(checked, onCheckedChange = null)
     }
 }

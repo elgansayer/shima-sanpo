@@ -1,5 +1,10 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.ui.RiMenu
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.material.icons.filled.FormatSize
+import com.elgansayer.shimasanpo.ui.words.Jp
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -19,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -120,8 +124,8 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text("Hear a bilingual sample", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-                    Text("おはようございます。", style = Ri.jp.inline, color = t.textPrimary)
-                    Text("Good morning.", style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
+                    Jp("おはようございます。", style = Ri.jp.inline)
+                    Text("Good morning.", style = Ri.english, color = t.textSecondary)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     TonalButton("Play sample", {
@@ -150,6 +154,16 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
             }
         }
         if (onboarding) {
+            // Before the first lesson, so nobody has to find Settings with text they cannot read.
+            RiCard {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        Text("Make it comfortable to read", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
+                        Text("Choose text sizes, spacing, kanji, romaji and colours. You can change them at any time.", style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
+                    }
+                    SecondaryButton("Text and display", { model.displayOpen.value = true }, Modifier.fillMaxWidth(), icon = Icons.Filled.FormatSize)
+                }
+            }
             val finish = { scope.launch { model.graph.prefs.update { it.copy(onboardingDone = true) } }; Unit }
             // Without both voices, installing one is the main step; continuing anyway is the quieter choice.
             if (bothReady) PrimaryButton("Start learning", finish, Modifier.fillMaxWidth())
@@ -197,7 +211,7 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
                 }, icon = Icons.AutoMirrored.Filled.VolumeUp)
                 if (options.size > 1) Box {
                     QuietButton("Choose a different voice", { menu = true })
-                    DropdownMenu(menu, { menu = false }) {
+                    RiMenu(menu, { menu = false }) {
                         options.forEach { v ->
                             DropdownMenuItem({ Text(v.name + " · " + v.locale.displayName, style = MaterialTheme.typography.bodyLarge) }, {
                                 menu = false

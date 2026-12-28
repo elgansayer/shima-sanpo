@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.words.tagged
 
 /** Longest label an equal-width segment holds without wrapping on a phone. */
 private const val SEGMENT_MAX_CHARS = 12
@@ -74,7 +76,7 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                    tagged(label), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
                     color = if (on) t.onPrimaryContainer else t.textSecondary, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                 )
             }
@@ -95,19 +97,19 @@ fun <T> ChipRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Un
             val on = value == selected
             Row(
                 Modifier
-                    .heightIn(min = 48.dp)
+                    .defaultMinSize(48.dp, 48.dp)
                     .clip(Radius.sm)
                     .background(if (on) t.primaryContainer else t.surface2)
                     .border(1.dp, if (on) t.primary else t.borderStrong, Radius.sm)
                     .selectable(selected = on, role = Role.RadioButton) { onSelect(value) }
                     .padding(horizontal = Space.md),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
                 if (on) {
                     Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = t.onPrimaryContainer)
                     Spacer(Modifier.width(Space.xs))
                 }
-                Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) t.onPrimaryContainer else t.textPrimary)
+                Text(tagged(label), style = MaterialTheme.typography.labelLarge, color = if (on) t.onPrimaryContainer else t.textPrimary)
             }
         }
     }

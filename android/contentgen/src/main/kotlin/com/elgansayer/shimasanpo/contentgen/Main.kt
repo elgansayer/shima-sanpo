@@ -6,10 +6,17 @@ import com.elgansayer.shimasanpo.core.content.RiJson
 import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.content.int
 import com.elgansayer.shimasanpo.core.content.str
+import com.elgansayer.shimasanpo.core.translate.GlossEntry
+import com.elgansayer.shimasanpo.core.translate.WordGlosses
+import com.elgansayer.shimasanpo.core.words.KanjiWriting
+import com.elgansayer.shimasanpo.core.words.VocabWord
+import com.elgansayer.shimasanpo.core.words.WordCut
+import com.elgansayer.shimasanpo.core.words.WordSplitter
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.security.MessageDigest
 import java.sql.DriverManager
@@ -24,10 +31,6 @@ fun main(args: Array<String>) {
     val outDir = File(args[1], "content").apply { mkdirs() }
     val files = listOf("book", "legacy", "words", "characters", "extra_words", "papers", "counts")
         .associateWith { File(dataDir, "$it.json").readText(Charsets.UTF_8) }
-    val digest = MessageDigest.getInstance("SHA-256").run {
-        files.toSortedMap().forEach { (k, v) -> update(k.toByteArray()); update(v.toByteArray()) }
-        digest().joinToString("") { "%02x".format(it) }
-    }
     val book = RiJson.parseToJsonElement(files.getValue("book")).jsonObject
     val legacy = RiJson.parseToJsonElement(files.getValue("legacy")).jsonObject
     val words = RiJson.parseToJsonElement(files.getValue("words")).jsonArray
@@ -39,6 +42,24 @@ fun main(args: Array<String>) {
     report.errors.forEach { System.err.println("content error: $it") }
     check(report.errors.isEmpty()) { "content validation failed (${report.errors.size} errors)" }
     println("content ok: ${report.summary}")
+
+    val splitter = (words + extra).map { row -> row.jsonArray.map { it.jsonPrimitive.content } }.let { rows ->
+        WordSplitter(WordGlosses(rows.map { GlossEntry(it[1], it[2], it[3]) }), KanjiWriting(rows.map { VocabWord(it[0], it[1], it[2], it[3]) }))
+    }
+    val sentences = legacy["sentences"]!!.jsonArray.map { it.jsonObject to "legacy" } + book["sentences"]!!.jsonArray.map { it.jsonObject to "book" }
+    val cuts = sentences.associate { (o, _) -> Sentence.from(o).let { it.id to splitter.cut(it.ttsText, it.kana) } }
+    val uncut = cuts.filterValues { it.isEmpty() }.keys
+    check(uncut.size <= sentences.size / 100) { "${uncut.size} lines could not be split into words: ${uncut.take(10)}" }
+    println("words ok: ${cuts.values.sumOf { it.size }} in ${cuts.size - uncut.size} lines, ${splitter.glosses.size} entries, ${uncut.size} lines kept whole")
+
+    // The phone installs the database again when this changes, so everything that goes into it counts.
+    val digest = MessageDigest.getInstance("SHA-256").run {
+        update("schema ${ContentSchema.VERSION}".toByteArray())
+        files.toSortedMap().forEach { (k, v) -> update(k.toByteArray()); update(v.toByteArray()) }
+        cuts.forEach { (id, cut) -> update((id + WordCut.write(cut)).toByteArray()) }
+        update(splitter.glosses.toString().toByteArray())
+        digest().joinToString("") { "%02x".format(it) }
+    }
 
     val tmp = File(outDir, "content.db.tmp").apply { delete() }
     DriverManager.getConnection("jdbc:sqlite:${tmp.absolutePath}").use { c ->
@@ -64,17 +85,20 @@ fun main(args: Array<String>) {
         book["units"]!!.jsonArray.forEach { unit(it.jsonObject, "book") }
         legacy["islands"]!!.jsonArray.forEach { unit(it.jsonObject, "legacy") }
 
-        val sentSql = "INSERT INTO sentences VALUES (?,?,?,?,?,?,?,?,?,?)"
+        val sentSql = "INSERT INTO sentences VALUES (?,?,?,?,?,?,?,?,?,?,?)"
         var sOrd = 0
         fun sentence(o: JsonObject, source: String) = c.prepareStatement(sentSql).use { p ->
             val s = Sentence.from(o)
             p.setString(1, s.id); p.setInt(2, sOrd++); p.setString(3, source); p.setString(4, s.islandId)
             p.setString(5, s.level); p.setString(6, s.ttsText); p.setString(7, s.english)
-            p.setString(8, s.kana); p.setString(9, s.romaji); p.setString(10, o.toString()); p.executeUpdate()
+            p.setString(8, s.kana); p.setString(9, s.romaji); p.setString(10, o.toString())
+            p.setString(11, WordCut.write(cuts.getValue(s.id))); p.executeUpdate()
         }
         // Legacy lines first, matching RI_DATA.sentences order; IDs never overlap (validated).
-        legacy["sentences"]!!.jsonArray.forEach { sentence(it.jsonObject, "legacy") }
-        book["sentences"]!!.jsonArray.forEach { sentence(it.jsonObject, "book") }
+        sentences.forEach { (o, source) -> sentence(o, source) }
+        splitter.glosses.forEach { (id, g) ->
+            c.prepareStatement("INSERT INTO glosses VALUES (?,?,?,?)").use { p -> p.setInt(1, id); p.setString(2, g.base); p.setString(3, g.kana); p.setString(4, g.meaning); p.executeUpdate() }
+        }
 
         var wOrd = 0
         fun word(o: kotlinx.serialization.json.JsonElement, source: String) = c.prepareStatement("INSERT INTO words VALUES (?,?,?)").use { p ->

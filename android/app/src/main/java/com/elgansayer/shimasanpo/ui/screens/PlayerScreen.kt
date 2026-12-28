@@ -1,5 +1,11 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.ui.lesson.EqualButtons
+import com.elgansayer.shimasanpo.ui.words.asShown
+import com.elgansayer.shimasanpo.ui.words.EnglishText
+import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.SpeedSlider
+import com.elgansayer.shimasanpo.ui.RiIconButton
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import com.elgansayer.shimasanpo.ui.Toggle
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -124,13 +131,13 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Un
     val content = ready?.content
     val t = Ri.c
     val line = content?.line(s, v.lineId ?: s.walk.id)
-    val kanaOnly = (s.course["kanji"] as? kotlinx.serialization.json.JsonPrimitive)?.booleanOrNull != true
-    val romaji = s.settingBool("romaji")
+    val romaji = Ri.display.playerRomaji ?: s.settingBool("romaji")
     var showRoutine by rememberSaveable { mutableStateOf(false) }
     val playing = v.ready && line != null
 
     Page("Player", onBack = onBack, actions = {
-        if (playing) IconButton({ model.player.stop() }) { Icon(Icons.Filled.Stop, contentDescription = "Stop", tint = t.textPrimary) }
+        DisplayButton(model)
+        if (playing) RiIconButton("Stop", Icons.Filled.Stop, { model.player.stop() })
     }) {
         if (!playing) {
             EmptyState(
@@ -188,24 +195,20 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Un
             val reveal = v.revealJapanese
             Box(Modifier.fillMaxWidth().heightIn(min = 96.dp), contentAlignment = Alignment.Center) {
                 if (reveal && !(v.englishOnly && v.mode == "listen")) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(line!!.display(kanaOnly), textAlign = TextAlign.Center, color = t.textPrimary, style = Ri.jp.hero)
-                        if (!kanaOnly) Text(line.kana, color = t.reading, textAlign = TextAlign.Center, style = Ri.jp.inline)
-                        if (romaji) Text(line.romaji, color = t.textSecondary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-                    }
+                    LineText(model, s, line.asShown(), style = Ri.jp.hero, center = true, romaji = romaji)
                 } else {
                     Text("Say it in Japanese…", color = t.textSecondary, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = "Japanese hidden until the answer" })
                 }
             }
             Spacer(Modifier.height(Space.sm))
-            Text(line!!.english, color = t.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { EnglishText(line.english, line.id, center = true) }
         }
 
         Transport(model, v)
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            SecondaryButton("Replay line", { model.player.send(Cmd.REPLAY) }, Modifier.weight(1f), icon = Icons.Filled.Replay)
-            SecondaryButton("Skip pause", { model.player.send(Cmd.SKIP_GAP) }, Modifier.weight(1f), enabled = v.inGap)
+        EqualButtons {
+            SecondaryButton("Replay line", { model.player.send(Cmd.REPLAY) }, icon = Icons.Filled.Replay)
+            SecondaryButton("Skip pause", { model.player.send(Cmd.SKIP_GAP) }, icon = Icons.Filled.FastForward, enabled = v.inGap)
         }
 
         SleepTimer(model, v)
@@ -266,15 +269,14 @@ private fun PhaseLine(v: PlayerView, announce: Boolean) {
 private fun Transport(model: AppModel, v: PlayerView) {
     val t = Ri.c
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        IconButton({ model.player.send(Cmd.PREVIOUS_ISLAND) }, Modifier.size(56.dp).semantics { contentDescription = "Previous island" }) { Icon(Icons.Filled.FastRewind, null, tint = t.textPrimary) }
-        IconButton({ model.player.previousLine() }, Modifier.size(56.dp).semantics { contentDescription = "Previous line" }) { Icon(Icons.Filled.SkipPrevious, null, tint = t.textPrimary) }
-        FilledIconButton(
-            { model.player.playPause() },
-            Modifier.size(76.dp).semantics { contentDescription = if (v.playWhenReady) "Pause" else if (v.done) "Play again from the start" else "Play" },
-            shape = CircleShape, colors = IconButtonDefaults.filledIconButtonColors(containerColor = t.primary, contentColor = t.onPrimary),
-        ) { Icon(if (v.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(40.dp)) }
-        IconButton({ model.player.nextLine() }, Modifier.size(56.dp).semantics { contentDescription = "Next line" }, enabled = !v.done) { Icon(Icons.Filled.SkipNext, null, tint = t.textPrimary) }
-        IconButton({ model.player.send(Cmd.NEXT_ISLAND) }, Modifier.size(56.dp).semantics { contentDescription = "Next island" }) { Icon(Icons.Filled.FastForward, null, tint = t.textPrimary) }
+        RiIconButton("Previous island", Icons.Filled.FastRewind, { model.player.send(Cmd.PREVIOUS_ISLAND) }, size = 56.dp, iconSize = 28.dp)
+        RiIconButton("Previous line", Icons.Filled.SkipPrevious, { model.player.previousLine() }, size = 56.dp, iconSize = 32.dp)
+        RiIconButton(
+            if (v.playWhenReady) "Pause" else if (v.done) "Play again from the start" else "Play", if (v.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+            { model.player.playPause() }, size = 76.dp, iconSize = 40.dp, filled = true,
+        )
+        RiIconButton("Next line", Icons.Filled.SkipNext, { model.player.nextLine() }, enabled = !v.done, size = 56.dp, iconSize = 32.dp)
+        RiIconButton("Next island", Icons.Filled.FastForward, { model.player.send(Cmd.NEXT_ISLAND) }, size = 56.dp, iconSize = 28.dp)
     }
 }
 
@@ -373,8 +375,7 @@ fun RoutineEditor(model: AppModel) {
             style = MaterialTheme.typography.bodySmall, color = t.textSecondary,
         )
         Toggle("More speaking time for long sentences", native.longSentenceTime) { on -> scope.launch { model.graph.prefs.update { it.copy(longSentenceTime = on) } } }
-        Label("Speaking speed")
-        Choices(listOf(0.7, 0.8, 0.9, 1.0, 1.1).map { it to "${(it * 100).toInt()}%" }, Math.round(s.settingNumber("speed") * 10) / 10.0, { v -> model.update { it.withSetting("speed", v) } })
+        SpeedSlider(s.settingNumber("speed")) { v -> model.update { it.withSetting("speed", v) } }
     }
 }
 
@@ -403,15 +404,3 @@ private fun routineHelp(r: Routine) = when (r) {
 
 @Composable
 private fun Label(text: String) = Text(text, style = MaterialTheme.typography.labelLarge, color = Ri.c.textPrimary)
-
-@Composable
-fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, Modifier.weight(1f), color = Ri.c.textPrimary)
-        Switch(checked = checked, onCheckedChange = null)
-    }
-}

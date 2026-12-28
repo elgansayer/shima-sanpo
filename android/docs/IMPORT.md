@@ -60,25 +60,30 @@ changes the file or the website.
 Island packs move islands, not progress. The format is in
 [`spec/island-pack`](../../spec/island-pack/README.md).
 
-- **Import an island pack** (Backup & restore → Island packs) reads the file and adds each
-  island in it as a personal island. Nothing is replaced wholesale and no safety backup is
+- To import, use **Import islands** in the menu of the Islands tab or in Backup & restore. You can also open or share an `.island-pack.json` file from another app and
+  choose Shima Sanpo. The app shows what the pack adds or changes and does nothing until you tap
+  **Import**.
+- Each island in the pack becomes a personal island. Nothing is replaced wholesale and no safety backup is
   needed: an island that was imported before is updated in place, lines are matched by their
   id, and lines you added yourself stay.
 - Islands from another app get that app's name in front of their id, for example
   `kanapanel-hoshi-no-machi`. A copy of a course island is saved as `my-<island id>` so it
   never clashes with the course.
-- A line is skipped, and listed under the buttons, when it has no English translation or its
+- A line is skipped, and listed in the same window, when it has no English translation or its
   reading is not plain kana (for example 「」 brackets). A note or word meaning that this app
   cannot show is replaced by the usual default. A damaged pack, or one from a newer version of
   the format, changes nothing.
 - Each line keeps where it came from (`origin`, plus series and chapter in `context`). Backups
   carry both, and exports write them back, so the line keeps a single Anki note.
-- **Export my islands** writes every personal island to one pack. **Export island pack** in
-  an island's **More** menu writes just that island, course islands included.
+- To export, use **Export my islands** in the menu of the Islands tab and tick the islands you want, or
+  **Export or share island** in an island's own menu for just that one, course islands included. Both offer an
+  island pack or Anki cards, and **Save to a file** or **Share**.
+- Words you save from a line are lines of an island too (**Words island**, or one you name), so they
+  travel the same way.
 
 ## Anki
 
-**Export for Anki** (an island's **More** menu) and **My islands for Anki** (Backup & restore)
+**Anki cards** in the export window (see above) and **My islands for Anki** (Backup & restore)
 write a text file for Anki's **File → Import**, Anki 2.1.54 or later. The header lines set the
 note type (Basic), the deck (`Shima Sanpo::<island>`) and tags. The front is the spaced
 kana; the back has the English, the written Japanese, romaji, the note and the source. Each

@@ -19,8 +19,9 @@ data class GlossEntry(val written: String, val kana: String, val meaning: String
  * vocabulary. Building one takes a moment and some 40 MB of memory, so build it on first use and
  * off the main thread.
  */
-class WordGlosses(entries: List<GlossEntry>) {
+class WordGlosses(vocabulary: List<GlossEntry>) {
     private val tokenizer = Tokenizer()
+    private val entries = vocabulary.mapTo(HashSet()) { it.written }.let { known -> vocabulary + CommonWords.entries.filter { it.written !in known } }
     private val byWritten = entries.groupBy { it.written }
     private val byKana = entries.groupBy { hiragana(it.kana) }
 
@@ -41,11 +42,15 @@ class WordGlosses(entries: List<GlossEntry>) {
         return out.toString().ifEmpty { null }
     }
 
-    /** [attached]: written on to the word before it. */
-    private class Piece(val gloss: Gloss, val attached: Boolean = false)
+    /** A word, or the punctuation between two. [attached]: written on to the word before it. */
+    class Piece(val gloss: Gloss, val attached: Boolean = false)
 
-    /** Spaces are kept as borders: kana with a space between words is easy to cut wrongly without them. */
-    private fun pieces(text: String): List<Piece> = text.split(SPACE).filter { it.isNotEmpty() }.flatMap { part ->
+    /** The vocabulary entry that explains [word], by its spelling or, for a word in kana, by its reading. */
+    fun entry(word: String): GlossEntry? = (byWritten[word] ?: byKana[hiragana(word)].takeUnless { JapaneseText.hasHan(word) })?.first()
+
+    /** [text] cut up completely: put together again, the pieces give the text without its spaces.
+     *  Spaces are kept as borders: kana with a space between words is easy to cut wrongly without them. */
+    fun pieces(text: String): List<Piece> = text.split(SPACE).filter { it.isNotEmpty() }.flatMap { part ->
         val word = part.trimEnd { !it.isLetterOrDigit() && it != 'ー' }
         val listed = byKana[hiragana(word)]
         if (listed == null || JapaneseText.hasHan(word) || GRAMMAR.containsKey(word)) words(part)
@@ -54,15 +59,22 @@ class WordGlosses(entries: List<GlossEntry>) {
 
     private fun words(text: String): List<Piece> {
         val tokens = tokenizer.tokenize(text)
+        // Text in kana alone is cut badly, so there the vocabulary's readings join words as well.
+        val kana = !JapaneseText.hasHan(text)
         val out = ArrayList<Piece>()
         var i = 0
         while (i < tokens.size) {
             val prefixed = i > 0 && tokens[i - 1].partOfSpeechLevel1 == "接頭詞"
             // The course knows whole words that the dictionary cuts up, such as 一人 and 三日.
-            val whole = (minOf(tokens.size, i + MAX_PARTS) downTo i + 2).firstOrNull { byWritten.containsKey(surface(tokens, i, it)) }
+            // After a word, は + い is not はい and で + も is not でも: a short join may not start with a particle.
+            val particle = tokens[i].partOfSpeechLevel1 == PARTICLE && i > 0 && isWord(tokens[i - 1].surface)
+            val whole = (minOf(tokens.size, i + MAX_PARTS) downTo i + 2).firstOrNull { end ->
+                surface(tokens, i, end).let { whole(it, kana) != null && !(particle && it.length <= 2) }
+            }
             if (whole != null) {
                 val written = surface(tokens, i, whole)
-                out += Piece(Gloss(written, written, byWritten.getValue(written).first().kana, meaning(byWritten.getValue(written))), prefixed)
+                val listed = whole(written, kana).orEmpty()
+                out += Piece(Gloss(written, written, if (byWritten.containsKey(written)) listed.first().kana else written, meaning(listed)), prefixed)
                 i = whole
                 continue
             }
@@ -74,6 +86,8 @@ class WordGlosses(entries: List<GlossEntry>) {
         }
         return out
     }
+
+    private fun whole(text: String, kana: Boolean): List<GlossEntry>? = byWritten[text] ?: if (kana) byKana[hiragana(text)] else null
 
     private fun gloss(parts: List<Token>, next: Token?): Gloss {
         val head = parts.first()
@@ -90,7 +104,14 @@ class WordGlosses(entries: List<GlossEntry>) {
         }
         val small = GRAMMAR[base]
         val grammatical = head.partOfSpeechLevel1 == PARTICLE || head.partOfSpeechLevel1 == COPULA
-        return Gloss(text, base, kana, small.takeIf { grammatical } ?: listed?.let(::meaning) ?: small)
+        return Gloss(text, base, kana, small.takeIf { grammatical } ?: listed?.let(::meaning) ?: small ?: potential(base))
+    }
+
+    /** 使える is "can use": the vocabulary only has 使う. */
+    private fun potential(base: String): String? {
+        val row = if (base.length > 2 && base.endsWith("る")) POTENTIAL.indexOf(base[base.length - 2]) else -1
+        val verb = if (row < 0) null else byWritten[base.dropLast(2) + PLAIN[row]]
+        return verb?.first()?.let { "can " + it.meaning.trim().removePrefix("to ") }
     }
 
     private fun kanaOf(t: Token): String? = when {
@@ -122,6 +143,8 @@ class WordGlosses(entries: List<GlossEntry>) {
         const val PARTICLE = "助詞"
         const val SUFFIX = "接尾"
         const val COUNTER = "助数詞"
+        const val POTENTIAL = "えけげせてねべめれ"
+        const val PLAIN = "うくぐすつぬぶむる"
         val SPACE = Regex("[\\s\\u3000]+")
         val INFLECTED = setOf(VERB, "形容詞")
 

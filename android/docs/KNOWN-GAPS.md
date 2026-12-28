@@ -62,6 +62,14 @@ are summarised here.
   AnkiDroid. KanaPanel does not write island packs yet, so its side was tested with the
   spec's example pack only.
 
+- **Blind and low-vision users.** `UX-SCORE.md` lists what was checked for them and how. Every check
+  was made by a tool or from screenshots. No blind or low-vision person has tested the app, and
+  TalkBack was not listened to from start to end.
+- **Word cutting.** The words of the 9,380 course lines were cut by the Kuromoji dictionary when the
+  content was built, not by a person. The tests check that nothing is lost, that every reading
+  matches the line, and that at least 99% of the words have a meaning. They cannot check that every cut is where
+  a teacher would put it, or that a word with several meanings shows the one meant in the line.
+
 ## Platform limits
 
 - **British English voice on the emulator.** The Android 17 emulator has Google offline voices
@@ -84,6 +92,11 @@ are summarised here.
   screen, so hands-free conversation keeps the screen awake while it is on.
 
 ## Intentional differences from the website
+
+- Single-word look-up, the Words island, the display options beyond kanji, romaji, spacing and one text
+  size, the high-contrast themes and the two high-legibility fonts are in the Android app only. The
+  website keeps the islands and words in a backup and ignores the display options.
+- The high-legibility fonts (BIZ UDPGothic in two weights, Atkinson Hyperlegible) add about 7 MB.
 
 - No 30-line or 15-minute limit for screen-off listening. The player renders a rolling window,
   plays speech and real silence on one Media3 timeline, and runs until the route ends or the
@@ -129,7 +142,8 @@ are summarised here.
 - **Course journey:** outside links (official workbooks, Irodori, Tadoku) show as plain text.
   Build, Personalise and New island from inside the course are hidden; use More > New personal
   island. "Practise these lines" in sentence search is hidden. Related words and the due-words
-  daily fallback from the vocabulary module are not shown in the course. Word tokens show kana only.
+  daily fallback from the vocabulary module are not shown in the course. Word tokens show kana only. Exam
+  questions and the Japanese names of islands are plain text, so their words cannot be tapped.
 - **Island lessons:** the Study, Pattern and Story resume point inside an island is not saved
   (the player bookmark is). "Prepare this session" for screen-off audio is not offered on Study
   or Patterns; use the player instead. There are no keyboard shortcuts. Pattern text shows kana

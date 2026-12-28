@@ -25,7 +25,7 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 /** Japanese text is tagged ja-JP so TalkBack reads it with a Japanese voice. */
 @Composable
 internal fun JaText(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.titleMedium, color: Color = Ri.c.textPrimary) {
-    Text(text, modifier, style = style.copy(localeList = JA), color = color)
+    Text(com.elgansayer.shimasanpo.ui.words.japanese(text), modifier, style = style.copy(localeList = JA), color = color)
 }
 
 /** A non-clickable card, so headings and controls inside keep their own accessibility nodes. */

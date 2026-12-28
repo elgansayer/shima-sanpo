@@ -1,5 +1,8 @@
 package com.elgansayer.shimasanpo.ui.course
 
+import com.elgansayer.shimasanpo.ui.words.Romaji
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.ui.words.asShown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,7 +63,7 @@ internal fun LazyListScope.lessonView(ctl: CourseController, s: UserState, c: Co
             KanjiIslandButton(ctl, s, lines, cell)
         }
     }
-    item("concept") { Card { Concept(ctl, c, u, writer) } }
+    item("concept") { Card { Concept(ctl, s, c, u, writer) } }
     block("parts") {
         Choices(a.indices.map { k -> k to if (k == end) "Your turn" else "${a[k] + 1}–${a[k + 1]}" }, p, { ctl.act("part", it.toString()) })
         Small("${j.reached(s, c, u)} / 15 lines covered · ${j.heard(s, u)} heard")
@@ -127,7 +130,7 @@ internal fun LazyListScope.lessonView(ctl: CourseController, s: UserState, c: Co
 
 /** journey.js:139 `concept(u)`: the grammar focus with its example and a variation. */
 @Composable
-private fun Concept(ctl: CourseController, c: Course, u: CourseUnit, writer: Writer) {
+private fun Concept(ctl: CourseController, s: UserState, c: Course, u: CourseUnit, writer: Writer) {
     val hidden = u.id in c.grammar
     val ex = ctl.book.lines(u).getOrNull(u.focusIndex)
     Expandable((if (hidden) "Grammar set aside" else "Grammar") + " · " + writer.plain(u.grammar), false) {
@@ -136,7 +139,7 @@ private fun Concept(ctl: CourseController, c: Course, u: CourseUnit, writer: Wri
             Buttons { ActButton(Act(if (hidden) "Restore grammar" else "I know this grammar", "grammar-known", u.id), ctl) }
             Para(writer.plain(u.focusExplain))
             if (ex != null) {
-                JpLine(writer, ex.ttsText, writer.kana(ex))
+                JpLine(ctl.model, s, writer, ex.asShown())
                 Para(ex.english, muted = true)
                 ActionGrid { cell ->
                     ActButton(Act("Japanese", "audio", ex.id), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
@@ -164,8 +167,8 @@ private fun LineCard(ctl: CourseController, s: UserState, c: Course, writer: Wri
         Kicker("Line $number$state")
         if (parked) Para(line.english)
         else {
-            JpLine(writer, line.ttsText, writer.kana(line), Ri.jp.hero)
-            if (s.settingBool("romaji")) Small(line.romaji)
+            JpLine(ctl.model, s, writer, line.asShown(), Ri.jp.hero)
+            if (s.settingBool("romaji")) Romaji(line.romaji)
             Expandable("Meaning & grammar · line $number", false) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Para(line.english)
@@ -173,7 +176,7 @@ private fun LineCard(ctl: CourseController, s: UserState, c: Course, writer: Wri
                     line.patternNote?.takeIf { it.isNotEmpty() }?.let { Para(writer.plain(it), muted = true) }
                     for (t in line.tokens) Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Jp(t.kana, Modifier.weight(1f), style = Ri.jp.inline)
-                        Text(t.meaning, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
+                        Text(t.meaning, Modifier.weight(1f), style = Ri.english, color = Ri.c.textSecondary)
                     }
                 }
             }
@@ -216,7 +219,7 @@ internal fun LazyListScope.retellView(ctl: CourseController, s: UserState, c: Co
                 ActButton(Act("Return to lesson", "open", u.id), ctl, modifier = cell)
             }
             if (ui.model) for (line in set.take(3)) {
-                JpLine(writer, line.ttsText, writer.kana(line))
+                JpLine(ctl.model, s, writer, line.asShown())
                 Para(line.english, muted = true)
                 Buttons { EnglishButton(ctl, line) }
             }
@@ -231,7 +234,7 @@ internal fun LazyListScope.retellView(ctl: CourseController, s: UserState, c: Co
                 ActButton(Act("Show question", "show-ask"), ctl, selected = ui.showAsk, modifier = cell)
             }
             if (ui.showAsk) {
-                JpLine(writer, u.follow, u.followKana)
+                JpLine(ctl.model, s, writer, LineShown(u.follow, u.followKana, u.followEn))
                 Expandable("English", false) {
                     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Para(u.followEn)

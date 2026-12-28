@@ -64,6 +64,8 @@ import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.ui.words.LineText
 
 /**
  * The Lab (app.js 602 `labView`, 634 topic form, 601 sound hooks): build a kana-only listening
@@ -232,8 +234,8 @@ private fun QuestionsPanel(model: AppModel, session: AiSession, s: UserState) {
         session.questions.forEachIndexed { i, q ->
             HorizontalDivider(color = t.borderSubtle)
             Column(Modifier.semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                JaText(q.kana, style = Ri.jp.body)
-                Text(q.english, style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
+                LineText(model, s, LineShown(q.ttsText, q.kana, q.english))
+                Text(q.english, style = Ri.english, color = t.textSecondary)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 val key = "question/$i"

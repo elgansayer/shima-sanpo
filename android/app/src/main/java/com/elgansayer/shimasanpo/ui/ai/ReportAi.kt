@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.ai
 
+import com.elgansayer.shimasanpo.ui.RiDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -75,11 +75,12 @@ internal fun ReportAiDialog(
 ) {
     val context = LocalContext.current
     val t = Ri.c
+    val wholeIsland = feature == AiReport.Feature.ISLAND
     var reason by rememberSaveable { mutableStateOf(AiReport.Reason.OFFENSIVE) }
     var note by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Report AI content", style = MaterialTheme.typography.titleLarge, color = t.textPrimary) },
+    RiDialog(
+        onDismiss = onDismiss,
+        title = "Report AI content",
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Text("What is wrong with it?", style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
@@ -101,8 +102,11 @@ internal fun ReportAiDialog(
                     minLines = 2,
                 )
                 Text(
-                    (if (removes) "It is removed from this phone now. " else "It is hidden on this phone now. ") +
-                        "Your report then opens on GitHub with the text filled in, ready to send to the developer. " +
+                    when {
+                        wholeIsland -> "When you continue, this whole island and all its lines are deleted from this phone, also lines you wrote yourself. "
+                        removes -> "When you continue, it is deleted from this phone. "
+                        else -> "When you continue, it is hidden on this phone. "
+                    } + "Your report then opens on GitHub with the text filled in, ready to send to the developer. " +
                         "Sending needs a free GitHub account, and reports there are public. Your keys and progress are never included.",
                     style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
                 )
@@ -110,7 +114,7 @@ internal fun ReportAiDialog(
         },
         // Reporting hides or removes the item at once, so it confirms with a danger button.
         confirmButton = {
-            DangerButton(if (removes) "Report and remove" else "Report and hide", {
+            DangerButton(if (wholeIsland) "Delete island and report" else if (removes) "Delete and report" else "Hide and report", {
                 onReported()
                 val version = BuildConfig.VERSION_NAME
                 if (WebPages.open(context, AiReport.issueUrl(feature, reason, content, note, version))) {
@@ -124,6 +128,5 @@ internal fun ReportAiDialog(
             })
         },
         dismissButton = { QuietButton("Cancel", onDismiss) },
-        shape = Radius.lg,
     )
 }

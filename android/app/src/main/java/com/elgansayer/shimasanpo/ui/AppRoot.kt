@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui
 
+import androidx.compose.material3.VerticalDivider
 import android.os.SystemClock
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -13,6 +14,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +47,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -73,18 +76,26 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.elgansayer.shimasanpo.ui.screens.AboutScreen
+import com.elgansayer.shimasanpo.ui.screens.AudioSettingsScreen
 import com.elgansayer.shimasanpo.ui.screens.BackupScreen
 import com.elgansayer.shimasanpo.ui.screens.BuilderScreen
+import com.elgansayer.shimasanpo.ui.screens.DisplayGroup
+import com.elgansayer.shimasanpo.ui.screens.DisplayScreen
+import com.elgansayer.shimasanpo.ui.screens.DisplaySheetHost
+import com.elgansayer.shimasanpo.ui.screens.IslandImportHost
 import com.elgansayer.shimasanpo.ui.screens.IslandScreen
 import com.elgansayer.shimasanpo.ui.screens.OfflineScreen
 import com.elgansayer.shimasanpo.ui.screens.RoutineScreen
 import com.elgansayer.shimasanpo.ui.screens.IslandsScreen
 import com.elgansayer.shimasanpo.ui.screens.StudyScreen
 import com.elgansayer.shimasanpo.ui.screens.PlayerScreen
+import com.elgansayer.shimasanpo.ui.screens.PracticeSettingsScreen
 import com.elgansayer.shimasanpo.ui.screens.ProgressScreen
 import com.elgansayer.shimasanpo.ui.screens.ReviewScreen
 import com.elgansayer.shimasanpo.ui.screens.SettingsScreen
 import com.elgansayer.shimasanpo.ui.screens.VoicesScreen
+import com.elgansayer.shimasanpo.ui.words.WordSheetHost
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import kotlinx.serialization.json.booleanOrNull
@@ -95,7 +106,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
-import com.elgansayer.shimasanpo.ui.theme.isDark
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
@@ -114,14 +124,14 @@ fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = nu
     val nativeReady by model.graph.nativeReady.collectAsStateWithLifecycle()
     val ready by model.ready.collectAsStateWithLifecycle()
     val loadError by model.loadError.collectAsStateWithLifecycle()
-    val dark = ThemeMode.of(native.themeMode, learner.setting("dark")?.booleanOrNull).isDark()
-    SystemBarIcons(dark)
-    ShimaSanpoTheme(dark, learner.settingNumber("fontSize"), native.textScale / 100f) {
+    val tokens = ThemeMode.of(native.themeMode, learner.setting("dark")?.booleanOrNull).tokens(isSystemInDarkTheme())
+    SystemBarIcons(tokens.dark)
+    ShimaSanpoTheme(tokens, learner.settingNumber("fontSize"), native.textScale / 100f, native.display) {
         Surface(Modifier.fillMaxSize(), color = Ri.c.bg) {
             when {
                 // Outside the shell's Scaffold, these screens keep clear of the system bars themselves.
                 loadError != null -> Box(Modifier.safeDrawingPadding()) {
-                    EmptyNote("The course could not be opened: $loadError. Reinstall the app if this continues; your saved progress is kept.")
+                    EmptyNote("The course could not be opened. Your progress is still on this phone. Close the app and open it again. If this stays, install the newest version over this one. Do not uninstall the app: that deletes your progress. ($loadError)")
                 }
                 ready == null || !nativeReady -> Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -133,6 +143,7 @@ fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = nu
                 !native.onboardingDone -> Box(Modifier.safeDrawingPadding()) { VoicesScreen(model, onboarding = true, onBack = {}) }
                 else -> Shell(model, openPlayer, openRoute)
             }
+            DisplaySheetHost(model)
         }
     }
 }
@@ -165,10 +176,10 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
     // Island focus mode (app.js:604) hides the app's own navigation while the island is open.
     var focus by remember { mutableStateOf(false) }
     LaunchedEffect(route) { if (!route.startsWith("island/")) focus = false }
-    // Side rail only on windows that are both wide and tall (tablets, unfolded phones). A phone in
-    // landscape keeps the bottom bar, so all five tabs stay visible even at the largest font size.
+    // A wide window has room at its side and, on a phone in landscape, none to spare at its bottom:
+    // there the bar and the mini player together covered more than half of a line at large text.
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
-    val wide = with(density) { window.width.toDp() >= 600.dp && window.height.toDp() >= 480.dp }
+    val wide = with(density) { window.width.toDp() >= 600.dp }
     // Switching tabs restores the other tab's saved screens. Tapping the tab that is already open
     // (for example Islands while an island page is showing) returns to that tab's first screen.
     val go: (String) -> Unit = { r ->
@@ -185,13 +196,19 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
             NavigationRail(containerColor = Ri.c.surface1) {
                 // Scrolls so every tab stays reachable in landscape at large font sizes.
                 Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(Modifier.heightIn(min = 12.dp))
                     val labelStyle = navLabelStyle(RAIL_LABEL_WIDTH)
                     TABS.forEach { t ->
-                        NavigationRailItem(selected = tab == t.route, onClick = { go(t.route) }, icon = { Icon(t.icon, null) }, label = { NavLabel(t.label, labelStyle) })
+                        NavigationRailItem(
+                            selected = tab == t.route, onClick = { go(t.route) }, icon = { WithTooltip(t.label) { Icon(t.icon, null) } }, label = { NavLabel(t.label, labelStyle) },
+                            colors = NavigationRailItemDefaults.colors(
+                                selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Ri.c.primaryContainer,
+                                unselectedIconColor = Ri.c.textSecondary, unselectedTextColor = Ri.c.textSecondary,
+                            ),
+                        )
                     }
                 }
             }
+            VerticalDivider(color = Ri.c.borderSubtle)
         }
         Scaffold(
             modifier = Modifier.weight(1f),
@@ -207,7 +224,7 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
                             TABS.forEach { t ->
                                 NavigationBarItem(
                                     selected = tab == t.route, onClick = { go(t.route) },
-                                    icon = { Icon(t.icon, null) }, label = { NavLabel(t.label, labelStyle) },
+                                    icon = { WithTooltip(t.label) { Icon(t.icon, null) } }, label = { NavLabel(t.label, labelStyle) },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Ri.c.primaryContainer,
                                         unselectedIconColor = Ri.c.textSecondary, unselectedTextColor = Ri.c.textSecondary,
@@ -223,6 +240,8 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
         }
     }
     StudyClock(model, route)
+    WordSheetHost(model) { nav.navigate("ai") }
+    IslandImportHost(model) { nav.navigate("island/$it") }
 }
 
 /** Routes whose time on screen counts as practice (prefixes of the destination route). */
@@ -297,6 +316,10 @@ private fun Routes(model: AppModel, nav: NavHostController, onFocusChange: (Bool
         composable("progress") { ProgressScreen(model, onOpen = { r -> nav.navigate(r) }) }
         composable("study") { StudyScreen(open = { nav.navigate(it) }) }
         composable("settings") { SettingsScreen(model, open = { nav.navigate(it) }) }
+        for (g in DisplayGroup.entries) composable("settings/${g.name.lowercase()}") { DisplayScreen(model, g, onBack = back) }
+        composable("settings/practice") { PracticeSettingsScreen(model, onBack = back) }
+        composable("settings/audio") { AudioSettingsScreen(model, onBack = back) }
+        composable("settings/about") { AboutScreen(model, onBack = back) }
         composable("voices") { VoicesScreen(model, onboarding = false, onBack = back) }
         composable("backup") { BackupScreen(model, onBack = back) }
         composable("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
@@ -331,12 +354,8 @@ fun MiniPlayer(model: AppModel, open: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium, color = t.textSecondary, maxLines = 1,
             )
         }
-        IconButton(onClick = { model.player.playPause() }, Modifier.size(48.dp).semantics { contentDescription = if (v.playWhenReady) "Pause" else "Play" }) {
-            Icon(if (v.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, tint = t.primary)
-        }
-        IconButton(onClick = { model.player.nextLine() }, Modifier.size(48.dp).semantics { contentDescription = "Next line" }, enabled = !v.done) {
-            Icon(Icons.Filled.SkipNext, null, tint = t.textPrimary)
-        }
+        RiIconButton(if (v.playWhenReady) "Pause" else "Play", if (v.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow, { model.player.playPause() }, tint = t.primary)
+        RiIconButton("Next line", Icons.Filled.SkipNext, { model.player.nextLine() }, enabled = !v.done)
     }
 }
 

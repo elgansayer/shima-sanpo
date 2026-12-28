@@ -1,5 +1,8 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.ui.words.asShown
+import com.elgansayer.shimasanpo.ui.words.EnglishText
+import com.elgansayer.shimasanpo.ui.words.LineText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import com.elgansayer.shimasanpo.core.content.Sentence
@@ -78,7 +81,7 @@ fun ReviewScreen(model: AppModel, openIsland: (String) -> Unit, openIslands: () 
         } else {
             Text(explain, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
             PrimaryButton(if (due.size == 1) "Review 1 due sentence" else "Review ${minOf(5, due.size)} of ${due.size}", { reviewing = true }, Modifier.fillMaxWidth())
-            LineList(due.take(30)) { l -> LineSummary(l, Modifier.clickable(role = Role.Button, onClickLabel = "Open its island") { openIsland(l.islandId) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.textSecondary) } }
+            LineList(due.take(30)) { l -> LineSummary(model, s, l, tappable = false, Modifier.clickable(role = Role.Button, onClickLabel = "Open its island") { openIsland(l.islandId) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.textSecondary) } }
             if (due.size > 30) Text("Showing the first 30. The rest come up as you review.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
         }
         val favs = s.favorites.mapNotNull { content.line(s, it) }
@@ -86,7 +89,7 @@ fun ReviewScreen(model: AppModel, openIsland: (String) -> Unit, openIslands: () 
             if (favs.isEmpty()) Text("Tap the star on any line to keep it here.", style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
             else LineList(favs) { l ->
                 Column {
-                    LineSummary(l)
+                    LineSummary(model, s, l, tappable = true)
                     Row(Modifier.fillMaxWidth().padding(start = Space.sm, end = Space.sm, bottom = Space.sm)) {
                         QuietButton("Japanese", { model.preview.line(l, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
                         QuietButton("Open island", { openIsland(l.islandId) })
@@ -108,14 +111,14 @@ private fun LineList(lines: List<Sentence>, row: @Composable (Sentence) -> Unit)
     }
 }
 
-/** A line's kana and meaning, with an optional trailing control. */
+/** A line and its meaning, with an optional trailing control. Its words open unless the row itself is a button. */
 @Composable
-private fun LineSummary(l: Sentence, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
-    val t = Ri.c
+private fun LineSummary(model: AppModel, s: com.elgansayer.shimasanpo.core.backup.UserState, l: Sentence, tappable: Boolean, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
     Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Space.card, vertical = Space.md), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(l.kana, style = Ri.jp.inline, color = t.textPrimary)
-            Text(l.english, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+            LineText(model, s, l.asShown(), tappable = tappable)
+            // Inside a row that is a button, a second button for the English would be hard to reach.
+            if (tappable) EnglishText(l.english, "review-" + l.id) else Text(l.english, style = Ri.english, color = Ri.c.textSecondary)
         }
         trailing()
     }

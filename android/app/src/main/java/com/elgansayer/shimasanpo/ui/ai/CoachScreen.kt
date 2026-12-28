@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.ai
 
+import com.elgansayer.shimasanpo.ui.RiIconButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -42,6 +43,8 @@ import com.elgansayer.shimasanpo.ui.Page
 import com.elgansayer.shimasanpo.ui.theme.JA
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.ui.words.LineText
 
 /**
  * The kana coach (app.js 603 `coachView`): a one-minute monologue reviewed by the AI, or a relaxed
@@ -165,7 +168,7 @@ private fun HandsFree(model: AppModel, session: AiSession, capture: SpeechCaptur
         }
     }
     AiPanel {
-        com.elgansayer.shimasanpo.ui.screens.Toggle("Hands-free conversation", session.handsFree) { on ->
+        com.elgansayer.shimasanpo.ui.Toggle("Hands-free conversation", session.handsFree) { on ->
             if (on) { session.handsFree = true; session.greet(model, ::next) } else { stop(); model.preview.stop() }
         }
         Muted(
@@ -185,6 +188,7 @@ private fun recogniserNote(capture: SpeechCapture): String = when (capture.choic
 /** The conversation so far: one row per turn with its speaker, divided by a thin rule. */
 @Composable
 private fun ChatLog(model: AppModel, session: AiSession, playing: String?) {
+    val s by model.learner.collectAsStateWithLifecycle()
     val t = Ri.c
     AiPanel {
         Heading("Conversation")
@@ -200,15 +204,13 @@ private fun ChatLog(model: AppModel, session: AiSession, playing: String?) {
                     )
                     if (m.hidden) Muted("Reply hidden after your report.")
                     else {
-                        JaText(m.kana.ifEmpty { SpeechRules.SPOKEN_TURN }, style = Ri.jp.body)
-                        if (m.english.isNotEmpty()) Muted(m.english)
+                        if (coach) LineText(model, s, LineShown(m.ttsText, m.kana, m.english)) else JaText(m.kana.ifEmpty { SpeechRules.SPOKEN_TURN }, style = Ri.jp.body)
+                        if (m.english.isNotEmpty()) Text(m.english, style = Ri.english, color = t.textSecondary)
                     }
                 }
                 if (coach && !m.hidden) {
                     val key = "chat/$i"
-                    IconButton({ session.play(model, key, m.ttsText) }, Modifier.semantics { contentDescription = if (playing == key) "Playing coach reply" else "Play coach reply" }) {
-                        Icon(Icons.AutoMirrored.Filled.VolumeUp, null, Modifier.size(24.dp), tint = t.primary)
-                    }
+                    RiIconButton(if (playing == key) "Playing coach reply" else "Play coach reply", Icons.AutoMirrored.Filled.VolumeUp, { session.play(model, key, m.ttsText) }, tint = t.primary)
                 }
             }
             if (coach && !m.hidden) {
@@ -223,6 +225,7 @@ private fun ChatLog(model: AppModel, session: AiSession, playing: String?) {
 
 @Composable
 private fun Feedback(model: AppModel, session: AiSession, playing: String?) {
+    val s by model.learner.collectAsStateWithLifecycle()
     val t = Ri.c
     AiPanel {
         Kicker("Words to take with you")
@@ -240,8 +243,8 @@ private fun Feedback(model: AppModel, session: AiSession, playing: String?) {
             session.coachResults.forEachIndexed { i, r ->
                 HorizontalDivider(color = t.borderSubtle)
                 Column(Modifier.semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    JaText(r.kana, style = Ri.jp.body)
-                    Text(r.english, color = t.textPrimary, style = MaterialTheme.typography.bodyLarge)
+                    LineText(model, s, LineShown(r.ttsText, r.kana, r.english))
+                    Text(r.english, color = t.textPrimary, style = Ri.english)
                     if (r.note.isNotEmpty()) Muted(r.note)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {

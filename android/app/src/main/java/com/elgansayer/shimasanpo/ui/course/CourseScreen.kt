@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.course
 
+import com.elgansayer.shimasanpo.ui.RiIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -143,7 +144,7 @@ fun CourseScreen(
 @Composable
 private fun TopBar(backLabel: String, caption: String?, onBack: () -> Unit, onStop: (() -> Unit)?) {
     ScreenHeader("Course journey", onBack = onBack, backLabel = backLabel, context = caption) {
-        if (onStop != null) IconButton(onStop) { Icon(Icons.Filled.Stop, contentDescription = "Stop audio") }
+        if (onStop != null) RiIconButton("Stop audio", Icons.Filled.Stop, onStop)
     }
 }
 

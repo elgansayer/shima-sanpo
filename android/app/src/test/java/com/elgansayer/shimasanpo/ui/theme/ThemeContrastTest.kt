@@ -8,9 +8,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The accessibility floors of the design system, for both themes. */
+/** The accessibility floors of the design system, for every theme. */
 class ThemeContrastTest {
-    private val themes = listOf("dark" to DarkTokens, "light" to LightTokens)
+    private val themes = ThemeMode.entries.filter { it != ThemeMode.SYSTEM }.map { it.key to it.tokens(systemDark = false) }
 
     private fun ratio(a: Color, b: Color): Double {
         val (hi, lo) = listOf(a.luminance().toDouble(), b.luminance().toDouble()).sortedDescending()
@@ -29,6 +29,18 @@ class ThemeContrastTest {
             assertAtLeast(6.0, t.textPrimary, bg, "$name textPrimary on $s")
             assertAtLeast(6.0, t.textSecondary, bg, "$name textSecondary on $s")
         }
+    }
+
+    @Test fun highContrastThemesReachSevenToOneForEverythingWritten() {
+        for (mode in listOf(ThemeMode.PAPER, ThemeMode.BLACK, ThemeMode.YELLOW)) {
+            val t = mode.tokens(systemDark = false)
+            val written = listOf("textPrimary" to t.textPrimary, "textSecondary" to t.textSecondary, "reading" to t.reading, "primary" to t.primary, "info" to t.info, "warning" to t.warning, "danger" to t.danger)
+            for ((s, bg) in t.surfaces()) for ((c, fg) in written) assertAtLeast(7.0, fg, bg, "${mode.key} $c on $s")
+        }
+    }
+
+    @Test fun everyOtherWordColourStandsApartFromTheText() {
+        for ((name, t) in themes) assertTrue("$name words look alike", t.info != t.textPrimary && t.info != t.textSecondary)
     }
 
     @Test fun accentAndStatusColoursReadAsText() {

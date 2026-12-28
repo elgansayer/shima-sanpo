@@ -1,5 +1,15 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Upload
+import com.elgansayer.shimasanpo.ui.lesson.EqualButtons
+import com.elgansayer.shimasanpo.ui.words.asShown
+import com.elgansayer.shimasanpo.ui.words.Jp
+import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.MenuItem
+import com.elgansayer.shimasanpo.ui.OverflowMenu
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,6 +109,9 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
     }
     val (active, skipped) = shown.partition { it.id !in retired }
     var showSkipped by rememberSaveable { mutableStateOf(false) }
+    val pickPack = rememberPackPicker(model)
+    var exporting by rememberSaveable { mutableStateOf(false) }
+    if (exporting) IslandExportDialog(model, null) { exporting = false }
 
     LazyColumn(
         Modifier.fillMaxWidth(),
@@ -108,7 +121,16 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
     ) {
         item {
             Column(Modifier.widthIn(max = MAX).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                ScreenHeader("Your islands")
+                ScreenHeader("Your islands") {
+                    DisplayButton(model)
+                    OverflowMenu(
+                        listOf(
+                            MenuItem("New island", onClick = openBuilder),
+                            MenuItem("Import islands", onClick = pickPack),
+                            MenuItem("Export my islands") { exporting = true },
+                        ),
+                    )
+                }
                 ContinueCard(model, content, s, openIsland, openPlayer)
                 Choices(
                     listOf("N5", "N4", "N3", "N2").map { it to it } + ("mine" to "My islands"),
@@ -121,15 +143,21 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
                     label = { Text("Find an island or a sentence", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true,
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
                 )
-                if (tab == "mine") SecondaryButton("New island", openBuilder, Modifier.fillMaxWidth(), icon = Icons.Filled.Add)
+                if (tab == "mine") {
+                    SecondaryButton("New island", openBuilder, Modifier.fillMaxWidth(), icon = Icons.Filled.Add)
+                    EqualButtons {
+                        SecondaryButton("Import islands", pickPack, icon = Icons.Filled.Upload)
+                        SecondaryButton("Export islands", { exporting = true }, icon = Icons.Filled.Download, enabled = s.customSentences.isNotEmpty())
+                    }
+                }
             }
         }
         if (lineHits.isNotEmpty()) {
             item { Heading("Sentences", Modifier.widthIn(max = MAX).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
             items(lineHits.take(12), key = { "line-" + it.id }) { l ->
                 RiCard(Modifier.widthIn(max = MAX), onClick = { openIsland(l.islandId) }) {
-                    Text(l.kana, style = Ri.jp.inline, color = t.textPrimary)
-                    Text(l.english, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+                    LineText(model, s, l.asShown(), style = Ri.jp.inline, tappable = false, romaji = false)
+                    Text(l.english, style = Ri.english, color = t.textSecondary)
                 }
             }
             item { Heading("Islands", Modifier.widthIn(max = MAX).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
@@ -137,7 +165,7 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
         if (active.isEmpty() && skipped.isEmpty()) item {
             if (tab == "mine" && q.isEmpty()) EmptyState(
                 Icons.Filled.Landscape, "No personal islands yet", modifier = Modifier.widthIn(max = MAX),
-                body = "Create one with the phrases you wish you'd had.",
+                body = "Create one with phrases you wish you’d had, import one, or tap a word in any line and save it to your Words island.",
             )
             else EmptyState(Icons.Filled.SearchOff, "No islands match that search", modifier = Modifier.widthIn(max = MAX), body = "Try part of a word, the English meaning or another level.")
         }
@@ -153,7 +181,7 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
             }
             if (showSkipped) items(skipped, key = { "skip-" + it.id }) { island ->
                 Row(Modifier.widthIn(max = MAX).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(island.name, Modifier.weight(1f), color = t.textSecondary)
+                    Text(island.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
                     QuietButton("Bring back", { model.update { it.retire(island.id, false) } })
                 }
             }
@@ -205,7 +233,7 @@ fun IslandRow(content: ContentStore, s: UserState, island: Island, modifier: Mod
     val t = Ri.c
     val st = remember(island.id, s.progress, s.passes) { stats(content, s, island.id) }
     val current = s.activeIslandId == island.id
-    RiCard(modifier, onClick = onClick, highlighted = current) {
+    RiCard(modifier.semantics { if (current) stateDescription = "Current island" }, onClick = onClick, highlighted = current) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IslandArtwork(islandColor(island.color, island.level), island.level, Modifier.size(width = 96.dp, height = 64.dp))
             Spacer(Modifier.width(Space.md))
@@ -215,7 +243,7 @@ fun IslandRow(content: ContentStore, s: UserState, island: Island, modifier: Mod
                     island.number?.takeIf { it > 0 }?.let { Text("Island $it", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary) }
                 }
                 Text(island.name, style = MaterialTheme.typography.titleMedium, color = t.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(island.kana, style = MaterialTheme.typography.bodyLarge.copy(localeList = JA), color = t.reading, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Jp(island.kana, color = t.reading)
                 Text("${st.heard} / ${st.total} heard · ${st.known} known", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
                 Spacer(Modifier.height(Space.sm))
                 Meter(if (st.total == 0) 0f else st.heard.toFloat() / st.total, color = t.level(if (island.custom) "mine" else island.level).fg, label = "${st.heard} of ${st.total} lines heard")

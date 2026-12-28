@@ -36,6 +36,7 @@ class RegexCompatTest {
             "com.elgansayer.shimasanpo.core.words.KanjiWriting",
             "com.elgansayer.shimasanpo.core.ai.SpeechRules",
             "com.elgansayer.shimasanpo.core.ai.AiIslands",
+            "com.elgansayer.shimasanpo.ui.words.LineTextKt",
         )) Class.forName(name, true, javaClass.classLoader)
         assertTrue(AiText.HAN.containsMatchIn("漢字"))
         UserState()

@@ -22,7 +22,15 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.elgansayer.shimasanpo.Ready
+import com.elgansayer.shimasanpo.core.ai.AiIslands
+import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.backup.UserState
+import com.elgansayer.shimasanpo.core.display.DisplaySettings
+import com.elgansayer.shimasanpo.core.words.WordIslands
+import com.elgansayer.shimasanpo.core.words.WordToSave
+import com.elgansayer.shimasanpo.data.NativeSettings
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.ui.words.WordLookup
 import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.playback.RenderRequest
 import com.elgansayer.shimasanpo.core.playback.SpeechFailure
@@ -70,6 +78,43 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toast(text: String) { messages.tryEmit(text) }
+
+    /** The word window that is open, or null. */
+    val lookup = MutableStateFlow<WordLookup?>(null)
+    /** Whether the display options are open over the current screen. */
+    val displayOpen = MutableStateFlow(false)
+    /** An island pack another app sent, waiting for the learner to accept it. */
+    val incomingPack = MutableStateFlow<android.net.Uri?>(null)
+
+    /** Opens the word of [line] that starts at [at] in its kana. */
+    fun openWord(line: LineShown, at: Int = 0) { lookup.value = WordLookup(line, at) }
+
+    /** Saves [word] to a personal island or takes it off again. Returns what went wrong, if anything. */
+    fun toggleWord(word: WordToSave, islandId: String = WordIslands.ID): String? {
+        val seed = AiIslands.idSeed(graph.clock.nowMs())
+        return tryUpdate { s -> WordIslands.find(s, word, islandId)?.let { WordIslands.removeLine(s, it) } ?: WordIslands.save(s, word, seed, islandId).state }
+    }
+
+    /** Saves [word] to a new island called [name]. Returns why it could not. */
+    fun saveWordToNew(word: WordToSave, name: String): String? {
+        val seed = AiIslands.idSeed(graph.clock.nowMs())
+        return tryUpdate { s -> WordIslands.saveToNew(s, word, name, seed).state }
+    }
+
+    /** Applies [change] to the latest state, or returns why it cannot be applied. */
+    private fun tryUpdate(change: (UserState) -> UserState): String? {
+        try { change(learner.value) } catch (e: BackupException) { return e.message }
+        update { s -> runCatching { change(s) }.getOrDefault(s) }
+        return null
+    }
+
+    /** Changes a preference of this phone. Runs in the app's scope, so leaving a screen cannot drop the save. */
+    fun native(change: (NativeSettings) -> NativeSettings) {
+        graph.scope.launch { graph.prefs.update(change) }
+    }
+
+    /** Changes how text looks. */
+    fun display(change: (DisplaySettings) -> DisplaySettings) = native { it.copy(display = change(it.display)) }
 
     fun update(change: (UserState) -> UserState): Job = viewModelScope.launch {
         val r = ready.value ?: return@launch

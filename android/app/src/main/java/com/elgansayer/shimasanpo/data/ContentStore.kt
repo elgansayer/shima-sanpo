@@ -15,6 +15,7 @@ import com.elgansayer.shimasanpo.core.content.parseArray
 import com.elgansayer.shimasanpo.core.content.parseObject
 import com.elgansayer.shimasanpo.core.content.questions
 import com.elgansayer.shimasanpo.core.walk.CourseCatalog
+import com.elgansayer.shimasanpo.core.words.WordGloss
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -56,12 +57,12 @@ class ContentStore private constructor(private val db: SQLiteDatabase, val sha25
         val byIsland = LinkedHashMap<String, MutableList<Sentence>>()
         val byId = HashMap<String, Sentence>(10_000)
         val core = HashSet<String>(9_400)
-        db.rawQuery("SELECT id, island_id, level, tts_text, english, kana, romaji, source FROM sentences ORDER BY ord", null).use { c ->
+        db.rawQuery("SELECT id, island_id, level, tts_text, english, kana, romaji, source, cuts FROM sentences ORDER BY ord", null).use { c ->
             while (c.moveToNext()) {
                 val s = Sentence(
                     id = c.getString(0), islandId = c.getString(1), level = c.getString(2), ttsText = c.getString(3),
                     english = c.getString(4), tokens = emptyList(), blankIndex = null, distractors = emptyList(),
-                    patternNote = null, end = null, kanaText = c.getString(5), romajiText = c.getString(6),
+                    patternNote = null, end = null, kanaText = c.getString(5), romajiText = c.getString(6), cuts = c.getString(8),
                 )
                 byIsland.getOrPut(s.islandId) { mutableListOf() }.add(s)
                 byId[s.id] = s
@@ -80,13 +81,19 @@ class ContentStore private constructor(private val db: SQLiteDatabase, val sha25
     val lineCount: Int get() = linesById.size
 
     /** Full line with tokens, distractors, notes and legacy fields (loaded on demand). */
-    fun fullSentence(id: String): Sentence? = db.rawQuery("SELECT json FROM sentences WHERE id = ?", arrayOf(id)).use { c ->
-        if (c.moveToFirst()) Sentence.from(parseObject(c.getString(0))) else null
+    fun fullSentence(id: String): Sentence? = db.rawQuery("SELECT json, cuts FROM sentences WHERE id = ?", arrayOf(id)).use { c ->
+        if (c.moveToFirst()) Sentence.from(parseObject(c.getString(0))).copy(cuts = c.getString(1)) else null
     }
 
-    fun fullLines(islandId: String): List<Sentence> = db.rawQuery("SELECT json FROM sentences WHERE island_id = ? ORDER BY ord", arrayOf(islandId)).use { c ->
-        buildList { while (c.moveToNext()) add(Sentence.from(parseObject(c.getString(0)))) }
+    fun fullLines(islandId: String): List<Sentence> = db.rawQuery("SELECT json, cuts FROM sentences WHERE island_id = ? ORDER BY ord", arrayOf(islandId)).use { c ->
+        buildList { while (c.moveToNext()) add(Sentence.from(parseObject(c.getString(0))).copy(cuts = c.getString(1))) }
     }
+
+    /** The dictionary entries behind a line's words, by the numbers in its cuts. */
+    fun glosses(ids: Collection<Int>): Map<Int, WordGloss> = if (ids.isEmpty()) emptyMap() else
+        db.rawQuery("SELECT id, base, kana, meaning FROM glosses WHERE id IN (${ids.distinct().joinToString()})", null).use { c ->
+            buildMap { while (c.moveToNext()) put(c.getInt(0), WordGloss(c.getString(1), c.getString(2), c.getString(3))) }
+        }
 
     fun unitQuestions(islandId: String, key: String): List<Question> = island(islandId)?.raw?.questions(key) ?: emptyList()
 

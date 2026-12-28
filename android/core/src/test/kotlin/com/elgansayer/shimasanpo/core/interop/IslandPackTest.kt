@@ -109,6 +109,17 @@ class IslandPackTest {
         assertEquals(built.sentences, again.customSentences)
     }
 
+    @Test fun `the colour of a personal island travels with it, and a bad one is ignored`() {
+        val built = IslandBuilder.create("My commute", "N5", "I take the train. | でんしゃ に のります。", emptyList(), emptyList(), "seed")
+        val island = Island.from(JsonObject(built.island + ("color" to JsonPrimitive("#c3a6dd"))), custom = true)
+        val text = IslandPack.encode(IslandPack.fromIslands(listOf(island to built.sentences.map { Sentence.from(it, custom = true) }), null))
+        fun colour(pack: String, mine: List<JsonObject> = emptyList()) = (IslandPack.merge(IslandPack.parse(pack), mine, emptyList(), ids).customIslands.single()["color"] as JsonPrimitive).content
+        assertEquals("#c3a6dd", colour(text))
+        assertEquals("#9dbb8d", colour(text.replace("#c3a6dd", "javascript:1")))
+        // An island the learner already has keeps the colour they chose.
+        assertEquals("#7fbdb6", colour(text, listOf(JsonObject(built.island + ("color" to JsonPrimitive("#7fbdb6"))))))
+    }
+
     @Test fun `a course island exports with its glosses and comes back as a renamed personal copy`() {
         val unit = TestData.catalog.courseIslands.first()
         val lines = TestData.catalog.builtinLines(unit.id)

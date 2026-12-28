@@ -25,9 +25,9 @@ change to them, so `sha256sum -c SHA256SUMS` catches accidental edits.
 Islands travel between apps as island packs, a small JSON format described in
 [`spec/island-pack`](spec/island-pack/README.md). The app, the website and KanaPanel all read
 and write it, and all turn islands into the same Anki import file, so a line saved in any of them
-becomes one Anki note. On Android, use the **More** menu on an island (**Export for Anki**,
-**Export island pack**) and **Backup & restore → Island packs** to import packs or export all
-personal islands. The website has the same buttons under the island list and in Settings.
+becomes one Anki note. On Android, the menu of the Islands tab has **Import islands** and
+**Export my islands**, an island's own menu has **Export or share island**, and a pack opened or shared
+from another app offers to import it. The website has the same buttons under the island list and in Settings.
 
 ## Everyday commands
 

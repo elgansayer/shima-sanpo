@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.ai
 
+import com.elgansayer.shimasanpo.ui.RiDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -207,9 +207,9 @@ private fun ModelDialog(model: AppModel, c: AiConnectionState, chosen: String?, 
             emptyList()
         }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Models of ${c.service.label}", style = MaterialTheme.typography.titleLarge, color = t.textPrimary) },
+    RiDialog(
+        onDismiss = onDismiss,
+        title = "Models of ${c.service.label}",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 val all = models
@@ -232,7 +232,6 @@ private fun ModelDialog(model: AppModel, c: AiConnectionState, chosen: String?, 
             }
         },
         confirmButton = { QuietButton("Close", onDismiss) },
-        shape = Radius.lg,
     )
 }
 

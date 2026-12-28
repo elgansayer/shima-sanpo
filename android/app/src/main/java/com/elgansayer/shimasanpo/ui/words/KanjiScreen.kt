@@ -47,12 +47,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.core.words.KanjiBank
 import com.elgansayer.shimasanpo.core.words.KanjiJourney
@@ -204,7 +201,7 @@ internal fun KanjiJourneyView(
             verticalArrangement = Arrangement.spacedBy(Space.md), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             when {
-                current != null -> study(model, data, page, bank, today, learner.retired, learner.settingBool("spacing"), ::act, ::go, onOpenIsland)
+                current != null -> study(model, data, page, bank, today, learner, ::act, ::go, onOpenIsland)
                 complete != null -> item {
                     Column(Narrow.padding(horizontal = Space.gutter)) {
                         RiCard {
@@ -237,7 +234,7 @@ private fun Preferences(bank: KanjiBank, onMode: (String) -> Unit, onRuby: () ->
     Spacer(Modifier.height(Space.sm))
     Choices(listOf(KanjiBank.KANA to "Kana only", KanjiBank.LEARNED to "Learned kanji", KanjiBank.ALL to "All kanji"), bank.mode, onMode)
     Spacer(Modifier.height(Space.sm))
-    SwitchRow("Show kana above kanji (furigana)", bank.ruby) { onRuby() }
+    com.elgansayer.shimasanpo.ui.Toggle("Show kana above kanji (furigana)", bank.ruby) { onRuby() }
 }
 
 private fun LazyListScope.hub(
@@ -386,7 +383,7 @@ private fun WordMedia(model: AppModel, w: VocabWord) {
 }
 
 private fun LazyListScope.study(
-    model: AppModel, data: WordsData, page: KanjiPage, bank: KanjiBank, today: String, retired: Set<String>, spacing: Boolean,
+    model: AppModel, data: WordsData, page: KanjiPage, bank: KanjiBank, today: String, learner: UserState,
     act: (() -> KanjiMove) -> Unit, go: (KanjiPage) -> Unit, onOpenIsland: ((String) -> Unit)?,
 ) {
     val journey = data.journey
@@ -485,23 +482,13 @@ private fun LazyListScope.study(
                     HorizontalDivider(color = Ri.c.borderSubtle)
                     Spacer(Modifier.height(Space.md))
                     Kicker("${u?.level ?: s.level} · ${u?.name ?: s.islandId} · Line ${s.id.substringAfterLast('-')}")
-                    Text(
-                        buildAnnotatedString {
-                            val parts = s.ttsText.split(k)
-                            parts.forEachIndexed { i, t ->
-                                append(t)
-                                if (i < parts.size - 1) withStyle(SpanStyle(color = Ri.c.primary, background = Ri.c.primaryContainer, fontWeight = FontWeight.Bold)) { append(k) }
-                            }
-                        },
-                        style = Ri.jp.body, color = Ri.c.textPrimary,
-                    )
-                    Jp(shownKana(s, spacing), style = Ri.jp.inline, color = Ri.c.textSecondary)
-                    Body(s.english)
+                    LineText(model, learner, data.content.builtinSentence(s.id)?.asShown() ?: LineShown(s.ttsText, s.kana, s.english, id = s.id, level = s.level), kanji = true, mark = k)
+                    Text(s.english, style = Ri.english, color = Ri.c.textSecondary)
                     Spacer(Modifier.height(Space.sm))
                     Actions {
                         AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) })
                         AudioButton("English", { model.sayLine(s.id, Lang.EN) })
-                        if (s.islandId in retired) Small("Island set aside", Modifier.padding(vertical = Space.md))
+                        if (s.islandId in learner.retired) Small("Island set aside", Modifier.padding(vertical = Space.md))
                         else if (onOpenIsland != null) SecondaryButton("Open island", { model.preview.stop(); onOpenIsland(s.islandId) })
                     }
                 }

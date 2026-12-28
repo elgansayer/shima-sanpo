@@ -41,7 +41,7 @@ def find(label):
                 hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
     if not hits:
         return None
-    return max(hits, key=lambda p: p[1]) if label in ("Islands", "Player", "Review", "Progress", "More") else hits[0]
+    return max(hits, key=lambda p: p[1]) if label in ("Islands", "Study", "Review", "Progress", "Settings") else hits[0]
 
 
 def tap(label, scrolls=6):
@@ -72,49 +72,54 @@ adb("shell", "am", "force-stop", PKG)
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
 time.sleep(5)
 results = []
-if find("Start learning") or find("Continue without both voices"):
+if find("Check your voices"):
+    # First run: the button is at the foot of the page, below the voices.
     shot("00-voices")
     tap("Start learning") or tap("Continue without both voices")
 results.append(("islands", bool(find("Your islands")) and alive()))
 shot("01-islands")
-for tab in ["Player", "Review", "Progress"]:
+for tab in ["Study", "Review", "Progress", "Settings"]:
     ok = tap(tab) and alive()
     results.append((tab, ok))
     shot("02-" + tab.lower())
-links = ["Course journey", "Vocabulary", "Kanji journey", "Exam centre", "New personal island",
-         "Coach (optional AI)", "Lab (optional AI)", "Voices", "Online voices (optional)", "Settings", "Backup & restore"]
-MORE_MARKS = ("Tools and settings", "Units, quizzes, retell and checkpoints", "Import from the website, export, reset")
+# Every link of the Study and Settings tabs. Settings titles repeat words of their own links, so each
+# tab is known by a label only its first screen has.
+LINKS = {
+    "Study": ("Units, quizzes, retell and checkpoints", [
+        "Course journey", "Vocabulary", "Kanji journey", "Exam centre", "Translate and talk", "Native listening",
+        "Coach (optional AI)", "Lab (optional AI)", "New personal island"]),
+    "Settings": ("Repeats, pauses, answer time and route", [
+        "Text and size", "Japanese", "Colours", "Practice and reminders", "Playback routine", "AI and translation",
+        "Speed and playback", "Offline voices", "Online voices (optional)", "Offline downloads", "Backup & restore", "About"]),
+}
 
 
-def on_more():
-    return any(find(m) for m in MORE_MARKS)
-
-
-def open_more():
-    """Tap the More tab until the More list is really showing (a tap during a transition can be lost)."""
-    for _ in range(3):
-        tap("More", scrolls=0)
-        if on_more():
-            return True
+def open_tab(tab, mark):
+    """Tap the tab until its first screen is really showing (a tap during a transition can be lost)."""
+    for _ in range(4):
+        tap(tab, scrolls=0)
+        for _ in range(3):
+            if find(mark):
+                return True
+            adb("shell", "input", "swipe", "500", "700", "500", "1500", "300")
+            time.sleep(0.5)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1.5)
+        if not find("Study"):
+            # Back left the app: reopen it where it was.
+            adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+            time.sleep(3)
     return False
 
 
-for link in links:
-    open_more()
-    ok = tap(link)
-    time.sleep(2)
-    ok = ok and alive()
-    results.append((link, ok))
-    shot("03-" + re.sub(r"[^a-z]+", "-", link.lower()).strip("-"))
-    for _ in range(3):
-        if on_more() or not find("More"):
-            break
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        time.sleep(1.5)
-    if not find("More"):
-        # Back left the app (e.g. from a top-level screen): reopen it where it was.
-        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
-        time.sleep(3)
+for tab, (mark, links) in LINKS.items():
+    for link in links:
+        ok = open_tab(tab, mark) and tap(link)
+        time.sleep(1)
+        # The link has gone somewhere: either its subtitle's screen or at least not the tab's first screen.
+        ok = ok and alive() and not find(mark)
+        results.append((f"{tab} > {link}", ok))
+        shot("03-" + re.sub(r"[^a-z]+", "-", f"{tab} {link}".lower()).strip("-"))
 tap("Islands")
 tap("N5")
 time.sleep(1)

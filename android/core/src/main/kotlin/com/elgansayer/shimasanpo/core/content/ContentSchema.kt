@@ -6,15 +6,17 @@ package com.elgansayer.shimasanpo.core.content
  * Bump [VERSION] whenever the table layout changes.
  */
 object ContentSchema {
-    const val VERSION = 1
+    const val VERSION = 2
     const val ASSET_PATH = "content/content.db"
 
     val CREATE = listOf(
         "CREATE TABLE meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)",
         // source: 'book' (course compiler output) or 'legacy' (RI_DATA original material)
         "CREATE TABLE units (id TEXT PRIMARY KEY NOT NULL, ord INTEGER NOT NULL, source TEXT NOT NULL, level TEXT NOT NULL, track TEXT NOT NULL, number INTEGER, name TEXT NOT NULL, kana TEXT NOT NULL, description TEXT NOT NULL, color TEXT NOT NULL, icon TEXT NOT NULL, topic TEXT, grammar TEXT, json TEXT NOT NULL)",
-        "CREATE TABLE sentences (id TEXT PRIMARY KEY NOT NULL, ord INTEGER NOT NULL, source TEXT NOT NULL, island_id TEXT NOT NULL REFERENCES units(id), level TEXT NOT NULL, tts_text TEXT NOT NULL, english TEXT NOT NULL, kana TEXT NOT NULL, romaji TEXT NOT NULL, json TEXT NOT NULL)",
+        // cuts: the line's single words (WordCut), whose entries are in glosses
+        "CREATE TABLE sentences (id TEXT PRIMARY KEY NOT NULL, ord INTEGER NOT NULL, source TEXT NOT NULL, island_id TEXT NOT NULL REFERENCES units(id), level TEXT NOT NULL, tts_text TEXT NOT NULL, english TEXT NOT NULL, kana TEXT NOT NULL, romaji TEXT NOT NULL, json TEXT NOT NULL, cuts TEXT NOT NULL)",
         "CREATE INDEX sentences_island ON sentences(island_id, ord)",
+        "CREATE TABLE glosses (id INTEGER PRIMARY KEY NOT NULL, base TEXT NOT NULL, kana TEXT NOT NULL, meaning TEXT NOT NULL)",
         "CREATE TABLE words (ord INTEGER PRIMARY KEY NOT NULL, source TEXT NOT NULL, json TEXT NOT NULL)",
         "CREATE TABLE characters (key TEXT PRIMARY KEY NOT NULL, json TEXT NOT NULL)",
         "CREATE TABLE papers (level TEXT NOT NULL, idx INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY(level, idx))",

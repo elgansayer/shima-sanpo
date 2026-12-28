@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.course
 
+import com.elgansayer.shimasanpo.ui.words.asShown
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -144,7 +145,7 @@ private fun AtlasRow(ctl: CourseController, s: UserState, c: Course, u: CourseUn
             val ex = lines.getOrNull(u.focusIndex)
             if (ex != null) Expandable("Example & audio · ${u.name}", false) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    JpLine(writer, ex.ttsText, writer.kana(ex))
+                    JpLine(ctl.model, s, writer, ex.asShown())
                     Jp(ex.ttsText, style = Ri.jp.inline)
                     Para(ex.english, muted = true)
                     ActionGrid { cell ->
@@ -200,7 +201,7 @@ internal fun LazyListScope.wordsView(ctl: CourseController, s: UserState, c: Cou
     for (line in set) item("line-${line.id}") {
         Card {
             Small("${line.level} · ${ctl.book.unit(line.islandId)?.name ?: ""}")
-            JpLine(writer, line.ttsText, writer.kana(line))
+            JpLine(ctl.model, s, writer, line.asShown())
             Expandable("Reading & meaning", false) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Jp(if (c.kanji) writer.kana(line) else line.ttsText, style = Ri.jp.inline)
