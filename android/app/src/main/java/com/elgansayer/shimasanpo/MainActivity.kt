@@ -73,10 +73,10 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Ctrl and 1 to 5 open the tabs, which Tab alone reaches only after everything on the screen. */
-    override fun dispatchKeyShortcutEvent(event: KeyEvent): Boolean {
-        val tab = event.keyCode - KeyEvent.KEYCODE_1
-        if (tab !in TABS.indices || !event.isCtrlPressed || model.ready.value == null) return super.dispatchKeyShortcutEvent(event)
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) model.tabKey.tryEmit(tab)
+    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
+        val tab = keyCode - KeyEvent.KEYCODE_1
+        if (tab !in TABS.indices || !event.isCtrlPressed || model.ready.value == null) return super.onKeyShortcut(keyCode, event)
+        if (event.repeatCount == 0) model.tabKey.tryEmit(tab)
         return true
     }
 
