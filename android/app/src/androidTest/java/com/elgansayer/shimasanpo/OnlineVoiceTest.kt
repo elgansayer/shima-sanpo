@@ -1,6 +1,6 @@
 package com.elgansayer.shimasanpo
 
-import com.elgansayer.shimasanpo.core.providers.ProviderCatalog
+import com.elgansayer.shimasanpo.tts.providers.ProviderCatalog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.elgansayer.shimasanpo.core.lesson.LessonRules

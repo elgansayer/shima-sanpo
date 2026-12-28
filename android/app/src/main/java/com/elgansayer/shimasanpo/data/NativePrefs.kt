@@ -112,6 +112,7 @@ class NativePrefs(private val context: Context) {
         val textScale = intPreferencesKey("text_scale")
         val display = stringPreferencesKey("display")
         val examTime = intPreferencesKey("exam_time")
+        val places = stringPreferencesKey("places")
     }
 
     private fun read(p: Preferences) = NativeSettings(
@@ -156,4 +157,19 @@ class NativePrefs(private val context: Context) {
     suspend fun saveCheckpoint(json: String?) {
         context.nativeStore.edit { if (json == null) it.remove(K.checkpoint) else it[K.checkpoint] = json }
     }
+
+    private fun places(p: Preferences) = p[K.places]?.let { runCatching { parseObject(it) }.getOrNull() } ?: JsonObject(emptyMap())
+
+    /** Where the learner was in [screen], such as an island's Listen tab, the last time it was open. */
+    suspend fun place(screen: String): String? = (places(context.nativeStore.data.first())[screen] as? JsonPrimitive)?.content
+
+    /** Keeps the place of the [MAX_PLACES] screens used last, on this phone only. */
+    suspend fun savePlace(screen: String, at: String) {
+        context.nativeStore.edit { p ->
+            val kept = places(p).filterKeys { it != screen }.entries.toList().takeLast(MAX_PLACES - 1).associate { it.toPair() }
+            p[K.places] = JsonObject(kept + (screen to JsonPrimitive(at))).toString()
+        }
+    }
+
+    private companion object { const val MAX_PLACES = 100 }
 }

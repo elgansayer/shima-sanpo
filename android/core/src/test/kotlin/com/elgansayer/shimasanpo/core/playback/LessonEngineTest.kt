@@ -281,6 +281,22 @@ class LessonEngineTest {
         assertTrue(rig.rec.bookmarks.last().second)
     }
 
+    @Test fun aNewRouteAfterTheEndGoesOnFromItsLine() = runTest {
+        val island = catalog.courseIslands[3]
+        val r = route(guided, from = catalog.builtinLines(island.id).last().id, scope = WalkScope.ISLAND)
+        val rig = Rig(this, guided, r)
+        rig.load(index = r.lines.lastIndex)
+        advanceTimeBy(5 * 60_000); runCurrent()
+        assertTrue(rig.engine.state.value.done)
+        // The learner chooses "All islands" on the end card.
+        val all = route(guided, from = r.lines.last().id)
+        rig.engine.load(all, rig.planner, 1f, all.at, play = false)
+        assertFalse(rig.engine.state.value.done)
+        rig.engine.play(); runCurrent()
+        assertEquals(r.lines.last().id, rig.engine.state.value.line?.id)
+        assertEquals(EngineStatus.PLAYING, rig.engine.state.value.status)
+    }
+
     @Test fun sleepTimerEndOfIslandPausesAtTheBoundary() = runTest {
         val r = route(guided)
         val rig = Rig(this, guided, r)

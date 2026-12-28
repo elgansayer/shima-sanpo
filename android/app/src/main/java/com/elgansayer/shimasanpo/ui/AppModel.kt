@@ -88,6 +88,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val lookup = MutableStateFlow<WordLookup?>(null)
     /** Whether the display options are open over the current screen. */
     val displayOpen = MutableStateFlow(false)
+    /** The tab, counted from 0, asked for with Ctrl and a number on a keyboard. */
+    val tabKey = MutableSharedFlow<Int>(extraBufferCapacity = 1)
     /** An island pack another app sent, waiting for the learner to accept it. */
     val incomingPack = MutableStateFlow<android.net.Uri?>(null)
 
@@ -295,6 +297,10 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
             }
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) { credit(exo.currentMediaItemIndex); playing.value = null; finish(true) }
+            }
+            // The lesson player, another app or unplugged headphones took the sound: whoever waits for the end is told.
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady && (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)) stop()
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 playing.value = null

@@ -57,6 +57,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.elgansayer.shimasanpo.core.backup.UserState
+import com.elgansayer.shimasanpo.core.content.Island
+import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.core.walk.ListenOrder
 import com.elgansayer.shimasanpo.core.walk.WalkMode
 import com.elgansayer.shimasanpo.core.walk.WalkScope
@@ -136,7 +139,7 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Un
                 Icons.Filled.Headphones, "Nothing is playing",
                 body = if (s.walk.id != null) "Continue from your bookmark, or open an island and press Play." else "Open an island and press Play to start a listening route.",
                 action = if (s.walk.id != null) "Continue from my bookmark" else null,
-                onAction = { s.walk.id?.let(model::playFrom) },
+                onAction = { model.player.start(null, null, true) },
             )
             return@Page
         }
@@ -171,12 +174,21 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Un
             }
         }
 
+        // Past the last island of a route the lesson goes on with the next one of the course, on the same kind of route.
+        val onward = if (v.islandIndex < v.islandCount - 1) null else content?.let { islandAfter(it, s, line.islandId) }
+        val goOn = onward?.let { (_, first) -> { model.playFrom(first, s.walk.scope) } }
         if (v.done) {
             RiCard(highlighted = true) {
                 Text("End of playlist", style = MaterialTheme.typography.titleMedium, color = t.primary)
                 Text("You reached the end of this route. Nothing was marked as known just for listening.", color = t.textSecondary)
                 Spacer(Modifier.height(Space.sm))
-                PrimaryButton("Play again from the start", { model.player.send(Cmd.RESTART_ROUTE) })
+                val again = { model.player.send(Cmd.RESTART_ROUTE) }
+                if (goOn == null) PrimaryButton("Play again from the start", again, Modifier.fillMaxWidth())
+                else {
+                    PrimaryButton("Play the next island: ${onward?.first?.name}", goOn, Modifier.fillMaxWidth(), icon = Icons.Filled.PlayArrow)
+                    Spacer(Modifier.height(Space.sm))
+                    SecondaryButton("Play again from the start", again, Modifier.fillMaxWidth(), icon = Icons.Filled.Replay)
+                }
             }
         }
 
@@ -196,7 +208,7 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Un
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { EnglishText(line.english, line.id, center = true) }
         }
 
-        Transport(model, v)
+        Transport(model, v, goOn)
 
         EqualButtons {
             SecondaryButton("Replay line", { model.player.send(Cmd.REPLAY) }, icon = Icons.Filled.Replay)
@@ -258,18 +270,28 @@ private fun PhaseLine(v: PlayerView, announce: Boolean) {
     }
 }
 
+/** The course island after [id] that is not skipped, and its first line that is not set aside. */
+private fun islandAfter(content: ContentStore, s: UserState, id: String): Pair<Island, String>? {
+    val at = content.courseIslands.indexOfFirst { it.id == id }
+    if (at < 0) return null
+    return content.courseIslands.drop(at + 1).firstNotNullOfOrNull { next ->
+        if (next.id in s.retired) null else content.builtinLines(next.id).firstOrNull { !s.isParked(it.id) }?.let { next to it.id }
+    }
+}
+
 @Composable
-private fun Transport(model: AppModel, v: PlayerView) {
+private fun Transport(model: AppModel, v: PlayerView, goOn: (() -> Unit)?) {
     val t = Ri.c
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        RiIconButton("Previous island", Icons.Filled.FastRewind, { model.player.send(Cmd.PREVIOUS_ISLAND) }, size = 56.dp, iconSize = 28.dp)
+        RiIconButton("Previous island", Icons.Filled.FastRewind, { model.player.send(Cmd.PREVIOUS_ISLAND) }, enabled = v.islandIndex > 0, size = 56.dp, iconSize = 28.dp)
         RiIconButton("Previous line", Icons.Filled.SkipPrevious, { model.player.previousLine() }, size = 56.dp, iconSize = 32.dp)
         RiIconButton(
             if (v.playWhenReady) "Pause" else if (v.done) "Play again from the start" else "Play", if (v.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow,
             { model.player.playPause() }, size = 76.dp, iconSize = 40.dp, filled = true,
         )
         RiIconButton("Next line", Icons.Filled.SkipNext, { model.player.nextLine() }, enabled = !v.done, size = 56.dp, iconSize = 32.dp)
-        RiIconButton("Next island", Icons.Filled.FastForward, { model.player.send(Cmd.NEXT_ISLAND) }, size = 56.dp, iconSize = 28.dp)
+        val last = v.islandIndex >= v.islandCount - 1
+        RiIconButton("Next island", Icons.Filled.FastForward, { if (last) goOn?.invoke() else model.player.send(Cmd.NEXT_ISLAND) }, enabled = !last || goOn != null, size = 56.dp, iconSize = 28.dp)
     }
 }
 

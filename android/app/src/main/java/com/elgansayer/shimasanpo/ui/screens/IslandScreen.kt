@@ -181,6 +181,28 @@ fun IslandScreen(
             }
         }
     }
+    // Listen and Patterns open where they were left, also after the app was closed. A line that is no longer
+    // in the learner's set, and an entry that names its own place, start as before.
+    var placed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(full != null) {
+        if (full == null || placed) return@LaunchedEffect
+        val prefs = model.graph.prefs
+        if (entry == null || entry == "study") {
+            val left = prefs.place("listen:$islandId")
+            val at = LessonRules.currentDeck(model.learner.value, deck, study.stage(model.learner.value), model.today()).indexOfFirst { it.id == left }
+            if (at > 0 && study.index == 0) study.index = at
+        }
+        if (entry == null || entry == "patterns") prefs.place("patterns")?.let(patterns::goTo)
+        placed = true
+    }
+    if (placed && tab == STUDY) {
+        val here = LessonRules.currentDeck(s, deck, study.stage(s), model.today()).let { it.getOrNull(LessonRules.clamp(study.index, it.size)) }?.id
+        LaunchedEffect(here) { if (here != null) model.graph.prefs.savePlace("listen:$islandId", here) }
+    }
+    if (placed && tab == PATTERNS) {
+        val here = patterns.place()
+        LaunchedEffect(here) { model.graph.prefs.savePlace("patterns", here) }
+    }
     // app.js:865: Escape (Back) leaves focus mode first.
     BackHandler(enabled = focus) { focus = false }
     val focusChanged by rememberUpdatedState(onFocusChange)

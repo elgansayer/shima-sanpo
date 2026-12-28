@@ -2,6 +2,9 @@ package com.elgansayer.shimasanpo.ui
 
 import com.elgansayer.shimasanpo.ui.screens.ExportHost
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import com.elgansayer.shimasanpo.ui.words.LineSaveHost
 import androidx.compose.runtime.CompositionLocalProvider
@@ -63,6 +66,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,9 +116,9 @@ import androidx.activity.enableEdgeToEdge
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+internal data class Tab(val route: String, val label: String, val icon: ImageVector)
 
-private val TABS = listOf(
+internal val TABS = listOf(
     Tab("islands", "Islands", Icons.Filled.Map),
     Tab("study", "Study", Icons.Filled.School),
     Tab("review", "Review", Icons.AutoMirrored.Filled.MenuBook),
@@ -204,6 +208,9 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
         }
     }
 
+    val goNow by rememberUpdatedState(go)
+    LaunchedEffect(Unit) { model.tabKey.collect { goNow(TABS[it].route) } }
+
     Row(Modifier.fillMaxSize()) {
         if (wide && !focus) {
             NavigationRail(containerColor = Ri.c.surface1) {
@@ -246,6 +253,8 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
                             }
                         }
                     }
+                    // The tab bar keeps clear of Android's own buttons itself. Without it, the page or the mini player has to.
+                    if (wide || focus) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
             },
         ) { pad ->
@@ -312,6 +321,9 @@ private fun Routes(model: AppModel, nav: NavHostController, onFocusChange: (Bool
                 // journey.js `choose-island`: picking an island from the hub resets its stage and sentence set.
                 model.ready.value?.content?.let { c -> model.update { st -> com.elgansayer.shimasanpo.core.lesson.LessonRules.chooseIsland(st, id, c.linesOf(st, id)) } }
                 nav.navigate("island/$id")
+            }, openLine = { l ->
+                model.ready.value?.content?.let { c -> model.update { st -> com.elgansayer.shimasanpo.core.lesson.LessonRules.chooseIsland(st, l.islandId, c.linesOf(st, l.islandId)) } }
+                nav.navigate("island/${l.islandId}?entry=${android.net.Uri.encode("study:" + l.id)}")
             }, openPlayer = { nav.navigate("player") { launchSingleTop = true } }, openBuilder = { nav.navigate("builder") })
         }
         composable(

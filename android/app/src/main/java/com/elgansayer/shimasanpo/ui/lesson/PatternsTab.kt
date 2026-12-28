@@ -106,6 +106,16 @@ class PatternsUi(
         mode = PatternMode.MONOLOGUES; monologue = Patterns.TWO_STORY_INDEX; span = Patterns.TWO_STORY_SPAN; english = false
     }
 
+    /** The place in the tab, for the next time the app is opened. */
+    fun place(): String = listOf(mode.web, verb, step, monologue).joinToString(":")
+
+    fun goTo(place: String) {
+        val parts = place.split(":")
+        mode = PatternMode.of(parts[0]) ?: return
+        val (v, s, m) = parts.drop(1).mapNotNull(String::toIntOrNull).takeIf { it.size == 3 && it.all { n -> n >= 0 } } ?: return
+        verb = v; step = s; monologue = m
+    }
+
     companion object {
         val Saver = listSaver<PatternsUi, Any>(
             { listOf(it.mode.web, it.verb, it.mask, it.unmasked.toIntArray(), it.step, it.monologue, it.span ?: 0, it.english) },

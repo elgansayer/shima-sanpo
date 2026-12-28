@@ -109,4 +109,19 @@ class SessionRulesTest {
             assertEquals(l.tokens.size, b.tokenOrder.size)
         }
     }
+
+    /** 663 N2 lines hold their answer twice in the data, once with "。", so a right answer was marked wrong. */
+    @Test fun noBlankQuestionHasTwoRightAnswers() {
+        val rng = Random(2)
+        fun sounds(o: String) = o.filter { it.isLetterOrDigit() }
+        for (island in catalog.courseIslands + catalog.predefinedIslands) {
+            val lines = catalog.builtinLines(island.id)
+            for (l in lines) {
+                val q = Study.question(l, Study.Mode.BLANK, lines, rng)
+                assertEquals("${l.id}: ${q.options}", 4, q.options.map(::sounds).distinct().size)
+                assertTrue(l.id, q.correct in q.options)
+                assertTrue("${l.id}: a mark at the end can give the answer away: ${q.options}", q.options.all { it.last().isLetterOrDigit() })
+            }
+        }
+    }
 }

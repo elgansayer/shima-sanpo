@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo
 
+import android.app.UiAutomation
 import com.elgansayer.shimasanpo.core.backup.UserState
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -35,12 +36,29 @@ class LargestTextTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private val graph = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as ShimaSanpoApp).graph
     private val problems = LinkedHashSet<String>()
+    private var side = ""
 
     @Before fun start() { runBlocking { graph.prefs.update { it.copy(onboardingDone = false, textScale = 200) } } }
 
     @After fun restore() { runBlocking { graph.prefs.update { it.copy(textScale = 100) } } }
 
-    @Test fun everyLessonControlCanBeReached() {
+    @Test fun everyLessonControlCanBeReached() = lessons()
+
+    @Test fun everyLessonControlCanBeReachedSideways() = sideways { lessons() }
+
+    @Test fun papersLessonsAndIslandWindowsCanBeReached() = deepScreens()
+
+    @Test fun papersLessonsAndIslandWindowsCanBeReachedSideways() = sideways { deepScreens() }
+
+    /** A phone on its side is about 400 dp high, which leaves large text the least room. */
+    private fun sideways(walk: () -> Unit) {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        side = "sideways "
+        ui.setRotation(UiAutomation.ROTATION_FREEZE_90)
+        try { walk() } finally { ui.setRotation(UiAutomation.ROTATION_FREEZE_0) }
+    }
+
+    private fun lessons() {
         rule.finishOnboarding()
         check("Islands")
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Island 1"))
@@ -67,7 +85,7 @@ class LargestTextTest {
         done()
     }
 
-    @Test fun papersLessonsAndIslandWindowsCanBeReached() {
+    private fun deepScreens() {
         runBlocking { graph.ready.await().repo.replaceAll(UserState(), "test") }
         rule.finishOnboarding()
         rule.visitDeepScreens(graph, { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() } }) { check(it) }
@@ -96,13 +114,13 @@ class LargestTextTest {
 
     private fun check(screen: String) {
         rule.waitForIdle()
-        shoot("largest $screen")
+        shoot("largest $side$screen")
         for (n in rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()) {
             if (generateSequence(n.parent) { it.parent }.any { it.config.getOrNull(SemanticsActions.ScrollBy) != null }) continue
             val name = (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
             val cut = n.boundsInRoot.height < n.size.height - 1 || n.boundsInRoot.width < n.size.width - 1
             // A column with no room left squeezes what is below instead of cutting it.
-            if (cut || n.size.height < 24 * rule.density.density) problems += "$screen: “$name” is cut off and nothing scrolls to it"
+            if (cut || n.size.height < 24 * rule.density.density) problems += "$side$screen: “$name” is cut off and nothing scrolls to it"
         }
     }
 

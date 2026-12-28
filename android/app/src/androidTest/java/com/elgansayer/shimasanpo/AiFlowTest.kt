@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo
 
+import android.os.Build
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -91,6 +92,7 @@ class AiFlowTest {
         val island = s.customIslands.single()
         assertEquals("A weekend away", (island["name"] as JsonPrimitive).content)
         assertEquals(2, s.customSentences.size)
+        checked("Lab, island made")
         assertTrue(s.customSentences.all { (it["islandId"] as JsonPrimitive).content == (island["id"] as JsonPrimitive).content })
 
         val request = server.requests.single()
@@ -121,6 +123,7 @@ class AiFlowTest {
         rule.onNodeWithText("Get kana feedback").performScrollTo().performClick()
 
         rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Add suggestion 1 to my island").fetchSemanticsNodes().isNotEmpty() }
+        checked("Coach, answered")
         assertTrue(server.requests.single().body.contains("きょう がっこう いきました"))
         rule.onNodeWithContentDescription("Add suggestion 1 to my island").performScrollTo().performClick()
         rule.waitUntil(15_000) { state().customSentences.isNotEmpty() }
@@ -148,6 +151,7 @@ class AiFlowTest {
 
         rule.onAllNodesWithText("Words").onFirst().performScrollTo().performClick()
         rule.waitUntil(5_000) { has("station") }
+        checked("Translate and talk, answered")
         rule.onAllNodesWithContentDescription("Save translation", substring = true).onFirst().performScrollTo().performClick()
         rule.waitUntil(15_000) { state().customSentences.isNotEmpty() }
         assertEquals("駅はどこですか。", (state().customSentences.single()["ttsText"] as JsonPrimitive).content)
@@ -185,6 +189,11 @@ class AiFlowTest {
         started.await()
         graph.secrets.put(AiService.GEMINI.keyName, null)
         assertTrue(withTimeout(5_000) { job.await() }.exceptionOrNull() is AiFailure)
+    }
+
+    /** The answer's own screen, checked like every other one ([ScreenCheck] needs Android 14). */
+    private fun checked(screen: String) {
+        if (Build.VERSION.SDK_INT >= 34) ScreenCheck(rule).run { check(screen); done() }
     }
 
     private fun has(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()

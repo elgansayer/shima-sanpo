@@ -4,6 +4,10 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.AppRoot
+import com.elgansayer.shimasanpo.ui.TABS
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
@@ -65,6 +70,20 @@ class MainActivity : ComponentActivity() {
         model.player.release()
         model.preview.stop()
         super.onStop()
+    }
+
+    /** Ctrl and 1 to 5 open the tabs, which Tab alone reaches only after everything on the screen. */
+    override fun dispatchKeyShortcutEvent(event: KeyEvent): Boolean {
+        val tab = event.keyCode - KeyEvent.KEYCODE_1
+        if (tab !in TABS.indices || !event.isCtrlPressed || model.ready.value == null) return super.dispatchKeyShortcutEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) model.tabKey.tryEmit(tab)
+        return true
+    }
+
+    /** What Android lists when the learner asks for the keyboard shortcuts (the search key and /). */
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data += KeyboardShortcutGroup(getString(R.string.app_name), TABS.mapIndexed { i, t -> KeyboardShortcutInfo(t.label, KeyEvent.KEYCODE_1 + i, KeyEvent.META_CTRL_ON) })
     }
 
     companion object {

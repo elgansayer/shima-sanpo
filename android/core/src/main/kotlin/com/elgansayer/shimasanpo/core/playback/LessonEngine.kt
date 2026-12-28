@@ -187,6 +187,8 @@ class LessonEngine(
             publish(status = EngineStatus.ENDED)
             return
         }
+        // A new route starts open, also after one that was played to its end: else Play would go back to its first line.
+        this.done = false
         reposition(at, startClip, play)
     }
 

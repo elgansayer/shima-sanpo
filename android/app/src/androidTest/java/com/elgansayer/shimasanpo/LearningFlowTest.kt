@@ -1,5 +1,7 @@
 package com.elgansayer.shimasanpo
 
+import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isSelected
@@ -90,6 +92,37 @@ class LearningFlowTest {
         answer()
         rule.onNodeWithText("See the result").performScrollTo().performClick()
         rule.waitFor("Start another round")
+    }
+
+    @Test fun theListenTabOpensWhereItWasLeft() {
+        openFirstIsland()
+        tab("Listen")
+        repeat(2) { rule.onNodeWithContentDescription("Next sentence").performScrollTo().performClick() }
+        val left = runBlocking { graph.ready.await() }.content.let { c -> c.builtinLines(c.courseIslands.first().id) }[2].id
+        val screen = "listen:" + state().activeIslandId
+        rule.waitUntil(5_000) { runBlocking { graph.prefs.place(screen) } == left }
+        // Tapping Islands closes the page for good, as closing the app does.
+        rule.openTab("Islands")
+        openFirstIsland()
+        tab("Listen")
+        rule.waitUntil(10_000) { rule.onAllNodes(SemanticsMatcher("the line it was left at") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.startsWith("3 of ") } }).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun aKeyboardOpensTheTabs() {
+        rule.waitFor("Your islands", 60_000)
+        val keys = InstrumentationRegistry.getInstrumentation()
+        fun press(key: Int) {
+            for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                val now = SystemClock.uptimeMillis()
+                keys.sendKeySync(KeyEvent(now, now, action, key, 0, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON))
+            }
+        }
+        press(KeyEvent.KEYCODE_2)
+        rule.waitFor(STUDY_HUB)
+        press(KeyEvent.KEYCODE_5)
+        rule.waitFor(SETTINGS_ROOT)
+        press(KeyEvent.KEYCODE_1)
+        rule.waitFor("Your islands")
     }
 
     @Test fun aReviewKeepsItsLinesToTheEnd() {

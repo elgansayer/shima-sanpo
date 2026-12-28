@@ -7,6 +7,7 @@ import com.elgansayer.shimasanpo.core.backup.ContentIds
 import com.elgansayer.shimasanpo.core.backup.ContentIdsBuilder
 import com.elgansayer.shimasanpo.core.content.ContentSchema
 import com.elgansayer.shimasanpo.core.content.Island
+import com.elgansayer.shimasanpo.core.content.LineSearch
 import com.elgansayer.shimasanpo.core.content.Question
 import com.elgansayer.shimasanpo.core.content.RiJson
 import com.elgansayer.shimasanpo.core.content.Sentence
@@ -143,14 +144,10 @@ class ContentStore private constructor(private val db: SQLiteDatabase, val sha25
         )
     }
 
-    /** Case and kana-insensitive substring search over lines (NFKC, katakana folded to hiragana). */
-    fun searchLines(query: String, limit: Int = 60): List<Sentence> {
-        val q = fold(query)
-        if (q.isEmpty()) return emptyList()
-        return linesById.values.asSequence().filter { s ->
-            fold(s.english).contains(q) || fold(s.kana).contains(q) || fold(s.ttsText).contains(q) || fold(s.romaji).contains(q)
-        }.take(limit).toList()
-    }
+    private val search by lazy { LineSearch(linesByIsland.values.flatten()) }
+
+    /** Every line that has [query], the best first. The first search prepares the text of the whole course. */
+    fun searchLines(query: String): List<Sentence> = search.find(query)
 
     fun close() = db.close()
 

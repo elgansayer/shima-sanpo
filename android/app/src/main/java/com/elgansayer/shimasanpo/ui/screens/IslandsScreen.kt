@@ -1,5 +1,16 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import com.elgansayer.shimasanpo.ui.RiIconButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.elgansayer.shimasanpo.core.words.WordIslands
 import com.elgansayer.shimasanpo.ui.ChipRow
 import androidx.compose.ui.semantics.stateDescription
@@ -87,7 +98,7 @@ fun stats(content: ContentStore, s: UserState, islandId: String): IslandStats {
 }
 
 @Composable
-fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () -> Unit, openBuilder: () -> Unit) {
+fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openLine: (Sentence) -> Unit, openPlayer: () -> Unit, openBuilder: () -> Unit) {
     val ready by model.ready.collectAsStateWithLifecycle()
     val s by model.learner.collectAsStateWithLifecycle()
     val content = ready?.content ?: return
@@ -95,10 +106,16 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
     val filter = s.settingString("levelFilter").ifEmpty { "all" }
     var tab by rememberSaveable { mutableStateOf(if (filter == "all") s.courseLevel else filter) }
     var query by rememberSaveable { mutableStateOf("") }
-    var lineHits by remember { mutableStateOf<List<Sentence>>(emptyList()) }
-    LaunchedEffect(query) {
-        lineHits = if (query.trim().length >= 2) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { content.searchLines(query.trim(), 30) } else emptyList()
+    /** What was searched for and what it found; until they match [query], the search is still running. */
+    var found by remember { mutableStateOf("" to emptyList<Sentence>()) }
+    var showing by rememberSaveable(query) { mutableIntStateOf(HITS) }
+    val asked = query.trim().takeIf { it.length >= 2 }.orEmpty()
+    LaunchedEffect(asked) {
+        found = asked to if (asked.isEmpty()) emptyList() else withContext(Dispatchers.Default) { content.searchLines(asked) }
     }
+    val searching = found.first != asked
+    val lineHits = if (searching) emptyList() else found.second
+    val focusManager = LocalFocusManager.current
     val retired = s.retired
     val mine = remember(s.customIslands) { s.islands }
     val categories = remember(mine) { WordIslands.categories(mine) }
@@ -108,9 +125,10 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
         if (tab == "mine") mine.filter { category == null || it.category == category } else content.courseIslands.filter { it.level == tab }
     }
     val q = ContentStore.fold(query.trim())
-    val shown = if (q.isEmpty()) islands else (content.courseIslands + s.islands).filter {
-        ContentStore.fold(it.name + " " + it.kana + " " + it.description + " " + (it.topic ?: "") + " " + (it.grammar ?: "")).contains(q)
+    val every = remember(content, mine) {
+        lazy(LazyThreadSafetyMode.NONE) { (content.courseIslands + mine).map { it to ContentStore.fold(it.name + " " + it.kana + " " + it.description + " " + (it.topic ?: "") + " " + (it.grammar ?: "")) } }
     }
+    val shown = if (q.isEmpty()) islands else remember(q, every) { every.value.filter { q in it.second }.map { it.first } }
     val (active, skipped) = shown.partition { it.id !in retired }
     var showSkipped by rememberSaveable { mutableStateOf(false) }
     val pickPack = rememberPackPicker(model)
@@ -145,6 +163,8 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
                     query, { query = it }, Modifier.fillMaxWidth(),
                     label = { Text("Find an island or a sentence", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true,
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    trailingIcon = if (query.isEmpty()) null else ({ RiIconButton("Clear the search", Icons.Filled.Close, { query = "" }) }),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 )
                 if (tab == "mine") {
                     if (categories.isNotEmpty() && q.isEmpty()) {
@@ -159,22 +179,31 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
                 }
             }
         }
+        if (searching) item {
+            Text("Searching the sentences…", Modifier.widthIn(max = MAX).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, color = t.textSecondary, style = MaterialTheme.typography.bodyLarge)
+        }
         if (lineHits.isNotEmpty()) {
-            item { Heading("Sentences", Modifier.widthIn(max = MAX).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
-            items(lineHits.take(12), key = { "line-" + it.id }) { l ->
-                RiCard(Modifier.widthIn(max = MAX), onClick = { openIsland(l.islandId) }) {
+            val first = minOf(showing, lineHits.size)
+            item { Heading(if (first < lineHits.size) "Sentences · $first of ${lineHits.size}" else "Sentences · $first", Modifier.widthIn(max = MAX).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
+            items(lineHits.take(first), key = { "line-" + it.id }) { l ->
+                RiCard(Modifier.widthIn(max = MAX), onClick = { focusManager.clearFocus(); openLine(l) }) {
                     LineText(model, s, l.asShown(), style = Ri.jp.inline, tappable = false, romaji = false)
                     Text(l.english, style = Ri.english, color = t.textSecondary)
+                    content.island(l.islandId)?.let { Text("${it.level} · ${it.name}", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary) }
                 }
+            }
+            if (first < lineHits.size) item {
+                SecondaryButton("Show more sentences", { showing += HITS }, Modifier.widthIn(max = MAX).fillMaxWidth())
             }
             item { Heading("Islands", Modifier.widthIn(max = MAX).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
         }
-        if (active.isEmpty() && skipped.isEmpty()) item {
+        if (active.isEmpty() && skipped.isEmpty() && !searching) item {
             if (tab == "mine" && q.isEmpty()) EmptyState(
                 Icons.Filled.Landscape, "No personal islands yet", modifier = Modifier.widthIn(max = MAX),
                 body = "Create one with phrases you wish you’d had, import one, or tap a word in any line and save it to your Words island.",
             )
-            else EmptyState(Icons.Filled.SearchOff, "No islands match that search", modifier = Modifier.widthIn(max = MAX), body = "Try part of a word, the English meaning or another level.")
+            else if (lineHits.isNotEmpty()) Text("No island has it in its name or topic.", Modifier.widthIn(max = MAX).fillMaxWidth(), color = t.textSecondary, style = MaterialTheme.typography.bodyLarge)
+            else EmptyState(Icons.Filled.SearchOff, "Nothing matches that search", modifier = Modifier.widthIn(max = MAX), body = "Try part of a word, the English meaning or another level.")
         }
         items(active, key = { it.id }) { island ->
             IslandRow(content, s, island, Modifier.widthIn(max = MAX)) { openIsland(island.id) }
@@ -198,6 +227,9 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
 }
 
 private val MAX = 720.dp
+
+/** Sentences shown at first, and added by each "Show more". */
+private const val HITS = 12
 
 @Composable
 private fun ContinueCard(model: AppModel, content: ContentStore, s: UserState, openIsland: (String) -> Unit, openPlayer: () -> Unit) {

@@ -95,7 +95,7 @@ fun PracticePanel(
         }
         // An import can change the line meanwhile, so its words are read from it each time.
         val placed = laid.filter { it in l.tokens.indices }
-        val q = remember(l, mode) { Study.question(l, mode, pool, Random(l.id.hashCode() xor mode.ordinal)) }
+        val q = remember(l, mode) { Study.question(l, mode, if (mode == Study.Mode.BLANK) source else pool, Random(l.id.hashCode() xor mode.ordinal)) }
         val answered = chosen != null
         fun answer(value: String, ok: Boolean) {
             chosen = value
