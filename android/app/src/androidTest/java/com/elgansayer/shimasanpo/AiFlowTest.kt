@@ -149,7 +149,7 @@ class AiFlowTest {
         }
         assertEquals("the same text is not paid for twice", 1, server.requests.size)
 
-        rule.onAllNodesWithText("Words").onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Words of translation", substring = true).onFirst().performScrollTo().performClick()
         rule.waitUntil(5_000) { has("station") }
         checked("Translate and talk, answered")
         rule.onAllNodesWithContentDescription("Save translation", substring = true).onFirst().performScrollTo().performClick()

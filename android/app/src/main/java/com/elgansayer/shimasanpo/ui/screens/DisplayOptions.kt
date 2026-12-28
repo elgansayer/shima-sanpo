@@ -175,7 +175,7 @@ internal fun OptionCard(title: String, help: String? = null, content: @Composabl
 internal fun <T> OptionChoice(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary, fontWeight = FontWeight.Medium)
-        Choices(options, selected, onSelect)
+        Choices(options, selected, onSelect, group = label)
     }
 }
 

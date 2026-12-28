@@ -18,6 +18,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
 import android.graphics.Bitmap
 import androidx.test.platform.app.InstrumentationRegistry
 
@@ -27,7 +29,15 @@ const val STUDY_HUB = "Listen and speak"
 /** Text that is only on the Settings tab's first screen. */
 const val SETTINGS_ROOT = "Learning"
 
-fun ComposeTestRule.shows(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+/** Whether [text] is on screen. While an activity is being started again there is no screen, which is not a failure. */
+fun ComposeTestRule.shows(text: String) = try {
+    onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+} catch (_: IllegalStateException) { false }
+
+/** Brings a row of a long list, which is only built once it is near, onto the screen. */
+fun ComposeTestRule.scrollTo(text: String) {
+    waitUntil(30_000) { runCatching { onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text)) }.isSuccess }
+}
 
 /** Taps a navigation tab. A screen title can share the tab's label, so this matches the tab role too. */
 fun ComposeTestRule.openTab(label: String) {
@@ -115,11 +125,11 @@ fun ComposeTestRule.visitDeepScreens(graph: AppGraph, back: () -> Unit, visit: (
     openTab("Islands")
     waitFor("Your islands")
     onNodeWithText("My islands").performScrollTo().performClick()
-    waitFor("Words island")
-    onNodeWithText("Words island").performScrollTo().performClick()
+    scrollTo("Words island")
+    onNodeWithText("Words island").performClick()
     waitFor("Play from line 1")
     for ((item, title) in listOf("Export or share island" to "Export this island", "Name, colour and category" to "Island name")) {
-        onNodeWithContentDescription("More options").performClick()
+        onNodeWithContentDescription("Island options").performClick()
         onNodeWithText(item).performClick()
         waitFor(title)
         visit(item)

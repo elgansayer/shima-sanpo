@@ -31,7 +31,7 @@ class AppUiTest {
     @Test
     fun onboardingThenIslandsThenIsland() {
         rule.waitUntil(30_000) { rule.onAllNodesWithText("Check your voices").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Hear a bilingual sample").assertIsDisplayed()
+        rule.onNodeWithText("Hear a bilingual sample").performScrollTo().assertIsDisplayed()
         // Either button finishes onboarding; which one shows depends on the installed voices.
         rule.waitUntil(30_000) {
             rule.onAllNodesWithText("Start learning").fetchSemanticsNodes().isNotEmpty() ||

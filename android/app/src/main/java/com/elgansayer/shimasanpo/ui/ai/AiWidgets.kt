@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.theme.JA
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
+import com.elgansayer.shimasanpo.ui.words.tagged
 import com.elgansayer.shimasanpo.ui.theme.Space
 
 /** Japanese text is tagged ja-JP so TalkBack reads it with a Japanese voice. */
@@ -47,7 +48,7 @@ internal fun AiNote(label: String, body: String) {
 
 @Composable
 internal fun Muted(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = Ri.c.textSecondary)
+    Text(tagged(text), modifier, style = MaterialTheme.typography.bodySmall, color = Ri.c.textSecondary)
 }
 
 /**

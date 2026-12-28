@@ -298,7 +298,7 @@ private fun PatternCard(model: AppModel, s: UserState, f: PatternLine, i: Int, u
         if (hidden) SecondaryButton("Tap to reveal kana", { ui.unmasked = ui.unmasked + i }, Modifier.fillMaxWidth(), icon = Icons.Filled.Visibility)
         else LineText(model, s, f.asShown())
         Text(f.english, style = Ri.english, color = t.textSecondary)
-        QuietButton("English", { model.single(runner, "pattern-en-$i", f.english, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp, color = t.textSecondary)
+        QuietButton("English", { model.single(runner, "pattern-en-$i", f.english, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp, color = t.textSecondary, spoken = Patterns.audioLabel(f, i) + " in English")
         f.note?.takeIf { it.isNotBlank() }?.let { Text(tagged(it), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary) }
     }
 }
@@ -345,7 +345,7 @@ private fun StoryView(model: AppModel, s: UserState, b: PatternBook, story: Stor
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(l.english, Modifier.weight(1f), style = Ri.english, color = t.textPrimary)
                     // app.js:738 `pattern-english`.
-                    QuietButton("English", { model.single(runner, "story-en-$i", l.english, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp, color = t.textSecondary)
+                    QuietButton("English", { model.single(runner, "story-en-$i", l.english, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp, color = t.textSecondary, spoken = "Hear sentence ${i + 1} in English")
                 }
             }
         }

@@ -319,7 +319,7 @@ private fun SleepTimer(model: AppModel, v: PlayerView) {
         Choices(
             listOf(0 to "Off", 10 to "10 min", 20 to "20 min", 30 to "30 min", 60 to "60 min", -1 to "End of island"),
             if (active) (if (current == -1) -1 else 1000) else 0,
-            { m -> model.player.sleep(if (m > 0) m else 0, m == -1) },
+            { m -> model.player.sleep(if (m > 0) m else 0, m == -1) }, group = "Sleep timer",
         )
     }
 }
@@ -335,56 +335,56 @@ fun RoutineEditor(model: AppModel) {
     fun walk(f: (WalkSettings) -> WalkSettings) = model.update { it.copy(walk = f(it.walk)) }
     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
         Text("How each line plays", style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
-        Choices(Routine.entries.map { it to it.label }, routine, { r -> walk { r.apply(it) } })
+        Choices(Routine.entries.map { it to it.label }, routine, { r -> walk { r.apply(it) } }, group = "How each line plays")
         Text(routineHelp(routine), style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
 
         when (routine) {
             Routine.GUIDED -> {
                 Label("Answer time")
-                Choices(WalkSettings.ANSWER_CHOICES.map { it to secs(it) }, w.answer, { v -> walk { it.copy(answer = v) } })
+                Choices(WalkSettings.ANSWER_CHOICES.map { it to secs(it) }, w.answer, { v -> walk { it.copy(answer = v) } }, group = "Answer time")
                 Label("Pause after each clip")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } }, group = "Pause after each clip")
             }
             Routine.JA_EN, Routine.EN_JA, Routine.JA -> {
                 Label("Japanese plays")
-                Choices(listOf(1 to "Once", 2 to "Twice"), w.listenCount, { v -> walk { it.copy(listenCount = v) } })
+                Choices(listOf(1 to "Once", 2 to "Twice"), w.listenCount, { v -> walk { it.copy(listenCount = v) } }, group = "Japanese plays")
                 Label("Pause after each clip")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } }, group = "Pause after each clip")
             }
             Routine.EN -> {
                 Label("Pause after each line")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } }, group = "Pause after each line")
             }
             Routine.REPEAT -> {
                 Label("Japanese plays")
-                Choices((1..5).map { it to "$it" }, s.settingNumber("shadowReps").toInt(), { v -> model.update { it.withSetting("shadowReps", v) } })
+                Choices((1..5).map { it to "$it" }, s.settingNumber("shadowReps").toInt(), { v -> model.update { it.withSetting("shadowReps", v) } }, group = "Japanese plays")
                 Label("Your turn after each play")
-                Choices(listOf(0, 1000, 1500, 2000, 2500, 3000, 4000).map { it to secs(it) }, s.settingNumber("shadowGap").toInt(), { v -> model.update { it.withSetting("shadowGap", v) } })
+                Choices(listOf(0, 1000, 1500, 2000, 2500, 3000, 4000).map { it to secs(it) }, s.settingNumber("shadowGap").toInt(), { v -> model.update { it.withSetting("shadowGap", v) } }, group = "Your turn after each play")
                 Toggle("English first", w.meaning) { on -> walk { it.copy(meaning = on) } }
             }
             Routine.SHADOW -> {
                 Label("Japanese plays")
-                Choices((2..5).map { it to "$it" }, maxOf(2, s.settingNumber("shadowReps").toInt()), { v -> model.update { it.withSetting("shadowReps", v) } })
+                Choices((2..5).map { it to "$it" }, maxOf(2, s.settingNumber("shadowReps").toInt()), { v -> model.update { it.withSetting("shadowReps", v) } }, group = "Japanese plays")
                 Label("Pause between plays")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } }, group = "Pause between plays")
                 Toggle("English first", w.meaning) { on -> walk { it.copy(meaning = on) } }
             }
             Routine.RECALL -> {
                 Label("Time to answer")
-                Choices(listOf(1500, 2000, 2500, 3000, 3500, 4000).map { it to secs(it) }, s.settingNumber("handsFreeGap").toInt(), { v -> model.update { it.withSetting("handsFreeGap", v) } })
+                Choices(listOf(1500, 2000, 2500, 3000, 3500, 4000).map { it to secs(it) }, s.settingNumber("handsFreeGap").toInt(), { v -> model.update { it.withSetting("handsFreeGap", v) } }, group = "Time to answer")
                 Label("Answer plays")
-                Choices(listOf(1 to "Once", 2 to "Twice"), s.settingNumber("handsFreeJpReps").toInt(), { v -> model.update { it.withSetting("handsFreeJpReps", v) } })
+                Choices(listOf(1 to "Once", 2 to "Twice"), s.settingNumber("handsFreeJpReps").toInt(), { v -> model.update { it.withSetting("handsFreeJpReps", v) } }, group = "Answer plays")
             }
         }
 
         Label("Route")
-        Choices(listOf(WalkScope.ALL to "All islands", WalkScope.LEVEL to "This level", WalkScope.ISLAND to "This island"), w.scope, { v -> walk { it.copy(scope = v) } })
+        Choices(listOf(WalkScope.ALL to "All islands", WalkScope.LEVEL to "This level", WalkScope.ISLAND to "This island"), w.scope, { v -> walk { it.copy(scope = v) } }, group = "Route")
         Toggle("Mix my personal islands into the course", w.mix) { on -> walk { it.copy(mix = on) } }
         Toggle("Announce each island's name in English", w.announce) { on -> walk { it.copy(announce = on) } }
         Label("Speaking breaks")
-        Choices(WalkSettings.TALK_EVERY_CHOICES.map { it to if (it == 0) "Off" else "Every $it lines" }, w.talkEvery, { v -> walk { it.copy(talkEvery = v) } })
+        Choices(WalkSettings.TALK_EVERY_CHOICES.map { it to if (it == 0) "Off" else "Every $it lines" }, w.talkEvery, { v -> walk { it.copy(talkEvery = v) } }, group = "Speaking breaks")
         if (w.talkEvery > 0) {
-            Choices(WalkSettings.TALK_SECONDS_CHOICES.map { it to if (it < 60) "$it s" else "${it / 60} min" }, w.talkSeconds, { v -> walk { it.copy(talkSeconds = v) } })
+            Choices(WalkSettings.TALK_SECONDS_CHOICES.map { it to if (it < 60) "$it s" else "${it / 60} min" }, w.talkSeconds, { v -> walk { it.copy(talkSeconds = v) } }, group = "Length of a speaking break")
         }
         Text(
             "A pause to talk about what you just heard, in Japanese, using the sentences you know. Say it as if you were leaving a voice message.",

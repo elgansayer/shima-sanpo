@@ -21,7 +21,11 @@ adb shell settings put system font_scale "$font"
 adb shell settings put secure show_ime_with_hard_keyboard 1
 adb logcat -c
 
-adb shell am instrument -w "$@" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/tests.txt"
+# Shows each test as it starts, so that one that hangs has a name; tests.txt gets everything.
+timeout 45m adb shell am instrument -w -r "$@" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/tests.txt" |
+  awk '/^INSTRUMENTATION_STATUS: test=/ { t = substr($0, 30) }
+       /^INSTRUMENTATION_STATUS_CODE: 1/ { print strftime("%H:%M:%S"), t; fflush() }
+       /^INSTRUMENTATION_RESULT: stream=/ { on = 1 } on'
 adb logcat -d > "$out/logcat.txt"
 adb exec-out run-as "$app" tar -c files/shots 2>/dev/null | tar -x -C "$out" 2>/dev/null
 adb shell settings put system font_scale 1.0

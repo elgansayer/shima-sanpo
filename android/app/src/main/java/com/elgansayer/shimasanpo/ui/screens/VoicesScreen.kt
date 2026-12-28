@@ -180,6 +180,7 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
     val t = Ri.c
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
+    val language = if (lang == Lang.JA) "Japanese" else "English"
     val options = st.voices.filter { VoiceRules.matches(it, lang) && VoiceRules.isLocal(it) }.sortedBy { it.name }
     RiCard {
         Row(verticalAlignment = Alignment.Top) {
@@ -206,11 +207,11 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
                 horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                if (chosen != null) SecondaryButton("Hear this voice", {
+                if (chosen != null) SecondaryButton("Hear this voice", spoken = "Hear the $language voice", onClick = {
                     model.preview.play("voice-${lang.tag}", listOf(PreviewPlayer.Part(if (lang == Lang.JA) "これは日本語の声です。" else "This is the English voice.", lang, null)))
                 }, icon = Icons.AutoMirrored.Filled.VolumeUp)
                 if (options.size > 1) Box {
-                    QuietButton("Choose a different voice", { menu = true })
+                    QuietButton("Choose a different voice", { menu = true }, spoken = "Choose a different $language voice")
                     RiMenu(menu, { menu = false }) {
                         options.forEach { v ->
                             DropdownMenuItem({ Text(v.name + " · " + v.locale.displayName, style = MaterialTheme.typography.bodyLarge) }, {

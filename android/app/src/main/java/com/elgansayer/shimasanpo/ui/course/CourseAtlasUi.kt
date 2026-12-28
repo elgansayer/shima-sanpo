@@ -178,7 +178,7 @@ internal fun Spelling(ctl: CourseController, c: Course, modifier: Modifier = Mod
 /** English for a line (`listen-english`): no listening credit. */
 @Composable
 internal fun EnglishButton(ctl: CourseController, s: Sentence, modifier: Modifier = Modifier, label: String = "English") {
-    SecondaryButton(label, { ctl.listen("en:${s.id}", listOf(Say(s.english, Lang.EN))) }, modifier, icon = Icons.AutoMirrored.Filled.VolumeUp)
+    SecondaryButton(label, { ctl.listen("en:${s.id}", listOf(Say(s.english, Lang.EN))) }, modifier, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = "Hear in English: ${s.english}")
 }
 
 /** atlas.js:124 `words()`: search course lines by word, sound or meaning. */

@@ -92,6 +92,7 @@ fun LabScreen(model: AppModel, onBack: () -> Unit) {
         AiHelperSetup(model, conn)
         StatusLine(session.error, color = t.warning)
         TranscriptPanel(model, session)
+        LevelChoice(session, s)
         TopicPanel(model, session, s)
         OwnListPanel(model, session, s)
         QuestionsPanel(model, session, s)
@@ -165,7 +166,6 @@ private fun TopicPanel(model: AppModel, session: AiSession, s: UserState) {
                 SecondaryButton(example, { session.topic = example }, Modifier.semantics { contentDescription = "Use the topic: $example" })
             }
         }
-        LevelChoice(session, s)
         PrimaryButton(
             if (session.busy) "Building your island…" else "Generate my island", { session.generate(model) },
             icon = Icons.Filled.AutoAwesome, enabled = session.topic.isNotBlank() && !session.busy,
@@ -187,11 +187,15 @@ private fun NewIsland(model: AppModel, session: AiSession, s: UserState) {
     }
 }
 
+/** One level for the three panels below it, which make new sentences. */
 @Composable
 private fun LevelChoice(session: AiSession, s: UserState) {
-    Text("Challenge level", style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
-    val level = session.topicLevel ?: s.courseLevel.takeIf { it in AiPrompts.LEVELS } ?: "N4"
-    Choices(AiPrompts.LEVEL_CHOICES, level, { session.topicLevel = it })
+    AiPanel {
+        Text("Challenge level", style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
+        Muted("For a topic, your own sentences and questions, all below.")
+        val level = session.topicLevel ?: s.courseLevel.takeIf { it in AiPrompts.LEVELS } ?: "N4"
+        Choices(AiPrompts.LEVEL_CHOICES, level, { session.topicLevel = it }, group = "Challenge level")
+    }
 }
 
 /** Native: the learner's own sentences, translated one for one (the core of a personal island). */
@@ -208,7 +212,6 @@ private fun OwnListPanel(model: AppModel, session: AiSession, s: UserState) {
             minLines = 5,
         )
         Muted(if (lines == 0) "About 20 to 30 sentences a day works well." else "$lines ${if (lines == 1) "line" else "lines"}" + if (lines > AiPrompts.LIST_MAX) " · too many, use up to ${AiPrompts.LIST_MAX}" else "")
-        LevelChoice(session, s)
         PrimaryButton(
             if (session.busy) "Translating…" else "Make my island", { session.translateOwnList(model) },
             icon = Icons.Filled.AutoAwesome, enabled = lines in 1..AiPrompts.LIST_MAX && !session.busy,
@@ -231,7 +234,6 @@ private fun QuestionsPanel(model: AppModel, session: AiSession, s: UserState) {
             placeholder = { Text("My job, my hometown, why I am learning Japanese…") },
             minLines = 1,
         )
-        LevelChoice(session, s)
         SecondaryButton(
             if (session.busy && session.questions.isEmpty()) "Finding questions…" else "Get questions", { session.askQuestions(model) },
             enabled = session.questionTopic.isNotBlank() && !session.busy,

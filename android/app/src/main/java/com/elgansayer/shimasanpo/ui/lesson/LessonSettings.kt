@@ -38,12 +38,12 @@ fun LessonSettingsSection(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Text("Island lessons", style = MaterialTheme.typography.titleSmall, color = t.textPrimary, modifier = Modifier.semantics { heading() })
             Text("Sentence set", color = t.textPrimary)
-            Choices(LessonRules.DECK_FOCUS, LessonRules.deckFocus(s), { v -> model.update { LessonRules.withDeckSetting(it, "deckFocus", v) } }, Modifier.semantics { selectableGroup() })
+            Choices(LessonRules.DECK_FOCUS, LessonRules.deckFocus(s), { v -> model.update { LessonRules.withDeckSetting(it, "deckFocus", v) } }, group = "Sentence set")
             Text("Session", color = t.textPrimary)
-            Choices(LessonRules.SESSION_SIZE, LessonRules.sessionSize(s), { v -> model.update { LessonRules.withDeckSetting(it, "sessionSize", v) } }, Modifier.semantics { selectableGroup() })
+            Choices(LessonRules.SESSION_SIZE, LessonRules.sessionSize(s), { v -> model.update { LessonRules.withDeckSetting(it, "sessionSize", v) } }, group = "Session")
             Text(
-                "The sentence set chooses which lines Study, Recall and Practice use. Parked lines stay in Known only and in All. " +
-                    "The session is how many lines Study plays and Recall asks before stopping.",
+                "The sentence set chooses which lines Listen, Recall and Practice use. Parked lines stay in Known only and in All. " +
+                    "The session is how many lines Listen plays and Recall asks before stopping.",
                 style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
             )
         }

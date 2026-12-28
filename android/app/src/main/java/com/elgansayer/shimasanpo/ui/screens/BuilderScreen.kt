@@ -59,7 +59,7 @@ fun BuilderScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> U
         OutlinedTextField(name, { name = it.take(120) }, Modifier.fillMaxWidth(), label = { Text("Island name") }, placeholder = { Text("My morning train") }, singleLine = true)
         Column(Modifier.padding(top = Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Heading("Level", style = MaterialTheme.typography.titleMedium)
-            Choices(IslandBuilder.LEVELS.map { it to it }, level, { level = it })
+            Choices(IslandBuilder.LEVELS.map { it to it }, level, { level = it }, group = "Level")
         }
         Column(Modifier.padding(top = Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Heading("Sentences", style = MaterialTheme.typography.titleMedium)

@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -105,7 +106,7 @@ class LearningFlowTest {
         rule.openTab("Islands")
         openFirstIsland()
         tab("Listen")
-        rule.waitUntil(10_000) { rule.onAllNodes(SemanticsMatcher("the line it was left at") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.startsWith("3 of ") } }).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Sentence 3 of", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun aKeyboardOpensTheTabs() {
@@ -241,7 +242,7 @@ class LearningFlowTest {
         rule.waitFor("Quick diagnostic")
         rule.onNodeWithText("Timed mock, paper 1").performScrollTo().performClick()
         rule.waitFor("Start 20 minute section")
-        rule.onNodeWithText("+50%").performScrollTo().performClick()
+        rule.onNodeWithText("Your time, +50%").performScrollTo().performClick()
         rule.waitFor("Start 30 minute section")
         rule.onNodeWithText("Start 30 minute section").performScrollTo().performClick()
         rule.waitUntil(15_000) { rule.onAllNodes(SemanticsMatcher("the clock") { n -> n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("Time left: about 30 minutes") }).fetchSemanticsNodes().isNotEmpty() }

@@ -186,7 +186,7 @@ fun ProgressScreen(model: AppModel, onOpen: (route: String) -> Unit = {}) {
             Spacer(Modifier.height(Space.lg))
             Text("Daily goal", style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
             Spacer(Modifier.height(Space.xs))
-            Choices(listOf(2 to "2", 5 to "5", 10 to "10"), goal, { g -> model.update { it.withSetting("dailyGoal", g) } })
+            Choices(listOf(2 to "2", 5 to "5", 10 to "10"), goal, { g -> model.update { it.withSetting("dailyGoal", g) } }, group = "Daily goal")
             Text("No streak is lost when you take a day off. The player never stops because you reached a goal.", style = MaterialTheme.typography.bodySmall, color = t.textSecondary, modifier = Modifier.padding(top = Space.sm))
         }
 
@@ -202,7 +202,7 @@ fun ProgressScreen(model: AppModel, onOpen: (route: String) -> Unit = {}) {
             Spacer(Modifier.height(Space.md))
             Text("Daily time goal", style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
             Spacer(Modifier.height(Space.xs))
-            Choices(listOf("0" to "Off", "10" to "10 min", "15" to "15 min", "30" to "30 min", "45" to "45 min", "60" to "60 min"), minutesGoal.toString(), { g -> model.update { it.withSetting("minutesGoal", g) } })
+            Choices(listOf("0" to "Off", "10" to "10 min", "15" to "15 min", "30" to "30 min", "45" to "45 min", "60" to "60 min"), minutesGoal.toString(), { g -> model.update { it.withSetting("minutesGoal", g) } }, group = "Daily time goal")
             Text(
                 "Counts time while the player plays and while you work on a study screen, plus outside listening you log. 15 to 30 focused minutes every day beats a long session once a week.",
                 style = MaterialTheme.typography.bodySmall, color = t.textSecondary, modifier = Modifier.padding(top = Space.sm),

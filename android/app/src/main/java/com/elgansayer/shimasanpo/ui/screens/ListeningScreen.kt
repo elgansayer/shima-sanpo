@@ -147,7 +147,7 @@ fun ListeningScreen(model: AppModel, onBack: () -> Unit, openLab: () -> Unit) {
                     }
                     else -> {
                         Text("Timer", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-                        Choices(ListeningLog.MINUTE_CHOICES.map { it to "$it min" }, minutes, { minutes = it })
+                        Choices(ListeningLog.MINUTE_CHOICES.map { it to "$it min" }, minutes, { minutes = it }, group = "Timer")
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                             PrimaryButton("Start", {
                                 if (Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(context)) permission.launch(Manifest.permission.POST_NOTIFICATIONS)

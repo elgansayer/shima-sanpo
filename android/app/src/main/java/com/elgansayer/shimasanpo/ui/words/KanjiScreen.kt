@@ -379,8 +379,8 @@ private fun Tile(k: String, cue: String, meta: String, onClick: () -> Unit) {
 /** Japanese and English audio for one of a character's words (`wordMedia`). */
 @Composable
 private fun WordMedia(model: AppModel, w: VocabWord) {
-    AudioButton("Japanese", { model.say("kanji-word:${w.jp}:ja", w.k, Lang.JA) })
-    AudioButton("English", { model.say("kanji-word:${w.jp}:en", w.meaning, Lang.EN) })
+    AudioButton("Japanese", { model.say("kanji-word:${w.jp}:ja", w.k, Lang.JA) }, spoken = "Hear ${w.k} in Japanese")
+    AudioButton("English", { model.say("kanji-word:${w.jp}:en", w.meaning, Lang.EN) }, spoken = "Hear ${w.k} in English")
 }
 
 private fun LazyListScope.study(
@@ -487,8 +487,8 @@ private fun LazyListScope.study(
                     Text(s.english, style = Ri.english, color = Ri.c.textSecondary)
                     Spacer(Modifier.height(Space.sm))
                     Actions {
-                        AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) })
-                        AudioButton("English", { model.sayLine(s.id, Lang.EN) })
+                        AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) }, spoken = "Hear in Japanese: ${s.english}")
+                        AudioButton("English", { model.sayLine(s.id, Lang.EN) }, spoken = "Hear in English: ${s.english}")
                         if (s.islandId in learner.retired) Small("Island set aside", Modifier.padding(vertical = Space.md))
                         else if (onOpenIsland != null) SecondaryButton("Open island", { model.preview.stop(); onOpenIsland(s.islandId) })
                     }

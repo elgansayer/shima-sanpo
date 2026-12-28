@@ -208,7 +208,7 @@ internal fun ExamPreview(ctl: ExamController, l: String, n: Int) {
             SectionTimes(ctl.centre, l)
             val native by ctl.model.native.collectAsState()
             Text("Your time", style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
-            Choices(ExamCentre.TIME_PERCENT.map { it to if (it == 100) "Standard" else "+${it - 100}%" }, native.examTime, { v -> ctl.model.native { it.copy(examTime = v) } })
+            Choices(ExamCentre.TIME_PERCENT.map { it to if (it == 100) "Standard" else "+${it - 100}%" }, native.examTime, { v -> ctl.model.native { it.copy(examTime = v) } }, group = "Your time")
             Body("Extra time suits large text, a screen reader or slow reading. The JLPT has special arrangements too, if you ask for them when you apply. Your choice stays set for your next papers.", muted = true)
             Body("Each clock keeps running if you leave. You can review and change answers within a section. Listening plays once per question. A failed clip can be retried. Unanswered questions count as incorrect.")
             Body("Use the button below to check that you hear Japanese clearly.")

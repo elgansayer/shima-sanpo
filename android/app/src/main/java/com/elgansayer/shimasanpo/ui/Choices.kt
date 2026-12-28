@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.theme.Radius
@@ -48,15 +50,22 @@ internal fun segmentedFits(labels: List<String>, fontScale: Float): Boolean =
  * One choice among [options], with radio semantics (TalkBack reads "selected, 2 of 3"). Two or three
  * short options show as an equal-width segmented control. More options, longer labels or a large font
  * switch to chips that wrap onto more lines, so no option is ever hidden or clipped.
+ *
+ * [group] is what is being chosen, the label above the options. A screen reader reads it with each
+ * option ("Answer time, 5 s"), because "5 s" on its own can belong to any choice on the screen.
  */
 @Composable
-fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    if (segmentedFits(options.map { it.second }, Ri.fontScale)) Segmented(options, selected, onSelect, modifier)
-    else ChipRow(options, selected, onSelect, modifier)
+fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, group: String? = null) {
+    if (segmentedFits(options.map { it.second }, Ri.fontScale)) Segmented(options, selected, onSelect, modifier, group)
+    else ChipRow(options, selected, onSelect, modifier, group)
 }
 
+/** Reads an option of [group] as "group, option". */
+private fun Modifier.spokenIn(group: String?, label: String): Modifier =
+    if (group == null) this else clearAndSetSemantics { text = tagged("$group, $label") }
+
 @Composable
-private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier) {
+private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier, group: String?) {
     val t = Ri.c
     Row(
         modifier.fillMaxWidth().clip(Radius.md).background(t.surface3).padding(Space.xs).selectableGroup(),
@@ -76,7 +85,7 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    tagged(label), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                    tagged(label), Modifier.spokenIn(group, label), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
                     color = if (on) t.onPrimaryContainer else t.textSecondary, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                 )
             }
@@ -86,7 +95,7 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
 
 /** Chips that wrap onto further lines, so every option stays in view. The selected chip has a tick as well as its colour. */
 @Composable
-fun <T> ChipRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> ChipRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, group: String? = null) {
     val t = Ri.c
     FlowRow(
         modifier.fillMaxWidth().selectableGroup(),
@@ -109,7 +118,7 @@ fun <T> ChipRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Un
                     Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = t.onPrimaryContainer)
                     Spacer(Modifier.width(Space.xs))
                 }
-                Text(tagged(label), style = MaterialTheme.typography.labelLarge, color = if (on) t.onPrimaryContainer else t.textPrimary)
+                Text(tagged(label), Modifier.spokenIn(group, label), style = MaterialTheme.typography.labelLarge, color = if (on) t.onPrimaryContainer else t.textPrimary)
             }
         }
     }
