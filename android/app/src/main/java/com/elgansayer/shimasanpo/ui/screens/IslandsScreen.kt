@@ -49,9 +49,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import com.elgansayer.shimasanpo.ui.theme.Radius
+import com.elgansayer.shimasanpo.ui.theme.WalkPostcardColors
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -251,7 +251,7 @@ private fun WalkPostcard(island: Island) {
     LaunchedEffect(Unit) { arrival.animateTo(1f, tween(850)) }
     Box(
         Modifier.fillMaxWidth().height(112.dp).clip(Radius.md).background(
-            Brush.verticalGradient(listOf(Color(0xFFFFEAAA), Color(0xFFFFF7D8), Color(0xFF99DED9))),
+            Brush.verticalGradient(WalkPostcardColors.sky),
         ),
         contentAlignment = Alignment.Center,
     ) {
@@ -261,14 +261,14 @@ private fun WalkPostcard(island: Island) {
             val x = size.width * (0.12f + arrival.value * 0.13f)
             val y = size.height * 0.81f
             val u = 1.dp.toPx()
-            drawLine(Color.White.copy(alpha = 0.85f), Offset(x - 21 * u, y + 5 * u), Offset(x - 5 * u, y + 5 * u), 2 * u)
-            drawOval(Color(0xFFCC594B), Offset(x - 9 * u, y), Size(21 * u, 7 * u))
+            drawLine(WalkPostcardColors.wake, Offset(x - 21 * u, y + 5 * u), Offset(x - 5 * u, y + 5 * u), 2 * u)
+            drawOval(WalkPostcardColors.hull, Offset(x - 9 * u, y), Size(21 * u, 7 * u))
             drawPath(Path().apply {
                 moveTo(x, y - 15 * u)
                 lineTo(x + 9 * u, y - 2 * u)
                 lineTo(x, y - 2 * u)
                 close()
-            }, Color(0xFFFFFAED))
+            }, WalkPostcardColors.sail)
         }
     }
 }
