@@ -226,7 +226,7 @@ private fun Reader(island: StudyIsland, meaning: String, strings: Context, activ
         }
     }
     @Composable fun forms(area: String, token: Map<String, IntRange>? = null, reveal: Boolean = false) {
-        val first = if (token == null || main in token) main else "text"
+        val first = if (token == null || main in token) main else token.keys.firstOrNull { !it.startsWith("@") } ?: "text"
         for (key in (listOf(first) + line.forms.keys).distinct()) {
             val form = line.forms.getValue(key)
             if (key.startsWith("@") && key != translation || token != null && key !in token) continue
@@ -247,7 +247,11 @@ private fun Reader(island: StudyIsland, meaning: String, strings: Context, activ
                 }
             } else Text(text, fontSize = 22.sp)
         }
-        if (translation !in (token?.keys ?: line.forms.keys)) Text(label(R.string.lib_missing) + " · " + meaning)
+        if (translation !in (token?.keys ?: line.forms.keys)) {
+            val gloss = line.gloss(token, translation)
+            if (gloss == null) Text(label(R.string.lib_missing) + " · " + meaning)
+            else if (enabled(area+"meaning") || reveal) Text(gloss)
+        }
     }
     Text("${index + 1} / ${island.items.size}")
     if (review && !answer) {
@@ -289,6 +293,7 @@ private fun Reader(island: StudyIsland, meaning: String, strings: Context, activ
     }
     Action(label(R.string.lib_display)) { options = !options }
     if (options) {
+        StudyVoices(strings, setOf(line.forms.getValue("text").language, meaning).filter { it.isNotBlank() }.toSet())
         line.forms.filterKeys { !it.startsWith("@") }.forEach { (key, form) ->
             Action((if (key == main) "✓ " else "") + if (key == "text") label(R.string.lib_original) else form.name) {
                 primary = key

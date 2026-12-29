@@ -11,7 +11,6 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.elgansayer.shimasanpo.core.interop.StudyForm
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.util.Locale
 
 data class Cue(val line: Int, val form: String, val speech: StudyForm)
 data class Speaking(val cue: Cue? = null, val offset: Int? = null, val paused: Boolean = false, val missing: String? = null, val position: Int = 0, val duration: Int = 0)
@@ -166,10 +165,9 @@ class StudySpeech : Service() {
         }
         serial++
         engine.stop()
-        val locale = Locale.forLanguageTag(speech.language)
-        val voice = engine.voices.orEmpty().filter { !it.isNetworkConnectionRequired && it.locale.language == locale.language &&
-            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
-            .maxByOrNull { if (it.locale == locale) 1 else 0 }
+        val preferred = getSharedPreferences("study", MODE_PRIVATE).getString("voice/${speech.language}", null)
+        val options = engine.localVoices(speech.language)
+        val voice = options.firstOrNull { it.name == preferred } ?: options.firstOrNull()
         if (voice == null || engine.setVoice(voice) != TextToSpeech.SUCCESS) {
             if (inspecting && cue != null) state.value = state.value.copy(missing = speech.language)
             else fail(speech.language)

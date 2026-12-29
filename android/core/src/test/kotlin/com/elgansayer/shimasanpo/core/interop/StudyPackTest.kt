@@ -21,4 +21,14 @@ class StudyPackTest {
         assertEquals("你好！", copy.islands.single().items.first().forms["@zh-hant"]?.text)
         assertFalse(copy.islands.single().items.last().forms.containsKey("@zh-hant"))
     }
+
+    @Test fun alignedV1TokensKeepTheirGlossAndOriginalDocument() {
+        val raw = File(System.getProperty("ri.specDir"), "island-pack/examples/renshuu-islands.json").readText()
+        val pack = StudyPack.read(raw)
+        val line = pack.islands.first().items.first()
+        assertEquals(line.token("text", 1), line.token("romaji", 0))
+        assertEquals("train", line.gloss(line.token("kana", 0), "@en"))
+        assertNull(line.gloss(line.token("kana", 0), "@fr"))
+        assertEquals(IslandPack.anki(IslandPack.parse(raw)), IslandPack.anki(pack.source))
+    }
 }

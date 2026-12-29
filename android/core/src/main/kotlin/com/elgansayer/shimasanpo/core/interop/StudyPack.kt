@@ -69,7 +69,8 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
                         val key = tag(locale)
                         forms["@$key"] = StudyForm(locale, key, row.getValue("translation").jsonObject.string(locale))
                     }
-                    val spans = row["spans"]?.jsonArray.orEmpty().map { token ->
+                    val legacy = if (version == 1) row["tokens"]?.jsonArray.orEmpty() else emptyList()
+                    val spans = if (legacy.isNotEmpty()) align(legacy, forms) else row["spans"]?.jsonArray.orEmpty().map { token ->
                         token.jsonObject.mapKeys { (k, _) -> if (k.startsWith("@")) k.lowercase() else k }.mapValues { (k, v) ->
                             val (start, end) = v.jsonArray.map { it.jsonPrimitive.int }
                             val text = forms.getValue(k).text
@@ -81,13 +82,37 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
                         require(spans.mapNotNull { it[k] }.sortedBy { it.first }.zipWithNext().all { (a,b) -> a.last < b.first })
                     }
                     val origin = row["origin"]?.jsonObject
-                    StudyLine(row.id(), if (origin == null) "$app/${row.id()}" else "${origin.string("app")}/${origin.id()}", forms, spans)
+                    StudyLine(row.id(), if (origin == null) "$app/${row.id()}" else "${origin.string("app")}/${origin.id()}", forms, spans, legacy.map { it.jsonObject["gloss"]?.jsonPrimitive?.content })
                 }
                 require(items.size in 1..5000 && items.distinctBy { it.id }.size == items.size)
                 StudyIsland("$app/${island.id()}", island.string("name"), items)
             }
             require(islands.size in 1..300 && islands.distinctBy { it.key }.size == islands.size)
             return StudyPack(root, language, islands)
+        }
+
+        /** A v1 form is safe to align only when every token matches in order. */
+        private fun align(tokens: List<JsonElement>, forms: Map<String, StudyForm>): List<Map<String, IntRange>> {
+            val result = tokens.map { mutableMapOf<String, IntRange>() }
+            for (key in listOf("text", "kana", "romaji")) {
+                val text = forms[key]?.text ?: continue
+                val parts = tokens.map {
+                    val token = it.jsonObject
+                    (if (key == "text") token["surface"] ?: token["kana"] else token[key])?.jsonPrimitive?.content.orEmpty()
+                }
+                var offset = 0
+                val ranges = mutableListOf<IntRange>()
+                for (part in parts) {
+                    while (offset < text.length && text[offset].isWhitespace()) offset++
+                    if (part.isEmpty() || !text.startsWith(part, offset)) break
+                    ranges.add(offset until offset + part.length)
+                    offset += part.length
+                }
+                if (ranges.size == parts.size && text.drop(offset).none { it.isLetterOrDigit() }) {
+                    ranges.forEachIndexed { index, range -> result[index][key] = range }
+                }
+            }
+            return result
         }
 
         private val ID = Regex("[A-Za-z0-9_-]{1,128}")
@@ -101,7 +126,9 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
 
 data class StudyIsland(val key: String, val name: String, val items: List<StudyLine>)
 data class StudyForm(val name: String, val language: String, val text: String, val latin: Boolean = false)
-data class StudyLine(val id: String, val key: String, val forms: Map<String, StudyForm>, val spans: List<Map<String, IntRange>>) {
+data class StudyLine(val id: String, val key: String, val forms: Map<String, StudyForm>, val spans: List<Map<String, IntRange>>, val glosses: List<String?> = emptyList()) {
+    fun gloss(token: Map<String, IntRange>?, meaning: String): String? =
+        if (token == null || meaning != "@en") null else glosses.getOrNull(spans.indexOf(token))
     fun token(form: String, offset: Int) = spans.singleOrNull { it[form]?.contains(offset) == true }
     fun highlight(spoken: String, offset: Int?, visible: String): IntRange? {
         val token = offset?.let { token(spoken, it) }
