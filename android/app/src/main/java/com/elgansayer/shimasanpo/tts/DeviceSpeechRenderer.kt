@@ -15,6 +15,7 @@ import com.elgansayer.shimasanpo.core.playback.SpeechFailure
 import com.elgansayer.shimasanpo.core.playback.SpeechRenderer
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.data.NativeSettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -47,9 +48,11 @@ object VoiceRules {
         )
     }
 
-    fun choose(voices: Collection<Voice>, lang: Lang, preferred: String?): Voice? {
+    fun choose(voices: Collection<Voice>, lang: Lang, preferred: String?, accept: (Voice) -> Boolean = { true }): Voice? {
         val local = ranked(voices, lang)
-        return local.firstOrNull { it.name == preferred } ?: local.firstOrNull()
+        val saved = local.firstOrNull { it.name == preferred }
+        if (saved != null && accept(saved)) return saved
+        return local.firstOrNull { it != saved && accept(it) }
     }
 
     fun locale(lang: Lang): Locale = if (lang == Lang.JA) Locale.JAPAN else Locale.UK
@@ -66,7 +69,18 @@ class DeviceSpeechRenderer(
 ) : SpeechRenderer {
 
     private val synths = ConcurrentHashMap<Lang, Synth>()
-    private val initLock = Mutex()
+    private val initLocks = Lang.entries.associateWith { Mutex() }
+
+    /** Prepare device audio without blocking navigation. Playback retries a failed start. */
+    suspend fun prepare(lang: Lang) {
+        try {
+            synthFor(lang)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("DeviceSpeechRenderer", "Could not prepare ${lang.tag} voice", e)
+        }
+    }
 
     override fun pin(keys: Set<String>) = cache.pin(keys)
 
@@ -142,11 +156,16 @@ class DeviceSpeechRenderer(
         val engine = if (lang == Lang.JA) prefs.jaEngine else prefs.enEngine
         val voiceName = if (lang == Lang.JA) prefs.jaVoice else prefs.enVoice
         synths[lang]?.let { s -> if (s.alive && s.requestedEngine == engine && s.requestedVoice == voiceName) return s }
-        return initLock.withLock {
+        return initLocks.getValue(lang).withLock {
             synths[lang]?.let { s -> if (s.alive && s.requestedEngine == engine && s.requestedVoice == voiceName) return@withLock s }
             synths.remove(lang)?.shutdown()
             val s = Synth(context, lang, engine, voiceName)
-            s.start()
+            try {
+                s.start()
+            } catch (e: Exception) {
+                s.shutdown()
+                throw e
+            }
             synths[lang] = s
             s
         }
@@ -188,11 +207,7 @@ class DeviceSpeechRenderer(
             } catch (_: PackageManager.NameNotFoundException) { "0" }
             val available = tts.isLanguageAvailable(VoiceRules.locale(lang))
             val voices = try { tts.voices.orEmpty() } catch (_: Exception) { emptySet() }
-            voice = VoiceRules.choose(voices, lang, requestedVoice)
-            if (available < TextToSpeech.LANG_AVAILABLE && voice == null) { voice = null; alive = true; return }
-            voice?.let { v ->
-                if (tts.setVoice(v) != TextToSpeech.SUCCESS) voice = null
-            }
+            voice = VoiceRules.choose(voices, lang, requestedVoice) { tts.setVoice(it) == TextToSpeech.SUCCESS }
             if (voice == null) {
                 // Some engines expose no Voice objects; accept the language only if its data is installed.
                 if (available >= TextToSpeech.LANG_AVAILABLE && tts.setLanguage(VoiceRules.locale(lang)) >= TextToSpeech.LANG_AVAILABLE) {

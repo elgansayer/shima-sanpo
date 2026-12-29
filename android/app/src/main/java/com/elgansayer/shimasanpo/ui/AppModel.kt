@@ -43,6 +43,7 @@ import com.elgansayer.shimasanpo.playback.PlaybackService
 import com.elgansayer.shimasanpo.playback.PlayerView
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -50,6 +51,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -74,6 +76,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             try { ready.value = graph.ready.await() } catch (e: Exception) { loadError.value = e.message ?: e.javaClass.simpleName }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            graph.nativeReady.first { it }
+            // Onboarding already checks both languages before the first lesson.
+            if (native.value.onboardingDone) {
+                Lang.entries.forEach { lang -> launch { graph.deviceRenderer.prepare(lang) } }
+            }
         }
     }
 
