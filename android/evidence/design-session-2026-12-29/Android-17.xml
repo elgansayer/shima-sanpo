@@ -1,0 +1,130 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="57" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-29T21:17:32" hostname="localhost">
+  <testsuite name="com.elgansayer.shimasanpo.AccessibilityTest" tests="4" failures="0" errors="0" skipped="0" time="211.674" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="everyStudyToolPasses" classname="com.elgansayer.shimasanpo.AccessibilityTest" time="62.181" />
+    <testcase name="readingScreensPassInEveryTheme" classname="com.elgansayer.shimasanpo.AccessibilityTest" time="45.233" />
+    <testcase name="searchAndPagePickerPass" classname="com.elgansayer.shimasanpo.AccessibilityTest" time="37.259" />
+    <testcase name="everyScreenPasses" classname="com.elgansayer.shimasanpo.AccessibilityTest" time="67.001" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.AiFlowTest" tests="6" failures="0" errors="0" skipped="0" time="110.631" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="aNewServerForgetsTheOldKeyAndAgreement" classname="com.elgansayer.shimasanpo.AiFlowTest" time="10.277" />
+    <testcase name="withdrawingTheAgreementStopsARunningJob" classname="com.elgansayer.shimasanpo.AiFlowTest" time="6.415" />
+    <testcase name="deletingTheKeyStopsARunningJob" classname="com.elgansayer.shimasanpo.AiFlowTest" time="7.744" />
+    <testcase name="talkTranslatesExplainsTheWordsAndSaves" classname="com.elgansayer.shimasanpo.AiFlowTest" time="37.334" />
+    <testcase name="labTopicBecomesASavedIsland" classname="com.elgansayer.shimasanpo.AiFlowTest" time="23.250" />
+    <testcase name="coachFeedbackCanBeAddedToTheIsland" classname="com.elgansayer.shimasanpo.AiFlowTest" time="25.611" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.AppUiTest" tests="3" failures="0" errors="0" skipped="0" time="70.484" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="onboardingThenIslandsThenIsland" classname="com.elgansayer.shimasanpo.AppUiTest" time="10.251" />
+    <testcase name="reselectingIslandsTabReturnsToTheMap" classname="com.elgansayer.shimasanpo.AppUiTest" time="9.352" />
+    <testcase name="everyStudyAndSettingsDestinationOpensAndReturns" classname="com.elgansayer.shimasanpo.AppUiTest" time="50.881" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.BackupImportTest" tests="3" failures="0" errors="0" skipped="0" time="12.294" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="previewCommitAndReimportAreIdempotent" classname="com.elgansayer.shimasanpo.BackupImportTest" time="9.071" />
+    <testcase name="resetKeepsASafetyBackupThenClearsLearnerDataKeysAndRecordings" classname="com.elgansayer.shimasanpo.BackupImportTest" time="2.061" />
+    <testcase name="damagedBackupLeavesDataUnchanged" classname="com.elgansayer.shimasanpo.BackupImportTest" time="1.162" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.LargestTextTest" tests="3" failures="0" errors="0" skipped="0" time="106.719" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="everyToolAndSettingCanBeReached" classname="com.elgansayer.shimasanpo.LargestTextTest" time="47.224" />
+    <testcase name="everyLessonControlCanBeReached" classname="com.elgansayer.shimasanpo.LargestTextTest" time="40.988" />
+    <testcase name="tabLabelsFitEachButton" classname="com.elgansayer.shimasanpo.LargestTextTest" time="18.507" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.MigrationTest" tests="2" failures="0" errors="0" skipped="0" time="2.391" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="interruptedUpgradeRollsBackAndCanBeRetried" classname="com.elgansayer.shimasanpo.MigrationTest" time="2.072" />
+    <testcase name="v1ToV2KeepsLearnerData" classname="com.elgansayer.shimasanpo.MigrationTest" time="0.319" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.PlaybackJourneyTest" tests="1" failures="0" errors="0" skipped="0" time="69.568" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="guidedBilingualAcrossIslandsWithScreenOffPauseAndResume" classname="com.elgansayer.shimasanpo.PlaybackJourneyTest" time="69.568" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.ProductFlowTest" tests="2" failures="0" errors="0" skipped="0" time="60.881" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="quickDiagnosticRunsToResultsAndIsSavedInHistory" classname="com.elgansayer.shimasanpo.ProductFlowTest" time="31.268" />
+    <testcase name="builderCreatesAPersonalIslandFromTheScreen" classname="com.elgansayer.shimasanpo.ProductFlowTest" time="29.613" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.ProviderSetupTest" tests="1" failures="0" errors="0" skipped="0" time="40.484" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="choosingGeminiOpensItsSetupAndSwitchesOnceReady" classname="com.elgansayer.shimasanpo.ProviderSetupTest" time="40.484" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.RegexCompatTest" tests="1" failures="0" errors="0" skipped="0" time="0.135" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="scriptClassesCompileAndMatchOnThisDevice" classname="com.elgansayer.shimasanpo.RegexCompatTest" time="0.135" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.SliderInteractionTest" tests="3" failures="0" errors="0" skipped="0" time="37.813" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="rightArrowCommitsExactlyOneStep" classname="com.elgansayer.shimasanpo.SliderInteractionTest" time="22.683" />
+    <testcase name="dragPreviewsSeveralStopsAndCommitsOnlyOnRelease" classname="com.elgansayer.shimasanpo.SliderInteractionTest" time="6.461" />
+    <testcase name="aShorterLessonNeverLooksUpTheOldSection" classname="com.elgansayer.shimasanpo.SliderInteractionTest" time="8.669" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.VoicePackDecodeTest" tests="1" failures="0" errors="0" skipped="0" time="4.107" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="speaksARecordedClipAtEverySpeed" classname="com.elgansayer.shimasanpo.VoicePackDecodeTest" time="4.107" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.WalkUiTest" tests="21" failures="0" errors="0" skipped="0" time="378.206" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="backFromADeepSearchResultReturnsToTheSameItem" classname="com.elgansayer.shimasanpo.WalkUiTest" time="30.085" />
+    <testcase name="keyboardSkipsTheIslandListAndFindsSearch" classname="com.elgansayer.shimasanpo.WalkUiTest" time="21.945" />
+    <testcase name="resumeKeepsScopeAndSeekingKeepsPausedPlaybackPaused" classname="com.elgansayer.shimasanpo.WalkUiTest" time="15.551" />
+    <testcase name="wordLookupAndPracticeStayAvailableWithFiltersClosed" classname="com.elgansayer.shimasanpo.WalkUiTest" time="19.458" />
+    <testcase name="lessonSliderChangesSectionsWithoutMovingAudio" classname="com.elgansayer.shimasanpo.WalkUiTest" time="30.581" />
+    <testcase name="aFavouriteOpensInPlaceWithoutSeeking" classname="com.elgansayer.shimasanpo.WalkUiTest" time="14.787" />
+    <testcase name="reviewKeepsAllFiveQuestionsAndTheLastAnswer" classname="com.elgansayer.shimasanpo.WalkUiTest" time="12.414" />
+    <testcase name="greetingDoesNotPauseAnUnstartedWalk" classname="com.elgansayer.shimasanpo.WalkUiTest" time="8.649" />
+    <testcase name="feedbackSurvivesRecreationAndAMissedSentenceCanBeRetried" classname="com.elgansayer.shimasanpo.WalkUiTest" time="9.117" />
+    <testcase name="kanjiExampleOpensInPlaceWithoutSeeking" classname="com.elgansayer.shimasanpo.WalkUiTest" time="13.147" />
+    <testcase name="dictionaryPreviewsPagesWithoutTurningThemUntilConfirmed" classname="com.elgansayer.shimasanpo.WalkUiTest" time="19.253" />
+    <testcase name="searchOpensTheMatchedLineAndKeepsTheBookmark" classname="com.elgansayer.shimasanpo.WalkUiTest" time="9.735" />
+    <testcase name="timedWalkCanBeChangedAndCancelledOnThePlayer" classname="com.elgansayer.shimasanpo.WalkUiTest" time="17.759" />
+    <testcase name="openOverdueSentenceAndReturnToMap" classname="com.elgansayer.shimasanpo.WalkUiTest" time="19.987" />
+    <testcase name="studySettingsAdjustTheCurrentLessonWithoutStartingAPlayer" classname="com.elgansayer.shimasanpo.WalkUiTest" time="36.140" />
+    <testcase name="savedPhraseRespectsHiddenEnglish" classname="com.elgansayer.shimasanpo.WalkUiTest" time="20.648" />
+    <testcase name="searchIncludesPersonalLinesAndFindsMoreThanOnePage" classname="com.elgansayer.shimasanpo.WalkUiTest" time="10.086" />
+    <testcase name="vocabularyExampleOpensInPlaceAndBackKeepsItVisible" classname="com.elgansayer.shimasanpo.WalkUiTest" time="18.165" />
+    <testcase name="tappingIslandsAgainReturnsToTheWalk" classname="com.elgansayer.shimasanpo.WalkUiTest" time="21.785" />
+    <testcase name="timerCanBeAdjustedWithoutStarting" classname="com.elgansayer.shimasanpo.WalkUiTest" time="16.765" />
+    <testcase name="openingDetailsAtTheBottomRevealsTheFirstResult" classname="com.elgansayer.shimasanpo.WalkUiTest" time="12.149" />
+  </testsuite>
+  <testsuite name="com.elgansayer.shimasanpo.WordsAndIslandsTest" tests="6" failures="0" errors="0" skipped="0" time="81.098" timestamp="2026-12-29T21:17:32" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5586" />
+    </properties>
+    <testcase name="aWordCanStartANewIsland" classname="com.elgansayer.shimasanpo.WordsAndIslandsTest" time="20.344" />
+    <testcase name="aFileThatIsNotAPackChangesNothing" classname="com.elgansayer.shimasanpo.WordsAndIslandsTest" time="8.368" />
+    <testcase name="aPhraseOpensWordByWord" classname="com.elgansayer.shimasanpo.WordsAndIslandsTest" time="10.505" />
+    <testcase name="japaneseIsTaggedAsJapaneseForScreenReaders" classname="com.elgansayer.shimasanpo.WordsAndIslandsTest" time="11.370" />
+    <testcase name="aPackFromAnotherAppIsShownBeforeItIsAdded" classname="com.elgansayer.shimasanpo.WordsAndIslandsTest" time="14.063" />
+    <testcase name="aWordOpensFromItsLineAndIsSavedAndRemoved" classname="com.elgansayer.shimasanpo.WordsAndIslandsTest" time="16.448" />
+  </testsuite>
+</testsuites>
