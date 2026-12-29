@@ -8,7 +8,7 @@ The production public hostname has not been configured.
 
 ## Generate
 
-Use JDK 21 and Android SDK 37.2 from the repository root.
+Use JDK 21, Android SDK 37.2, Node.js, eSpeak NG and LAME from the repository root.
 
 ```sh
 out="$HOME/.cache/shima-courses/release"
@@ -58,4 +58,11 @@ Browser persistence depends on the browser profile and available storage.
 
 For the Chromium check serve `web/dist` on loopback port 17644, then run
 `python3 web/tools/library_browser.py` with Playwright and Chromium installed.
-The check uses the private catalog and simulated speech boundaries.
+The check uses the private catalog, simulated speech boundaries and real offline MP3 playback.
+
+Revision 2 of the starter lessons and Spanish fixture includes synthetic speech.
+The generator renders the supplied text and translations locally. Aligned text
+uses individual segments and timing from the rendered sample counts. The
+Japanese curriculum database and web equivalent still use their own audio
+workflow. Assess pronunciation and pauses with speakers of each language
+before public distribution.

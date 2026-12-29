@@ -14,6 +14,9 @@ def test(page):
     page.on("dialog", lambda dialog: dialog.accept())
     page.on("request", lambda request: requests.append(request.url) if request.url.startswith(HOST) else None)
     page.add_init_script("""
+        window.Audio = class extends Audio {
+          constructor(...args) {super(...args);window.track=this;window.clips=(window.clips||0)+1;}
+        };
         window.SpeechSynthesisUtterance = class { constructor(text) { this.text=text; } };
         Object.defineProperty(window,'speechSynthesis',{value:{
           getVoices:()=>['es','fr'].map(lang=>({lang,name:lang,voiceURI:lang,localService:true})),
@@ -40,6 +43,7 @@ def test(page):
     page.locator("article:visible button").first.click()
     click("Saludos · es")
     assert len(requests) == 2 and requests[1].startswith(HOST + "saludos-")
+    page.evaluate("for(const lang of ['es','fr']) localStorage.setItem('islands:voice:'+lang,lang)")
     click("Listen")
     assert page.evaluate("utterance.lang") == "es"
     page.evaluate("utterance.onboundary({name:'word',charIndex:1})")
@@ -60,9 +64,21 @@ def test(page):
     click("Afficher")
     page.get_by_role("button",name="Hola",exact=True).wait_for()
     page.locator("header select").select_option("en")
+    page.evaluate("for(const lang of ['es','fr']) localStorage.removeItem('islands:voice:'+lang)")
     page.context.set_offline(True)
     page.reload()
     click("Saludos · es")
+    click("Listen")
+    page.wait_for_function("track.currentTime>0 && !track.paused")
+    click("Pause")
+    assert page.evaluate("track.paused")
+    page.locator("article select").first.select_option("1.5")
+    page.locator("article select").nth(1).select_option("7")
+    page.wait_for_function("track.currentTime>=0.50 && track.paused && track.playbackRate===1.5")
+    assert page.locator('.study[data-key="text"][data-start="7"]').evaluate("e=>!!e.style.background")
+    click("Resume")
+    page.wait_for_function("clips===6 && track.ended")
+    assert not page.evaluate("window.utterance")
     click("Close")
     pair("fi", "ar")
     click("Create")
@@ -111,8 +127,24 @@ def test(page):
     with page.expect_download() as restored:
         click("Library backup")
     assert json.loads(restored.value.path().read_bytes()) == archive
-    page.context.set_offline(False)
     pair("ja", "en")
+    fixture = ROOT / "spec/island-pack/examples/renshuu-islands.json"
+    with page.expect_file_chooser() as chooser:
+        click("Import")
+    chooser.value.set_files(fixture)
+    click("My morning train · ja")
+    for word in ["電車", "でんしゃ", "densha"]:
+        click(word)
+        page.locator("dialog").get_by_text("train",exact=True).wait_for()
+        page.locator("dialog button").last.click()
+    click("Text options")
+    page.get_by_label("Above the text").check()
+    assert page.locator("ruby rt").first.inner_text()=="でんしゃ"
+    with page.expect_download() as exported:
+        click("Export")
+    assert json.loads(exported.value.path().read_bytes())==json.loads(fixture.read_bytes())
+    click("Close")
+    page.context.set_offline(False)
     click("Find courses")
     page.get_by_text("日本語 · ja → en").wait_for()
     page.locator("article:visible button").last.click()

@@ -24,6 +24,10 @@ export function forms(pack, item) {
     check(text(value));
     result.set('@'+tag(language), {text:value, language, system:language});
   }
+  for (const [key,track] of Object.entries(item.audio || {})) {
+    check(result.has(key));
+    result.get(key).audio=track;
+  }
   return result;
 }
 
@@ -52,6 +56,23 @@ export function validate(pack) {
           if (!grouped.has(key)) grouped.set(key,[]);
           grouped.get(key).push(range);
         }
+      }
+      for (const [key,track] of Object.entries(item.audio || {})) {
+        const starts = new Set((grouped.get(key)||[]).map(range=>range[0]));
+        function clip(data) {
+          check(typeof data==='string' && data.length<=2000000 && data.length%4===0 && /^[a-zA-Z0-9+/]+=*$/u.test(data) && !data.endsWith('==='));
+        }
+        clip(track.data);
+        for(const [at,data] of Object.entries(track.words||{})) {
+          check(starts.has(Number(at)));
+          clip(data);
+        }
+        const marks=track.marks||[];
+        check(Array.isArray(marks) && marks.every((pair,i)=>{
+          const [ms,at]=pair;
+          return pair.length===2 && Number.isInteger(ms) && ms>=0 && ms<=2147483647 && starts.has(at) &&
+            (!i || ms>marks[i-1][0] && at>marks[i-1][1]);
+        }));
       }
       for (const ranges of grouped.values()) {
         ranges.sort((a,b)=>a[0]-b[0]);

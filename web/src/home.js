@@ -183,9 +183,15 @@ function library() {
   list();
 }
 function progressKey() { return JSON.stringify([state.pack.app.id,state.island.id]); }
-function stop() {
+let media;
+function silence() {
   generation++;
+  media?.pause();
+  media=null;
   voices?.cancel();
+}
+function stop() {
+  silence();
   if(voices?.paused) voices.resume();
   active = paused = null;
   paint();
@@ -194,29 +200,60 @@ function localVoices(language) {
   return voices?.getVoices().filter(v=>v.localService &&
     v.lang.toLowerCase().split(/[-_]/)[0]===language.toLowerCase().split('-')[0]) || [];
 }
-function speak(form,offset,onEnd,onBoundary) {
-  const n = ++generation;
-  voices?.cancel();
+function speak(form,offset,onEnd,onBoundary,time) {
+  silence();
+  const n = generation;
   const available = localVoices(form.language);
-  if(!available?.length) {
-    notice.textContent = messages.voice+' · '+form.language;
-    active = null;
-    paint();
+  const preferred = available.find(v=>v.voiceURI===get("voice:"+form.language));
+  function failed() {
+    if(n!==generation) return;
+    const skip = active?.key.startsWith('@');
+    if(skip) onEnd();
+    else { stop(); render(); }
+    notice.textContent=messages.voice+' · '+form.language;
+  }
+  if(form.audio && !preferred) {
+    const marks=form.audio.marks||[];
+    const player=media=new Audio('data:audio/mpeg;base64,'+form.audio.data);
+    player.playbackRate=Number(get('rate',1));
+    const start=time ?? (marks.find(([,at])=>at===offset)?.[0]||0)/1000;
+    if(start) player.currentTime=start;
+    let last;
+    function sync() {
+      if(n!==generation) return;
+      const at=marks.findLast(([ms])=>ms<=player.currentTime*1000)?.[1];
+      if(last!==at) { last=at; onBoundary(at); }
+    }
+    player.onseeked=player.onpause=sync;
+    player.ontimeupdate=sync;
+    player.onplaying=()=>{
+      function frame() {
+        if(n!==generation || player.paused) return;
+        sync();
+        requestAnimationFrame(frame);
+      }
+      frame();
+    };
+    player.onended=()=>{ if(n===generation) onEnd(); };
+    player.play().catch(failed);
     return;
+  }
+  if(!available?.length) {
+    return failed();
   }
   const u = new SpeechSynthesisUtterance(form.text.slice(offset));
   u.lang = form.language;
-  u.voice = available.find(v=>v.voiceURI===get("voice:"+form.language)) || available.find(v=>v.lang===form.language) || available[0];
+  u.voice = preferred || available.find(v=>v.lang===form.language) || available[0];
   u.rate = Number(get('rate',1));
   u.onboundary = event=>{ if(n===generation && event.name==='word') onBoundary(offset+event.charIndex); };
   u.onend = ()=>{ if(n===generation) onEnd(); };
-  u.onerror = ()=>{ if(n===generation) { stop(); notice.textContent=messages.voice+' · '+form.language; } };
+  u.onerror = failed;
   voices.speak(u);
 }
 function current() { return state.island.items[state.index]; }
 function visible() { return forms(state.pack,current()); }
 function meaning() { return '@'+get('mean').toLowerCase(); }
-function walk(key='text',offset=0) {
+function walk(key='text',offset=0,time) {
   active = {key,offset};
   paused = null;
   render();
@@ -226,8 +263,8 @@ function walk(key='text',offset=0) {
     else { stop(); render(); }
   },at=>{
     const place = active || paused;
-    if (place) { place.offset=at; place.span=token(current(),key,at); paint(); }
-  });
+    if (place) { place.offset=at??0; place.span=token(current(),key,at); paint(); }
+  },time);
 }
 function move(delta) {
   stop();
@@ -239,8 +276,9 @@ function move(delta) {
 function paint() {
   for (const node of root.querySelectorAll('.study')) {
     const key = node.dataset.key;
-    const hit = active && (active.span?active.span[key]?.[0]===Number(node.dataset.start):
-      key===active.key || (!key.startsWith('@')&&!active.key.startsWith('@')));
+    const place=active||paused;
+    const hit = place && (place.span?.[key]?place.span[key][0]===Number(node.dataset.start):
+      key===place.key || (!key.startsWith('@')&&!place.key.startsWith('@')));
     node.style.background = hit && get('highlight')!=='off'?'#ffdf78':'';
     node.style.color = node.style.background?'#10191e':'';
   }
@@ -308,7 +346,7 @@ function display(parent,area,span,reveal=false) {
 }
 function inspect(key,span) {
   if(active || paused?.native) {
-    const place = active || paused;
+    const place = {...(active || paused),time:media?.currentTime};
     stop();
     paused = {...place,native:false};
     render();
@@ -322,10 +360,14 @@ function inspect(key,span) {
   display(body,area,span);
   if(get(area+'mean')==='off') action(dialog,messages.show,()=>{body.replaceChildren();display(body,area,span,true)});
   const form={...visible().get(key)};
-  if(span) form.text=form.text.slice(...span[key]);
+  if(span) {
+    form.text=form.text.slice(...span[key]);
+    const data=form.audio?.words?.[span[key][0]];
+    form.audio=data?{data}:null;
+  }
   action(dialog,messages.listen+' · '+form.language,()=>speak(form,0,()=>{},()=>{}));
   action(dialog,messages.close,()=>dialog.close());
-  dialog.onclose=()=>{generation++;voices?.cancel();dialog.remove()};
+  dialog.onclose=()=>{silence();dialog.remove()};
   dialog.showModal();
 }
 function schedule() {
@@ -370,20 +412,21 @@ function reader() {
       const player=el(card,'section');
       action(player,active?m.pause:paused?m.resume:m.listen,()=>{
         if(active) {
-          voices.pause();
+          if(media) media.pause(); else voices.pause();
           paused = {...active,native:true};
           active = null;
           render();
         } else if (paused?.native) {
           active = paused;
           paused = null;
-          voices.resume();
+          if(media) media.play().catch(failure); else voices.resume();
           render();
-        } else walk(paused?.key,paused?.offset);
+        } else walk(paused?.key,paused?.offset,paused?.time);
       },'primary');
       select(player,[.75,1,1.25,1.5].map(v=>[v,v+'×']),get('rate',1),value=>{
         put('rate',value);
-        if(active) walk(active.key,active.offset);
+        if(media) media.playbackRate=Number(value);
+        else if(active) walk(active.key,active.offset);
         else if(paused?.native) {
           const place=paused;
           stop();
@@ -396,7 +439,15 @@ function reader() {
         const key = playing.key;
         const spans = (current().spans||[]).map(t=>t[key]).filter(Boolean).sort((a,b)=>a[0]-b[0]);
         if(spans.length) select(player,spans.map(([start,end])=>[start,all.get(key).text.slice(start,end)]),
-          playing.offset,offset=>walk(key,Number(offset))).ariaLabel=m.word;
+          playing.offset,offset=>{
+            const mark=all.get(key).audio?.marks?.find(([,at])=>at===Number(offset));
+            if(media && mark) media.currentTime=mark[0]/1000;
+            else if(paused) {
+              stop();
+              paused={key,offset:Number(offset),span:token(current(),key,Number(offset))};
+              render();
+            } else walk(key,Number(offset));
+          }).ariaLabel=m.word;
       }
     }
   }
@@ -435,9 +486,10 @@ function reader() {
   }
   if(hasRuby(all) && get(main,'text')==='text') toggle(options,'ruby',m.ruby);
   for(const lang of new Set([state.pack.language,get('mean')].filter(Boolean))) {
-    const choices=localVoices(lang);
+    const choices=localVoices(lang).map(v=>[v.voiceURI,v.name+' · '+v.lang]);
+    if([...all.values()].some(f=>f.language===lang && f.audio)) choices.unshift(['','MP3 · '+lang]);
     if(!choices.length) el(options,'p',m.voice+' · '+lang);
-    else select(options,choices.map(v=>[v.voiceURI,v.name+' · '+v.lang]),get('voice:'+lang,choices[0].voiceURI),
+    else select(options,choices,get('voice:'+lang,choices[0][0]),
       value=>put('voice:'+lang,value)).ariaLabel=m.listen+' · '+lang;
   }
   for(const area of ['line','word','sentence']) {

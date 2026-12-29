@@ -60,3 +60,16 @@ test('Japanese v1 authored spans align without altering portable identity',()=>{
   assert.deepEqual(token(line,'kana',0).text,[0,2]);
   assert.deepEqual(pack,original);
 });
+
+test('narration is scoped to a form and uses authored word offsets',()=>{
+  const pack=JSON.parse(bytes);
+  const item=pack.islands[0].items[0];
+  const track={data:'YWJj',marks:[[0,1],[505,7]],words:{1:'YWJj'}};
+  item.audio={text:track};
+  assert.equal(forms(validate(pack),item).get('text').audio,track);
+  assert.equal(forms(pack,item).get('@fr').audio,undefined);
+  for(const marks of [[[0,0]],[[0,1],[0,7]],[[0,7],[25,1]]]) {
+    item.audio.text={...track,marks};
+    assert.throws(()=>validate(pack));
+  }
+});
