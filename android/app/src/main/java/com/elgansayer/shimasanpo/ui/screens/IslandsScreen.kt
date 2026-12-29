@@ -10,6 +10,11 @@ import com.elgansayer.shimasanpo.ui.words.Jp
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.MenuItem
 import com.elgansayer.shimasanpo.ui.OverflowMenu
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +45,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import com.elgansayer.shimasanpo.ui.theme.Radius
+import com.elgansayer.shimasanpo.ui.theme.WalkPostcardColors
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -95,10 +107,14 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
     val filter = s.settingString("levelFilter").ifEmpty { "all" }
     var tab by rememberSaveable { mutableStateOf(if (filter == "all") s.courseLevel else filter) }
     var query by rememberSaveable { mutableStateOf("") }
-    var lineHits by remember { mutableStateOf<List<Sentence>>(emptyList()) }
-    LaunchedEffect(query) {
-        lineHits = if (query.trim().length >= 2) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { content.searchLines(query.trim(), 30) } else emptyList()
+    val term = query.trim()
+    var lineHits by remember(content, term) { mutableStateOf<List<Sentence>?>(null) }
+    LaunchedEffect(content, term) {
+        lineHits = if (term.length >= 2) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            content.searchLines(term, 30)
+        } else emptyList()
     }
+    val sentences = lineHits.orEmpty()
     val retired = s.retired
     val islands: List<Island> = remember(tab, s.customIslands, content) {
         if (tab == "mine") s.islands else content.courseIslands.filter { it.level == tab }
@@ -152,17 +168,17 @@ fun IslandsScreen(model: AppModel, openIsland: (String) -> Unit, openPlayer: () 
                 }
             }
         }
-        if (lineHits.isNotEmpty()) {
+        if (sentences.isNotEmpty()) {
             item { Heading("Sentences", Modifier.widthIn(max = MAX).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
-            items(lineHits.take(12), key = { "line-" + it.id }) { l ->
+            items(sentences.take(12), key = { "line-" + it.id }) { l ->
                 RiCard(Modifier.widthIn(max = MAX), onClick = { openIsland(l.islandId) }) {
                     LineText(model, s, l.asShown(), style = Ri.jp.inline, tappable = false, romaji = false)
                     Text(l.english, style = Ri.english, color = t.textSecondary)
                 }
             }
-            item { Heading("Islands", Modifier.widthIn(max = MAX).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
+            if (shown.isNotEmpty()) item { Heading("Islands", Modifier.widthIn(max = MAX).fillMaxWidth().padding(top = Space.sm), style = MaterialTheme.typography.titleMedium) }
         }
-        if (active.isEmpty() && skipped.isEmpty()) item {
+        if (shown.isEmpty() && sentences.isEmpty() && (term.length < 2 || lineHits != null)) item {
             if (tab == "mine" && q.isEmpty()) EmptyState(
                 Icons.Filled.Landscape, "No personal islands yet", modifier = Modifier.widthIn(max = MAX),
                 body = "Create one with phrases you wish you’d had, import one, or tap a word in any line and save it to your Words island.",
@@ -196,34 +212,63 @@ private val MAX = 720.dp
 private fun ContinueCard(model: AppModel, content: ContentStore, s: UserState, openIsland: (String) -> Unit, openPlayer: () -> Unit) {
     val t = Ri.c
     val bookmark = content.line(s, s.walk.id)
-    val island = bookmark?.let { content.island(it.islandId) ?: s.islands.firstOrNull { i -> i.id == it.islandId } }
-    RiCard(highlighted = bookmark != null) {
-        if (bookmark == null || island == null) {
-            Text("Start listening", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-            Text("Guided bilingual practice plays each line in Japanese, gives you the meaning, waits for your answer, then plays the Japanese again.", color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(Space.md))
-            val first = content.courseIslands.firstOrNull { it.level == s.courseLevel } ?: content.courseIslands.first()
-            PrimaryButton("Start ${first.level} · ${first.name}", { model.playFrom(content.builtinLines(first.id).first().id); openPlayer() }, Modifier.fillMaxWidth(), icon = Icons.Filled.PlayArrow)
+    val savedIsland = bookmark?.let { content.island(it.islandId) ?: s.islands.firstOrNull { i -> i.id == it.islandId } }
+    val island = savedIsland ?: content.courseIslands.firstOrNull { it.level == s.courseLevel } ?: content.courseIslands.first()
+    val resuming = savedIsland != null
+    RiCard(highlighted = true) {
+        WalkPostcard(island)
+        Spacer(Modifier.height(Space.md))
+        Heading(island.name, style = MaterialTheme.typography.headlineSmall)
+        val detail = if (bookmark != null && resuming) {
+            val lineNumber = content.linesOf(s, island.id).indexOfFirst { it.id == bookmark.id } + 1
+            if (s.walk.done) "End of playlist" else "${island.level} · Line $lineNumber · ${bookmark.english}"
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IslandArtwork(islandColor(island.color, island.level), island.level, Modifier.size(72.dp))
-                Spacer(Modifier.width(Space.md))
-                Column(Modifier.weight(1f)) {
-                    Text(if (s.walk.done) "End of playlist" else "Continue", style = MaterialTheme.typography.labelLarge, color = t.primary)
-                    Text(island.name, style = MaterialTheme.typography.titleMedium, color = t.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    val n = content.linesOf(s, island.id).indexOfFirst { it.id == bookmark.id } + 1
-                    Text("${island.level} · Line $n · ${bookmark.english}", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Spacer(Modifier.height(Space.md))
-            val resume = if (s.walk.done) "Open player" else "Resume audio"
-            val onResume = {
-                if (!s.walk.done) model.player.start(null, null, true)
+            "${island.level} · Listen, say it, then hear it again."
+        }
+        Text(detail, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+        Spacer(Modifier.height(Space.md))
+        PrimaryButton(
+            when {
+                !resuming -> "Start listening"
+                s.walk.done -> "Open player"
+                else -> "Resume audio"
+            },
+            {
+                if (!resuming) model.playFrom(content.builtinLines(island.id).first().id)
+                else if (!s.walk.done) model.player.start(null, null, true)
                 openPlayer()
-            }
-            PrimaryButton(resume, onResume, Modifier.fillMaxWidth(), icon = Icons.Filled.PlayArrow)
-            Spacer(Modifier.height(Space.sm))
-            SecondaryButton("Open island", { openIsland(island.id) }, Modifier.fillMaxWidth())
+            },
+            Modifier.fillMaxWidth(),
+            icon = Icons.Filled.PlayArrow,
+        )
+        if (resuming) QuietButton("Open island", { openIsland(island.id) }, Modifier.align(Alignment.CenterHorizontally))
+    }
+}
+
+@Composable
+private fun WalkPostcard(island: Island) {
+    val arrival = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { arrival.animateTo(1f, tween(850)) }
+    Box(
+        Modifier.fillMaxWidth().height(112.dp).clip(Radius.md).background(
+            Brush.verticalGradient(WalkPostcardColors.sky),
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        IslandArtwork(islandColor(island.color, island.level), island.level, Modifier.size(width = 192.dp, height = 112.dp))
+        // The ferry arrives once. Compose follows the system animator duration scale.
+        Canvas(Modifier.matchParentSize().semantics {}) {
+            val x = size.width * (0.12f + arrival.value * 0.13f)
+            val y = size.height * 0.81f
+            val u = 1.dp.toPx()
+            drawLine(WalkPostcardColors.wake, Offset(x - 21 * u, y + 5 * u), Offset(x - 5 * u, y + 5 * u), 2 * u)
+            drawOval(WalkPostcardColors.hull, Offset(x - 9 * u, y), Size(21 * u, 7 * u))
+            drawPath(Path().apply {
+                moveTo(x, y - 15 * u)
+                lineTo(x + 9 * u, y - 2 * u)
+                lineTo(x, y - 2 * u)
+                close()
+            }, WalkPostcardColors.sail)
         }
     }
 }

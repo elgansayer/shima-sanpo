@@ -190,6 +190,14 @@ val CreamTokens = RiColors(
     dark = false,
 )
 
+/** Illustration colours for the daytime postcard. No text or controls sit on these colours. */
+internal object WalkPostcardColors {
+    val sky = listOf(Color(0xFFFFEAAA), Color(0xFFFFF7D8), Color(0xFF99DED9))
+    val wake = Color.White.copy(alpha = 0.85f)
+    val hull = Color(0xFFCC594B)
+    val sail = Color(0xFFFFFAED)
+}
+
 /** Spacing scale (4dp steps). Screens use [gutter] at their edges. */
 object Space {
     val xs = 4.dp

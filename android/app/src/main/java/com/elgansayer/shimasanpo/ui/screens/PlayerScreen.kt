@@ -5,6 +5,8 @@ import com.elgansayer.shimasanpo.ui.words.asShown
 import com.elgansayer.shimasanpo.ui.words.EnglishText
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.SpeedSlider
+import com.elgansayer.shimasanpo.ui.SliderRow
+import kotlin.math.abs
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
@@ -283,28 +285,38 @@ private fun Transport(model: AppModel, v: PlayerView) {
 @Composable
 private fun SleepTimer(model: AppModel, v: PlayerView) {
     val t = Ri.c
-    val active = v.sleepEndOfIsland || v.sleepDeadlineMs > 0
-    val current = when {
-        v.sleepEndOfIsland -> -1
-        v.sleepDeadlineMs > 0 -> 1
-        else -> 0
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val summary = when {
+        v.sleepEndOfIsland -> "Stops at the end of this island"
+        v.sleepDeadlineMs > 0 -> {
+            val time = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(v.sleepDeadlineMs))
+            "Stops after the line playing at $time"
+        }
+        else -> "Off"
     }
     RiCard {
-        Text("Sleep timer", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-        Text(
-            when {
-                v.sleepEndOfIsland -> "Stops at the end of this island."
-                v.sleepDeadlineMs > 0 -> "Stops after the line playing at " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(v.sleepDeadlineMs)) + "."
-                else -> "Off. Playback continues across islands until you stop it."
-            },
-            style = MaterialTheme.typography.bodySmall, color = t.textSecondary,
-        )
-        Spacer(Modifier.height(Space.sm))
-        Choices(
-            listOf(0 to "Off", 10 to "10 min", 20 to "20 min", 30 to "30 min", 60 to "60 min", -1 to "End of island"),
-            if (active) (if (current == -1) -1 else 1000) else 0,
-            { m -> model.player.sleep(if (m > 0) m else 0, m == -1) },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Sleep timer", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+            }
+            SecondaryButton(if (expanded) "Done" else "Set timer", { expanded = !expanded })
+        }
+        if (expanded) {
+            Spacer(Modifier.height(Space.sm))
+            Choices(
+                listOf(0 to "Off", 10 to "10 min", 20 to "20 min", 30 to "30 min", 60 to "60 min", -1 to "End of island"),
+                when {
+                    v.sleepEndOfIsland -> -1
+                    v.sleepDeadlineMs > 0 -> 1
+                    else -> 0
+                },
+                { minutes ->
+                    model.player.sleep(minutes.coerceAtLeast(0), minutes == -1)
+                    expanded = false
+                },
+            )
+        }
     }
 }
 
@@ -324,38 +336,29 @@ fun RoutineEditor(model: AppModel) {
 
         when (routine) {
             Routine.GUIDED -> {
-                Label("Answer time")
-                Choices(WalkSettings.ANSWER_CHOICES.map { it to secs(it) }, w.answer, { v -> walk { it.copy(answer = v) } })
-                Label("Pause after each clip")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                TimingSlider("Answer time", WalkSettings.ANSWER_CHOICES, w.answer) { v -> walk { it.copy(answer = v) } }
+                TimingSlider("Pause after each clip", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
             }
             Routine.JA_EN, Routine.EN_JA, Routine.JA -> {
                 Label("Japanese plays")
                 Choices(listOf(1 to "Once", 2 to "Twice"), w.listenCount, { v -> walk { it.copy(listenCount = v) } })
-                Label("Pause after each clip")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                TimingSlider("Pause after each clip", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
             }
             Routine.EN -> {
-                Label("Pause after each line")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                TimingSlider("Pause after each line", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
             }
             Routine.REPEAT -> {
-                Label("Japanese plays")
-                Choices((1..5).map { it to "$it" }, s.settingNumber("shadowReps").toInt(), { v -> model.update { it.withSetting("shadowReps", v) } })
-                Label("Your turn after each play")
-                Choices(listOf(0, 1000, 1500, 2000, 2500, 3000, 4000).map { it to secs(it) }, s.settingNumber("shadowGap").toInt(), { v -> model.update { it.withSetting("shadowGap", v) } })
+                SliderRow("Japanese plays", s.settingNumber("shadowReps").toInt(), 1..5, 1, Int::toString, live = false) { v -> model.update { it.withSetting("shadowReps", v) } }
+                TimingSlider("Your turn after each play", listOf(0, 1000, 1500, 2000, 2500, 3000, 4000), s.settingNumber("shadowGap").toInt()) { v -> model.update { it.withSetting("shadowGap", v) } }
                 Toggle("English first", w.meaning) { on -> walk { it.copy(meaning = on) } }
             }
             Routine.SHADOW -> {
-                Label("Japanese plays")
-                Choices((2..5).map { it to "$it" }, maxOf(2, s.settingNumber("shadowReps").toInt()), { v -> model.update { it.withSetting("shadowReps", v) } })
-                Label("Pause between plays")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                SliderRow("Japanese plays", s.settingNumber("shadowReps").toInt(), 2..5, 1, Int::toString, live = false) { v -> model.update { it.withSetting("shadowReps", v) } }
+                TimingSlider("Pause between plays", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
                 Toggle("English first", w.meaning) { on -> walk { it.copy(meaning = on) } }
             }
             Routine.RECALL -> {
-                Label("Time to answer")
-                Choices(listOf(1500, 2000, 2500, 3000, 3500, 4000).map { it to secs(it) }, s.settingNumber("handsFreeGap").toInt(), { v -> model.update { it.withSetting("handsFreeGap", v) } })
+                TimingSlider("Time to answer", listOf(1500, 2000, 2500, 3000, 3500, 4000), s.settingNumber("handsFreeGap").toInt()) { v -> model.update { it.withSetting("handsFreeGap", v) } }
                 Label("Answer plays")
                 Choices(listOf(1 to "Once", 2 to "Twice"), s.settingNumber("handsFreeJpReps").toInt(), { v -> model.update { it.withSetting("handsFreeJpReps", v) } })
             }
@@ -377,6 +380,13 @@ fun RoutineEditor(model: AppModel) {
         Toggle("More speaking time for long sentences", native.longSentenceTime) { on -> scope.launch { model.graph.prefs.update { it.copy(longSentenceTime = on) } } }
         SpeedSlider(s.settingNumber("speed")) { v -> model.update { it.withSetting("speed", v) } }
     }
+}
+
+@Composable
+private fun TimingSlider(label: String, values: List<Int>, millis: Int, onChange: (Int) -> Unit) {
+    // Walk settings use an uneven set of durations for compatibility with saved routes.
+    val index = values.indices.minBy { abs(values[it].toLong() - millis) }
+    SliderRow(label, index, values.indices, 1, { secs(values[it]) }, live = false) { onChange(values[it]) }
 }
 
 /** Settings, Playback routine: the Player's routine options, reachable without starting playback. */
