@@ -40,6 +40,7 @@ export function validate(pack) {
     check(text(island.name));
     for (const item of entries(island.items,5000)) {
       check(pack.version === 1 || text(item.text));
+      if(item.origin) check(id(item.origin.app) && id(item.origin.id));
       const all = forms(pack,item);
       const grouped = new Map();
       for (const span of item.spans || []) {
@@ -97,24 +98,57 @@ export async function fetchCourse(course, request = fetch) {
 }
 
 // Each write resolves only after transaction commit. Aborts leave the previous record untouched.
-export function storage(store, operation, ...args) {
+function transaction(stores, mode, run) {
   return new Promise((resolve,reject)=>{
-    const open = indexedDB.open('shima-library',1);
+    const open = indexedDB.open('shima-library',2);
     open.onupgradeneeded = ()=> {
-      for (const name of ['personal','courses','catalog']) open.result.createObjectStore(name);
+      for (const name of ['personal','courses','catalog','reviews'])
+        if(!open.result.objectStoreNames.contains(name)) open.result.createObjectStore(name);
     };
     open.onerror = ()=>reject(open.error);
     open.onsuccess = ()=>{
       const db = open.result;
+      let tx;
       try {
-        const tx = db.transaction(store, operation.startsWith('get')?'readonly':'readwrite');
-        const req = tx.objectStore(store)[operation](...args);
-        tx.oncomplete = ()=>resolve(req.result);
-        tx.onabort = ()=>reject(tx.error);
-      } catch(error) { reject(error); }
+        tx = db.transaction(stores,mode);
+        const req = run(tx);
+        tx.oncomplete = ()=>resolve(req?.result);
+        tx.onabort = ()=>reject(tx.error || new Error('Transaction aborted'));
+      } catch(error) { tx?.abort(); reject(error); }
       finally { db.close(); }
     };
   });
+}
+
+export function storage(store, operation, ...args) {
+  return transaction(store,operation.startsWith('get')?'readonly':'readwrite',
+    tx=>tx.objectStore(store)[operation](...args));
+}
+
+export function restoreArchive(document,existing,local) {
+  check(document.format==='island-library' && document.version===1 && Array.isArray(document.packs));
+  const seen = new Set(existing.map(pack=>JSON.stringify(pack)));
+  const packs = document.packs.map(validate).filter(pack=>{
+    const key=JSON.stringify(pack);
+    if(seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const reviews=[];
+  for(const [key,record] of Object.entries(document.reviews)) {
+    check(key.length<=1024 && key.split('/').length===6 && record && typeof record==='object' && !Array.isArray(record));
+    if(!local.has(key)) reviews.push({key,record:RIProgress.normalise({records:{item:record}},['item']).records.item});
+  }
+  return transaction(['personal','reviews'],'readwrite',tx=>{
+    for(const pack of packs) tx.objectStore('personal').put(pack,crypto.randomUUID());
+    for(const row of reviews) tx.objectStore('reviews').add(row,row.key);
+  });
+}
+
+export function reviewKey(pack,island,item,meaning) {
+  const app=item.origin?.app || pack.app.id;
+  const id=item.origin?.id || item.id;
+  return [pack.app.id,island.id,app,id,tag(pack.language),meaning.toLowerCase()].join('/');
 }
 
 // Never rewrite a v1 source document. Derive alignment only for forms matching every token.

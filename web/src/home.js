@@ -1,6 +1,6 @@
 const root = document.querySelector('#library');
 const voices = window.speechSynthesis;
-const state = {personal:[],courses:[],catalog:[],index:0};
+const state = {reviews:new Map(),personal:[],courses:[],catalog:[],index:0};
 let messages, notice, active, paused, generation = 0;
 function get(key,fallback='') {
   try { return localStorage.getItem('islands:'+key) ?? fallback; } catch { return fallback; }
@@ -40,7 +40,8 @@ function field(parent,label,value='',multi=false) {
   return input;
 }
 async function reload() {
-  state.personal = await storage('personal','getAll');
+  state.personal = [...new Map((await storage('personal','getAll')).map(p=>[JSON.stringify(p),p])).values()];
+  state.reviews = new Map((await storage('reviews','getAll')).map(row=>[row.key,row.record]));
   state.courses = await storage('courses','getAll');
   state.catalog = await storage('catalog','get','latest') || [];
   render();
@@ -58,10 +59,24 @@ function render() {
   notice = el(root,'output');
   if(state.pack) reader(); else library();
 }
+function download(document,filename) {
+  const blob = new Blob([JSON.stringify(document)],{type:'application/json'});
+  check(blob.size <= 96*1024*1024);
+  const link = window.document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download=filename;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+}
 async function save(pack) {
-  validate(pack);
-  await storage('personal','put',pack,crypto.randomUUID());
-  put('learn',pack.language);
+  if(pack.format==='island-library') {
+    await restoreArchive(pack,state.personal,state.reviews);
+  } else {
+    validate(pack);
+    if(!state.personal.some(p=>JSON.stringify(p)===JSON.stringify(pack)))
+      await storage('personal','put',pack,crypto.randomUUID());
+    put('learn',pack.language);
+  }
   await reload();
 }
 function library() {
@@ -100,12 +115,16 @@ function library() {
     file.onchange = async()=>{
       try {
         const input = file.files[0];
-        check(input.size<=24*1024*1024);
-        await save(JSON.parse(await input.text()));
+        check(input.size<=96*1024*1024);
+        const doc = JSON.parse(await input.text());
+        check(doc.format==='island-library' || input.size<=24*1024*1024);
+        await save(doc);
       } catch(e) { failure(e); }
     };
     file.click();
   });
+  action(tools,m.backup,()=>download({format:'island-library',version:1,packs:state.personal,
+    reviews:Object.fromEntries(state.reviews)},'island-library.json'));
   const shelf = el(root,'div');
   function list() {
     shelf.replaceChildren();
@@ -229,11 +248,18 @@ function paint() {
 function enabled(area,key,form) {
   return get(area+(key.startsWith('@')?'mean':form.latin?'latin':'reading'))!=='off';
 }
+function hasRuby(all) {
+  return all.has('kana') && all.get('text').language.split('-')[0]==='ja' &&
+    current().spans?.length && current().spans.every(t=>t.text&&t.kana);
+}
 function display(parent,area,span,reveal=false) {
   const all = visible();
   const primary = get('main:'+state.pack.language,'text');
   const first = all.has(primary) && (!span || span[primary])?primary:'text';
+  const ruby = area==='line' && first==='text' && get('ruby')==='on' &&
+    get('linereading')!=='off' && hasRuby(all);
   for(const key of new Set([first,...all.keys()])) {
+    if(ruby && key==='kana') continue;
     const form = all.get(key);
     if(key.startsWith('@') && key!==meaning() || span && !span[key]) continue;
     if(key!==first && !enabled(area,key,form) && !(reveal && key===meaning())) continue;
@@ -252,10 +278,25 @@ function display(parent,area,span,reveal=false) {
       const value=form.text.slice(start,end);
       if(!value.trim()) { row.append(value); return; }
       const button=action(row,value,()=>inspect(key,linked?token(current(),key,start):null),'study');
+      if(ruby && key==='text' && linked) {
+        const range=token(current(),key,start).kana;
+        const reading=all.get('kana').text.slice(...range);
+        if(reading!==value) {
+          button.replaceChildren();
+          const base=el(button,'ruby',value);
+          el(base,'rt',reading);
+        }
+      }
       button.dataset.key=key;
       button.dataset.start=start;
     }
-    for(const [start,end] of ranges) { part(pos,start,false); part(start,end,true); pos=end; }
+    for(const [start,end] of ranges) {
+      part(pos,start,false);
+      if(pos && get('markers')==='on') row.append('·');
+      if(pos && get('spacing')==='on') row.append('\u2002');
+      part(start,end,true);
+      pos=end;
+    }
     part(pos,form.text.length,false);
   }
   if(!all.has(meaning()) || span && !span[meaning()]) {
@@ -274,7 +315,10 @@ function inspect(key,span) {
   }
   const dialog=el(root,'dialog');
   const body=el(dialog,'div');
+  if(span && (!span.text || visible().has(meaning()) && !span[meaning()] &&
+    !(meaning()==='@en' && current().tokens?.[current().spans.indexOf(span)]?.gloss))) span=null;
   const area=span?'word':'sentence';
+  el(dialog,'strong',messages[area]);
   display(body,area,span);
   if(get(area+'mean')==='off') action(dialog,messages.show,()=>{body.replaceChildren();display(body,area,span,true)});
   const form={...visible().get(key)};
@@ -284,16 +328,33 @@ function inspect(key,span) {
   dialog.onclose=()=>{generation++;voices?.cancel();dialog.remove()};
   dialog.showModal();
 }
+function schedule() {
+  const date=new Date();
+  const day=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const keys=state.island.items.map(item=>reviewKey(state.pack,state.island,item,get('mean')));
+  const ids=keys.map((_,i)=>String(i));
+  const records=Object.fromEntries(keys.map((key,i)=>[ids[i],state.reviews.get(key)]));
+  const progress=RIProgress.normalise({records},ids);
+  return {day,keys,ids,progress};
+}
+async function grade(correct) {
+  const {day,keys,ids,progress}=schedule();
+  const at=state.index;
+  const key=keys[at];
+  const next=RIProgress.recordCheck(progress,ids[at],{day,correct,mode:'recall',hinted:false});
+  const record=next.records[ids[at]];
+  await storage('reviews','put',{key,record},key);
+  state.reviews.set(key,record);
+  if(state.pack && state.review && state.index===at && schedule().keys[at]===key) {
+    const order=ids.slice(at+1).concat(ids.slice(0,at+1));
+    move(Number(RIProgress.rank(next,order,day)[0])-at);
+  }
+}
 function reader() {
   const m=messages, all=visible();
   const bar=el(root,'section');
   action(bar,m.close,()=>{stop();state.pack=null;render()});
-  action(bar,m.export,()=>{
-    const link=document.createElement('a');
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(state.pack)],{type:'application/json'}));
-    link.download='island-pack.json';link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),10000);
-  });
+  action(bar,m.export,()=>download(state.pack,'island-pack.json'));
   el(root,'h2',state.island.name+' · '+(state.index+1)+' / '+state.island.items.length);
   const card=el(root,'article');
   if(state.review&&!state.answer) {
@@ -301,7 +362,10 @@ function reader() {
     action(card,m.show,()=>{state.answer=true;render()});
   } else {
     display(card,'line');
-    if(state.review) action(card,m.known,()=>{put(progressKey()+':'+current().id,'known');move(1)});
+    if(state.review) {
+      action(card,m.again,()=>grade(false));
+      action(card,m.known,()=>grade(true));
+    }
     if(state.features.includes('walk')) {
       const player=el(card,'section');
       action(player,active?m.pause:paused?m.resume:m.listen,()=>{
@@ -340,7 +404,12 @@ function reader() {
   action(nav,'←',()=>move(-1));
   action(nav,m.next,()=>move(1));
   if(state.features.includes('review')) action(nav,state.review?m.close:m.review,()=>{
-    stop();state.review=!state.review;state.answer=false;render();
+    stop();
+    if(!state.review) {
+      const {progress,ids,day}=schedule();
+      state.index=Number(RIProgress.rank(progress,ids,day)[0]);
+    }
+    state.review=!state.review;state.answer=false;render();
   });
   const options=el(root,'details');
   el(options,'summary',m.display);
@@ -356,10 +425,15 @@ function reader() {
   }
   function toggle(parent,key,label) {
     const input=field(parent,label);
-    input.type='checkbox';input.checked=get(key)!=='off';
+    input.type='checkbox';input.checked=get(key,['markers','spacing','ruby'].includes(key)?'off':'on')!=='off';
     input.onchange=()=>{put(key,input.checked?'on':'off');render();root.querySelector('details').open=true};
   }
   toggle(options,'highlight',m.highlight);
+  if(current().spans?.length>1) {
+    toggle(options,'spacing',m.spacing);
+    toggle(options,'markers',m.markers);
+  }
+  if(hasRuby(all) && get(main,'text')==='text') toggle(options,'ruby',m.ruby);
   for(const lang of new Set([state.pack.language,get('mean')].filter(Boolean))) {
     const choices=localVoices(lang);
     if(!choices.length) el(options,'p',m.voice+' · '+lang);

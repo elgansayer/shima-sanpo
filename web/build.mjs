@@ -16,11 +16,11 @@ const locales = Object.fromEntries(rows.map(row=>{
 const romanizer = read('curriculum.mjs').match(/const syllables =[\s\S]*?function romanise[\s\S]*?\n}/)[0];
 const code = [];
 html = html.replace(/@@([A-Z]+)@@/g,(_,name)=>{
-  if (!['DATA','BOOK','PAPERS','CHARACTERS','PACK'].includes(name)) code.push(read('src/'+name.toLowerCase()+'.js'));
+  if (!['DATA','BOOK','PAPERS','CHARACTERS','PACK','PROGRESS'].includes(name)) code.push(read('src/'+name.toLowerCase()+'.js'));
   return '';
 });
 const script = [
-  read('src/pack.js'),
+  read('src/pack.js'),read('src/progress.js'),
   'window.openJapanese = function(data){',
   'for(const k of ["RI_DATA","RI_BOOK","RI_WORDS","RI_PAPERS","RI_CHARACTERS","RI_EXTRA_WORDS"]) window[k]=data[k];',
   romanizer,'window.RIRomanise=romanise;', ...code, '};',

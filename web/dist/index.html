@@ -862,6 +862,227 @@ rt{color:var(--accent);font-size:clamp(15px,.55em,32px);letter-spacing:.02em;lin
 })();
 
 ;
+/* Evidence-based progress records. Scheduling is a product heuristic, not a test of fluency. */
+(() => {
+  'use strict';
+  const BAD_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+  const ID_LISTS = new Set(['ids', 'completedIds', 'sentenceIds', 'queue', 'recallQueue', 'missed']);
+  const own = (object, key) => !!object && Object.prototype.hasOwnProperty.call(object, key);
+  const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+  const count = value => typeof value === 'number' && Number.isFinite(value) ? Math.min(1000000000, Math.max(0, Math.floor(value))) : 0;
+  const validId = value => typeof value === 'string' && /^[-a-zA-Z0-9_]{1,160}$/.test(value) && !BAD_KEYS.has(value);
+  function idList(values) {
+    if (!values || typeof values[Symbol.iterator] !== 'function') return [];
+    return [...new Set(Array.from(values).filter(validId))].slice(0, 20000);
+  }
+  function date(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return null;
+    const stamp = new Date(value + 'T00:00:00.000Z');
+    return Number.isFinite(stamp.getTime()) && stamp.toISOString().slice(0, 10) === value ? value : null;
+  }
+  function stamp(value) {
+    if (date(value)) return value;
+    if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(value) || !date(value.slice(0, 10))) return null;
+    const parsed = new Date(value);
+    return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : null;
+  }
+  function after(day, days) {
+    if (!date(day)) return null;
+    const result = new Date(day + 'T00:00:00.000Z');
+    result.setUTCDate(result.getUTCDate() + days);
+    const output = result.toISOString().slice(0, 10);
+    return date(output);
+  }
+  function days(values) {
+    return Array.isArray(values) ? [...new Set(values.filter(date))].sort().slice(-3660) : [];
+  }
+  function record(raw) {
+    raw = isObject(raw) ? raw : {};
+    const read = key => own(raw, key) ? raw[key] : undefined;
+    const attempts = count(read('attempts'));
+    return {
+      manualKnown: read('manualKnown') === true,
+      legacyKnown: read('legacyKnown') === true,
+      listenDays: days(read('listenDays')),
+      difficulty: ['easy', 'hard', 'just-right'].includes(read('difficulty')) ? read('difficulty') : 'just-right',
+      parked: read('parked') === true,
+      attempts,
+      correct: Math.min(attempts, count(read('correct'))),
+      listens: count(read('listens')),
+      lastSeen: date(read('lastSeen')),
+      nextReview: date(read('nextReview')),
+      speakingDays: days(read('speakingDays'))
+    };
+  }
+  // Resume/session data belongs to the UI. Keep bounded JSON only; the UI validates its own schema.
+  function safeJSON(value, ids, key = '', depth = 0) {
+    if (depth > 8 || value === undefined) return undefined;
+    if (value === null || typeof value === 'boolean') return value;
+    if (typeof value === 'number') return Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER ? value : undefined;
+    if (typeof value === 'string') {
+      if (key === 'day' || key === 'date') return date(value) || undefined;
+      return value.slice(0, 20000);
+    }
+    if (Array.isArray(value)) {
+      if (ID_LISTS.has(key)) return value.slice(0, 20000).filter(id => validId(id) && ids.has(id));
+      return value.slice(0, 2000).map(item => safeJSON(item, ids, '', depth + 1)).filter(item => item !== undefined);
+    }
+    if (!isObject(value)) return undefined;
+    const out = {};
+    for (const name of Object.keys(value).slice(0, 100)) {
+      if (BAD_KEYS.has(name) || name.length > 120) continue;
+      const result = safeJSON(value[name], ids, name, depth + 1);
+      if (result !== undefined) out[name] = result;
+    }
+    return out;
+  }
+  const recordsReady=new WeakSet();
+  function normalise(raw, validIds, legacyComprehension = {}) {
+    raw = isObject(raw) ? raw : {};
+    const ids = new Set(idList(validIds));
+    const source = own(raw, 'records') && isObject(raw.records) ? raw.records : {};
+    const records = {};
+    for (const id of ids) {
+      const exists = own(source, id);
+      const entry = record(exists ? source[id] : null);
+      if (!exists && own(legacyComprehension, id) && typeof legacyComprehension[id] === 'number' && Number.isFinite(legacyComprehension[id]) && legacyComprehension[id] >= 2) entry.legacyKnown = true;
+      records[id] = entry;
+    }
+    const sessions = own(raw, 'sessions') && Array.isArray(raw.sessions) ? raw.sessions.slice(-1000).filter(isObject).map(item => safeJSON(item, ids)).filter(Boolean) : [];
+    const resume = own(raw, 'resume') && isObject(raw.resume) ? safeJSON(raw.resume, ids) : null;
+    recordsReady.add(records);
+    return {records, sessions, lastBackupAt: own(raw, 'lastBackupAt') ? stamp(raw.lastBackupAt) : null, resume};
+  }
+  function prepare(progress, id) {
+    if(recordsReady.has(progress?.records)&&validId(id)){
+      const records={...progress.records,[id]:record(progress.records[id])};
+      recordsReady.add(records);return {...progress,records};
+    }
+    const keys = isObject(progress?.records) ? Object.keys(progress.records) : [];
+    if (validId(id)) keys.push(id);
+    return normalise(progress, keys);
+  }
+  function getRecord(progress, id) {
+    return record(validId(id) && own(progress?.records, id) ? progress.records[id] : null);
+  }
+  function status(progress, id) {
+    const r = getRecord(progress, id);
+    if (r.listenDays.length >= 2) return {known: true, label: 'Known · checked', reason: 'Understood in listening checks without a kana hint on at least two separate days. This checks comprehension, not speaking or pronunciation.'};
+    if (r.manualKnown) return {known: true, label: 'Known · you marked', reason: r.parked ? 'You marked this as easy and parked it. It stays available for listening, but is not independently checked.' : 'You marked this as understood. This is your own assessment, not an independently checked result.'};
+    if (r.legacyKnown) return {known: true, label: 'Known · previous progress', reason: 'Kept from your previous comprehension score. It has not yet met the new listening-check rule.'};
+    if (r.attempts || r.listens || r.lastSeen || r.listenDays.length || r.speakingDays.length || r.difficulty === 'hard') return {known: false, label: 'Learning', reason: r.listenDays.length === 1 ? 'One day of listening success without a kana hint. Check again on another day, or mark it known yourself.' : 'Practice is recorded. Listening, reading, sentence building, and speaking are different kinds of evidence.'};
+    return {known: false, label: 'New', reason: 'No practice is recorded for this sentence yet.'};
+  }
+  function recordCheck(progress, id, options = {}) {
+    const next = prepare(progress, id);
+    const day = date(options.day);
+    if (!validId(id) || !day || typeof options.correct !== 'boolean') return next;
+    const r = next.records[id];
+    r.attempts = Math.min(1000000000, r.attempts + 1);
+    if (options.correct) r.correct = Math.min(r.attempts, r.correct + 1);
+    r.lastSeen = !r.lastSeen || day > r.lastSeen ? day : r.lastSeen;
+    // Missing hint information is not sufficient evidence of an unaided answer.
+    const unaided = options.hinted === false;
+    if (options.mode === 'listening' && unaided) {
+      if (options.correct) r.listenDays = days([...r.listenDays, day]);
+      else {
+        r.listenDays = [];
+        r.legacyKnown = false;
+      }
+    }
+    // Speaking days record self-rated recall; they never establish listening knowledge.
+    if (options.mode === 'recall' && unaided) r.speakingDays = options.correct ? days([...r.speakingDays, day]) : [];
+    r.nextReview = options.correct ? after(day, status(next, id).known ? 7 : 1) : day;
+    return next;
+  }
+  function recordListen(progress, id, day) {
+    const next = prepare(progress, id);
+    if (!validId(id) || !date(day)) return next;
+    const r = next.records[id];
+    r.listens = Math.min(1000000000, r.listens + 1);
+    r.lastSeen = !r.lastSeen || day > r.lastSeen ? day : r.lastSeen;
+    if (!r.nextReview) r.nextReview = day;
+    return next;
+  }
+  function mark(progress, id, action, day) {
+    const next = prepare(progress, id);
+    if (!validId(id) || !['known', 'easy', 'hard', 'learning', 'restore'].includes(action)) return next;
+    const r = next.records[id];
+    if (action === 'restore') { r.parked = false; return next; }
+    if (!date(day)) return next;
+    r.lastSeen = !r.lastSeen || day > r.lastSeen ? day : r.lastSeen;
+    if (action === 'known' || action === 'easy') {
+      r.manualKnown = true;
+      r.legacyKnown = false;
+      r.nextReview = after(day, 7);
+      if (action === 'easy') { r.difficulty = 'easy'; r.parked = true; }
+    } else {
+      r.manualKnown = false;
+      r.legacyKnown = false;
+      r.listenDays = [];
+      r.difficulty = action === 'hard' ? 'hard' : 'just-right';
+      r.parked = false;
+      r.nextReview = day;
+    }
+    return next;
+  }
+  function due(progress, id, day) {
+    if (!validId(id) || !date(day)) return false;
+    const r = getRecord(progress, id);
+    if (r.parked) return false;
+    return r.nextReview ? r.nextReview <= day : !status(progress, id).known;
+  }
+  function overview(progress, activity, validIds, day, goal) {
+    const ids = idList(validIds), allowed = new Set(ids);
+    const next=recordsReady.has(progress?.records)&&ids.every(id=>progress.records[id])?progress:normalise(progress,ids);
+    const dailyCount = d => {
+      const row = own(activity, d) && isObject(activity[d]) ? activity[d] : {};
+      return Array.isArray(row.ids) ? new Set(row.ids.filter(id => allowed.has(id))).size : 0;
+    };
+    const last7 = date(day) ? Array.from({length: 7}, (_, index) => {const d = after(day, index - 6); return {day: d, count: dailyCount(d)};}) : [];
+    const records = ids.map(id => next.records[id]);
+    return {
+      today: date(day) ? dailyCount(day) : 0,
+      goal: Math.max(1, Math.min(100, count(goal) || 2)),
+      known: records.filter(r=>r.manualKnown||r.legacyKnown||r.listenDays.length>=2).length,
+      checkedKnown: records.filter(r => r.listenDays.length >= 2).length,
+      parked: records.filter(r => r.parked).length,
+      total: ids.length,
+      activeDays: date(day) ? Object.keys(isObject(activity) ? activity : {}).filter(d => date(d) && d <= day && dailyCount(d) > 0).length : 0,
+      last7,
+      attempts: records.reduce((n, r) => n + r.attempts, 0),
+      correct: records.reduce((n, r) => n + r.correct, 0),
+      listens: records.reduce((n, r) => n + r.listens, 0)
+    };
+  }
+  function rank(progress, ids, day) {
+    return idList(ids).map((id, index) => ({id, index, r: getRecord(progress, id)})).sort((a, b) =>
+      Number(a.r.parked) - Number(b.r.parked) ||
+      Number(due(progress, b.id, day)) - Number(due(progress, a.id, day)) ||
+      Number(b.r.difficulty === 'hard') - Number(a.r.difficulty === 'hard') ||
+      Number(status(progress, a.id).known) - Number(status(progress, b.id).known) ||
+      (a.r.lastSeen || '').localeCompare(b.r.lastSeen || '') || a.index - b.index
+    ).map(item => item.id);
+  }
+  function compact(progress,comprehension){
+    const records={};
+    for(const id in progress.records){
+      const r=progress.records[id];
+      if(!r.lastSeen&&!r.attempts&&!r.listens&&!r.manualKnown&&!r.legacyKnown&&!r.parked&&!r.nextReview&&
+        !r.listenDays.length&&!r.speakingDays.length&&!comprehension[id]&&r.difficulty==='just-right')continue;
+      const entry={};
+      for(const k in r){
+        const v=r[k];
+        if(v&&v!=='just-right'&&(!Array.isArray(v)||v.length))entry[k]=v;
+      }
+      records[id]=entry;
+    }
+    return {...progress,records};
+  }
+  window.RIProgress = Object.freeze({compact,normalise, status, recordCheck, recordListen, mark, due, overview, rank});
+})();
+
+;
 window.openJapanese = function(data){
 ;
 for(const k of ["RI_DATA","RI_BOOK","RI_WORDS","RI_PAPERS","RI_CHARACTERS","RI_EXTRA_WORDS"]) window[k]=data[k];
@@ -3387,227 +3608,6 @@ island(color='#a5cda0',variant=0){const c=/^#[0-9a-f]{3,8}$/i.test(color)?color:
 })(window);
 
 ;
-/* Evidence-based progress records. Scheduling is a product heuristic, not a test of fluency. */
-(() => {
-  'use strict';
-  const BAD_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
-  const ID_LISTS = new Set(['ids', 'completedIds', 'sentenceIds', 'queue', 'recallQueue', 'missed']);
-  const own = (object, key) => !!object && Object.prototype.hasOwnProperty.call(object, key);
-  const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
-  const count = value => typeof value === 'number' && Number.isFinite(value) ? Math.min(1000000000, Math.max(0, Math.floor(value))) : 0;
-  const validId = value => typeof value === 'string' && /^[-a-zA-Z0-9_]{1,160}$/.test(value) && !BAD_KEYS.has(value);
-  function idList(values) {
-    if (!values || typeof values[Symbol.iterator] !== 'function') return [];
-    return [...new Set(Array.from(values).filter(validId))].slice(0, 20000);
-  }
-  function date(value) {
-    if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return null;
-    const stamp = new Date(value + 'T00:00:00.000Z');
-    return Number.isFinite(stamp.getTime()) && stamp.toISOString().slice(0, 10) === value ? value : null;
-  }
-  function stamp(value) {
-    if (date(value)) return value;
-    if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(value) || !date(value.slice(0, 10))) return null;
-    const parsed = new Date(value);
-    return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : null;
-  }
-  function after(day, days) {
-    if (!date(day)) return null;
-    const result = new Date(day + 'T00:00:00.000Z');
-    result.setUTCDate(result.getUTCDate() + days);
-    const output = result.toISOString().slice(0, 10);
-    return date(output);
-  }
-  function days(values) {
-    return Array.isArray(values) ? [...new Set(values.filter(date))].sort().slice(-3660) : [];
-  }
-  function record(raw) {
-    raw = isObject(raw) ? raw : {};
-    const read = key => own(raw, key) ? raw[key] : undefined;
-    const attempts = count(read('attempts'));
-    return {
-      manualKnown: read('manualKnown') === true,
-      legacyKnown: read('legacyKnown') === true,
-      listenDays: days(read('listenDays')),
-      difficulty: ['easy', 'hard', 'just-right'].includes(read('difficulty')) ? read('difficulty') : 'just-right',
-      parked: read('parked') === true,
-      attempts,
-      correct: Math.min(attempts, count(read('correct'))),
-      listens: count(read('listens')),
-      lastSeen: date(read('lastSeen')),
-      nextReview: date(read('nextReview')),
-      speakingDays: days(read('speakingDays'))
-    };
-  }
-  // Resume/session data belongs to the UI. Keep bounded JSON only; the UI validates its own schema.
-  function safeJSON(value, ids, key = '', depth = 0) {
-    if (depth > 8 || value === undefined) return undefined;
-    if (value === null || typeof value === 'boolean') return value;
-    if (typeof value === 'number') return Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER ? value : undefined;
-    if (typeof value === 'string') {
-      if (key === 'day' || key === 'date') return date(value) || undefined;
-      return value.slice(0, 20000);
-    }
-    if (Array.isArray(value)) {
-      if (ID_LISTS.has(key)) return value.slice(0, 20000).filter(id => validId(id) && ids.has(id));
-      return value.slice(0, 2000).map(item => safeJSON(item, ids, '', depth + 1)).filter(item => item !== undefined);
-    }
-    if (!isObject(value)) return undefined;
-    const out = {};
-    for (const name of Object.keys(value).slice(0, 100)) {
-      if (BAD_KEYS.has(name) || name.length > 120) continue;
-      const result = safeJSON(value[name], ids, name, depth + 1);
-      if (result !== undefined) out[name] = result;
-    }
-    return out;
-  }
-  const recordsReady=new WeakSet();
-  function normalise(raw, validIds, legacyComprehension = {}) {
-    raw = isObject(raw) ? raw : {};
-    const ids = new Set(idList(validIds));
-    const source = own(raw, 'records') && isObject(raw.records) ? raw.records : {};
-    const records = {};
-    for (const id of ids) {
-      const exists = own(source, id);
-      const entry = record(exists ? source[id] : null);
-      if (!exists && own(legacyComprehension, id) && typeof legacyComprehension[id] === 'number' && Number.isFinite(legacyComprehension[id]) && legacyComprehension[id] >= 2) entry.legacyKnown = true;
-      records[id] = entry;
-    }
-    const sessions = own(raw, 'sessions') && Array.isArray(raw.sessions) ? raw.sessions.slice(-1000).filter(isObject).map(item => safeJSON(item, ids)).filter(Boolean) : [];
-    const resume = own(raw, 'resume') && isObject(raw.resume) ? safeJSON(raw.resume, ids) : null;
-    recordsReady.add(records);
-    return {records, sessions, lastBackupAt: own(raw, 'lastBackupAt') ? stamp(raw.lastBackupAt) : null, resume};
-  }
-  function prepare(progress, id) {
-    if(recordsReady.has(progress?.records)&&validId(id)){
-      const records={...progress.records,[id]:record(progress.records[id])};
-      recordsReady.add(records);return {...progress,records};
-    }
-    const keys = isObject(progress?.records) ? Object.keys(progress.records) : [];
-    if (validId(id)) keys.push(id);
-    return normalise(progress, keys);
-  }
-  function getRecord(progress, id) {
-    return record(validId(id) && own(progress?.records, id) ? progress.records[id] : null);
-  }
-  function status(progress, id) {
-    const r = getRecord(progress, id);
-    if (r.listenDays.length >= 2) return {known: true, label: 'Known · checked', reason: 'Understood in listening checks without a kana hint on at least two separate days. This checks comprehension, not speaking or pronunciation.'};
-    if (r.manualKnown) return {known: true, label: 'Known · you marked', reason: r.parked ? 'You marked this as easy and parked it. It stays available for listening, but is not independently checked.' : 'You marked this as understood. This is your own assessment, not an independently checked result.'};
-    if (r.legacyKnown) return {known: true, label: 'Known · previous progress', reason: 'Kept from your previous comprehension score. It has not yet met the new listening-check rule.'};
-    if (r.attempts || r.listens || r.lastSeen || r.listenDays.length || r.speakingDays.length || r.difficulty === 'hard') return {known: false, label: 'Learning', reason: r.listenDays.length === 1 ? 'One day of listening success without a kana hint. Check again on another day, or mark it known yourself.' : 'Practice is recorded. Listening, reading, sentence building, and speaking are different kinds of evidence.'};
-    return {known: false, label: 'New', reason: 'No practice is recorded for this sentence yet.'};
-  }
-  function recordCheck(progress, id, options = {}) {
-    const next = prepare(progress, id);
-    const day = date(options.day);
-    if (!validId(id) || !day || typeof options.correct !== 'boolean') return next;
-    const r = next.records[id];
-    r.attempts = Math.min(1000000000, r.attempts + 1);
-    if (options.correct) r.correct = Math.min(r.attempts, r.correct + 1);
-    r.lastSeen = !r.lastSeen || day > r.lastSeen ? day : r.lastSeen;
-    // Missing hint information is not sufficient evidence of an unaided answer.
-    const unaided = options.hinted === false;
-    if (options.mode === 'listening' && unaided) {
-      if (options.correct) r.listenDays = days([...r.listenDays, day]);
-      else {
-        r.listenDays = [];
-        r.legacyKnown = false;
-      }
-    }
-    // Speaking days record self-rated recall; they never establish listening knowledge.
-    if (options.mode === 'recall' && unaided) r.speakingDays = options.correct ? days([...r.speakingDays, day]) : [];
-    r.nextReview = options.correct ? after(day, status(next, id).known ? 7 : 1) : day;
-    return next;
-  }
-  function recordListen(progress, id, day) {
-    const next = prepare(progress, id);
-    if (!validId(id) || !date(day)) return next;
-    const r = next.records[id];
-    r.listens = Math.min(1000000000, r.listens + 1);
-    r.lastSeen = !r.lastSeen || day > r.lastSeen ? day : r.lastSeen;
-    if (!r.nextReview) r.nextReview = day;
-    return next;
-  }
-  function mark(progress, id, action, day) {
-    const next = prepare(progress, id);
-    if (!validId(id) || !['known', 'easy', 'hard', 'learning', 'restore'].includes(action)) return next;
-    const r = next.records[id];
-    if (action === 'restore') { r.parked = false; return next; }
-    if (!date(day)) return next;
-    r.lastSeen = !r.lastSeen || day > r.lastSeen ? day : r.lastSeen;
-    if (action === 'known' || action === 'easy') {
-      r.manualKnown = true;
-      r.legacyKnown = false;
-      r.nextReview = after(day, 7);
-      if (action === 'easy') { r.difficulty = 'easy'; r.parked = true; }
-    } else {
-      r.manualKnown = false;
-      r.legacyKnown = false;
-      r.listenDays = [];
-      r.difficulty = action === 'hard' ? 'hard' : 'just-right';
-      r.parked = false;
-      r.nextReview = day;
-    }
-    return next;
-  }
-  function due(progress, id, day) {
-    if (!validId(id) || !date(day)) return false;
-    const r = getRecord(progress, id);
-    if (r.parked) return false;
-    return r.nextReview ? r.nextReview <= day : !status(progress, id).known;
-  }
-  function overview(progress, activity, validIds, day, goal) {
-    const ids = idList(validIds), allowed = new Set(ids);
-    const next=recordsReady.has(progress?.records)&&ids.every(id=>progress.records[id])?progress:normalise(progress,ids);
-    const dailyCount = d => {
-      const row = own(activity, d) && isObject(activity[d]) ? activity[d] : {};
-      return Array.isArray(row.ids) ? new Set(row.ids.filter(id => allowed.has(id))).size : 0;
-    };
-    const last7 = date(day) ? Array.from({length: 7}, (_, index) => {const d = after(day, index - 6); return {day: d, count: dailyCount(d)};}) : [];
-    const records = ids.map(id => next.records[id]);
-    return {
-      today: date(day) ? dailyCount(day) : 0,
-      goal: Math.max(1, Math.min(100, count(goal) || 2)),
-      known: records.filter(r=>r.manualKnown||r.legacyKnown||r.listenDays.length>=2).length,
-      checkedKnown: records.filter(r => r.listenDays.length >= 2).length,
-      parked: records.filter(r => r.parked).length,
-      total: ids.length,
-      activeDays: date(day) ? Object.keys(isObject(activity) ? activity : {}).filter(d => date(d) && d <= day && dailyCount(d) > 0).length : 0,
-      last7,
-      attempts: records.reduce((n, r) => n + r.attempts, 0),
-      correct: records.reduce((n, r) => n + r.correct, 0),
-      listens: records.reduce((n, r) => n + r.listens, 0)
-    };
-  }
-  function rank(progress, ids, day) {
-    return idList(ids).map((id, index) => ({id, index, r: getRecord(progress, id)})).sort((a, b) =>
-      Number(a.r.parked) - Number(b.r.parked) ||
-      Number(due(progress, b.id, day)) - Number(due(progress, a.id, day)) ||
-      Number(b.r.difficulty === 'hard') - Number(a.r.difficulty === 'hard') ||
-      Number(status(progress, a.id).known) - Number(status(progress, b.id).known) ||
-      (a.r.lastSeen || '').localeCompare(b.r.lastSeen || '') || a.index - b.index
-    ).map(item => item.id);
-  }
-  function compact(progress,comprehension){
-    const records={};
-    for(const id in progress.records){
-      const r=progress.records[id];
-      if(!r.lastSeen&&!r.attempts&&!r.listens&&!r.manualKnown&&!r.legacyKnown&&!r.parked&&!r.nextReview&&
-        !r.listenDays.length&&!r.speakingDays.length&&!comprehension[id]&&r.difficulty==='just-right')continue;
-      const entry={};
-      for(const k in r){
-        const v=r[k];
-        if(v&&v!=='just-right'&&(!Array.isArray(v)||v.length))entry[k]=v;
-      }
-      records[id]=entry;
-    }
-    return {...progress,records};
-  }
-  window.RIProgress = Object.freeze({compact,normalise, status, recordCheck, recordListen, mark, due, overview, rank});
-})();
-
-;
 'use strict';
 // Keep the actual spelling and the supplied reading paired. A run like 今日
 // has one reading, so it must never be split into guessed per-character sounds.
@@ -5090,7 +5090,7 @@ window.RIWalk = (() => {
 ;
 };
 ;
-(()=>{const locales={"en":{"tag":"en","learn":"Learning language","mean":"Meanings","create":"Create","title":"Island name","lines":"Text → meaning","save":"Save","load":"Import","export":"Export","courses":"Find courses","empty":"No course found","download":"Download","delete":"Delete course","cancel":"Cancel","listen":"Listen","pause":"Pause","resume":"Resume","next":"Next","review":"Review","show":"Reveal","known":"Remembered","reading":"Reading","latin":"Latin","highlight":"Highlight","missing":"No translation","voice":"Local voice unavailable","error":"Action failed","original":"Original","close":"Close","display":"Text options","japan":"Japanese · JLPT and kanji","line":"Line","word":"Word","sentence":"Sentence"},"fr":{"tag":"fr","learn":"Langue étudiée","mean":"Traductions","create":"Créer","title":"Nom de l’île","lines":"Texte → traduction","save":"Enregistrer","load":"Importer","export":"Exporter","courses":"Chercher des cours","empty":"Aucun cours disponible","download":"Télécharger","delete":"Supprimer le cours","cancel":"Annuler","listen":"Écouter","pause":"Pause","resume":"Reprendre","next":"Suivant","review":"Réviser","show":"Afficher","known":"Mémorisé","reading":"Lecture","latin":"Latin","highlight":"Surligner","missing":"Traduction indisponible","voice":"Voix locale indisponible","error":"Action impossible","original":"Original","close":"Fermer","display":"Affichage","japan":"Japonais · JLPT et kanji","line":"Ligne","word":"Mot","sentence":"Phrase"},"zh":{"tag":"zh","learn":"学习语言","mean":"释义","create":"创建","title":"岛屿名称","lines":"原文 → 释义","save":"保存","load":"导入","export":"导出","courses":"查找课程","empty":"没有课程","download":"下载","delete":"删除课程","cancel":"取消","listen":"听读","pause":"暂停","resume":"继续","next":"下一条","review":"复习","show":"显示","known":"已记住","reading":"读音","latin":"拉丁字母","highlight":"高亮","missing":"暂无翻译","voice":"无本地语音","error":"操作失败","original":"原文","close":"关闭","display":"文字设置","japan":"日语 · JLPT 和汉字","line":"行","word":"词","sentence":"句子"},"hi":{"tag":"hi","learn":"अध्ययन भाषा","mean":"अर्थ","create":"बनाएँ","title":"द्वीप का नाम","lines":"पाठ → अर्थ","save":"सहेजें","load":"आयात","export":"निर्यात","courses":"पाठ्यक्रम खोजें","empty":"कोई पाठ्यक्रम नहीं","download":"डाउनलोड","delete":"पाठ्यक्रम हटाएँ","cancel":"रद्द करें","listen":"सुनें","pause":"रोकें","resume":"जारी रखें","next":"अगला","review":"दोहराएँ","show":"दिखाएँ","known":"याद है","reading":"उच्चारण","latin":"लैटिन","highlight":"हाइलाइट","missing":"अनुवाद नहीं है","voice":"स्थानीय आवाज़ उपलब्ध नहीं","error":"कार्य विफल","original":"मूल","close":"बंद करें","display":"पाठ विकल्प","japan":"जापानी · JLPT और कांजी","line":"पंक्ति","word":"शब्द","sentence":"वाक्य"},"es":{"tag":"es","learn":"Idioma de estudio","mean":"Significados","create":"Crear","title":"Nombre de la isla","lines":"Texto → significado","save":"Guardar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sin cursos","download":"Descargar","delete":"Eliminar curso","cancel":"Cancelar","listen":"Escuchar","pause":"Pausa","resume":"Continuar","next":"Siguiente","review":"Repasar","show":"Mostrar","known":"Lo sabía","reading":"Lectura","latin":"Latino","highlight":"Resaltar","missing":"Sin traducción","voice":"Voz local no disponible","error":"Error","original":"Original","close":"Cerrar","display":"Opciones de texto","japan":"Japonés · JLPT y kanji","line":"Línea","word":"Palabra","sentence":"Frase"},"ar":{"tag":"ar","learn":"لغة الدراسة","mean":"المعاني","create":"إنشاء","title":"اسم الجزيرة","lines":"النص ← المعنى","save":"حفظ","load":"استيراد","export":"تصدير","courses":"البحث عن دورات","empty":"لا توجد دورات","download":"تنزيل","delete":"حذف الدورة","cancel":"إلغاء","listen":"استماع","pause":"إيقاف مؤقت","resume":"متابعة","next":"التالي","review":"مراجعة","show":"إظهار","known":"تذكرت","reading":"القراءة","latin":"اللاتينية","highlight":"تمييز","missing":"لا توجد ترجمة","voice":"الصوت المحلي غير متاح","error":"تعذّر الإجراء","original":"الأصل","close":"إغلاق","display":"خيارات النص","japan":"اليابانية · JLPT وكانجي","line":"سطر","word":"كلمة","sentence":"جملة"},"bn":{"tag":"bn","learn":"শেখার ভাষা","mean":"অর্থ","create":"তৈরি করুন","title":"দ্বীপের নাম","lines":"পাঠ → অর্থ","save":"সংরক্ষণ","load":"আমদানি","export":"রপ্তানি","courses":"কোর্স খুঁজুন","empty":"কোর্স নেই","download":"ডাউনলোড","delete":"কোর্স মুছুন","cancel":"বাতিল","listen":"শুনুন","pause":"বিরতি","resume":"চালিয়ে যান","next":"পরবর্তী","review":"ঝালাই","show":"দেখান","known":"মনে আছে","reading":"উচ্চারণ","latin":"লাতিন","highlight":"হাইলাইট","missing":"অনুবাদ নেই","voice":"স্থানীয় কণ্ঠ নেই","error":"ব্যর্থ হয়েছে","original":"মূল","close":"বন্ধ করুন","display":"পাঠের বিকল্প","japan":"জাপানি · JLPT ও কাঞ্জি","line":"লাইন","word":"শব্দ","sentence":"বাক্য"},"pt":{"tag":"pt","learn":"Idioma de estudo","mean":"Significados","create":"Criar","title":"Nome da ilha","lines":"Texto → significado","save":"Salvar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sem cursos","download":"Baixar","delete":"Excluir curso","cancel":"Cancelar","listen":"Ouvir","pause":"Pausar","resume":"Continuar","next":"Próximo","review":"Revisar","show":"Mostrar","known":"Lembrei","reading":"Leitura","latin":"Latim","highlight":"Destacar","missing":"Sem tradução","voice":"Voz local indisponível","error":"Falha","original":"Original","close":"Fechar","display":"Opções de texto","japan":"Japonês · JLPT e kanji","line":"Linha","word":"Palavra","sentence":"Frase"},"id":{"tag":"id","learn":"Bahasa yang dipelajari","mean":"Arti","create":"Buat","title":"Nama pulau","lines":"Teks → arti","save":"Simpan","load":"Impor","export":"Ekspor","courses":"Cari kursus","empty":"Tidak ada kursus","download":"Unduh","delete":"Hapus kursus","cancel":"Batal","listen":"Dengarkan","pause":"Jeda","resume":"Lanjutkan","next":"Berikutnya","review":"Ulangi","show":"Tampilkan","known":"Ingat","reading":"Bacaan","latin":"Latin","highlight":"Sorot","missing":"Tidak ada terjemahan","voice":"Suara lokal tidak tersedia","error":"Gagal","original":"Asli","close":"Tutup","display":"Opsi teks","japan":"Bahasa Jepang · JLPT dan kanji","line":"Baris","word":"Kata","sentence":"Kalimat"},"ur":{"tag":"ur","learn":"مطالعے کی زبان","mean":"معانی","create":"بنائیں","title":"جزیرے کا نام","lines":"متن ← معنی","save":"محفوظ کریں","load":"درآمد","export":"برآمد","courses":"کورس تلاش کریں","empty":"کوئی کورس نہیں","download":"ڈاؤن لوڈ","delete":"کورس حذف کریں","cancel":"منسوخ","listen":"سنیں","pause":"وقفہ","resume":"جاری رکھیں","next":"اگلا","review":"دہرائیں","show":"دکھائیں","known":"یاد ہے","reading":"تلفظ","latin":"لاطینی","highlight":"نمایاں کریں","missing":"ترجمہ نہیں","voice":"مقامی آواز دستیاب نہیں","error":"ناکام","original":"اصل","close":"بند کریں","display":"متن کے اختیارات","japan":"جاپانی · JLPT اور کانجی","line":"سطر","word":"لفظ","sentence":"جملہ"},"ja":{"tag":"ja","learn":"学習言語","mean":"意味","create":"作成","title":"島の名前","lines":"原文 → 意味","save":"保存","load":"読み込む","export":"書き出す","courses":"コースを探す","empty":"コースなし","download":"ダウンロード","delete":"コースを削除","cancel":"キャンセル","listen":"聞く","pause":"一時停止","resume":"再開","next":"次へ","review":"復習","show":"表示","known":"覚えた","reading":"読み方","latin":"ローマ字","highlight":"強調表示","missing":"翻訳なし","voice":"端末の音声なし","error":"操作に失敗しました","original":"原文","close":"閉じる","display":"文字設定","japan":"日本語 · JLPTと漢字","line":"行","word":"単語","sentence":"文"},"de":{"tag":"de","learn":"Lernsprache","mean":"Bedeutungen","create":"Erstellen","title":"Inselname","lines":"Text → Bedeutung","save":"Speichern","load":"Importieren","export":"Exportieren","courses":"Kurse suchen","empty":"Keine Kurse","download":"Herunterladen","delete":"Kurs löschen","cancel":"Abbrechen","listen":"Anhören","pause":"Pause","resume":"Fortsetzen","next":"Weiter","review":"Wiederholen","show":"Anzeigen","known":"Gewusst","reading":"Lesung","latin":"Lateinisch","highlight":"Hervorheben","missing":"Keine Übersetzung","voice":"Lokale Stimme fehlt","error":"Fehlgeschlagen","original":"Original","close":"Schließen","display":"Textoptionen","japan":"Japanisch · JLPT und Kanji","line":"Zeile","word":"Wort","sentence":"Satz"},"ko":{"tag":"ko","learn":"학습 언어","mean":"뜻","create":"만들기","title":"섬 이름","lines":"본문 → 뜻","save":"저장","load":"가져오기","export":"내보내기","courses":"강좌 찾기","empty":"강좌 없음","download":"다운로드","delete":"강좌 삭제","cancel":"취소","listen":"듣기","pause":"일시 정지","resume":"계속","next":"다음","review":"복습","show":"보기","known":"기억함","reading":"읽기","latin":"로마자","highlight":"강조","missing":"번역 없음","voice":"기기 음성 없음","error":"실패","original":"원문","close":"닫기","display":"텍스트 설정","japan":"일본어 · JLPT 및 한자","line":"줄","word":"단어","sentence":"문장"},"it":{"tag":"it","learn":"Lingua di studio","mean":"Significati","create":"Crea","title":"Nome dell’isola","lines":"Testo → significato","save":"Salva","load":"Importa","export":"Esporta","courses":"Cerca corsi","empty":"Nessun corso","download":"Scarica","delete":"Elimina corso","cancel":"Annulla","listen":"Ascolta","pause":"Pausa","resume":"Riprendi","next":"Avanti","review":"Ripassa","show":"Mostra","known":"Ricordato","reading":"Lettura","latin":"Latino","highlight":"Evidenzia","missing":"Nessuna traduzione","voice":"Voce locale non disponibile","error":"Errore","original":"Originale","close":"Chiudi","display":"Opzioni di testo","japan":"Giapponese · JLPT e kanji","line":"Riga","word":"Parola","sentence":"Frase"},"th":{"tag":"th","learn":"ภาษาที่เรียน","mean":"ความหมาย","create":"สร้าง","title":"ชื่อเกาะ","lines":"ข้อความ → ความหมาย","save":"บันทึก","load":"นำเข้า","export":"ส่งออก","courses":"ค้นหาหลักสูตร","empty":"ไม่มีหลักสูตร","download":"ดาวน์โหลด","delete":"ลบหลักสูตร","cancel":"ยกเลิก","listen":"ฟัง","pause":"หยุดชั่วคราว","resume":"เล่นต่อ","next":"ถัดไป","review":"ทบทวน","show":"แสดง","known":"จำได้","reading":"คำอ่าน","latin":"อักษรละติน","highlight":"เน้น","missing":"ไม่มีคำแปล","voice":"ไม่มีเสียงในเครื่อง","error":"ไม่สำเร็จ","original":"ต้นฉบับ","close":"ปิด","display":"ตัวเลือกข้อความ","japan":"ภาษาญี่ปุ่น · JLPT และคันจิ","line":"บรรทัด","word":"คำ","sentence":"ประโยค"},"ru":{"tag":"ru","learn":"Язык изучения","mean":"Значения","create":"Создать","title":"Название острова","lines":"Текст → значение","save":"Сохранить","load":"Импорт","export":"Экспорт","courses":"Найти курсы","empty":"Нет курсов","download":"Скачать","delete":"Удалить курс","cancel":"Отмена","listen":"Слушать","pause":"Пауза","resume":"Продолжить","next":"Далее","review":"Повторить","show":"Показать","known":"Помню","reading":"Чтение","latin":"Латиница","highlight":"Выделить","missing":"Нет перевода","voice":"Нет локального голоса","error":"Ошибка","original":"Оригинал","close":"Закрыть","display":"Настройки текста","japan":"Японский · JLPT и кандзи","line":"Строка","word":"Слово","sentence":"Предложение"},"tr":{"tag":"tr","learn":"Öğrenilen dil","mean":"Anlamlar","create":"Oluştur","title":"Ada adı","lines":"Metin → anlam","save":"Kaydet","load":"İçe aktar","export":"Dışa aktar","courses":"Kurs ara","empty":"Kurs yok","download":"İndir","delete":"Kursu sil","cancel":"İptal","listen":"Dinle","pause":"Duraklat","resume":"Devam","next":"Sonraki","review":"Tekrarla","show":"Göster","known":"Hatırladım","reading":"Okunuş","latin":"Latin","highlight":"Vurgula","missing":"Çeviri yok","voice":"Yerel ses yok","error":"Başarısız","original":"Özgün","close":"Kapat","display":"Metin seçenekleri","japan":"Japonca · JLPT ve kanji","line":"Satır","word":"Kelime","sentence":"Cümle"},"vi":{"tag":"vi","learn":"Ngôn ngữ học","mean":"Nghĩa","create":"Tạo","title":"Tên đảo","lines":"Văn bản → nghĩa","save":"Lưu","load":"Nhập","export":"Xuất","courses":"Tìm khóa học","empty":"Không có khóa học","download":"Tải về","delete":"Xóa khóa học","cancel":"Hủy","listen":"Nghe","pause":"Tạm dừng","resume":"Tiếp tục","next":"Tiếp","review":"Ôn tập","show":"Hiện","known":"Đã nhớ","reading":"Cách đọc","latin":"Chữ Latinh","highlight":"Tô sáng","missing":"Không có bản dịch","voice":"Không có giọng đọc cục bộ","error":"Thất bại","original":"Bản gốc","close":"Đóng","display":"Tùy chọn văn bản","japan":"Tiếng Nhật · JLPT và kanji","line":"Dòng","word":"Từ","sentence":"Câu"},"nl":{"tag":"nl","learn":"Leertaal","mean":"Betekenissen","create":"Maken","title":"Eilandnaam","lines":"Tekst → betekenis","save":"Opslaan","load":"Importeren","export":"Exporteren","courses":"Cursussen zoeken","empty":"Geen cursussen","download":"Downloaden","delete":"Cursus verwijderen","cancel":"Annuleren","listen":"Luisteren","pause":"Pauze","resume":"Hervatten","next":"Volgende","review":"Herhalen","show":"Tonen","known":"Onthouden","reading":"Lezing","latin":"Latijns","highlight":"Markeren","missing":"Geen vertaling","voice":"Geen lokale stem","error":"Mislukt","original":"Origineel","close":"Sluiten","display":"Tekstopties","japan":"Japans · JLPT en kanji","line":"Regel","word":"Woord","sentence":"Zin"},"pl":{"tag":"pl","learn":"Język nauki","mean":"Znaczenia","create":"Utwórz","title":"Nazwa wyspy","lines":"Tekst → znaczenie","save":"Zapisz","load":"Importuj","export":"Eksportuj","courses":"Znajdź kursy","empty":"Brak kursów","download":"Pobierz","delete":"Usuń kurs","cancel":"Anuluj","listen":"Słuchaj","pause":"Pauza","resume":"Wznów","next":"Dalej","review":"Powtórka","show":"Pokaż","known":"Pamiętam","reading":"Czytanie","latin":"Łacinka","highlight":"Podświetl","missing":"Brak tłumaczenia","voice":"Brak lokalnego głosu","error":"Błąd","original":"Oryginał","close":"Zamknij","display":"Opcje tekstu","japan":"Japoński · JLPT i kanji","line":"Wiersz","word":"Słowo","sentence":"Zdanie"},"sv":{"tag":"sv","learn":"Studiespråk","mean":"Betydelser","create":"Skapa","title":"Öns namn","lines":"Text → betydelse","save":"Spara","load":"Importera","export":"Exportera","courses":"Sök kurser","empty":"Inga kurser","download":"Ladda ner","delete":"Ta bort kurs","cancel":"Avbryt","listen":"Lyssna","pause":"Paus","resume":"Fortsätt","next":"Nästa","review":"Repetera","show":"Visa","known":"Kom ihåg","reading":"Läsning","latin":"Latinsk","highlight":"Markera","missing":"Ingen översättning","voice":"Lokal röst saknas","error":"Misslyckades","original":"Original","close":"Stäng","display":"Textalternativ","japan":"Japanska · JLPT och kanji","line":"Rad","word":"Ord","sentence":"Mening"},"el":{"tag":"el","learn":"Γλώσσα εκμάθησης","mean":"Σημασίες","create":"Δημιουργία","title":"Όνομα νησιού","lines":"Κείμενο → σημασία","save":"Αποθήκευση","load":"Εισαγωγή","export":"Εξαγωγή","courses":"Αναζήτηση μαθημάτων","empty":"Δεν υπάρχουν μαθήματα","download":"Λήψη","delete":"Διαγραφή μαθήματος","cancel":"Ακύρωση","listen":"Ακρόαση","pause":"Παύση","resume":"Συνέχεια","next":"Επόμενο","review":"Επανάληψη","show":"Εμφάνιση","known":"Το θυμήθηκα","reading":"Ανάγνωση","latin":"Λατινικά","highlight":"Επισήμανση","missing":"Χωρίς μετάφραση","voice":"Δεν υπάρχει τοπική φωνή","error":"Αποτυχία","original":"Πρωτότυπο","close":"Κλείσιμο","display":"Επιλογές κειμένου","japan":"Ιαπωνικά · JLPT και κάντζι","line":"Γραμμή","word":"Λέξη","sentence":"Πρόταση"},"sw":{"tag":"sw","learn":"Lugha ya kujifunza","mean":"Maana","create":"Unda","title":"Jina la kisiwa","lines":"Maandishi → maana","save":"Hifadhi","load":"Ingiza","export":"Hamisha","courses":"Tafuta kozi","empty":"Hakuna kozi","download":"Pakua","delete":"Futa kozi","cancel":"Ghairi","listen":"Sikiliza","pause":"Sitisha","resume":"Endelea","next":"Ifuatayo","review":"Rudia","show":"Onyesha","known":"Nimekumbuka","reading":"Matamshi","latin":"Kilatini","highlight":"Angazia","missing":"Hakuna tafsiri","voice":"Hakuna sauti ya kifaa","error":"Imeshindikana","original":"Asili","close":"Funga","display":"Chaguo za maandishi","japan":"Kijapani · JLPT na kanji","line":"Mstari","word":"Neno","sentence":"Sentensi"},"uk":{"tag":"uk","learn":"Мова вивчення","mean":"Значення","create":"Створити","title":"Назва острова","lines":"Текст → значення","save":"Зберегти","load":"Імпорт","export":"Експорт","courses":"Знайти курси","empty":"Немає курсів","download":"Завантажити","delete":"Видалити курс","cancel":"Скасувати","listen":"Слухати","pause":"Пауза","resume":"Продовжити","next":"Далі","review":"Повторити","show":"Показати","known":"Пам’ятаю","reading":"Читання","latin":"Латиниця","highlight":"Виділити","missing":"Немає перекладу","voice":"Немає локального голосу","error":"Помилка","original":"Оригінал","close":"Закрити","display":"Параметри тексту","japan":"Японська · JLPT і кандзі","line":"Рядок","word":"Слово","sentence":"Речення"},"cy":{"tag":"cy","learn":"Iaith ddysgu","mean":"Ystyron","create":"Creu","title":"Enw’r ynys","lines":"Testun → ystyr","save":"Cadw","load":"Mewnforio","export":"Allforio","courses":"Chwilio am gyrsiau","empty":"Dim cyrsiau","download":"Lawrlwytho","delete":"Dileu cwrs","cancel":"Canslo","listen":"Gwrando","pause":"Oedi","resume":"Parhau","next":"Nesaf","review":"Adolygu","show":"Dangos","known":"Cofiais","reading":"Darlleniad","latin":"Lladin","highlight":"Amlygu","missing":"Dim cyfieithiad","voice":"Dim llais lleol","error":"Methiant","original":"Gwreiddiol","close":"Cau","display":"Dewisiadau testun","japan":"Japaneg · JLPT a kanji","line":"Llinell","word":"Gair","sentence":"Brawddeg"}};
+(()=>{const locales={"en":{"tag":"en","learn":"Learning language","mean":"Meanings","create":"Create","title":"Island name","lines":"Text → meaning","save":"Save","load":"Import","export":"Export","courses":"Find courses","empty":"No course found","download":"Download","delete":"Delete course","cancel":"Cancel","listen":"Listen","pause":"Pause","resume":"Resume","next":"Next","review":"Review","show":"Reveal","known":"Remembered","reading":"Reading","latin":"Latin","highlight":"Highlight","missing":"No translation","voice":"Local voice unavailable","error":"Action failed","original":"Original","close":"Close","display":"Text options","japan":"Japanese · JLPT and kanji","line":"Line","word":"Word","sentence":"Sentence","backup":"Library backup","again":"Again","spacing":"Word spacing","markers":"Word boundaries","ruby":"Above the text"},"fr":{"tag":"fr","learn":"Langue étudiée","mean":"Traductions","create":"Créer","title":"Nom de l’île","lines":"Texte → traduction","save":"Enregistrer","load":"Importer","export":"Exporter","courses":"Chercher des cours","empty":"Aucun cours disponible","download":"Télécharger","delete":"Supprimer le cours","cancel":"Annuler","listen":"Écouter","pause":"Pause","resume":"Reprendre","next":"Suivant","review":"Réviser","show":"Afficher","known":"Mémorisé","reading":"Lecture","latin":"Latin","highlight":"Surligner","missing":"Traduction indisponible","voice":"Voix locale indisponible","error":"Action impossible","original":"Original","close":"Fermer","display":"Affichage","japan":"Japonais · JLPT et kanji","line":"Ligne","word":"Mot","sentence":"Phrase","backup":"Sauvegarde de la bibliothèque","again":"À revoir","spacing":"Espacement des mots","markers":"Limites des mots","ruby":"Au-dessus du texte"},"zh":{"tag":"zh","learn":"学习语言","mean":"释义","create":"创建","title":"岛屿名称","lines":"原文 → 释义","save":"保存","load":"导入","export":"导出","courses":"查找课程","empty":"没有课程","download":"下载","delete":"删除课程","cancel":"取消","listen":"听读","pause":"暂停","resume":"继续","next":"下一条","review":"复习","show":"显示","known":"已记住","reading":"读音","latin":"拉丁字母","highlight":"高亮","missing":"暂无翻译","voice":"无本地语音","error":"操作失败","original":"原文","close":"关闭","display":"文字设置","japan":"日语 · JLPT 和汉字","line":"行","word":"词","sentence":"句子","backup":"备份资料库","again":"再来一次","spacing":"词间距","markers":"词边界","ruby":"上方注音"},"hi":{"tag":"hi","learn":"अध्ययन भाषा","mean":"अर्थ","create":"बनाएँ","title":"द्वीप का नाम","lines":"पाठ → अर्थ","save":"सहेजें","load":"आयात","export":"निर्यात","courses":"पाठ्यक्रम खोजें","empty":"कोई पाठ्यक्रम नहीं","download":"डाउनलोड","delete":"पाठ्यक्रम हटाएँ","cancel":"रद्द करें","listen":"सुनें","pause":"रोकें","resume":"जारी रखें","next":"अगला","review":"दोहराएँ","show":"दिखाएँ","known":"याद है","reading":"उच्चारण","latin":"लैटिन","highlight":"हाइलाइट","missing":"अनुवाद नहीं है","voice":"स्थानीय आवाज़ उपलब्ध नहीं","error":"कार्य विफल","original":"मूल","close":"बंद करें","display":"पाठ विकल्प","japan":"जापानी · JLPT और कांजी","line":"पंक्ति","word":"शब्द","sentence":"वाक्य","backup":"संग्रह बैकअप","again":"फिर से","spacing":"शब्दों की दूरी","markers":"शब्द सीमाएँ","ruby":"पाठ के ऊपर"},"es":{"tag":"es","learn":"Idioma de estudio","mean":"Significados","create":"Crear","title":"Nombre de la isla","lines":"Texto → significado","save":"Guardar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sin cursos","download":"Descargar","delete":"Eliminar curso","cancel":"Cancelar","listen":"Escuchar","pause":"Pausa","resume":"Continuar","next":"Siguiente","review":"Repasar","show":"Mostrar","known":"Lo sabía","reading":"Lectura","latin":"Latino","highlight":"Resaltar","missing":"Sin traducción","voice":"Voz local no disponible","error":"Error","original":"Original","close":"Cerrar","display":"Opciones de texto","japan":"Japonés · JLPT y kanji","line":"Línea","word":"Palabra","sentence":"Frase","backup":"Copia de la biblioteca","again":"Otra vez","spacing":"Espacio entre palabras","markers":"Límites de palabras","ruby":"Encima del texto"},"ar":{"tag":"ar","learn":"لغة الدراسة","mean":"المعاني","create":"إنشاء","title":"اسم الجزيرة","lines":"النص ← المعنى","save":"حفظ","load":"استيراد","export":"تصدير","courses":"البحث عن دورات","empty":"لا توجد دورات","download":"تنزيل","delete":"حذف الدورة","cancel":"إلغاء","listen":"استماع","pause":"إيقاف مؤقت","resume":"متابعة","next":"التالي","review":"مراجعة","show":"إظهار","known":"تذكرت","reading":"القراءة","latin":"اللاتينية","highlight":"تمييز","missing":"لا توجد ترجمة","voice":"الصوت المحلي غير متاح","error":"تعذّر الإجراء","original":"الأصل","close":"إغلاق","display":"خيارات النص","japan":"اليابانية · JLPT وكانجي","line":"سطر","word":"كلمة","sentence":"جملة","backup":"نسخة المكتبة","again":"مرة أخرى","spacing":"تباعد الكلمات","markers":"حدود الكلمات","ruby":"فوق النص"},"bn":{"tag":"bn","learn":"শেখার ভাষা","mean":"অর্থ","create":"তৈরি করুন","title":"দ্বীপের নাম","lines":"পাঠ → অর্থ","save":"সংরক্ষণ","load":"আমদানি","export":"রপ্তানি","courses":"কোর্স খুঁজুন","empty":"কোর্স নেই","download":"ডাউনলোড","delete":"কোর্স মুছুন","cancel":"বাতিল","listen":"শুনুন","pause":"বিরতি","resume":"চালিয়ে যান","next":"পরবর্তী","review":"ঝালাই","show":"দেখান","known":"মনে আছে","reading":"উচ্চারণ","latin":"লাতিন","highlight":"হাইলাইট","missing":"অনুবাদ নেই","voice":"স্থানীয় কণ্ঠ নেই","error":"ব্যর্থ হয়েছে","original":"মূল","close":"বন্ধ করুন","display":"পাঠের বিকল্প","japan":"জাপানি · JLPT ও কাঞ্জি","line":"লাইন","word":"শব্দ","sentence":"বাক্য","backup":"গ্রন্থাগারের ব্যাকআপ","again":"আবার","spacing":"শব্দের ফাঁক","markers":"শব্দের সীমানা","ruby":"পাঠের উপরে"},"pt":{"tag":"pt","learn":"Idioma de estudo","mean":"Significados","create":"Criar","title":"Nome da ilha","lines":"Texto → significado","save":"Salvar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sem cursos","download":"Baixar","delete":"Excluir curso","cancel":"Cancelar","listen":"Ouvir","pause":"Pausar","resume":"Continuar","next":"Próximo","review":"Revisar","show":"Mostrar","known":"Lembrei","reading":"Leitura","latin":"Latim","highlight":"Destacar","missing":"Sem tradução","voice":"Voz local indisponível","error":"Falha","original":"Original","close":"Fechar","display":"Opções de texto","japan":"Japonês · JLPT e kanji","line":"Linha","word":"Palavra","sentence":"Frase","backup":"Backup da biblioteca","again":"De novo","spacing":"Espaço entre palavras","markers":"Limites das palavras","ruby":"Acima do texto"},"id":{"tag":"id","learn":"Bahasa yang dipelajari","mean":"Arti","create":"Buat","title":"Nama pulau","lines":"Teks → arti","save":"Simpan","load":"Impor","export":"Ekspor","courses":"Cari kursus","empty":"Tidak ada kursus","download":"Unduh","delete":"Hapus kursus","cancel":"Batal","listen":"Dengarkan","pause":"Jeda","resume":"Lanjutkan","next":"Berikutnya","review":"Ulangi","show":"Tampilkan","known":"Ingat","reading":"Bacaan","latin":"Latin","highlight":"Sorot","missing":"Tidak ada terjemahan","voice":"Suara lokal tidak tersedia","error":"Gagal","original":"Asli","close":"Tutup","display":"Opsi teks","japan":"Bahasa Jepang · JLPT dan kanji","line":"Baris","word":"Kata","sentence":"Kalimat","backup":"Cadangan pustaka","again":"Ulangi lagi","spacing":"Jarak kata","markers":"Batas kata","ruby":"Di atas teks"},"ur":{"tag":"ur","learn":"مطالعے کی زبان","mean":"معانی","create":"بنائیں","title":"جزیرے کا نام","lines":"متن ← معنی","save":"محفوظ کریں","load":"درآمد","export":"برآمد","courses":"کورس تلاش کریں","empty":"کوئی کورس نہیں","download":"ڈاؤن لوڈ","delete":"کورس حذف کریں","cancel":"منسوخ","listen":"سنیں","pause":"وقفہ","resume":"جاری رکھیں","next":"اگلا","review":"دہرائیں","show":"دکھائیں","known":"یاد ہے","reading":"تلفظ","latin":"لاطینی","highlight":"نمایاں کریں","missing":"ترجمہ نہیں","voice":"مقامی آواز دستیاب نہیں","error":"ناکام","original":"اصل","close":"بند کریں","display":"متن کے اختیارات","japan":"جاپانی · JLPT اور کانجی","line":"سطر","word":"لفظ","sentence":"جملہ","backup":"لائبریری کا بیک اپ","again":"دوبارہ","spacing":"الفاظ کا فاصلہ","markers":"الفاظ کی حد","ruby":"متن کے اوپر"},"ja":{"tag":"ja","learn":"学習言語","mean":"意味","create":"作成","title":"島の名前","lines":"原文 → 意味","save":"保存","load":"読み込む","export":"書き出す","courses":"コースを探す","empty":"コースなし","download":"ダウンロード","delete":"コースを削除","cancel":"キャンセル","listen":"聞く","pause":"一時停止","resume":"再開","next":"次へ","review":"復習","show":"表示","known":"覚えた","reading":"読み方","latin":"ローマ字","highlight":"強調表示","missing":"翻訳なし","voice":"端末の音声なし","error":"操作に失敗しました","original":"原文","close":"閉じる","display":"文字設定","japan":"日本語 · JLPTと漢字","line":"行","word":"単語","sentence":"文","backup":"ライブラリのバックアップ","again":"もう一度","spacing":"単語の間隔","markers":"単語の区切り","ruby":"振り仮名"},"de":{"tag":"de","learn":"Lernsprache","mean":"Bedeutungen","create":"Erstellen","title":"Inselname","lines":"Text → Bedeutung","save":"Speichern","load":"Importieren","export":"Exportieren","courses":"Kurse suchen","empty":"Keine Kurse","download":"Herunterladen","delete":"Kurs löschen","cancel":"Abbrechen","listen":"Anhören","pause":"Pause","resume":"Fortsetzen","next":"Weiter","review":"Wiederholen","show":"Anzeigen","known":"Gewusst","reading":"Lesung","latin":"Lateinisch","highlight":"Hervorheben","missing":"Keine Übersetzung","voice":"Lokale Stimme fehlt","error":"Fehlgeschlagen","original":"Original","close":"Schließen","display":"Textoptionen","japan":"Japanisch · JLPT und Kanji","line":"Zeile","word":"Wort","sentence":"Satz","backup":"Bibliothek sichern","again":"Noch einmal","spacing":"Wortabstand","markers":"Wortgrenzen","ruby":"Über dem Text"},"ko":{"tag":"ko","learn":"학습 언어","mean":"뜻","create":"만들기","title":"섬 이름","lines":"본문 → 뜻","save":"저장","load":"가져오기","export":"내보내기","courses":"강좌 찾기","empty":"강좌 없음","download":"다운로드","delete":"강좌 삭제","cancel":"취소","listen":"듣기","pause":"일시 정지","resume":"계속","next":"다음","review":"복습","show":"보기","known":"기억함","reading":"읽기","latin":"로마자","highlight":"강조","missing":"번역 없음","voice":"기기 음성 없음","error":"실패","original":"원문","close":"닫기","display":"텍스트 설정","japan":"일본어 · JLPT 및 한자","line":"줄","word":"단어","sentence":"문장","backup":"보관함 백업","again":"다시","spacing":"단어 간격","markers":"단어 경계","ruby":"본문 위"},"it":{"tag":"it","learn":"Lingua di studio","mean":"Significati","create":"Crea","title":"Nome dell’isola","lines":"Testo → significato","save":"Salva","load":"Importa","export":"Esporta","courses":"Cerca corsi","empty":"Nessun corso","download":"Scarica","delete":"Elimina corso","cancel":"Annulla","listen":"Ascolta","pause":"Pausa","resume":"Riprendi","next":"Avanti","review":"Ripassa","show":"Mostra","known":"Ricordato","reading":"Lettura","latin":"Latino","highlight":"Evidenzia","missing":"Nessuna traduzione","voice":"Voce locale non disponibile","error":"Errore","original":"Originale","close":"Chiudi","display":"Opzioni di testo","japan":"Giapponese · JLPT e kanji","line":"Riga","word":"Parola","sentence":"Frase","backup":"Backup della raccolta","again":"Di nuovo","spacing":"Spazio tra parole","markers":"Confini delle parole","ruby":"Sopra il testo"},"th":{"tag":"th","learn":"ภาษาที่เรียน","mean":"ความหมาย","create":"สร้าง","title":"ชื่อเกาะ","lines":"ข้อความ → ความหมาย","save":"บันทึก","load":"นำเข้า","export":"ส่งออก","courses":"ค้นหาหลักสูตร","empty":"ไม่มีหลักสูตร","download":"ดาวน์โหลด","delete":"ลบหลักสูตร","cancel":"ยกเลิก","listen":"ฟัง","pause":"หยุดชั่วคราว","resume":"เล่นต่อ","next":"ถัดไป","review":"ทบทวน","show":"แสดง","known":"จำได้","reading":"คำอ่าน","latin":"อักษรละติน","highlight":"เน้น","missing":"ไม่มีคำแปล","voice":"ไม่มีเสียงในเครื่อง","error":"ไม่สำเร็จ","original":"ต้นฉบับ","close":"ปิด","display":"ตัวเลือกข้อความ","japan":"ภาษาญี่ปุ่น · JLPT และคันจิ","line":"บรรทัด","word":"คำ","sentence":"ประโยค","backup":"สำรองคลัง","again":"อีกครั้ง","spacing":"ระยะห่างคำ","markers":"ขอบเขตคำ","ruby":"เหนือข้อความ"},"ru":{"tag":"ru","learn":"Язык изучения","mean":"Значения","create":"Создать","title":"Название острова","lines":"Текст → значение","save":"Сохранить","load":"Импорт","export":"Экспорт","courses":"Найти курсы","empty":"Нет курсов","download":"Скачать","delete":"Удалить курс","cancel":"Отмена","listen":"Слушать","pause":"Пауза","resume":"Продолжить","next":"Далее","review":"Повторить","show":"Показать","known":"Помню","reading":"Чтение","latin":"Латиница","highlight":"Выделить","missing":"Нет перевода","voice":"Нет локального голоса","error":"Ошибка","original":"Оригинал","close":"Закрыть","display":"Настройки текста","japan":"Японский · JLPT и кандзи","line":"Строка","word":"Слово","sentence":"Предложение","backup":"Копия библиотеки","again":"Ещё раз","spacing":"Интервал между словами","markers":"Границы слов","ruby":"Над текстом"},"tr":{"tag":"tr","learn":"Öğrenilen dil","mean":"Anlamlar","create":"Oluştur","title":"Ada adı","lines":"Metin → anlam","save":"Kaydet","load":"İçe aktar","export":"Dışa aktar","courses":"Kurs ara","empty":"Kurs yok","download":"İndir","delete":"Kursu sil","cancel":"İptal","listen":"Dinle","pause":"Duraklat","resume":"Devam","next":"Sonraki","review":"Tekrarla","show":"Göster","known":"Hatırladım","reading":"Okunuş","latin":"Latin","highlight":"Vurgula","missing":"Çeviri yok","voice":"Yerel ses yok","error":"Başarısız","original":"Özgün","close":"Kapat","display":"Metin seçenekleri","japan":"Japonca · JLPT ve kanji","line":"Satır","word":"Kelime","sentence":"Cümle","backup":"Kitaplık yedeği","again":"Tekrar","spacing":"Sözcük aralığı","markers":"Sözcük sınırları","ruby":"Metnin üstünde"},"vi":{"tag":"vi","learn":"Ngôn ngữ học","mean":"Nghĩa","create":"Tạo","title":"Tên đảo","lines":"Văn bản → nghĩa","save":"Lưu","load":"Nhập","export":"Xuất","courses":"Tìm khóa học","empty":"Không có khóa học","download":"Tải về","delete":"Xóa khóa học","cancel":"Hủy","listen":"Nghe","pause":"Tạm dừng","resume":"Tiếp tục","next":"Tiếp","review":"Ôn tập","show":"Hiện","known":"Đã nhớ","reading":"Cách đọc","latin":"Chữ Latinh","highlight":"Tô sáng","missing":"Không có bản dịch","voice":"Không có giọng đọc cục bộ","error":"Thất bại","original":"Bản gốc","close":"Đóng","display":"Tùy chọn văn bản","japan":"Tiếng Nhật · JLPT và kanji","line":"Dòng","word":"Từ","sentence":"Câu","backup":"Sao lưu thư viện","again":"Lại lần nữa","spacing":"Khoảng cách từ","markers":"Ranh giới từ","ruby":"Trên văn bản"},"nl":{"tag":"nl","learn":"Leertaal","mean":"Betekenissen","create":"Maken","title":"Eilandnaam","lines":"Tekst → betekenis","save":"Opslaan","load":"Importeren","export":"Exporteren","courses":"Cursussen zoeken","empty":"Geen cursussen","download":"Downloaden","delete":"Cursus verwijderen","cancel":"Annuleren","listen":"Luisteren","pause":"Pauze","resume":"Hervatten","next":"Volgende","review":"Herhalen","show":"Tonen","known":"Onthouden","reading":"Lezing","latin":"Latijns","highlight":"Markeren","missing":"Geen vertaling","voice":"Geen lokale stem","error":"Mislukt","original":"Origineel","close":"Sluiten","display":"Tekstopties","japan":"Japans · JLPT en kanji","line":"Regel","word":"Woord","sentence":"Zin","backup":"Bibliotheekkopie","again":"Opnieuw","spacing":"Woordafstand","markers":"Woordgrenzen","ruby":"Boven de tekst"},"pl":{"tag":"pl","learn":"Język nauki","mean":"Znaczenia","create":"Utwórz","title":"Nazwa wyspy","lines":"Tekst → znaczenie","save":"Zapisz","load":"Importuj","export":"Eksportuj","courses":"Znajdź kursy","empty":"Brak kursów","download":"Pobierz","delete":"Usuń kurs","cancel":"Anuluj","listen":"Słuchaj","pause":"Pauza","resume":"Wznów","next":"Dalej","review":"Powtórka","show":"Pokaż","known":"Pamiętam","reading":"Czytanie","latin":"Łacinka","highlight":"Podświetl","missing":"Brak tłumaczenia","voice":"Brak lokalnego głosu","error":"Błąd","original":"Oryginał","close":"Zamknij","display":"Opcje tekstu","japan":"Japoński · JLPT i kanji","line":"Wiersz","word":"Słowo","sentence":"Zdanie","backup":"Kopia biblioteki","again":"Ponownie","spacing":"Odstępy między słowami","markers":"Granice słów","ruby":"Nad tekstem"},"sv":{"tag":"sv","learn":"Studiespråk","mean":"Betydelser","create":"Skapa","title":"Öns namn","lines":"Text → betydelse","save":"Spara","load":"Importera","export":"Exportera","courses":"Sök kurser","empty":"Inga kurser","download":"Ladda ner","delete":"Ta bort kurs","cancel":"Avbryt","listen":"Lyssna","pause":"Paus","resume":"Fortsätt","next":"Nästa","review":"Repetera","show":"Visa","known":"Kom ihåg","reading":"Läsning","latin":"Latinsk","highlight":"Markera","missing":"Ingen översättning","voice":"Lokal röst saknas","error":"Misslyckades","original":"Original","close":"Stäng","display":"Textalternativ","japan":"Japanska · JLPT och kanji","line":"Rad","word":"Ord","sentence":"Mening","backup":"Säkerhetskopiera biblioteket","again":"Igen","spacing":"Ordavstånd","markers":"Ordgränser","ruby":"Ovanför texten"},"el":{"tag":"el","learn":"Γλώσσα εκμάθησης","mean":"Σημασίες","create":"Δημιουργία","title":"Όνομα νησιού","lines":"Κείμενο → σημασία","save":"Αποθήκευση","load":"Εισαγωγή","export":"Εξαγωγή","courses":"Αναζήτηση μαθημάτων","empty":"Δεν υπάρχουν μαθήματα","download":"Λήψη","delete":"Διαγραφή μαθήματος","cancel":"Ακύρωση","listen":"Ακρόαση","pause":"Παύση","resume":"Συνέχεια","next":"Επόμενο","review":"Επανάληψη","show":"Εμφάνιση","known":"Το θυμήθηκα","reading":"Ανάγνωση","latin":"Λατινικά","highlight":"Επισήμανση","missing":"Χωρίς μετάφραση","voice":"Δεν υπάρχει τοπική φωνή","error":"Αποτυχία","original":"Πρωτότυπο","close":"Κλείσιμο","display":"Επιλογές κειμένου","japan":"Ιαπωνικά · JLPT και κάντζι","line":"Γραμμή","word":"Λέξη","sentence":"Πρόταση","backup":"Αντίγραφο βιβλιοθήκης","again":"Ξανά","spacing":"Διάστημα λέξεων","markers":"Όρια λέξεων","ruby":"Πάνω από το κείμενο"},"sw":{"tag":"sw","learn":"Lugha ya kujifunza","mean":"Maana","create":"Unda","title":"Jina la kisiwa","lines":"Maandishi → maana","save":"Hifadhi","load":"Ingiza","export":"Hamisha","courses":"Tafuta kozi","empty":"Hakuna kozi","download":"Pakua","delete":"Futa kozi","cancel":"Ghairi","listen":"Sikiliza","pause":"Sitisha","resume":"Endelea","next":"Ifuatayo","review":"Rudia","show":"Onyesha","known":"Nimekumbuka","reading":"Matamshi","latin":"Kilatini","highlight":"Angazia","missing":"Hakuna tafsiri","voice":"Hakuna sauti ya kifaa","error":"Imeshindikana","original":"Asili","close":"Funga","display":"Chaguo za maandishi","japan":"Kijapani · JLPT na kanji","line":"Mstari","word":"Neno","sentence":"Sentensi","backup":"Nakala ya maktaba","again":"Tena","spacing":"Nafasi za maneno","markers":"Mipaka ya maneno","ruby":"Juu ya maandishi"},"uk":{"tag":"uk","learn":"Мова вивчення","mean":"Значення","create":"Створити","title":"Назва острова","lines":"Текст → значення","save":"Зберегти","load":"Імпорт","export":"Експорт","courses":"Знайти курси","empty":"Немає курсів","download":"Завантажити","delete":"Видалити курс","cancel":"Скасувати","listen":"Слухати","pause":"Пауза","resume":"Продовжити","next":"Далі","review":"Повторити","show":"Показати","known":"Пам’ятаю","reading":"Читання","latin":"Латиниця","highlight":"Виділити","missing":"Немає перекладу","voice":"Немає локального голосу","error":"Помилка","original":"Оригінал","close":"Закрити","display":"Параметри тексту","japan":"Японська · JLPT і кандзі","line":"Рядок","word":"Слово","sentence":"Речення","backup":"Копія бібліотеки","again":"Ще раз","spacing":"Інтервал між словами","markers":"Межі слів","ruby":"Над текстом"},"cy":{"tag":"cy","learn":"Iaith ddysgu","mean":"Ystyron","create":"Creu","title":"Enw’r ynys","lines":"Testun → ystyr","save":"Cadw","load":"Mewnforio","export":"Allforio","courses":"Chwilio am gyrsiau","empty":"Dim cyrsiau","download":"Lawrlwytho","delete":"Dileu cwrs","cancel":"Canslo","listen":"Gwrando","pause":"Oedi","resume":"Parhau","next":"Nesaf","review":"Adolygu","show":"Dangos","known":"Cofiais","reading":"Darlleniad","latin":"Lladin","highlight":"Amlygu","missing":"Dim cyfieithiad","voice":"Dim llais lleol","error":"Methiant","original":"Gwreiddiol","close":"Cau","display":"Dewisiadau testun","japan":"Japaneg · JLPT a kanji","line":"Llinell","word":"Gair","sentence":"Brawddeg","backup":"Copi o’r llyfrgell","again":"Eto","spacing":"Bylchau geiriau","markers":"Ffiniau geiriau","ruby":"Uwchben y testun"}};
 ;
 const origin = 'https://openclaw.tail4ca764.ts.net:10000/';
 function check(ok) {
@@ -5134,6 +5134,7 @@ function validate(pack) {
     check(text(island.name));
     for (const item of entries(island.items,5000)) {
       check(pack.version === 1 || text(item.text));
+      if(item.origin) check(id(item.origin.app) && id(item.origin.id));
       const all = forms(pack,item);
       const grouped = new Map();
       for (const span of item.spans || []) {
@@ -5191,24 +5192,57 @@ async function fetchCourse(course, request = fetch) {
 }
 
 // Each write resolves only after transaction commit. Aborts leave the previous record untouched.
-function storage(store, operation, ...args) {
+function transaction(stores, mode, run) {
   return new Promise((resolve,reject)=>{
-    const open = indexedDB.open('shima-library',1);
+    const open = indexedDB.open('shima-library',2);
     open.onupgradeneeded = ()=> {
-      for (const name of ['personal','courses','catalog']) open.result.createObjectStore(name);
+      for (const name of ['personal','courses','catalog','reviews'])
+        if(!open.result.objectStoreNames.contains(name)) open.result.createObjectStore(name);
     };
     open.onerror = ()=>reject(open.error);
     open.onsuccess = ()=>{
       const db = open.result;
+      let tx;
       try {
-        const tx = db.transaction(store, operation.startsWith('get')?'readonly':'readwrite');
-        const req = tx.objectStore(store)[operation](...args);
-        tx.oncomplete = ()=>resolve(req.result);
-        tx.onabort = ()=>reject(tx.error);
-      } catch(error) { reject(error); }
+        tx = db.transaction(stores,mode);
+        const req = run(tx);
+        tx.oncomplete = ()=>resolve(req?.result);
+        tx.onabort = ()=>reject(tx.error || new Error('Transaction aborted'));
+      } catch(error) { tx?.abort(); reject(error); }
       finally { db.close(); }
     };
   });
+}
+
+function storage(store, operation, ...args) {
+  return transaction(store,operation.startsWith('get')?'readonly':'readwrite',
+    tx=>tx.objectStore(store)[operation](...args));
+}
+
+function restoreArchive(document,existing,local) {
+  check(document.format==='island-library' && document.version===1 && Array.isArray(document.packs));
+  const seen = new Set(existing.map(pack=>JSON.stringify(pack)));
+  const packs = document.packs.map(validate).filter(pack=>{
+    const key=JSON.stringify(pack);
+    if(seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const reviews=[];
+  for(const [key,record] of Object.entries(document.reviews)) {
+    check(key.length<=1024 && key.split('/').length===6 && record && typeof record==='object' && !Array.isArray(record));
+    if(!local.has(key)) reviews.push({key,record:RIProgress.normalise({records:{item:record}},['item']).records.item});
+  }
+  return transaction(['personal','reviews'],'readwrite',tx=>{
+    for(const pack of packs) tx.objectStore('personal').put(pack,crypto.randomUUID());
+    for(const row of reviews) tx.objectStore('reviews').add(row,row.key);
+  });
+}
+
+function reviewKey(pack,island,item,meaning) {
+  const app=item.origin?.app || pack.app.id;
+  const id=item.origin?.id || item.id;
+  return [pack.app.id,island.id,app,id,tag(pack.language),meaning.toLowerCase()].join('/');
 }
 
 // Never rewrite a v1 source document. Derive alignment only for forms matching every token.
@@ -5237,7 +5271,7 @@ function studyLine(pack,item) {
 ;
 const root = document.querySelector('#library');
 const voices = window.speechSynthesis;
-const state = {personal:[],courses:[],catalog:[],index:0};
+const state = {reviews:new Map(),personal:[],courses:[],catalog:[],index:0};
 let messages, notice, active, paused, generation = 0;
 function get(key,fallback='') {
   try { return localStorage.getItem('islands:'+key) ?? fallback; } catch { return fallback; }
@@ -5277,7 +5311,8 @@ function field(parent,label,value='',multi=false) {
   return input;
 }
 async function reload() {
-  state.personal = await storage('personal','getAll');
+  state.personal = [...new Map((await storage('personal','getAll')).map(p=>[JSON.stringify(p),p])).values()];
+  state.reviews = new Map((await storage('reviews','getAll')).map(row=>[row.key,row.record]));
   state.courses = await storage('courses','getAll');
   state.catalog = await storage('catalog','get','latest') || [];
   render();
@@ -5295,10 +5330,24 @@ function render() {
   notice = el(root,'output');
   if(state.pack) reader(); else library();
 }
+function download(document,filename) {
+  const blob = new Blob([JSON.stringify(document)],{type:'application/json'});
+  check(blob.size <= 96*1024*1024);
+  const link = window.document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download=filename;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+}
 async function save(pack) {
-  validate(pack);
-  await storage('personal','put',pack,crypto.randomUUID());
-  put('learn',pack.language);
+  if(pack.format==='island-library') {
+    await restoreArchive(pack,state.personal,state.reviews);
+  } else {
+    validate(pack);
+    if(!state.personal.some(p=>JSON.stringify(p)===JSON.stringify(pack)))
+      await storage('personal','put',pack,crypto.randomUUID());
+    put('learn',pack.language);
+  }
   await reload();
 }
 function library() {
@@ -5337,12 +5386,16 @@ function library() {
     file.onchange = async()=>{
       try {
         const input = file.files[0];
-        check(input.size<=24*1024*1024);
-        await save(JSON.parse(await input.text()));
+        check(input.size<=96*1024*1024);
+        const doc = JSON.parse(await input.text());
+        check(doc.format==='island-library' || input.size<=24*1024*1024);
+        await save(doc);
       } catch(e) { failure(e); }
     };
     file.click();
   });
+  action(tools,m.backup,()=>download({format:'island-library',version:1,packs:state.personal,
+    reviews:Object.fromEntries(state.reviews)},'island-library.json'));
   const shelf = el(root,'div');
   function list() {
     shelf.replaceChildren();
@@ -5466,11 +5519,18 @@ function paint() {
 function enabled(area,key,form) {
   return get(area+(key.startsWith('@')?'mean':form.latin?'latin':'reading'))!=='off';
 }
+function hasRuby(all) {
+  return all.has('kana') && all.get('text').language.split('-')[0]==='ja' &&
+    current().spans?.length && current().spans.every(t=>t.text&&t.kana);
+}
 function display(parent,area,span,reveal=false) {
   const all = visible();
   const primary = get('main:'+state.pack.language,'text');
   const first = all.has(primary) && (!span || span[primary])?primary:'text';
+  const ruby = area==='line' && first==='text' && get('ruby')==='on' &&
+    get('linereading')!=='off' && hasRuby(all);
   for(const key of new Set([first,...all.keys()])) {
+    if(ruby && key==='kana') continue;
     const form = all.get(key);
     if(key.startsWith('@') && key!==meaning() || span && !span[key]) continue;
     if(key!==first && !enabled(area,key,form) && !(reveal && key===meaning())) continue;
@@ -5489,10 +5549,25 @@ function display(parent,area,span,reveal=false) {
       const value=form.text.slice(start,end);
       if(!value.trim()) { row.append(value); return; }
       const button=action(row,value,()=>inspect(key,linked?token(current(),key,start):null),'study');
+      if(ruby && key==='text' && linked) {
+        const range=token(current(),key,start).kana;
+        const reading=all.get('kana').text.slice(...range);
+        if(reading!==value) {
+          button.replaceChildren();
+          const base=el(button,'ruby',value);
+          el(base,'rt',reading);
+        }
+      }
       button.dataset.key=key;
       button.dataset.start=start;
     }
-    for(const [start,end] of ranges) { part(pos,start,false); part(start,end,true); pos=end; }
+    for(const [start,end] of ranges) {
+      part(pos,start,false);
+      if(pos && get('markers')==='on') row.append('·');
+      if(pos && get('spacing')==='on') row.append('\u2002');
+      part(start,end,true);
+      pos=end;
+    }
     part(pos,form.text.length,false);
   }
   if(!all.has(meaning()) || span && !span[meaning()]) {
@@ -5511,7 +5586,10 @@ function inspect(key,span) {
   }
   const dialog=el(root,'dialog');
   const body=el(dialog,'div');
+  if(span && (!span.text || visible().has(meaning()) && !span[meaning()] &&
+    !(meaning()==='@en' && current().tokens?.[current().spans.indexOf(span)]?.gloss))) span=null;
   const area=span?'word':'sentence';
+  el(dialog,'strong',messages[area]);
   display(body,area,span);
   if(get(area+'mean')==='off') action(dialog,messages.show,()=>{body.replaceChildren();display(body,area,span,true)});
   const form={...visible().get(key)};
@@ -5521,16 +5599,33 @@ function inspect(key,span) {
   dialog.onclose=()=>{generation++;voices?.cancel();dialog.remove()};
   dialog.showModal();
 }
+function schedule() {
+  const date=new Date();
+  const day=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const keys=state.island.items.map(item=>reviewKey(state.pack,state.island,item,get('mean')));
+  const ids=keys.map((_,i)=>String(i));
+  const records=Object.fromEntries(keys.map((key,i)=>[ids[i],state.reviews.get(key)]));
+  const progress=RIProgress.normalise({records},ids);
+  return {day,keys,ids,progress};
+}
+async function grade(correct) {
+  const {day,keys,ids,progress}=schedule();
+  const at=state.index;
+  const key=keys[at];
+  const next=RIProgress.recordCheck(progress,ids[at],{day,correct,mode:'recall',hinted:false});
+  const record=next.records[ids[at]];
+  await storage('reviews','put',{key,record},key);
+  state.reviews.set(key,record);
+  if(state.pack && state.review && state.index===at && schedule().keys[at]===key) {
+    const order=ids.slice(at+1).concat(ids.slice(0,at+1));
+    move(Number(RIProgress.rank(next,order,day)[0])-at);
+  }
+}
 function reader() {
   const m=messages, all=visible();
   const bar=el(root,'section');
   action(bar,m.close,()=>{stop();state.pack=null;render()});
-  action(bar,m.export,()=>{
-    const link=document.createElement('a');
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(state.pack)],{type:'application/json'}));
-    link.download='island-pack.json';link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),10000);
-  });
+  action(bar,m.export,()=>download(state.pack,'island-pack.json'));
   el(root,'h2',state.island.name+' · '+(state.index+1)+' / '+state.island.items.length);
   const card=el(root,'article');
   if(state.review&&!state.answer) {
@@ -5538,7 +5633,10 @@ function reader() {
     action(card,m.show,()=>{state.answer=true;render()});
   } else {
     display(card,'line');
-    if(state.review) action(card,m.known,()=>{put(progressKey()+':'+current().id,'known');move(1)});
+    if(state.review) {
+      action(card,m.again,()=>grade(false));
+      action(card,m.known,()=>grade(true));
+    }
     if(state.features.includes('walk')) {
       const player=el(card,'section');
       action(player,active?m.pause:paused?m.resume:m.listen,()=>{
@@ -5577,7 +5675,12 @@ function reader() {
   action(nav,'←',()=>move(-1));
   action(nav,m.next,()=>move(1));
   if(state.features.includes('review')) action(nav,state.review?m.close:m.review,()=>{
-    stop();state.review=!state.review;state.answer=false;render();
+    stop();
+    if(!state.review) {
+      const {progress,ids,day}=schedule();
+      state.index=Number(RIProgress.rank(progress,ids,day)[0]);
+    }
+    state.review=!state.review;state.answer=false;render();
   });
   const options=el(root,'details');
   el(options,'summary',m.display);
@@ -5593,10 +5696,15 @@ function reader() {
   }
   function toggle(parent,key,label) {
     const input=field(parent,label);
-    input.type='checkbox';input.checked=get(key)!=='off';
+    input.type='checkbox';input.checked=get(key,['markers','spacing','ruby'].includes(key)?'off':'on')!=='off';
     input.onchange=()=>{put(key,input.checked?'on':'off');render();root.querySelector('details').open=true};
   }
   toggle(options,'highlight',m.highlight);
+  if(current().spans?.length>1) {
+    toggle(options,'spacing',m.spacing);
+    toggle(options,'markers',m.markers);
+  }
+  if(hasRuby(all) && get(main,'text')==='text') toggle(options,'ruby',m.ruby);
   for(const lang of new Set([state.pack.language,get('mean')].filter(Boolean))) {
     const choices=localVoices(lang);
     if(!choices.length) el(options,'p',m.voice+' · '+lang);

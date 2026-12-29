@@ -1,4 +1,5 @@
 """Run against a local server for web/dist with Python Playwright and Chromium."""
+import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -69,13 +70,23 @@ def test(page):
     page.locator("textarea").fill("Kiitos!|شكرًا!")
     click("Save")
     click("Island · fi")
+    click("Review")
+    click("Reveal")
+    click("Remembered")
+    page.get_by_text("Reveal", exact=True).wait_for()
     with page.expect_download() as download:
         click("Export")
     click("Close")
     with page.expect_file_chooser() as chooser:
         click("Import")
     chooser.value.set_files(download.value.path())
-    page.get_by_text("Island · fi").nth(1).wait_for()
+    page.get_by_text("Island · fi", exact=True).wait_for()
+    assert page.get_by_text("Island · fi", exact=True).count() == 1
+    with page.expect_download() as backup:
+        click("Library backup")
+    archive = json.loads(backup.value.path().read_bytes())
+    assert len(archive["packs"]) == 1 and archive["packs"][0]["language"] == "fi"
+    assert next(iter(archive["reviews"].values()))["correct"] == 1
     page.evaluate("""void (IDBObjectStore.prototype.put = function() {
         throw new DOMException('Full','QuotaExceededError')
     })""")
@@ -84,7 +95,22 @@ def test(page):
     chooser.value.set_files(ROOT / "spec/courses/hola.json")
     page.get_by_text("QuotaExceededError", exact=False).wait_for()
     page.reload()
-    page.get_by_text("Island · fi").nth(1).wait_for()
+    page.get_by_text("Island · fi", exact=True).wait_for()
+    assert page.get_by_text("Island · fi", exact=True).count() == 1
+    page.evaluate("""() => new Promise((resolve,reject)=>{
+        const req=indexedDB.deleteDatabase('shima-library');
+        req.onsuccess=resolve;
+        req.onerror=reject;
+    })""")
+    page.reload()
+    with page.expect_file_chooser() as chooser:
+        click("Import")
+    chooser.value.set_files(backup.value.path())
+    click("Island · fi")
+    click("Close")
+    with page.expect_download() as restored:
+        click("Library backup")
+    assert json.loads(restored.value.path().read_bytes()) == archive
     page.context.set_offline(False)
     pair("ja", "en")
     click("Find courses")
