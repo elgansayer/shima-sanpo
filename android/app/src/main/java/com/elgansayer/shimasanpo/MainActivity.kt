@@ -12,6 +12,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +27,7 @@ import com.elgansayer.shimasanpo.ui.AppRoot
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
+    private var routing: Job? = null
     private var sharedPack by mutableStateOf<Uri?>(null)
     private var course by mutableStateOf(false)
     private var openPlayer by mutableIntStateOf(0)
@@ -36,15 +42,46 @@ class MainActivity : ComponentActivity() {
         if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer++
         intent.getStringExtra(EXTRA_OPEN_ROUTE)?.takeIf { it in OPENABLE }?.let { openRoute = it to ((openRoute?.second ?: 0) + 1) }
-        packIn(intent)?.let {
-            sharedPack = it
-            course = false
-            openPlayer = 0
-            openRoute = null
+        packIn(intent)?.let { uri ->
+            routing?.cancel()
+            routing = lifecycleScope.launch {
+                // A learner in the Japanese course keeps its v1 preview, Anki identity
+                // and import diagnostics. A clean installation needs no course to import.
+                if (course && !withContext(Dispatchers.IO) { usesLibrary(uri) }) {
+                    model.incomingPack.value = uri
+                } else {
+                    if (course) {
+                        model.player.release()
+                        model.preview.stop()
+                    }
+                    sharedPack = uri
+                    course = false
+                    openPlayer = 0
+                    openRoute = null
+                }
+            }
         }
         intent.removeExtra(EXTRA_OPEN_PLAYER)
         intent.removeExtra(EXTRA_OPEN_ROUTE)
     }
+
+    private fun usesLibrary(uri: Uri): Boolean = runCatching {
+        val input = requireNotNull(contentResolver.openInputStream(uri))
+        android.util.JsonReader(input.bufferedReader()).use { reader ->
+            var format = ""
+            var version = 0
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "format" -> format = reader.nextString()
+                    "version" -> version = reader.nextInt()
+                    else -> reader.skipValue()
+                }
+                if (format == "island-library" || format.isNotEmpty() && version > 0) break
+            }
+            format == "island-library" || (format == "island-pack" && version >= 2)
+        }
+    }.getOrDefault(false)
 
     /** The island pack another app opened or shared with this one. Only content links are read, never file paths. */
     private fun packIn(intent: Intent): Uri? = when (intent.action) {
