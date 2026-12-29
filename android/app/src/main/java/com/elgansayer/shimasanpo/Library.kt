@@ -9,16 +9,18 @@ import java.security.MessageDigest
 import org.json.JSONObject
 
 const val ORIGIN = "https://openclaw.tail4ca764.ts.net:10000/"
-data class Course(val id: String, val language: String, val title: String, val size: Long, val sha: String, val path: String, val schema: Int, val digest: String)
+data class Course(val id: String, val language: String, val title: String, val size: Long, val sha: String, val path: String, val schema: Int, val digest: String,
+    val meanings: List<String> = emptyList(), val activities: Set<String> = emptySet())
 fun catalog(raw: String): List<Course> {
     val data = JSONObject(raw)
     require(data.getInt("version") == 1)
     val list = data.getJSONArray("courses")
     return List(list.length()) { i ->
         val item = list.getJSONObject(i)
+        fun tags(key: String) = item.getJSONArray(key).let { array -> List(array.length()) { array.getString(it) } }
         Course(item.getString("id"), StudyPack.tag(item.getString("language")), item.getString("title"),
             item.getLong("size"), item.getString("sha256"), item.getString("path"), item.getInt("schema"),
-            item.optString("digest")).also {
+            item.optString("digest"), tags("meanings").map(StudyPack::tag), tags("capabilities").toSet()).also {
             require(it.id.matches(Regex("[a-z0-9-]+")) && it.path.matches(Regex("[a-z0-9-]+\\.(db|json)")))
             require(it.size in 1..64L*1024*1024 && it.schema == 2)
         }
@@ -79,6 +81,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
             if (db) com.elgansayer.shimasanpo.data.ContentStore.validate(tmp, course.digest)
             else {
                 val pack = StudyPack.read(tmp.readText())
+                require(course.activities.isEmpty() || course.activities == pack.activities)
                 require(pack.language == course.language && pack.source["version"].toString() == course.schema.toString())
             }
         }

@@ -28,7 +28,7 @@ private fun Action(label: String, run: () -> Unit) {
 }
 
 @Composable
-fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
+fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit) = ShimaSanpoTheme {
     val context = LocalContext.current
     val store = remember { Library(context) }
     val prefs = remember { context.getSharedPreferences("library", Context.MODE_PRIVATE) }
@@ -67,7 +67,7 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
         }
     }
     LaunchedEffect(Unit) { work { courses = withContext(Dispatchers.IO) { store.cached() } } }
-    val importer = rememberLauncherForActivityResult(OpenDocument()) { uri ->
+    fun importPack(uri: android.net.Uri?) {
         if (uri != null) work {
             val pack = withContext(Dispatchers.IO) {
                 StudyPack.read(context.contentResolver.openInputStream(uri)!!.use { it.bounded() }).also(store::save)
@@ -76,6 +76,11 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
             put("learn", learn)
         }
     }
+    val importer = rememberLauncherForActivityResult(OpenDocument()) { importPack(it) }
+    if (incoming != null && !busy) com.elgansayer.shimasanpo.ui.RiDialog(clear, label(R.string.lib_load),
+        text = { Text(label(R.string.import_pack)) },
+        confirmButton = { Action(label(R.string.lib_load)) { clear(); importPack(incoming) } },
+        dismissButton = { Action(label(R.string.lib_cancel), clear) })
     val exporter = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
         val pack = selected?.first
         if (uri != null && pack != null) work {
@@ -121,7 +126,7 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
                     Action(label(R.string.lib_export)) { exporter.launch("island-pack.json") }
                 }
                 Text("${open.second.name} · ${open.first.language} → $meaning")
-                Reader(open.second, meaning, strings)
+                Reader(open.second, meaning, strings, open.first.activities)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(learn, { learn = it; put("learn", it); browsed = false }, Modifier.weight(1f),
@@ -148,7 +153,10 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
                         for (island in pack.islands) Action("${island.name} · ${pack.language}") { selected = pack to island }
                         if (file.parentFile == store.courses) Action(label(R.string.lib_delete)) { work { check(file.delete()) } }
                     }
-                    if (hasJapanese) Action(label(R.string.lib_japan), japanese)
+                    if (hasJapanese) {
+                        Action(label(R.string.lib_japan), japanese)
+                        Action(label(R.string.lib_delete) + " · ja") { work { check(store.japanese.delete()) } }
+                    }
                     if (learn.isNotBlank()) Action(label(R.string.lib_courses)) {
                         browsed = true
                         work { courses = withContext(Dispatchers.IO) { store.refresh() } }
@@ -165,7 +173,7 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
     }
     confirm?.let { course ->
         com.elgansayer.shimasanpo.ui.RiDialog({ confirm = null }, course.title,
-            text = { Text(java.text.NumberFormat.getInstance(Locale.forLanguageTag(ui)).format(course.size) + " B") },
+            text = { Text(label(R.string.lib_mean) + " · " + course.meanings.joinToString() + "\n" + java.text.NumberFormat.getInstance(Locale.forLanguageTag(ui)).format(course.size) + " B") },
             confirmButton = { Action(label(R.string.lib_download)) {
                 confirm = null
                 work { withContext(Dispatchers.IO) { store.install(course) } }
@@ -174,7 +182,7 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
 }
 
 @Composable
-private fun Reader(island: StudyIsland, meaning: String, strings: Context) {
+private fun Reader(island: StudyIsland, meaning: String, strings: Context, activities: Set<String>) {
     val context = LocalContext.current
     fun label(id: Int) = strings.getString(id)
     val prefs = remember { context.getSharedPreferences("study", Context.MODE_PRIVATE) }
@@ -251,7 +259,7 @@ private fun Reader(island: StudyIsland, meaning: String, strings: Context) {
             prefs.edit().putBoolean("known/${island.key}/${line.key}", true).apply()
             move(1)
         }
-        Row {
+        if ("walk" in activities) Row {
             Button(onClick = {
                 when {
                     speaking.cue == null -> walk(index)
@@ -274,7 +282,7 @@ private fun Reader(island: StudyIsland, meaning: String, strings: Context) {
     Row {
         Action("←") { move(-1) }
         Action(label(R.string.lib_next)) { move(1) }
-        Action(label(if (review) R.string.lib_close else R.string.lib_review)) {
+        if ("review" in activities) Action(label(if (review) R.string.lib_close else R.string.lib_review)) {
             StudySpeech.current?.finish()
             review = !review
         }

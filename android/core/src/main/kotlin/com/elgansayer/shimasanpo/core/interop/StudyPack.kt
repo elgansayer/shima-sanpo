@@ -6,6 +6,7 @@ import java.util.UUID
 
 /** The source document stays intact for export, including origin, extensions and v1 tokens. */
 data class StudyPack(val source: JsonObject, val language: String, val islands: List<StudyIsland>) {
+    val activities = source["capabilities"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet() ?: setOf("read", "walk", "review")
     companion object {
         fun tag(value: String): String {
             require(value.isNotBlank())

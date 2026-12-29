@@ -22,6 +22,7 @@ import com.elgansayer.shimasanpo.ui.AppRoot
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
+    private var sharedPack by mutableStateOf<Uri?>(null)
     private var course by mutableStateOf(false)
     private var openPlayer by mutableIntStateOf(0)
     /** A screen to open from a reminder notification, with a counter so repeats still navigate. */
@@ -35,7 +36,12 @@ class MainActivity : ComponentActivity() {
         if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer++
         intent.getStringExtra(EXTRA_OPEN_ROUTE)?.takeIf { it in OPENABLE }?.let { openRoute = it to ((openRoute?.second ?: 0) + 1) }
-        packIn(intent)?.let { model.incomingPack.value = it }
+        packIn(intent)?.let {
+            sharedPack = it
+            course = false
+            openPlayer = 0
+            openRoute = null
+        }
         intent.removeExtra(EXTRA_OPEN_PLAYER)
         intent.removeExtra(EXTRA_OPEN_ROUTE)
     }
@@ -53,14 +59,20 @@ class MainActivity : ComponentActivity() {
         course = savedInstanceState?.getBoolean("course") ?: java.io.File(noBackupFilesDir, "content/content.sha256").exists() &&
             java.io.File(noBackupFilesDir, "content/content.db").exists()
         if (savedInstanceState == null) handle(intent)
+        if (!java.io.File(noBackupFilesDir,"content/content.db").isFile) {
+            openRoute = null
+            openPlayer = 0
+        }
         setContent {
-            androidx.activity.compose.BackHandler(course) {
+            androidx.activity.compose.BackHandler(course || openPlayer > 0 || openRoute != null) {
+                openPlayer = 0
+                openRoute = null
                 course = false
                 model.player.release()
                 model.preview.stop()
             }
-            if (course || openPlayer > 0 || openRoute != null || packIn(intent) != null) AppRoot(model, openPlayer, openRoute)
-            else StudyHome { course = true; model.player.connect() }
+            if (course || openPlayer > 0 || openRoute != null) AppRoot(model, openPlayer, openRoute)
+            else StudyHome(sharedPack, { sharedPack = null }) { course = true; model.player.connect() }
         }
     }
 
@@ -110,14 +122,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (!course && openPlayer == 0 && openRoute == null && packIn(intent) == null) return
+        if (!course && openPlayer == 0 && openRoute == null) return
         model.player.connect()
         model.graph.checkPlus()
     }
 
     override fun onStop() {
         // Release the controller so the service can stop when nothing plays (Media3 guidance).
-        if (!course && openPlayer == 0 && openRoute == null && packIn(intent) == null) { super.onStop(); return }
+        if (!course && openPlayer == 0 && openRoute == null) { super.onStop(); return }
         model.player.release()
         model.preview.stop()
         super.onStop()
