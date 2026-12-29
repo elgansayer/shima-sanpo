@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = "http://127.0.0.1:17644/"
-HOST = "https://openclaw.tail4ca764.ts.net:10000/"
+HOST = "https://elgansayer.github.io/shima-courses/"
 
 
 def test(page):

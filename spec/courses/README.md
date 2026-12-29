@@ -1,10 +1,10 @@
 # Course distribution
 
-The pilot uses a private [VPS catalog](https://openclaw.tail4ca764.ts.net:10000/catalog.json).
-Clients require tailnet access for browsing and downloads. Personal study and installed
-material stay local. No learner data is sent to the course host. The server allows
-cross-origin reads of static files and listens on loopback behind Tailscale Serve.
-The production public hostname has not been configured.
+Android and web use the [public HTTPS catalog](https://elgansayer.github.io/shima-courses/catalog.json).
+No account, VPN or Tailscale installation is required. The dedicated
+[course site](https://github.com/elgansayer/shima-courses) serves the catalog and
+immutable payloads. Browsing fetches the catalog. A confirmed download fetches the
+selected file. Personal islands and review records stay local.
 
 ## Generate
 
@@ -24,11 +24,26 @@ is the Android SQLite database. The separate web file contains JSON compiled
 from the same repository curriculum. The database's embedded content digest
 is distinct from the SHA-256 of the distributed file.
 
-Upload immutable payloads first, verify their hashes, then rename a staged
-catalog into place. Retain earlier catalogs and payloads for rollback. The
-pilot VPS uses `~/shima-courses`, `~/shima-serve.py` and the user service
-`shima-library.service`. The web and Android origin constants live in
-`web/src/library.mjs` and `Library.kt`. Set both at public rollout.
+## Publish
+
+Generate the full catalog including Japanese content before publishing.
+Verify the files first, then deploy with Git credentials for the course repository.
+
+```sh
+python3 spec/courses/publish.py "$out"
+python3 spec/courses/publish.py "$out" --deploy
+```
+
+The publisher checks the manifest, filenames, sizes and SHA-256 values. It pushes
+one static snapshot with the manifest and its declared payloads to the course
+repository. Older payloads remain available to clients with cached catalogs.
+After the Pages deployment completes, compare the live manifest with the generated
+file and run the browser check below. To roll back, publish the previous release
+directory again. Monitor [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+as the library grows.
+
+The private VPS copy remains available to maintainers. Public clients use only
+the origin in `web/src/library.mjs` and `Library.kt`.
 
 ## Coverage
 
@@ -58,7 +73,7 @@ Browser persistence depends on the browser profile and available storage.
 
 For the Chromium check serve `web/dist` on loopback port 17644, then run
 `python3 web/tools/library_browser.py` with Playwright and Chromium installed.
-The check uses the private catalog, simulated speech boundaries and real offline MP3 playback.
+The check uses the public catalog, simulated speech boundaries and real offline MP3 playback.
 
 Revision 2 of the starter lessons and Spanish fixture includes synthetic speech.
 The generator renders the supplied text and translations locally. Aligned text

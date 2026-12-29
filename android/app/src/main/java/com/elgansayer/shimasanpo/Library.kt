@@ -10,7 +10,7 @@ import java.net.URL
 import java.security.MessageDigest
 import org.json.JSONObject
 
-const val ORIGIN = "https://openclaw.tail4ca764.ts.net:10000/"
+const val ORIGIN = "https://elgansayer.github.io/shima-courses/"
 data class Course(val id: String, val language: String, val title: String, val size: Long, val sha: String, val path: String, val schema: Int, val digest: String,
     val meanings: List<String> = emptyList(), val activities: Set<String> = emptySet())
 fun catalog(raw: String): List<Course> {

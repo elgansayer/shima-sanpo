@@ -1,4 +1,4 @@
-export const origin = 'https://openclaw.tail4ca764.ts.net:10000/';
+export const origin = 'https://elgansayer.github.io/shima-courses/';
 function check(ok) {
   if (!ok) throw Error('Invalid course or island pack');
 }
