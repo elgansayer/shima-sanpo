@@ -32,4 +32,8 @@
     <string name="lib_line">Строка</string>
     <string name="lib_word">Слово</string>
     <string name="lib_sentence">Предложение</string>
+    <string name="playback_channel">Воспроизведение урока</string>
+    <string name="cmd_replay_line">Повторить фразу</string>
+    <string name="cmd_next_island">Следующий остров</string>
+    <string name="import_pack">Импорт острова</string>
 </resources>

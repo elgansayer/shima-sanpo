@@ -32,4 +32,8 @@
     <string name="lib_line">লাইন</string>
     <string name="lib_word">শব্দ</string>
     <string name="lib_sentence">বাক্য</string>
+    <string name="playback_channel">পাঠ শুনুন</string>
+    <string name="cmd_replay_line">আবার শুনুন</string>
+    <string name="cmd_next_island">পরের দ্বীপ</string>
+    <string name="import_pack">দ্বীপ আমদানি করুন</string>
 </resources>

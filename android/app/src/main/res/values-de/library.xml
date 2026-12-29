@@ -32,4 +32,8 @@
     <string name="lib_line">Zeile</string>
     <string name="lib_word">Wort</string>
     <string name="lib_sentence">Satz</string>
+    <string name="playback_channel">Lektionswiedergabe</string>
+    <string name="cmd_replay_line">Satz wiederholen</string>
+    <string name="cmd_next_island">Nächste Insel</string>
+    <string name="import_pack">Insel importieren</string>
 </resources>

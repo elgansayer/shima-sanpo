@@ -32,4 +32,8 @@
     <string name="lib_line">Llinell</string>
     <string name="lib_word">Gair</string>
     <string name="lib_sentence">Brawddeg</string>
+    <string name="playback_channel">Chwarae gwers</string>
+    <string name="cmd_replay_line">Ailchwarae’r frawddeg</string>
+    <string name="cmd_next_island">Ynys nesaf</string>
+    <string name="import_pack">Mewnforio ynys</string>
 </resources>

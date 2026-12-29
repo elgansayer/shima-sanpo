@@ -32,4 +32,8 @@
     <string name="lib_line">Satır</string>
     <string name="lib_word">Kelime</string>
     <string name="lib_sentence">Cümle</string>
+    <string name="playback_channel">Ders oynatma</string>
+    <string name="cmd_replay_line">Cümleyi tekrarla</string>
+    <string name="cmd_next_island">Sonraki ada</string>
+    <string name="import_pack">Ada içe aktar</string>
 </resources>

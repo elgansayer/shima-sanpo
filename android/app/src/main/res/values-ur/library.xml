@@ -32,4 +32,8 @@
     <string name="lib_line">سطر</string>
     <string name="lib_word">لفظ</string>
     <string name="lib_sentence">جملہ</string>
+    <string name="playback_channel">سبق سنیں</string>
+    <string name="cmd_replay_line">جملہ دہرائیں</string>
+    <string name="cmd_next_island">اگلا جزیرہ</string>
+    <string name="import_pack">جزیرہ درآمد کریں</string>
 </resources>

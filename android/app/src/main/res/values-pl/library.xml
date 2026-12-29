@@ -32,4 +32,8 @@
     <string name="lib_line">Wiersz</string>
     <string name="lib_word">Słowo</string>
     <string name="lib_sentence">Zdanie</string>
+    <string name="playback_channel">Odtwarzanie lekcji</string>
+    <string name="cmd_replay_line">Powtórz zdanie</string>
+    <string name="cmd_next_island">Następna wyspa</string>
+    <string name="import_pack">Importuj wyspę</string>
 </resources>

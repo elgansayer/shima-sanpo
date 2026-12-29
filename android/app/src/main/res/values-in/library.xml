@@ -32,4 +32,8 @@
     <string name="lib_line">Baris</string>
     <string name="lib_word">Kata</string>
     <string name="lib_sentence">Kalimat</string>
+    <string name="playback_channel">Pemutaran pelajaran</string>
+    <string name="cmd_replay_line">Ulangi kalimat</string>
+    <string name="cmd_next_island">Pulau berikutnya</string>
+    <string name="import_pack">Impor pulau</string>
 </resources>

@@ -32,4 +32,8 @@
     <string name="lib_line">Riga</string>
     <string name="lib_word">Parola</string>
     <string name="lib_sentence">Frase</string>
+    <string name="playback_channel">Riproduzione lezioni</string>
+    <string name="cmd_replay_line">Ripeti frase</string>
+    <string name="cmd_next_island">Isola successiva</string>
+    <string name="import_pack">Importa isola</string>
 </resources>

@@ -32,4 +32,8 @@
     <string name="lib_line">Γραμμή</string>
     <string name="lib_word">Λέξη</string>
     <string name="lib_sentence">Πρόταση</string>
+    <string name="playback_channel">Αναπαραγωγή μαθήματος</string>
+    <string name="cmd_replay_line">Επανάληψη πρότασης</string>
+    <string name="cmd_next_island">Επόμενο νησί</string>
+    <string name="import_pack">Εισαγωγή νησιού</string>
 </resources>

@@ -37,8 +37,9 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
     var ui by remember { mutableStateOf(get("ui", "en")) }
     var learn by remember { mutableStateOf(get("learn", "")) }
     var meaning by remember { mutableStateOf(get("meaning", "")) }
-    val strings = remember(ui) {
-        context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(ui)) })
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val strings = remember(ui, config) {
+        context.createConfigurationContext(Configuration(config).apply { setLocale(Locale.forLanguageTag(ui)) })
     }
     fun label(id: Int) = strings.getString(id)
     val scope = rememberCoroutineScope()

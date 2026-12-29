@@ -32,4 +32,8 @@
     <string name="lib_line">Linha</string>
     <string name="lib_word">Palavra</string>
     <string name="lib_sentence">Frase</string>
+    <string name="playback_channel">Reprodução de aulas</string>
+    <string name="cmd_replay_line">Repetir frase</string>
+    <string name="cmd_next_island">Próxima ilha</string>
+    <string name="import_pack">Importar ilha</string>
 </resources>

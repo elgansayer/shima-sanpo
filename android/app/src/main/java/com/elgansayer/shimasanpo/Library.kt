@@ -25,7 +25,7 @@ fun catalog(raw: String): List<Course> {
     }
 }
 
-class Library(context: Context) {
+class Library(context: Context, private val fixture: ((String) -> InputStream)? = null) {
     val personal = File(context.filesDir, "personal").apply { mkdirs() }
     val courses = File(context.noBackupFilesDir, "courses").apply { mkdirs() }
     val japanese = File(context.noBackupFilesDir, "content/content.db")
@@ -35,6 +35,7 @@ class Library(context: Context) {
     }
     fun cached() = if (cache.exists()) catalog(cache.readText()) else emptyList()
     private fun stream(path: String): InputStream {
+        fixture?.let { return it(path) }
         val connection = URL(ORIGIN + path).openConnection() as javax.net.ssl.HttpsURLConnection
         connection.instanceFollowRedirects = false
         connection.connectTimeout = 10000
@@ -53,6 +54,7 @@ class Library(context: Context) {
         replace(file) { it.writeText(pack.source.toString()) }
     }
     fun install(course: Course) {
+        require(course.schema == 2)
         val db = course.id == "ja"
         val target = if (db) japanese else File(courses, course.id + ".json")
         replace(target) { tmp ->

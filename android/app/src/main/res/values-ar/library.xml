@@ -32,4 +32,8 @@
     <string name="lib_line">سطر</string>
     <string name="lib_word">كلمة</string>
     <string name="lib_sentence">جملة</string>
+    <string name="playback_channel">تشغيل الدرس</string>
+    <string name="cmd_replay_line">إعادة الجملة</string>
+    <string name="cmd_next_island">الجزيرة التالية</string>
+    <string name="import_pack">استيراد جزيرة</string>
 </resources>

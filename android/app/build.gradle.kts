@@ -65,6 +65,7 @@ android {
     sourceSets.getByName("main").kotlin.directories += "src/${if (riPlusUrl.isEmpty()) "noplus" else "plus"}/java"
     // Room schema JSON for migration tests.
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    sourceSets.getByName("androidTest").assets.srcDir("../../spec/courses")
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.isReturnDefaultValues = true

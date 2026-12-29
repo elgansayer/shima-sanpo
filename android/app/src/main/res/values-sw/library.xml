@@ -32,4 +32,8 @@
     <string name="lib_line">Mstari</string>
     <string name="lib_word">Neno</string>
     <string name="lib_sentence">Sentensi</string>
+    <string name="playback_channel">Usikilizaji wa somo</string>
+    <string name="cmd_replay_line">Rudia sentensi</string>
+    <string name="cmd_next_island">Kisiwa kinachofuata</string>
+    <string name="import_pack">Ingiza kisiwa</string>
 </resources>

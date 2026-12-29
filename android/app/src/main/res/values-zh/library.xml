@@ -32,4 +32,8 @@
     <string name="lib_line">行</string>
     <string name="lib_word">词</string>
     <string name="lib_sentence">句子</string>
+    <string name="playback_channel">课程播放</string>
+    <string name="cmd_replay_line">重播句子</string>
+    <string name="cmd_next_island">下一座岛</string>
+    <string name="import_pack">导入岛屿</string>
 </resources>
