@@ -1,0 +1,12 @@
+[Unit]
+Description=Shima Sanpo course downloads on loopback
+After=network.target
+
+[Service]
+WorkingDirectory=%h/shima-courses
+ExecStart=/usr/bin/python3 %h/shima-serve.py
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

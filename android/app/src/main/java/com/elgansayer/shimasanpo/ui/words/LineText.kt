@@ -43,6 +43,10 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.withLink
+import com.elgansayer.shimasanpo.core.interop.StudyLine
+import com.elgansayer.shimasanpo.core.words.Piece
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
@@ -264,4 +268,68 @@ private fun nearest(places: Array<Rect?>, at: Offset): Int? {
         val r = checkNotNull(places[i])
         away(at.y, r.top, r.bottom) * 10 + away(at.x, r.left, r.right)
     }
+}
+
+/** Offsets always refer to the unmodified source. Presentation gaps never enter the speech text. */
+@Composable
+internal fun LineText(
+    line: StudyLine, key: String, active: IntRange?, size: androidx.compose.ui.unit.TextUnit,
+    spaced: Boolean, markers: Boolean, ruby: Boolean, inspect: (Int) -> Unit,
+) {
+    val form = line.forms.getValue(key)
+    val text = form.text
+    val ranges = remember(line, key) { line.spans.mapNotNull { it[key] }.sortedBy { it.first } }
+    val style = androidx.compose.material3.LocalTextStyle.current.copy(
+        color = Ri.c.textPrimary, fontSize = size, lineHeight = size * Ri.display.lineGap.factor,
+        localeList = androidx.compose.ui.text.intl.LocaleList(form.language),
+    )
+    val ink = Ri.c
+    if (ruby) {
+        val words = remember(line, markers) {
+            ranges.mapIndexed { i, range ->
+                val start = if (i == 0) 0 else range.first
+                val end = ranges.getOrNull(i+1)?.first ?: text.length
+                val kana = line.forms.getValue("kana").text.substring(line.token(key, range.first)!!.getValue("kana"))
+                val base = text.substring(range)
+                val pieces = buildList {
+                    if (start < range.first) add(Piece(text.substring(start, range.first)))
+                    add(Piece(base, kana.takeUnless { it == base }))
+                    if (range.last+1 < end) add(Piece(text.substring(range.last+1, end)))
+                    if (markers && i < ranges.lastIndex) add(Piece("·"))
+                }
+                LineWord(range.first, end, kana, pieces)
+            }
+        }
+        val whole = active == text.indices
+        WordsText(words, text, if (spaced) Ri.display.wordGap else WordGap.NONE, style,
+            modifier = if (whole) Modifier.background(ink.primaryContainer) else Modifier,
+            ruby = true, highlight = active?.first, onWord = { inspect(it.start) })
+        return
+    }
+    val current by rememberUpdatedState(inspect)
+    val annotated = remember(text, ranges, active, markers, spaced, ink) {
+        buildAnnotatedString {
+            fun part(from: Int, until: Int) {
+                if (from >= until) return
+                val start = length
+                withLink(LinkAnnotation.Clickable("study-$from") { current(from) }) {
+                    append(text.substring(from, until))
+                }
+                if (active != null && from in active) addStyle(
+                    SpanStyle(color = ink.onPrimary, background = ink.primary), start, length)
+            }
+            var pos = 0
+            for ((i, range) in ranges.withIndex()) {
+                part(pos, range.first)
+                if (i > 0) {
+                    if (markers) append("·")
+                    if (spaced) append("\u2002")
+                }
+                part(range.first, range.last+1)
+                pos = range.last+1
+            }
+            part(pos, text.length)
+        }
+    }
+    Text(annotated, style = style)
 }

@@ -98,7 +98,7 @@ class AppGraph(private val app: Application) {
     }
 
     /** Opens the content database (copied and verified on first run) and loads learner state. */
-    val ready: Deferred<Ready> = scope.async(Dispatchers.IO) {
+    val ready: Deferred<Ready> = scope.async(Dispatchers.IO, start = kotlinx.coroutines.CoroutineStart.LAZY) {
         val content = ContentStore.open(app)
         val repo = StateRepository(db, { content.contentIds }, clock)
         repo.load()
