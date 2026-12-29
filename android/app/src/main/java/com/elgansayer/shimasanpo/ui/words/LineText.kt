@@ -265,3 +265,19 @@ private fun nearest(places: Array<Rect?>, at: Offset): Int? {
         away(at.y, r.top, r.bottom) * 10 + away(at.x, r.left, r.right)
     }
 }
+
+/** Compose and TTS both count UTF-16 offsets, even for visually reordered RTL lines. */
+@Composable
+internal fun LineText(text: String, active: IntRange?, size: androidx.compose.ui.unit.TextUnit, inspect: (Int) -> Unit) {
+    val marked = buildAnnotatedString {
+        append(text)
+        if (active != null) addStyle(SpanStyle(color = Color.Black, background = Color.Yellow), active.first, active.last + 1)
+    }
+    @Suppress("DEPRECATION")
+    androidx.compose.foundation.text.ClickableText(
+        marked, style = androidx.compose.material3.LocalTextStyle.current.copy(
+            color = Ri.c.textPrimary, fontSize = size, lineHeight = size * 1.45f),
+        modifier = Modifier.semantics { onClick { inspect(-1); true } },
+        onClick = inspect,
+    )
+}

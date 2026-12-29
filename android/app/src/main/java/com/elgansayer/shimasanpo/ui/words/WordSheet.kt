@@ -314,3 +314,12 @@ private fun IslandPicker(model: AppModel, s: UserState, word: WordToSave, close:
         confirmButton = { PrimaryButton("Done", close) },
     )
 }
+
+@Composable
+internal fun WordSheet(close: () -> Unit, body: @Composable () -> Unit) {
+    RiSheet(close, Ri.c.surface1) {
+        Column(Modifier.fillMaxWidth().padding(Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            body()
+        }
+    }
+}

@@ -22,6 +22,7 @@ import com.elgansayer.shimasanpo.ui.AppRoot
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
+    private var course by mutableStateOf(false)
     private var openPlayer by mutableIntStateOf(0)
     /** A screen to open from a reminder notification, with a counter so repeats still navigate. */
     private var openRoute by mutableStateOf<Pair<String, Int>?>(null)
@@ -50,7 +51,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handle(intent)
-        setContent { AppRoot(model, openPlayer, openRoute) }
+        setContent {
+            if (course || openPlayer > 0 || openRoute != null || packIn(intent) != null) AppRoot(model, openPlayer, openRoute)
+            else StudyHome { course = true; model.player.connect() }
+        }
     }
 
     /** The active screen advertises only the shortcuts it can handle. The first key can arrive
@@ -94,12 +98,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (!course && openPlayer == 0 && openRoute == null && packIn(intent) == null) return
         model.player.connect()
         model.graph.checkPlus()
     }
 
     override fun onStop() {
         // Release the controller so the service can stop when nothing plays (Media3 guidance).
+        if (!course && openPlayer == 0 && openRoute == null && packIn(intent) == null) { super.onStop(); return }
         model.player.release()
         model.preview.stop()
         super.onStop()

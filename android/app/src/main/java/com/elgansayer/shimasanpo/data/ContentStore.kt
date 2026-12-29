@@ -196,7 +196,7 @@ class ContentStore private constructor(private val db: SQLiteDatabase, val sha25
             return ContentStore(db, assetSha)
         }
 
-        private fun validate(file: File, expectedSha: String) {
+        internal fun validate(file: File, expectedSha: String) {
             val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
             try {
                 db.rawQuery("PRAGMA integrity_check", null).use { c -> c.moveToFirst(); check(c.getString(0) == "ok") { "content integrity" } }

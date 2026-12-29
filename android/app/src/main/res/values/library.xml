@@ -1,0 +1,32 @@
+<resources>
+    <string name="lib_learn">Learning language</string>
+    <string name="lib_mean">Meanings</string>
+    <string name="lib_create">Create</string>
+    <string name="lib_title">Island name</string>
+    <string name="lib_lines">One line per row · text | meaning</string>
+    <string name="lib_save">Save</string>
+    <string name="lib_load">Import</string>
+    <string name="lib_export">Export</string>
+    <string name="lib_courses">Find courses</string>
+    <string name="lib_empty">No course found</string>
+    <string name="lib_download">Download</string>
+    <string name="lib_delete">Delete course</string>
+    <string name="lib_cancel">Cancel</string>
+    <string name="lib_listen">Listen</string>
+    <string name="lib_pause">Pause</string>
+    <string name="lib_resume">Resume</string>
+    <string name="lib_next">Next</string>
+    <string name="lib_review">Review</string>
+    <string name="lib_show">Reveal</string>
+    <string name="lib_known">Remembered</string>
+    <string name="lib_reading">Reading</string>
+    <string name="lib_latin">Latin</string>
+    <string name="lib_highlight">Highlight</string>
+    <string name="lib_missing">No translation</string>
+    <string name="lib_voice">Local voice unavailable</string>
+    <string name="lib_error">Could not complete this action</string>
+    <string name="lib_original">Original</string>
+    <string name="lib_close">Close</string>
+    <string name="lib_display">Text options</string>
+    <string name="lib_japan">Japanese · JLPT and kanji</string>
+</resources>

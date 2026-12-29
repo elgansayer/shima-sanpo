@@ -8,11 +8,13 @@ import java.util.UUID
 data class StudyPack(val source: JsonObject, val language: String, val islands: List<StudyIsland>) {
     companion object {
         fun tag(value: String): String {
+            require(value.isNotBlank())
             Locale.Builder().setLanguageTag(value)
             return value.lowercase(Locale.ROOT)
         }
 
         fun create(language: String, meaning: String, title: String, lines: String): StudyPack {
+            tag(meaning)
             fun id() = UUID.randomUUID().toString()
             val items = lines.lineSequence().filter { it.isNotBlank() }.map { line ->
                 buildJsonObject {
@@ -41,6 +43,7 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
             require(root.string("format") == "island-pack")
             val version = root.getValue("version").jsonPrimitive.int
             require(version in 1..2) { IslandPack.NEWER }
+            if (version == 1) IslandPack.check(root)
             val language = tag(root.string("language"))
             val app = root.getValue("app").jsonObject.id()
             val islands = root.getValue("islands").jsonArray.map { entry ->

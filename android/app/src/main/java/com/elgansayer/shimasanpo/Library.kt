@@ -1,0 +1,104 @@
+package com.elgansayer.shimasanpo
+
+import android.content.Context
+import com.elgansayer.shimasanpo.core.interop.*
+import java.io.File
+import java.io.InputStream
+import java.net.URL
+import java.security.MessageDigest
+import org.json.JSONObject
+
+const val ORIGIN = "https://openclaw.tail4ca764.ts.net:10000/"
+data class Course(val id: String, val language: String, val title: String, val size: Long, val sha: String, val path: String, val schema: Int, val digest: String)
+fun catalog(raw: String): List<Course> {
+    val data = JSONObject(raw)
+    require(data.getInt("version") == 1)
+    val list = data.getJSONArray("courses")
+    return List(list.length()) { i ->
+        val item = list.getJSONObject(i)
+        Course(item.getString("id"), StudyPack.tag(item.getString("language")), item.getString("title"),
+            item.getLong("size"), item.getString("sha256"), item.getString("path"), item.getInt("schema"),
+            item.optString("digest")).also {
+            require(it.id.matches(Regex("[a-z0-9-]+")) && it.path.matches(Regex("[a-z0-9-]+\\.(db|json)")))
+            require(it.size in 1..64L*1024*1024 && it.schema == 2)
+        }
+    }
+}
+
+class Library(context: Context) {
+    val personal = File(context.filesDir, "personal").apply { mkdirs() }
+    val courses = File(context.noBackupFilesDir, "courses").apply { mkdirs() }
+    val japanese = File(context.noBackupFilesDir, "content/content.db")
+    private val cache = File(courses, "catalog")
+    fun packs() = listOf(personal, courses).flatMap { dir ->
+        dir.listFiles().orEmpty().filter { it.extension == "json" }.map { it to StudyPack.read(it.readText()) }
+    }
+    fun cached() = if (cache.exists()) catalog(cache.readText()) else emptyList()
+    private fun stream(path: String): InputStream {
+        val connection = URL(ORIGIN + path).openConnection() as javax.net.ssl.HttpsURLConnection
+        connection.instanceFollowRedirects = false
+        connection.connectTimeout = 10000
+        connection.readTimeout = 30000
+        check(connection.responseCode == 200)
+        return connection.inputStream
+    }
+    fun refresh(): List<Course> {
+        val raw = stream("catalog.json").use { it.bounded(256 * 1024) }
+        val result = catalog(raw)
+        replace(cache) { it.writeText(raw) }
+        return result
+    }
+    fun save(pack: StudyPack) {
+        val file = File(personal, java.util.UUID.randomUUID().toString() + ".json")
+        replace(file) { it.writeText(pack.source.toString()) }
+    }
+    fun install(course: Course) {
+        val db = course.id == "ja"
+        val target = if (db) japanese else File(courses, course.id + ".json")
+        replace(target) { tmp ->
+            val hash = MessageDigest.getInstance("SHA-256")
+            stream(course.path).use { input ->
+                tmp.outputStream().use { output ->
+                    val bytes = ByteArray(65536)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(bytes)
+                        if (n == -1) break
+                        total += n
+                        require(total <= course.size)
+                        hash.update(bytes, 0, n)
+                        output.write(bytes, 0, n)
+                    }
+                    require(total == course.size)
+                    output.fd.sync()
+                }
+            }
+            require(hash.digest().joinToString("") { "%02x".format(it) } == course.sha)
+            if (db) com.elgansayer.shimasanpo.data.ContentStore.validate(tmp, course.digest)
+            else {
+                val pack = StudyPack.read(tmp.readText())
+                require(pack.language == course.language && pack.source["version"].toString() == course.schema.toString())
+            }
+        }
+    }
+    private fun replace(target: File, write: (File) -> Unit) {
+        target.parentFile!!.mkdirs()
+        val file = File.createTempFile("download", ".part", target.parentFile)
+        try {
+            write(file)
+            android.system.Os.rename(file.path, target.path)
+        } finally { file.delete() }
+    }
+}
+
+fun InputStream.bounded(limit: Int = IslandPack.MAX_BYTES): String {
+    val bytes = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val n = read(buffer)
+        if (n < 0) break
+        require(bytes.size() + n <= limit)
+        bytes.write(buffer, 0, n)
+    }
+    return bytes.toByteArray().decodeToString(throwOnInvalidSequence = true)
+}

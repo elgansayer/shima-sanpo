@@ -48,6 +48,7 @@
         android:theme="@style/Theme.ShimaSanpo"
         tools:targetApi="37">
 
+        <service android:name=".StudySpeech" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
