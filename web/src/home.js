@@ -113,12 +113,12 @@ function library() {
     const show = (pack,features)=>{
       if (language && language!==pack.language.toLowerCase()) return;
       for (const island of pack.islands) action(el(shelf,'section'),island.name+' · '+pack.language,()=>{
-        Object.assign(state,{pack,island,features,index:0,review:false,answer:false});
+        Object.assign(state,{pack,island:{...island,items:island.items.map(item=>studyLine(pack,item))},features,index:0,review:false,answer:false});
         state.index = Math.min(Number(get(progressKey(),0)),island.items.length-1);
         render();
       });
     };
-    state.personal.forEach(pack=>show(pack,['read','walk','review']));
+    state.personal.forEach(pack=>show(pack,pack.capabilities||['read','walk','review']));
     for(const {course,payload} of state.courses) {
       if (language && language!==course.language) continue;
       if(course.id==='ja') action(shelf,m.japan,()=>{
@@ -167,13 +167,18 @@ function progressKey() { return JSON.stringify([state.pack.app.id,state.island.i
 function stop() {
   generation++;
   voices?.cancel();
+  if(voices?.paused) voices.resume();
   active = paused = null;
   paint();
+}
+function localVoices(language) {
+  return voices?.getVoices().filter(v=>v.localService &&
+    v.lang.toLowerCase().split(/[-_]/)[0]===language.toLowerCase().split('-')[0]) || [];
 }
 function speak(form,offset,onEnd,onBoundary) {
   const n = ++generation;
   voices?.cancel();
-  const available = voices?.getVoices().filter(v=>v.localService && v.lang.split('-')[0]===form.language.split('-')[0]);
+  const available = localVoices(form.language);
   if(!available?.length) {
     notice.textContent = messages.voice+' · '+form.language;
     active = null;
@@ -182,7 +187,7 @@ function speak(form,offset,onEnd,onBoundary) {
   }
   const u = new SpeechSynthesisUtterance(form.text.slice(offset));
   u.lang = form.language;
-  u.voice = available.find(v=>v.lang===form.language) || available[0];
+  u.voice = available.find(v=>v.voiceURI===get("voice:"+form.language)) || available.find(v=>v.lang===form.language) || available[0];
   u.rate = Number(get('rate',1));
   u.onboundary = event=>{ if(n===generation && event.name==='word') onBoundary(offset+event.charIndex); };
   u.onend = ()=>{ if(n===generation) onEnd(); };
@@ -200,7 +205,10 @@ function walk(key='text',offset=0) {
     if(key==='text' && visible().has(meaning())) walk(meaning());
     else if(state.index+1<state.island.items.length) { move(1); walk(); }
     else { stop(); render(); }
-  },at=>{ active.offset=at; active.span=token(current(),key,at); paint(); });
+  },at=>{
+    const place = active || paused;
+    if (place) { place.offset=at; place.span=token(current(),key,at); paint(); }
+  });
 }
 function move(delta) {
   stop();
@@ -250,10 +258,20 @@ function display(parent,area,span,reveal=false) {
     for(const [start,end] of ranges) { part(pos,start,false); part(start,end,true); pos=end; }
     part(pos,form.text.length,false);
   }
-  if(!all.has(meaning()) || span && !span[meaning()]) el(parent,'small',messages.missing+' · '+get('mean'));
+  if(!all.has(meaning()) || span && !span[meaning()]) {
+    const gloss = span && state.pack.version===1 && meaning()==='@en' &&
+      current().tokens?.[current().spans.indexOf(span)]?.gloss;
+    if(!gloss) el(parent,'small',messages.missing+' · '+get('mean'));
+    else if(reveal || get(area+'mean')!=='off') el(parent,'p',gloss);
+  }
 }
 function inspect(key,span) {
-  if(active) { const place=active; stop(); paused=place; render(); }
+  if(active || paused?.native) {
+    const place = active || paused;
+    stop();
+    paused = {...place,native:false};
+    render();
+  }
   const dialog=el(root,'dialog');
   const body=el(dialog,'div');
   const area=span?'word':'sentence';
@@ -287,12 +305,35 @@ function reader() {
     if(state.features.includes('walk')) {
       const player=el(card,'section');
       action(player,active?m.pause:paused?m.resume:m.listen,()=>{
-        if(active) { const place=active; stop(); paused=place; render(); }
-        else walk(paused?.key,paused?.offset);
+        if(active) {
+          voices.pause();
+          paused = {...active,native:true};
+          active = null;
+          render();
+        } else if (paused?.native) {
+          active = paused;
+          paused = null;
+          voices.resume();
+          render();
+        } else walk(paused?.key,paused?.offset);
       },'primary');
       select(player,[.75,1,1.25,1.5].map(v=>[v,v+'×']),get('rate',1),value=>{
-        put('rate',value); if(active) walk(active.key,active.offset);
+        put('rate',value);
+        if(active) walk(active.key,active.offset);
+        else if(paused?.native) {
+          const place=paused;
+          stop();
+          paused={...place,native:false};
+          render();
+        }
       }).ariaLabel=m.listen;
+      const playing = active || paused;
+      if (playing) {
+        const key = playing.key;
+        const spans = (current().spans||[]).map(t=>t[key]).filter(Boolean).sort((a,b)=>a[0]-b[0]);
+        if(spans.length) select(player,spans.map(([start,end])=>[start,all.get(key).text.slice(start,end)]),
+          playing.offset,offset=>walk(key,Number(offset))).ariaLabel=m.word;
+      }
     }
   }
   const nav=el(root,'section');
@@ -319,6 +360,12 @@ function reader() {
     input.onchange=()=>{put(key,input.checked?'on':'off');render();root.querySelector('details').open=true};
   }
   toggle(options,'highlight',m.highlight);
+  for(const lang of new Set([state.pack.language,get('mean')].filter(Boolean))) {
+    const choices=localVoices(lang);
+    if(!choices.length) el(options,'p',m.voice+' · '+lang);
+    else select(options,choices.map(v=>[v.voiceURI,v.name+' · '+v.lang]),get('voice:'+lang,choices[0].voiceURI),
+      value=>put('voice:'+lang,value)).ariaLabel=m.listen+' · '+lang;
+  }
   for(const area of ['line','word','sentence']) {
     const group=el(options,'section');el(group,'strong',m[area]);
     if(available.some(([k,f])=>k!==get(main,'text')&&!f.latin))toggle(group,area+'reading',m.reading);

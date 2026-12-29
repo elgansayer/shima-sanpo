@@ -116,3 +116,26 @@ export function storage(store, operation, ...args) {
     };
   });
 }
+
+// Never rewrite a v1 source document. Derive alignment only for forms matching every token.
+export function studyLine(pack,item) {
+  if(pack.version!==1 || !item.tokens?.length) return item;
+  const all=forms(pack,item);
+  const spans=item.tokens.map(()=>({}));
+  for(const key of ['text','kana','romaji']) {
+    const value=all.get(key)?.text;
+    if(!value) continue;
+    let offset=0;
+    const ranges=[];
+    for(const t of item.tokens) {
+      const part=key==='text'?(t.surface||t.kana):t[key];
+      while(offset<value.length && /\s/.test(value[offset])) offset++;
+      if(!part || !value.startsWith(part,offset)) break;
+      ranges.push([offset,offset+part.length]);
+      offset+=part.length;
+    }
+    if(ranges.length===spans.length && !/[\p{L}\p{N}]/u.test(value.slice(offset)))
+      ranges.forEach((r,i)=>spans[i][key]=r);
+  }
+  return {...item,spans};
+}

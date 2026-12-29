@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {fetchCourse,forms,storage,token,validate} from '../src/library.mjs';
+import {fetchCourse,forms,storage,token,validate,studyLine} from '../src/library.mjs';
 import {starters} from '../../spec/courses/starter.mjs';
 
 const bytes = readFileSync(new URL('../../spec/courses/hola.json',import.meta.url));
@@ -50,4 +50,13 @@ test('a truncated body, wrong schema, or bad checksum never reaches installation
 
 test('unavailable browser storage reports failure',async()=>{
   await assert.rejects(storage('courses','put',{},'ja'),ReferenceError);
+});
+
+test('Japanese v1 authored spans align without altering portable identity',()=>{
+  const pack = JSON.parse(readFileSync(new URL('../../spec/island-pack/examples/renshuu-islands.json',import.meta.url)));
+  const original=structuredClone(pack);
+  const line=studyLine(pack,pack.islands[0].items[0]);
+  assert.deepEqual(token(line,'text',0).romaji,[0,6]);
+  assert.deepEqual(token(line,'kana',0).text,[0,2]);
+  assert.deepEqual(pack,original);
 });
