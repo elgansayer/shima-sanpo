@@ -1,5 +1,11 @@
 # AGENTS.md
 
+## Design context
+
+For interface work, [DESIGN.md](DESIGN.md) describes the current Android UI.
+[Design memory](android/docs/DESIGN-MEMORY.md) links the original brief, research,
+trade-offs, test evidence and the method for applying these ideas to a different app.
+
 ## Verification gate
 
 Run `.factory/verify.sh` from the repository root before finishing any change.

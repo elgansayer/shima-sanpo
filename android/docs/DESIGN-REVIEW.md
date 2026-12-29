@@ -2,6 +2,8 @@
 
 A learner opening Shima Sanpo should be able to hear a sentence right away. They can choose a duration, change the speaking speed or open a whole course when they want more control. The first task should take one tap from Islands with working voices.
 
+See [design memory](DESIGN-MEMORY.md) for the brief, decision history, final test reports and follow-up experiments. [DESIGN.md](../../DESIGN.md) describes how to design the next screen.
+
 ## First walk
 
 <img src="images/walk-home.png" width="230" alt="The current island with Start listening, timer and search"> <img src="images/walk-timer.png" width="230" alt="Five-minute timer with exact steps and an end-of-island option"> <img src="images/walk-player.png" width="230" alt="Player with a Japanese sentence, English meaning and line slider">
@@ -174,7 +176,7 @@ The [instrumented tests](../evidence/connected-emulator-5586-design/TEST-ShimaSa
 
 In a five-minute screen-off test the app finished the sentence, then paused. I first observed the pause at 5:06.8. The next line was ready and a second Pause kept the completion message. The walk keeps its timer in the background. A force-stop clears the timer and keeps the line.
 
-In the [one-hour offline test](../evidence/soak-final-design-api37/soak.log) the media session was playing at all 13 samples, with a different prompt each time, no default network and the display asleep. All seven [media controls](../evidence/media-keys-design-api37.txt) passed. That run preceded the final keyboard fix. The only later change to the app’s behaviour was how it receives the first shortcut after a tap.
+In the [one-hour offline test](../evidence/soak-final-design-api37/soak.log) the media session was playing at all 13 samples, with a different prompt each time, no default network and the display asleep. All seven [media controls](../evidence/media-keys-design-api37.txt) passed. That run preceded the final keyboard and Study caption changes. The [later playback record](../evidence/design-session-2026-12-29/Playback.txt) includes an Android 17 wake timeout, two failed pause checks and the successful repeats. The original cause remains open.
 
 I checked 790 phone captures across 55 groups for dimensions, duplicate images and signs of errors. I inspected selected screens at normal and enlarged text sizes, in both orientations, on phones and tablets. I also turned off the system speech engine. **Read island** opened the first sentence. After I enabled speech, **Check again** and **Retry playback with these voices** opened the player and started the audio.
 

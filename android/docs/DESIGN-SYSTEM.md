@@ -9,8 +9,9 @@ Shima Sanpo is built for learners with low vision. Keep strong edges, readable t
 targets. Light uses white on mint with deep teal ink. Dark uses mint highlights on deep teal.
 Level colours help people find their way. A level name always accompanies them.
 
-See the [design review](DESIGN-REVIEW.md) for problems found in the original interface,
-comparisons with other language apps and questions for the next learner sessions.
+Use [DESIGN.md](../../DESIGN.md) for the portable palette and screen guidance.
+The [design memory](DESIGN-MEMORY.md) explains the choices and links the comparison
+with other language apps. [Art direction](DESIGN-ART.md) covers the original images and movement.
 
 ## Colour
 

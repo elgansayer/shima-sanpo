@@ -20,8 +20,13 @@ is the original specification for the Android app and `START-HERE.md` is the ori
 note. `SHA256SUMS` lists checksums of the handed-over files and is updated with every intended
 change to them, so `sha256sum -c SHA256SUMS` catches accidental edits.
 
-See the [Android design review](android/docs/DESIGN-REVIEW.md) for a first walk in pictures,
-the interface changes, comparisons with 22 language apps and the next learner tests.
+## Design
+
+Start with [DESIGN.md](DESIGN.md) when making a screen. The [design memory](android/docs/DESIGN-MEMORY.md)
+records why it works this way, the alternatives and what to test next. It links the
+[illustrated review of 22 language apps](android/docs/DESIGN-REVIEW.md), [art prompts](android/docs/DESIGN-ART.md)
+and [field guide for another app](skills/shima-design/references/field-guide.md).
+The [Shima design skill](skills/shima-design/SKILL.md) packages the method for reuse.
 
 ## Island packs and Anki
 
