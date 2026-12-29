@@ -37,17 +37,19 @@ object VoiceRules {
     fun isLocal(v: Voice): Boolean =
         !v.isNetworkConnectionRequired && !v.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
 
-    /** Best offline voice: preferred name, then UK (or Japan), then quality and latency. */
-    fun choose(voices: Collection<Voice>, lang: Lang, preferred: String?): Voice? {
-        val local = voices.filter { matches(it, lang) && isLocal(it) }
-        preferred?.takeIf { it.isNotEmpty() }?.let { name -> local.firstOrNull { it.name == name }?.let { return it } }
+    fun ranked(voices: Collection<Voice>, lang: Lang): List<Voice> {
         val country = if (lang == Lang.JA) "JP" else "GB"
-        return local.sortedWith(
-            compareByDescending<Voice> { it.locale.country == country }
-                .thenByDescending { it.quality }
+        return voices.filter { matches(it, lang) && isLocal(it) }.sortedWith(
+            compareByDescending<Voice> { it.quality }
+                .thenByDescending { it.locale.country == country }
                 .thenBy { it.latency }
                 .thenBy { it.name },
-        ).firstOrNull()
+        )
+    }
+
+    fun choose(voices: Collection<Voice>, lang: Lang, preferred: String?): Voice? {
+        val local = ranked(voices, lang)
+        return local.firstOrNull { it.name == preferred } ?: local.firstOrNull()
     }
 
     fun locale(lang: Lang): Locale = if (lang == Lang.JA) Locale.JAPAN else Locale.UK
@@ -80,6 +82,18 @@ class DeviceSpeechRenderer(
             } catch (e: SpeechFailure.EngineUnavailable) {
                 if (!synth.released || attempt++ >= RELEASE_RETRIES) throw e
             }
+        }
+    }
+
+    /** Audition a specific offline voice without changing lesson settings or the active synth. */
+    suspend fun audition(request: RenderRequest, engine: String, name: String): RenderedClip {
+        val synth = Synth(context, request.lang, engine, name)
+        try {
+            synth.start()
+            if (synth.voice?.name != name) throw SpeechFailure.VoiceMissing(request.lang, "Check voices again to refresh the list.")
+            return renderWith(synth, request)
+        } finally {
+            synth.shutdown()
         }
     }
 
@@ -120,7 +134,7 @@ class DeviceSpeechRenderer(
     private fun missing(lang: Lang) = SpeechFailure.VoiceMissing(
         lang,
         if (lang == Lang.JA) "No offline Japanese voice is installed. Open Voices to install one, then tap Retry."
-        else "No offline UK English voice is installed. Open Voices to install one, then tap Retry.",
+        else "No offline English voice is installed. Open Voices to install one, then tap Retry.",
     )
 
     private suspend fun synthFor(lang: Lang): Synth {
@@ -167,7 +181,7 @@ class DeviceSpeechRenderer(
                 shutdown(); throw SpeechFailure.EngineUnavailable("The text-to-speech engine did not start. Check Voices, then tap Retry.")
             }
             if (status != TextToSpeech.SUCCESS) { shutdown(); throw SpeechFailure.EngineUnavailable("The text-to-speech engine could not start. Check Voices, then tap Retry.") }
-            engine = tts.defaultEngine ?: requestedEngine
+            engine = requestedEngine.ifEmpty { tts.defaultEngine.orEmpty() }
             engineVersion = try {
                 val info = context.packageManager.getPackageInfo(engine, 0)
                 if (Build.VERSION.SDK_INT >= 28) info.longVersionCode.toString() else @Suppress("DEPRECATION") info.versionCode.toString()
