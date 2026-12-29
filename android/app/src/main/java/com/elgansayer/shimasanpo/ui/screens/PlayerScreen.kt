@@ -6,7 +6,10 @@ import com.elgansayer.shimasanpo.ui.words.EnglishText
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.SpeedSlider
 import com.elgansayer.shimasanpo.ui.SliderRow
-import kotlin.math.abs
+import com.elgansayer.shimasanpo.ui.PresetSlider
+import com.elgansayer.shimasanpo.ui.words.Expandable
+import com.elgansayer.shimasanpo.ui.words.Picker
+import java.math.BigDecimal
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
@@ -122,7 +125,7 @@ enum class Routine(val label: String) {
     }
 }
 
-private fun secs(ms: Int) = if (ms % 1000 == 0) "${ms / 1000} s" else "%.1f s".format(ms / 1000.0)
+private fun secs(ms: Int) = "${BigDecimal.valueOf(ms.toLong(), 3).stripTrailingZeros().toPlainString()} s"
 
 @Composable
 fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Unit, openVoices: () -> Unit) {
@@ -324,16 +327,15 @@ private fun SleepTimer(model: AppModel, v: PlayerView) {
 fun RoutineEditor(model: AppModel) {
     val s by model.learner.collectAsStateWithLifecycle()
     val native by model.native.collectAsStateWithLifecycle()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val w = s.walk
     val routine = Routine.of(w)
     val t = Ri.c
     fun walk(f: (WalkSettings) -> WalkSettings) = model.update { it.copy(walk = f(it.walk)) }
     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        Text("How each line plays", style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
-        Choices(Routine.entries.map { it to it.label }, routine, { r -> walk { r.apply(it) } })
+        Picker("How each line plays", Routine.entries.map { it to it.label }, routine, { r -> walk { r.apply(it) } })
         Text(routineHelp(routine), style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
 
+        SpeedSlider(s.settingNumber("speed")) { v -> model.update { it.withSetting("speed", v) } }
         when (routine) {
             Routine.GUIDED -> {
                 TimingSlider("Answer time", WalkSettings.ANSWER_CHOICES, w.answer) { v -> walk { it.copy(answer = v) } }
@@ -349,11 +351,11 @@ fun RoutineEditor(model: AppModel) {
             }
             Routine.REPEAT -> {
                 SliderRow("Japanese plays", s.settingNumber("shadowReps").toInt(), 1..5, 1, Int::toString, live = false) { v -> model.update { it.withSetting("shadowReps", v) } }
-                TimingSlider("Your turn after each play", listOf(0, 1000, 1500, 2000, 2500, 3000, 4000), s.settingNumber("shadowGap").toInt()) { v -> model.update { it.withSetting("shadowGap", v) } }
+                TimingSlider("Your turn after each play", (1000..4000 step 500).toList(), s.settingNumber("shadowGap").toInt().takeIf { it != 0 } ?: 2500) { v -> model.update { it.withSetting("shadowGap", v) } }
                 Toggle("English first", w.meaning) { on -> walk { it.copy(meaning = on) } }
             }
             Routine.SHADOW -> {
-                SliderRow("Japanese plays", s.settingNumber("shadowReps").toInt(), 2..5, 1, Int::toString, live = false) { v -> model.update { it.withSetting("shadowReps", v) } }
+                SliderRow("Japanese plays", s.settingNumber("shadowReps").toInt().coerceAtLeast(2), 2..5, 1, Int::toString, live = false) { v -> model.update { it.withSetting("shadowReps", v) } }
                 TimingSlider("Pause between plays", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
                 Toggle("English first", w.meaning) { on -> walk { it.copy(meaning = on) } }
             }
@@ -364,40 +366,38 @@ fun RoutineEditor(model: AppModel) {
             }
         }
 
-        Label("Route")
-        Choices(listOf(WalkScope.ALL to "All islands", WalkScope.LEVEL to "This level", WalkScope.ISLAND to "This island"), w.scope, { v -> walk { it.copy(scope = v) } })
-        Toggle("Mix my personal islands into the course", w.mix) { on -> walk { it.copy(mix = on) } }
-        Toggle("Announce each island's name in English", w.announce) { on -> walk { it.copy(announce = on) } }
-        Label("Speaking breaks")
-        Choices(WalkSettings.TALK_EVERY_CHOICES.map { it to if (it == 0) "Off" else "Every $it lines" }, w.talkEvery, { v -> walk { it.copy(talkEvery = v) } })
-        if (w.talkEvery > 0) {
-            Choices(WalkSettings.TALK_SECONDS_CHOICES.map { it to if (it < 60) "$it s" else "${it / 60} min" }, w.talkSeconds, { v -> walk { it.copy(talkSeconds = v) } })
+        Picker("Route", WalkScope.entries.map { it to scopeLabel(it) }, w.scope, { v -> walk { it.copy(scope = v) } })
+        Expandable("Speaking breaks and extras", initiallyOpen = false) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                PresetSlider(
+                    "Speaking breaks", w.talkEvery, WalkSettings.TALK_EVERY_CHOICES,
+                    { if (it == 0) "Off" else "Every $it lines" },
+                ) { v -> walk { it.copy(talkEvery = v) } }
+                if (w.talkEvery > 0) {
+                    PresetSlider(
+                        "Break length", w.talkSeconds, WalkSettings.TALK_SECONDS_CHOICES,
+                        { if (it < 60) "$it s" else "${it / 60} min" },
+                    ) { v -> walk { it.copy(talkSeconds = v) } }
+                    Text("In the break, retell what you heard in Japanese.", style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
+                }
+                Toggle("More speaking time for long sentences", native.longSentenceTime) { on -> model.native { it.copy(longSentenceTime = on) } }
+                Toggle("Mix my personal islands into the course", w.mix) { on -> walk { it.copy(mix = on) } }
+                Toggle("Announce each island's name in English", w.announce) { on -> walk { it.copy(announce = on) } }
+            }
         }
-        Text(
-            "A pause to talk about what you just heard, in Japanese, using the sentences you know. Say it as if you were leaving a voice message.",
-            style = MaterialTheme.typography.bodySmall, color = t.textSecondary,
-        )
-        Toggle("More speaking time for long sentences", native.longSentenceTime) { on -> scope.launch { model.graph.prefs.update { it.copy(longSentenceTime = on) } } }
-        SpeedSlider(s.settingNumber("speed")) { v -> model.update { it.withSetting("speed", v) } }
     }
 }
 
 @Composable
-private fun TimingSlider(label: String, values: List<Int>, millis: Int, onChange: (Int) -> Unit) {
-    // Walk settings use an uneven set of durations for compatibility with saved routes.
-    val index = values.indices.minBy { abs(values[it].toLong() - millis) }
-    SliderRow(label, index, values.indices, 1, { secs(values[it]) }, live = false) { onChange(values[it]) }
-}
+private fun TimingSlider(label: String, values: List<Int>, millis: Int, onChange: (Int) -> Unit) =
+    PresetSlider(label, millis, values, ::secs, onChange)
 
 /** Settings, Playback routine: the Player's routine options, reachable without starting playback. */
 @Composable
 fun RoutineScreen(model: AppModel, onBack: () -> Unit) {
     Page("Playback routine", onBack) {
-        Text(
-            "How each line is spoken, how long the player waits for you, and which islands it plays. Changes apply straight away.",
-            style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary,
-        )
         RiCard { RoutineEditor(model) }
+        Text("Changes apply as you make them.", style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
     }
 }
 

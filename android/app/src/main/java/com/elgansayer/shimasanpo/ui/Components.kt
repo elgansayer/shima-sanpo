@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -386,8 +387,8 @@ fun SliderRow(
     }
     SideEffect { bar.value = draft.toFloat() }
     Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Text(label, Modifier.weight(1f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = t.textPrimary, fontWeight = FontWeight.Medium)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, Modifier.padding(end = Space.sm).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = t.textPrimary, fontWeight = FontWeight.Medium)
             Text(
                 show(draft), Modifier.semantics { if (spoken) { contentDescription = "$label, ${show(draft)}"; liveRegion = LiveRegionMode.Polite } },
                 style = MaterialTheme.typography.titleMedium, color = t.primary,
@@ -406,6 +407,24 @@ fun SliderRow(
                 track = { SliderTrack(it.coercedValueAsFraction) },
             )
             RiIconButton("Increase $name", Icons.Filled.Add, { spoken = true; set(draft + buttonStep, true) }, enabled = draft < range.last, outlined = true)
+        }
+    }
+}
+
+/** Uneven steps, such as pauses of 1, 1.5, 2 or 3 seconds. Keep a valid imported value visible too. */
+@Composable
+internal fun <T : Comparable<T>> PresetSlider(
+    label: String,
+    value: T,
+    choices: List<T>,
+    show: (T) -> String,
+    onChange: (T) -> Unit,
+) {
+    val stops = if (value in choices) choices else (choices + value).sorted()
+    // After leaving an imported value the extra stop disappears, so discard its old thumb index.
+    androidx.compose.runtime.key(stops) {
+        SliderRow(label, stops.indexOf(value), stops.indices, 1, { show(stops[it]) }, live = false) { index ->
+            onChange(stops[index])
         }
     }
 }
