@@ -59,6 +59,7 @@ import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.RiIconButton
+import com.elgansayer.shimasanpo.ui.SaveMark
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.Toggle
 import com.elgansayer.shimasanpo.ui.lesson.EqualButtons
@@ -282,9 +283,10 @@ internal fun SaveWordIcon(model: AppModel, s: UserState, word: WordToSave) {
     val home = WordIslands.homeName(s)
     RiIconButton(
         if (saved) "Remove ${LineWords.bare(word.kana)} from $home" else "Save ${LineWords.bare(word.kana)} to $home",
-        if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
         { model.toggleWord(word)?.let(model::toast) }, tint = Ri.c.primary, state = if (saved) "Saved" else "Not saved",
-    )
+    ) {
+        key(word) { SaveMark(saved, if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder) }
+    }
 }
 
 /** Every personal island with a switch for this word, and a way to start another. */

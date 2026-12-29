@@ -32,8 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -95,7 +93,7 @@ import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.RiDialog
-import com.elgansayer.shimasanpo.ui.RiIconButton
+import com.elgansayer.shimasanpo.ui.FavouriteButton
 import com.elgansayer.shimasanpo.ui.ScreenHeader
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.ai.ReportAiDialog
@@ -426,10 +424,7 @@ private fun LinesTab(
                         Modifier.weight(1f), color = if (s.walk.id == l.id) t.primary else t.textSecondary, style = MaterialTheme.typography.labelLarge,
                     )
                     val fav = s.isFavourite(l.id)
-                    RiIconButton(
-                        if (fav) "Remove from favourites" else "Add to favourites", if (fav) Icons.Filled.Star else Icons.Filled.StarBorder,
-                        { model.update { it.toggleFavourite(l.id) } }, tint = t.warning,
-                    )
+                    FavouriteButton(l.id, fav) { model.update { it.toggleFavourite(l.id) } }
                     OverflowMenu(
                         listOfNotNull(
                             MenuItem("Play from here") { model.playFrom(l.id); openPlayer() },

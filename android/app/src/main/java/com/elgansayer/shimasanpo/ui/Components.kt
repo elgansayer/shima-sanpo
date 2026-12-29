@@ -1,10 +1,17 @@
 package com.elgansayer.shimasanpo.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -332,10 +339,19 @@ fun RiIconButton(
     label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = Ri.c.textPrimary,
     size: Dp = 48.dp, iconSize: Dp = 24.dp, state: String? = null, filled: Boolean = false, outlined: Boolean = false,
 ) {
+    RiIconButton(label, onClick, modifier, enabled, tint, size, state, filled, outlined) {
+        Icon(icon, null, Modifier.size(iconSize * Ri.iconScale))
+    }
+}
+
+@Composable
+internal fun RiIconButton(
+    label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = Ri.c.textPrimary,
+    size: Dp = 48.dp, state: String? = null, filled: Boolean = false, outlined: Boolean = false, body: @Composable () -> Unit,
+) {
     val t = Ri.c
     WithTooltip(label, modifier) {
         val named = Modifier.size(size).semantics { contentDescription = label; if (state != null) stateDescription = state }
-        val body = @Composable { Icon(icon, null, Modifier.size(iconSize * Ri.iconScale)) }
         when {
             filled -> FilledIconButton(onClick, named, enabled, CircleShape, IconButtonDefaults.filledIconButtonColors(containerColor = t.primary, contentColor = t.onPrimary), content = body)
             outlined -> OutlinedIconButton(
@@ -414,6 +430,7 @@ fun SliderRow(
         SliderState(draft.toFloat(), (intervals - 1).coerceAtLeast(0), range.first.toFloat()..range.last.toFloat())
     }
     SideEffect { bar.value = draft.toFloat() }
+    val interaction = remember(bar) { MutableInteractionSource() }
     Column(modifier.fillMaxWidth()) {
         if (stepControls == null) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, Modifier.padding(end = Space.sm).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = t.textPrimary, fontWeight = FontWeight.Medium)
@@ -435,7 +452,7 @@ fun SliderRow(
                 )
             }
             Slider(
-                state = bar,
+                state = bar, interactionSource = interaction,
                 modifier = Modifier.weight(1f).semantics { contentDescription = label; stateDescription = show(draft) },
                 onValueChange = { v: Float -> spoken = false; held = true; set(range.first + ((v - range.first) / step).roundToInt() * step, false) },
                 onValueChangeFinished = {
@@ -443,11 +460,7 @@ fun SliderRow(
                     held = false
                 },
                 colors = SliderDefaults.colors(thumbColor = t.primary),
-                thumb = {
-                    Box(Modifier.size(26.dp).clip(CircleShape).background(t.primary), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(12.dp).border(3.dp, t.onPrimary, CircleShape))
-                    }
-                },
+                thumb = { SliderThumb(interaction) },
                 track = { SliderTrack(it.coercedValueAsFraction, intervals) },
             )
             if (stepControls == null) {
@@ -482,6 +495,23 @@ internal fun secondsLabel(ms: Int) = "${BigDecimal.valueOf(ms.toLong(), 3).strip
 @Composable
 fun SpeedSlider(speed: Double, onChange: (Double) -> Unit) =
     SliderRow("Speaking speed", (speed * 100).roundToInt(), 70..110, 5, { "$it%" }, live = false) { onChange(it / 100.0) }
+
+/** The ring opens under the finger. Only paint changes, so the stops and hit area never shift. */
+@Composable
+private fun SliderThumb(interaction: InteractionSource) {
+    val t = Ri.c
+    val pressed by interaction.collectIsPressedAsState()
+    val dragging by interaction.collectIsDraggedAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val grip by animateFloatAsState(if (pressed || dragging) 1f else 0f, tween(140), label = "Slider grip")
+    Canvas(Modifier.size(26.dp)) {
+        val f = grip
+        if (f > 0f) drawCircle(t.primary.copy(alpha = .18f * f), 22.dp.toPx())
+        if (focused) drawCircle(t.primary, 20.dp.toPx(), style = Stroke(2.dp.toPx()))
+        drawCircle(t.primary, (13 + 3 * f).dp.toPx())
+        drawCircle(t.onPrimary, (4.5f + 3 * f).dp.toPx(), style = Stroke(3.dp.toPx()))
+    }
+}
 
 /** An outlined bar filled up to [part], so how far along it is shows by shape as well as by colour. */
 @Composable

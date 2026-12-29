@@ -25,8 +25,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -74,6 +72,7 @@ import com.elgansayer.shimasanpo.ui.IslandScene
 import com.elgansayer.shimasanpo.ui.LinkRow
 import com.elgansayer.shimasanpo.ui.Page
 import com.elgansayer.shimasanpo.ui.PresetSlider
+import com.elgansayer.shimasanpo.ui.PlayPauseMark
 import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.ReadingOtter
 import com.elgansayer.shimasanpo.ui.RiCard
@@ -92,6 +91,7 @@ import com.elgansayer.shimasanpo.ui.secondsLabel
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.walkCaption
 import com.elgansayer.shimasanpo.ui.withSetting
 import com.elgansayer.shimasanpo.ui.words.EnglishText
 import com.elgansayer.shimasanpo.ui.words.Expandable
@@ -182,7 +182,7 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
                 IslandScene(
                     v.islandProgress,
                     Modifier.align(Alignment.TopCenter).size(sceneWidth, sceneHeight).clip(Radius.md),
-                    narrow = false,
+                    islandId = v.islandId,
                 )
             }
             val body = Modifier.fillMaxSize().padding(top = if (showScene) sceneHeight + Space.md else 0.dp)
@@ -198,7 +198,7 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
                         verticalArrangement = Arrangement.spacedBy(Space.md),
                     ) {
                         CurrentLine(model, s, v, line, native.announcePhases, openVoices)
-                        CurrentIsland(v, openIsland, thumbnail = !showScene)
+                        CurrentIsland(v, openIsland, thumbnail = !showScene, aboveLine = false)
                     }
                     Column(Modifier.width(side)) {
                         RiCard(padding = 0.dp) { Transport(model, v, ::showSentence) }
@@ -220,7 +220,7 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
                     ) {
                         if (!lineFirst) CurrentIsland(v, openIsland, thumbnail = !showScene)
                         CurrentLine(model, s, v, line, native.announcePhases, openVoices)
-                        if (lineFirst) CurrentIsland(v, openIsland, thumbnail = !showScene)
+                        if (lineFirst) CurrentIsland(v, openIsland, thumbnail = !showScene, aboveLine = false)
                         ListeningTools(model, v, s.walk, openRoutine) { showTimer = true }
                     }
                     HorizontalDivider(color = Ri.c.borderSubtle)
@@ -233,28 +233,31 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
 }
 
 @Composable
-private fun CurrentIsland(v: PlayerView, openIsland: (String, String?) -> Unit, thumbnail: Boolean) {
+private fun CurrentIsland(v: PlayerView, openIsland: (String, String?) -> Unit, thumbnail: Boolean, aboveLine: Boolean = true) {
     val t = Ri.c
     Row(
         Modifier.fillMaxWidth().clip(Radius.md).clickable(role = Role.Button, onClickLabel = "Open this island") { v.islandId?.let { openIsland(it, v.lineId) } }
             .padding(vertical = Space.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val width = if (Ri.fontScale > 1.3f) 64.dp else 96.dp
         if (thumbnail) {
             IslandScene(
                 v.islandProgress,
-                Modifier.size(if (Ri.fontScale > 1.3f) 64.dp else 96.dp, 60.dp).clip(Radius.md),
-                narrow = true,
+                Modifier.size(width, 60.dp).clip(Radius.md),
+                // In a short window the picture sits below the sentence. Never cross it.
+                islandId = v.islandId.takeIf { aboveLine },
             )
         }
-        Column(Modifier.weight(1f).padding(start = Space.md)) {
+        val caption = if (thumbnail && aboveLine) Modifier.walkCaption(width) else Modifier
+        Column(Modifier.weight(1f).then(caption).padding(start = Space.md)) {
             Heading(v.islandName, style = MaterialTheme.typography.headlineSmall)
             Text(
                 listOfNotNull(v.level.takeIf { it.isNotEmpty() }, v.islandNumber.takeIf { it > 0 }?.let { "Island $it" }).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
             )
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.textSecondary)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, caption, tint = t.textSecondary)
     }
 }
 
@@ -418,9 +421,8 @@ private fun TransportButtons(model: AppModel, v: PlayerView, showSentence: () ->
             RiIconButton("Previous line", Icons.Filled.SkipPrevious, { model.player.previousLine(); showSentence() }, size = side, iconSize = 32.dp)
             RiIconButton(
                 when { v.done -> "Play again from the start"; v.playWhenReady -> "Pause"; else -> "Play" },
-                if (v.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                { model.player.playPause() }, size = if (compact) 64.dp else 76.dp, iconSize = 40.dp, filled = true,
-            )
+                { model.player.playPause() }, size = if (compact) 64.dp else 76.dp, filled = true,
+            ) { PlayPauseMark(v.playWhenReady, 40.dp) }
             RiIconButton("Next line", Icons.Filled.SkipNext, { model.player.nextLine(); showSentence() }, enabled = !v.done, size = side, iconSize = 32.dp)
             if (islands) RiIconButton("Next island", Icons.Filled.FastForward, { model.player.send(Cmd.NEXT_ISLAND); showSentence() }, size = side, iconSize = 28.dp)
         }

@@ -14,9 +14,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +37,7 @@ import com.elgansayer.shimasanpo.core.lesson.LessonRules
 import com.elgansayer.shimasanpo.core.session.Study
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.ui.AppModel
+import com.elgansayer.shimasanpo.ui.AnswerMark
 import com.elgansayer.shimasanpo.ui.EmptyNote
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
@@ -222,10 +220,7 @@ private fun AnswerFeedback(model: AppModel, s: UserState, q: Study.Question, mod
     RiCard(highlighted = ok) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Icon(
-                    if (ok) Icons.Filled.CheckCircle else Icons.Filled.Lightbulb, null,
-                    tint = if (ok) t.primary else t.amber.fg,
-                )
+                AnswerMark(ok)
                 Text(
                     if (ok) "Correct!" else "Here’s the answer.",
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
