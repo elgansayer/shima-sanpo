@@ -74,7 +74,7 @@ class AppGraph(private val app: Application) {
 
     val cache = ClipCache(File(app.noBackupFilesDir, "speech")) { _native.value.cacheCapMb.toLong() * 1024 * 1024 }
     val providerPrefs = ProviderPrefs(app)
-    private val deviceRenderer = DeviceSpeechRenderer(app, cache) { _native.value }
+    internal val deviceRenderer = DeviceSpeechRenderer(app, cache) { _native.value }
     private val providerRenderer = ProviderSpeechRenderer(cache, providerPrefs, secrets,
         learner = { runCatching { ready.getCompleted().repo.state.value }.getOrDefault(UserState()) },
         providers = SpeechProviders(endpoints = ProviderEndpoints(plus = BuildConfig.PLUS_URL)))

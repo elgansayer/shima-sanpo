@@ -74,7 +74,7 @@ are summarised here.
 
 - **British English voice on the emulator.** The Android 17 emulator has Google offline voices
   for ja-JP and en-US but no offline en-GB pack. English then uses the installed English voice.
-  The voice screen says so ("No British English voice installed, so … is used"). Japanese is
+  The voice screen shows the locale and quality reported by the engine. Japanese is
   never read with an English voice. That rule is tested.
 - **Playback resumption after the process is killed.** If Android kills the app while paused,
   a headset Play press does not restart it, because Media3's playback-resumption receiver is

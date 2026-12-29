@@ -251,7 +251,8 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
         d?.invoke(completed)
     }
 
-    data class Part(val text: String, val lang: Lang, val lineId: String?, val gapMs: Int = 0)
+    data class DeviceVoice(val engine: String, val name: String)
+    data class Part(val text: String, val lang: Lang, val lineId: String?, val gapMs: Int = 0, val deviceVoice: DeviceVoice? = null)
 
     init {
         exo.addListener(object : Player.Listener {
@@ -292,7 +293,9 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
             val sources = ArrayList<MediaSource>()
             try {
                 list.forEachIndexed { i, p ->
-                    val clip = model.graph.renderer.render(RenderRequest(p.text, p.lang, speed))
+                    val request = RenderRequest(p.text, p.lang, speed)
+                    val clip = p.deviceVoice?.let { model.graph.deviceRenderer.audition(request, it.engine, it.name) }
+                        ?: model.graph.renderer.render(request)
                     sources += factory.createMediaSource(MediaItem.Builder().setUri(clip.uri).setMediaId("$i/speech").build())
                     if (p.gapMs > 0 && i < list.lastIndex) sources += SilenceMediaSource.Factory().setDurationUs(p.gapMs * 1000L).setTag("$i/gap").createMediaSource()
                 }

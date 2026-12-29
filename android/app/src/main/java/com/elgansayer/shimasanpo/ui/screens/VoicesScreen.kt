@@ -32,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +64,6 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.Expandable
 import com.elgansayer.shimasanpo.ui.words.Jp
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the device offers for one language. */
@@ -79,7 +77,7 @@ suspend fun checkVoices(context: Context, engine: String): Pair<VoiceStatus?, St
         val status = withTimeoutOrNull(12_000) { done.await() }
         if (status != TextToSpeech.SUCCESS) return null to "Your phone’s speech engine didn’t respond. You can read now. For audio, check that a speech engine is installed and enabled."
         val voices = runCatching { tts.voices?.toList() }.getOrNull().orEmpty()
-        val name = tts.defaultEngine ?: engine
+        val name = engine.ifEmpty { tts.defaultEngine.orEmpty() }
         val label = tts.engines.firstOrNull { it.name == name }?.label ?: name
         return VoiceStatus(name, label, voices, null) to null
     } finally {
@@ -93,6 +91,7 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
     val native by model.native.collectAsStateWithLifecycle()
     val t = Ri.c
     val preview by model.preview.playing.collectAsStateWithLifecycle()
+    var english by remember { mutableStateOf<VoiceStatus?>(null) }
     var status by remember { mutableStateOf<VoiceStatus?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(true) }
@@ -104,14 +103,18 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
         lifecycle.addObserver(obs)
         onDispose { lifecycle.removeObserver(obs) }
     }
-    LaunchedEffect(tick, native.jaEngine) {
+    LaunchedEffect(tick, native.jaEngine, native.enEngine) {
         checking = true
         val (st, err) = checkVoices(context, native.jaEngine)
-        status = st; error = err; checking = false
+        val (enStatus, enError) = if (native.enEngine == native.jaEngine) st to err else checkVoices(context, native.enEngine)
+        status = st
+        english = enStatus
+        error = err ?: enError
+        checking = false
         model.graph.renderer.reset()
     }
     val ja = status?.let { VoiceRules.choose(it.voices, Lang.JA, native.jaVoice) }
-    val en = status?.let { VoiceRules.choose(it.voices, Lang.EN, native.enVoice) }
+    val en = english?.let { VoiceRules.choose(it.voices, Lang.EN, native.enVoice) }
     val bothReady = ja != null && en != null
     val needsVoices = !checking && !bothReady
     val samplePlaying = preview == "sample"
@@ -153,13 +156,16 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
                                 if (samplePlaying) model.preview.stop()
                                 else model.preview.play(
                                     "sample",
-                                    listOf(PreviewPlayer.Part("おはようございます。", Lang.JA, null, 700), PreviewPlayer.Part("Good morning.", Lang.EN, null)),
+                                    listOf(
+                                        PreviewPlayer.Part("おはようございます。", Lang.JA, null, 700, PreviewPlayer.DeviceVoice(native.jaEngine, requireNotNull(ja).name)),
+                                        PreviewPlayer.Part("Good morning.", Lang.EN, null, deviceVoice = PreviewPlayer.DeviceVoice(native.enEngine, requireNotNull(en).name)),
+                                    ),
                                 )
                             },
                             Modifier.fillMaxWidth(), icon = if (samplePlaying) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
                         )
                     }
-                    status == null -> {
+                    error != null -> {
                         Text(error.orEmpty(), style = MaterialTheme.typography.bodyMedium)
                         if (onboarding) TonalButton("Check again", check, Modifier.fillMaxWidth())
                     }
@@ -181,7 +187,7 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
                 LinkRow("Text and display", "Make it comfortable to read", Icons.Filled.FormatSize, t.blue) { model.displayOpen.value = true }
             }
             Expandable("Check your voices", initiallyOpen = false) {
-                VoiceDetails(model, status, ja, en, check.takeUnless { needsVoices && status == null })
+                VoiceDetails(model, status?.copy(chosen = ja), english?.copy(chosen = en), check.takeUnless { needsVoices && error != null })
             }
         } else {
             val player by model.player.view.collectAsStateWithLifecycle()
@@ -192,17 +198,17 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
                     onBack()
                 }, Modifier.fillMaxWidth())
             }
-            VoiceDetails(model, status, ja, en, check)
+            VoiceDetails(model, status?.copy(chosen = ja), english?.copy(chosen = en), check)
         }
     }
 }
 
 @Composable
-private fun VoiceDetails(model: AppModel, status: VoiceStatus?, ja: Voice?, en: Voice?, check: (() -> Unit)?) {
+private fun VoiceDetails(model: AppModel, ja: VoiceStatus?, en: VoiceStatus?, check: (() -> Unit)?) {
     val context = LocalContext.current
     val t = Ri.c
     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        if (status != null && (ja == null || en == null)) {
+        if ((ja != null && ja.chosen == null) || (en != null && en.chosen == null)) {
             Text(
                 "In your speech engine, download the missing voices. They’re checked again when you return.",
                 style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
@@ -212,61 +218,86 @@ private fun VoiceDetails(model: AppModel, status: VoiceStatus?, ja: Voice?, en: 
             if (check != null) SecondaryButton("Check again", check)
             SecondaryButton("Text-to-speech settings", { open(context, Intent("com.android.settings.TTS_SETTINGS")) })
         }
-        status?.let { st ->
-            Text("Speech engine · ${st.engineLabel}", color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
-            LanguageCard(model, "Japanese (ja-JP)", Lang.JA, st, ja)
-            LanguageCard(model, "English (en-GB)", Lang.EN, st, en)
-        }
+        Text("Voices are listed by the quality rating from your speech engine. Choose one to hear a sample before saving.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+        ja?.let { LanguageCard(model, "Japanese", Lang.JA, it) }
+        en?.let { LanguageCard(model, "English", Lang.EN, it) }
     }
 }
 
+private fun Voice.description(): String {
+    val rating = when {
+        quality >= Voice.QUALITY_VERY_HIGH -> "Very high"
+        quality >= Voice.QUALITY_HIGH -> "High"
+        quality >= Voice.QUALITY_NORMAL -> "Normal"
+        quality >= Voice.QUALITY_LOW -> "Low"
+        else -> "Very low"
+    }
+    return "${locale.displayName} · $rating quality · $name"
+}
+
 @Composable
-private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceStatus, chosen: Voice?) {
+private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceStatus) {
     val t = Ri.c
-    val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
-    val options = st.voices.filter { VoiceRules.matches(it, lang) && VoiceRules.isLocal(it) }.sortedBy { it.name }
+    val options = VoiceRules.ranked(st.voices, lang)
+    var candidate by remember(st) { mutableStateOf(st.chosen) }
+    val voice = candidate
+    val key = "voice-${lang.tag}"
+    val playing by model.preview.playing.collectAsStateWithLifecycle()
+    fun hear(v: Voice) {
+        val sample = if (lang == Lang.JA) "今日はいい天気ですね。少し散歩しませんか。" else "It’s a lovely day. Shall we go for a walk?"
+        model.preview.play(key, listOf(PreviewPlayer.Part(sample, lang, null, deviceVoice = PreviewPlayer.DeviceVoice(st.engine, v.name))))
+    }
     RiCard {
         Row(verticalAlignment = Alignment.Top) {
             Icon(
-                if (chosen != null) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline, null,
-                Modifier.padding(top = Space.xs).size(24.dp), tint = if (chosen != null) t.primary else t.danger,
+                if (voice != null) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline, null,
+                Modifier.padding(top = Space.xs).size(24.dp), tint = if (voice != null) t.primary else t.danger,
             )
             Column(Modifier.weight(1f).padding(start = Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
+                Text("$title · ${st.engineLabel}", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
                 Text(
-                    chosen?.let { "Offline voice ready · ${it.name}" } ?: "No offline voice installed",
-                    style = MaterialTheme.typography.bodyMedium, color = if (chosen != null) t.textSecondary else t.danger,
+                    voice?.let { if (it == st.chosen) "Offline voice ready · ${it.description()}" else "Preview · ${it.description()}" } ?: "No offline voice installed",
+                    style = MaterialTheme.typography.bodyMedium, color = if (voice != null) t.textSecondary else t.danger,
                 )
-                // The course is written for British English; another English accent still works, so say so plainly.
-                if (lang == Lang.EN && chosen != null && chosen.locale.country != "GB") Text(
-                    "No British English voice installed, so ${chosen.locale.displayName} is used. Install English (United Kingdom) voice data for en-GB.",
+                if (options.size == 1) Text(
+                    "Only one offline voice is installed. Check text-to-speech settings for more voices.",
                     style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
                 )
             }
         }
-        if (chosen != null || options.size > 1) {
+        if (voice != null) {
             Spacer(Modifier.height(Space.md))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                if (chosen != null) SecondaryButton("Hear this voice", {
-                    model.preview.play("voice-${lang.tag}", listOf(PreviewPlayer.Part(if (lang == Lang.JA) "これは日本語の声です。" else "This is the English voice.", lang, null)))
-                }, icon = Icons.AutoMirrored.Filled.VolumeUp)
+                SecondaryButton(if (playing == key) "Stop sample" else "Hear this voice", {
+                    if (playing == key) model.preview.stop() else hear(voice)
+                }, icon = if (playing == key) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp)
                 if (options.size > 1) Box {
                     QuietButton("Choose a different voice", { menu = true })
                     RiMenu(menu, { menu = false }) {
                         options.forEach { v ->
-                            DropdownMenuItem({ Text(v.name + " · " + v.locale.displayName, style = MaterialTheme.typography.bodyLarge) }, {
+                            DropdownMenuItem({ Text(v.description(), style = MaterialTheme.typography.bodyLarge) }, {
                                 menu = false
-                                scope.launch {
-                                    model.graph.prefs.update { if (lang == Lang.JA) it.copy(jaVoice = v.name, jaEngine = st.engine) else it.copy(enVoice = v.name, enEngine = st.engine) }
-                                    model.graph.renderer.reset()
-                                }
+                                candidate = v
+                                hear(v)
                             })
                         }
                     }
+                }
+                if (voice != st.chosen) {
+                    PrimaryButton("Use this voice", {
+                        model.native {
+                            if (lang == Lang.JA) it.copy(jaVoice = voice.name, jaEngine = st.engine)
+                            else it.copy(enVoice = voice.name, enEngine = st.engine)
+                        }
+                    })
+                    QuietButton("Cancel", {
+                        model.preview.stop()
+                        candidate = st.chosen
+                    })
                 }
             }
         }
