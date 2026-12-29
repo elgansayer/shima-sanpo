@@ -48,6 +48,12 @@ internal fun rememberFullLines(content: ContentStore, unitId: String?): State<Ma
         value = if (unitId == null) emptyMap() else withContext(Dispatchers.IO) { content.fullLines(unitId).associateBy { it.id } }
     }
 
+/** The Study card and the lesson slider must describe the same saved section. */
+internal fun sectionLabel(stops: List<Int>, part: Int): String {
+    val index = part.coerceIn(0, stops.lastIndex)
+    return if (index == stops.lastIndex) "Your turn" else "Lines ${stops[index] + 1}–${stops[index + 1]}"
+}
+
 /** journey.js:259 `pageLesson()`: one group of lines, or the "Your turn" page. */
 internal fun LazyListScope.lessonView(ctl: CourseController, s: UserState, c: Course, writer: Writer, full: Map<String, Sentence>) {
     val book = ctl.book
@@ -81,9 +87,7 @@ internal fun LazyListScope.lessonView(ctl: CourseController, s: UserState, c: Co
         // Use authored section boundaries, including the speaking exercise at the end.
         // Jump once on release so a drag never steps through intermediate lessons.
         if (end > 0) SliderRow(
-            "Section", p, 0..end, 1, { k ->
-                if (k == end) "Your turn" else "Lines ${a[k] + 1}–${a[k + 1]}"
-            }, live = false,
+            "Section", p, 0..end, 1, { sectionLabel(a, it) }, live = false,
         ) { ctl.act("part", it.toString()) }
         ActionGrid { cell ->
             if (p < end) {

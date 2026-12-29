@@ -453,10 +453,16 @@ class WalkUiTest {
     @Test
     fun lessonSliderChangesSectionsWithoutMovingAudio() {
         val before = model.player.view.value.lineId
-        rule.openFromStudy("Course journey")
+        rule.openTab("Study")
+        rule.waitFor("N5 · Lines 1–2")
+        tap("Course journey")
         rule.waitFor("Lines 1–2", 30_000)
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasContentDescription("Increase section"))
         byName("Increase section")
+        rule.waitFor("Lines 3–4")
+        rule.openTab("Study")
+        rule.waitFor("N5 · Lines 3–4")
+        tap("Course journey")
         rule.waitFor("Lines 3–4")
         for ((action, tab, target) in listOf(
             Triple("Listen and repeat", "Repeat", "Study choices"),
