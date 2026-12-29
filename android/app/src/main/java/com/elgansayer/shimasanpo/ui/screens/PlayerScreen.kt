@@ -5,6 +5,8 @@ import com.elgansayer.shimasanpo.ui.words.asShown
 import com.elgansayer.shimasanpo.ui.words.EnglishText
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.SpeedSlider
+import com.elgansayer.shimasanpo.ui.SliderRow
+import kotlin.math.abs
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
@@ -324,38 +326,29 @@ fun RoutineEditor(model: AppModel) {
 
         when (routine) {
             Routine.GUIDED -> {
-                Label("Answer time")
-                Choices(WalkSettings.ANSWER_CHOICES.map { it to secs(it) }, w.answer, { v -> walk { it.copy(answer = v) } })
-                Label("Pause after each clip")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                TimingSlider("Answer time", WalkSettings.ANSWER_CHOICES, w.answer) { v -> walk { it.copy(answer = v) } }
+                TimingSlider("Pause after each clip", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
             }
             Routine.JA_EN, Routine.EN_JA, Routine.JA -> {
                 Label("Japanese plays")
                 Choices(listOf(1 to "Once", 2 to "Twice"), w.listenCount, { v -> walk { it.copy(listenCount = v) } })
-                Label("Pause after each clip")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                TimingSlider("Pause after each clip", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
             }
             Routine.EN -> {
-                Label("Pause after each line")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                TimingSlider("Pause after each line", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
             }
             Routine.REPEAT -> {
-                Label("Japanese plays")
-                Choices((1..5).map { it to "$it" }, s.settingNumber("shadowReps").toInt(), { v -> model.update { it.withSetting("shadowReps", v) } })
-                Label("Your turn after each play")
-                Choices(listOf(0, 1000, 1500, 2000, 2500, 3000, 4000).map { it to secs(it) }, s.settingNumber("shadowGap").toInt(), { v -> model.update { it.withSetting("shadowGap", v) } })
+                SliderRow("Japanese plays", s.settingNumber("shadowReps").toInt(), 1..5, 1, Int::toString, live = false) { v -> model.update { it.withSetting("shadowReps", v) } }
+                TimingSlider("Your turn after each play", listOf(0, 1000, 1500, 2000, 2500, 3000, 4000), s.settingNumber("shadowGap").toInt()) { v -> model.update { it.withSetting("shadowGap", v) } }
                 Toggle("English first", w.meaning) { on -> walk { it.copy(meaning = on) } }
             }
             Routine.SHADOW -> {
-                Label("Japanese plays")
-                Choices((2..5).map { it to "$it" }, maxOf(2, s.settingNumber("shadowReps").toInt()), { v -> model.update { it.withSetting("shadowReps", v) } })
-                Label("Pause between plays")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } })
+                SliderRow("Japanese plays", s.settingNumber("shadowReps").toInt(), 2..5, 1, Int::toString, live = false) { v -> model.update { it.withSetting("shadowReps", v) } }
+                TimingSlider("Pause between plays", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
                 Toggle("English first", w.meaning) { on -> walk { it.copy(meaning = on) } }
             }
             Routine.RECALL -> {
-                Label("Time to answer")
-                Choices(listOf(1500, 2000, 2500, 3000, 3500, 4000).map { it to secs(it) }, s.settingNumber("handsFreeGap").toInt(), { v -> model.update { it.withSetting("handsFreeGap", v) } })
+                TimingSlider("Time to answer", listOf(1500, 2000, 2500, 3000, 3500, 4000), s.settingNumber("handsFreeGap").toInt()) { v -> model.update { it.withSetting("handsFreeGap", v) } }
                 Label("Answer plays")
                 Choices(listOf(1 to "Once", 2 to "Twice"), s.settingNumber("handsFreeJpReps").toInt(), { v -> model.update { it.withSetting("handsFreeJpReps", v) } })
             }
@@ -377,6 +370,13 @@ fun RoutineEditor(model: AppModel) {
         Toggle("More speaking time for long sentences", native.longSentenceTime) { on -> scope.launch { model.graph.prefs.update { it.copy(longSentenceTime = on) } } }
         SpeedSlider(s.settingNumber("speed")) { v -> model.update { it.withSetting("speed", v) } }
     }
+}
+
+@Composable
+private fun TimingSlider(label: String, values: List<Int>, millis: Int, onChange: (Int) -> Unit) {
+    // Walk settings use an uneven set of durations for compatibility with saved routes.
+    val index = values.indices.minBy { abs(values[it].toLong() - millis) }
+    SliderRow(label, index, values.indices, 1, { secs(values[it]) }, live = false) { onChange(values[it]) }
 }
 
 /** Settings, Playback routine: the Player's routine options, reachable without starting playback. */
