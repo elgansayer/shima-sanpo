@@ -1,44 +1,6 @@
 package com.elgansayer.shimasanpo.ui
 
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.runtime.SideEffect
-import androidx.compose.material3.SliderState
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.stateDescription
-import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,26 +14,63 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -79,14 +78,18 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -96,6 +99,9 @@ import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.tagged
+import java.math.BigDecimal
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /** Level colours used by the island artwork and level tiles. */
 fun levelColor(level: String): String = when (level) { "N5" -> "#adc788"; "N4" -> "#7fbdb6"; "N3" -> "#a0b5df"; "N2" -> "#d9ac72"; else -> "#a5cda0" }
@@ -212,7 +218,7 @@ private val ButtonPadding = PaddingValues(horizontal = Space.lg, vertical = Spac
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
     Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge)
+        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -361,33 +367,55 @@ fun Toggle(label: String, checked: Boolean, help: String? = null, onChange: (Boo
  * A slider with its value in words and large minus and plus buttons, so it never needs a drag.
  * [onChange] runs at every step when [live]; otherwise once the finger lifts, for a change that would
  * move the slider itself. TalkBack changes it one step at a time and reads [show].
+ * The player supplies [stepControls] below the track so Previous and Next stay in one place.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SliderRow(
     label: String, value: Int, range: IntRange, step: Int, show: (Int) -> String, modifier: Modifier = Modifier,
-    help: String? = null, live: Boolean = true, buttonStep: Int = step, onDraft: (Int) -> Unit = {}, onChange: (Int) -> Unit,
+    help: String? = null, live: Boolean = true, buttonStep: Int = step, onDraft: (Int) -> Unit = {},
+    stepControls: (@Composable () -> Unit)? = null, compactValue: ((Int) -> String)? = null, onChange: (Int) -> Unit,
 ) {
     val t = Ri.c
-    var draft by remember { mutableIntStateOf(value.coerceIn(range)) }
-    var held by remember { mutableStateOf(false) }
+    val feedback = LocalHapticFeedback.current
+    val intervals = (range.last - range.first) / step
+    // A new set of stops can be shorter (for example a lesson after a story).
+    // Reset immediately, before show() can look up the old index in the new list.
+    var draft by remember(range, step) { mutableIntStateOf(value.coerceIn(range)) }
+    var held by remember(range, step) { mutableStateOf(false) }
+    var awaitingCommit by remember(range, step) { mutableStateOf(false) }
     // The saved value follows a moment after each step. Take it over only once the finger is up and it has settled.
-    LaunchedEffect(value, held) { if (!held && value != draft) { delay(300); draft = value.coerceIn(range) } }
+    LaunchedEffect(value, held, awaitingCommit, range, step) {
+        if (held) return@LaunchedEffect
+        if (value != draft) {
+            if (awaitingCommit) delay(300)
+            draft = value.coerceIn(range)
+        }
+        awaitingCommit = false
+    }
     // The buttons announce the new value; the slider already reads its own.
-    var spoken by remember { mutableStateOf(false) }
+    var spoken by remember(range, step) { mutableStateOf(false) }
     fun set(v: Int, commit: Boolean) {
         val next = v.coerceIn(range)
         val moved = next != draft
         draft = next
-        if (moved) onDraft(next)
-        if (commit || (live && moved)) onChange(next)
+        if (moved) {
+            // Only the learner's changes tick. Playback and settings restoration stay quiet.
+            val tick = if (held && intervals >= 20) HapticFeedbackType.SegmentFrequentTick else HapticFeedbackType.SegmentTick
+            feedback.performHapticFeedback(tick)
+            onDraft(next)
+        }
+        if (commit || (live && moved)) {
+            awaitingCommit = true
+            onChange(next)
+        }
     }
     val bar = remember(range, step) {
-        SliderState(draft.toFloat(), ((range.last - range.first) / step - 1).coerceAtLeast(0), range.first.toFloat()..range.last.toFloat())
+        SliderState(draft.toFloat(), (intervals - 1).coerceAtLeast(0), range.first.toFloat()..range.last.toFloat())
     }
     SideEffect { bar.value = draft.toFloat() }
     Column(modifier.fillMaxWidth()) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        if (stepControls == null) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, Modifier.padding(end = Space.sm).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = t.textPrimary, fontWeight = FontWeight.Medium)
             Text(
                 show(draft), Modifier.semantics { if (spoken) { contentDescription = "$label, ${show(draft)}"; liveRegion = LiveRegionMode.Polite } },
@@ -397,17 +425,36 @@ fun SliderRow(
         if (help != null) Text(help, style = MaterialTheme.typography.bodySmall)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             val name = label.replaceFirstChar { it.lowercase() }
-            RiIconButton("Decrease $name", Icons.Filled.Remove, { spoken = true; set(draft - buttonStep, true) }, enabled = draft > range.first, outlined = true)
+            if (stepControls == null) {
+                RiIconButton("Decrease $name", Icons.Filled.Remove, { spoken = true; set(draft - buttonStep, true) }, enabled = draft > range.first, outlined = true)
+            } else {
+                Text(
+                    compactValue?.invoke(draft) ?: "$label ${show(draft)}",
+                    Modifier.widthIn(max = 156.dp).clearAndSetSemantics {},
+                    style = MaterialTheme.typography.bodyMedium, color = t.textPrimary,
+                )
+            }
             Slider(
                 state = bar,
                 modifier = Modifier.weight(1f).semantics { contentDescription = label; stateDescription = show(draft) },
                 onValueChange = { v: Float -> spoken = false; held = true; set(range.first + ((v - range.first) / step).roundToInt() * step, false) },
-                onValueChangeFinished = { held = false; onChange(draft) },
+                onValueChangeFinished = {
+                    if (held && !live && draft != value) set(draft, true)
+                    held = false
+                },
                 colors = SliderDefaults.colors(thumbColor = t.primary),
-                track = { SliderTrack(it.coercedValueAsFraction) },
+                thumb = {
+                    Box(Modifier.size(26.dp).clip(CircleShape).background(t.primary), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(12.dp).border(3.dp, t.onPrimary, CircleShape))
+                    }
+                },
+                track = { SliderTrack(it.coercedValueAsFraction, intervals) },
             )
-            RiIconButton("Increase $name", Icons.Filled.Add, { spoken = true; set(draft + buttonStep, true) }, enabled = draft < range.last, outlined = true)
+            if (stepControls == null) {
+                RiIconButton("Increase $name", Icons.Filled.Add, { spoken = true; set(draft + buttonStep, true) }, enabled = draft < range.last, outlined = true)
+            }
         }
+        stepControls?.invoke()
     }
 }
 
@@ -429,6 +476,8 @@ internal fun <T : Comparable<T>> PresetSlider(
     }
 }
 
+internal fun secondsLabel(ms: Int) = "${BigDecimal.valueOf(ms.toLong(), 3).stripTrailingZeros().toPlainString()} s"
+
 /** Speaking speed, the same control wherever it is offered. */
 @Composable
 fun SpeedSlider(speed: Double, onChange: (Double) -> Unit) =
@@ -436,10 +485,20 @@ fun SpeedSlider(speed: Double, onChange: (Double) -> Unit) =
 
 /** An outlined bar filled up to [part], so how far along it is shows by shape as well as by colour. */
 @Composable
-private fun SliderTrack(part: Float) {
+private fun SliderTrack(part: Float, intervals: Int) {
     val t = Ri.c
-    Box(Modifier.fillMaxWidth().height(16.dp).clip(Radius.sm).background(t.surface3).border(1.dp, t.borderStrong, Radius.sm)) {
+    Box(Modifier.fillMaxWidth().height(12.dp).clip(Radius.sm).background(t.surface3).border(1.dp, t.borderStrong, Radius.sm)) {
         Box(Modifier.fillMaxWidth(part).fillMaxHeight().background(t.primary))
+        Canvas(Modifier.matchParentSize()) {
+            if (size.width / intervals < 12.dp.toPx()) return@Canvas
+            for (index in 1 until intervals) {
+                val fraction = index.toFloat() / intervals
+                drawCircle(
+                    if (fraction < part) t.onPrimary else t.borderStrong,
+                    2.dp.toPx(), Offset(size.width * fraction, size.height / 2f),
+                )
+            }
+        }
     }
 }
 
@@ -498,7 +557,12 @@ private fun SheetEdge() {
 @Composable
 fun RiSheet(onDismiss: () -> Unit, colour: Color, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
-        onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
+        onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+        shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
         dragHandle = { SheetEdge() },
         containerColor = colour, contentColor = Ri.c.textPrimary, content = content,
     )

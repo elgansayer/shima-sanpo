@@ -140,17 +140,16 @@ are summarised here.
   only while the exam screen is open. "View results" on the Progress card opens the Exam centre
   rather than that specific result.
 - **Course journey:** outside links (official workbooks, Irodori, Tadoku) show as plain text.
-  Build, Personalise and New island from inside the course are hidden; use More > New personal
-  island. "Practise these lines" in sentence search is hidden. Related words and the due-words
+  Build, Personalise and New island from inside the course are hidden. Use Islands > My islands >
+  New island. "Practise these lines" in sentence search is hidden. Related words and the due-words
   daily fallback from the vocabulary module are not shown in the course. Word tokens show kana only. Exam
   questions and the Japanese names of islands are plain text, so their words cannot be tapped.
-- **Island lessons:** the Study, Pattern and Story resume point inside an island is not saved
-  (the player bookmark is). "Prepare this session" for screen-off audio is not offered on Study
-  or Patterns; use the player instead. There are no keyboard shortcuts. Pattern text shows kana
+- **Island lessons:** the Repeat, Pattern and Story resume point inside an island is not saved
+  (the player bookmark is). "Prepare this session" for screen-off audio is not offered on Repeat
+  or Patterns. Use the player for background audio. Pattern text shows kana
   under the written form rather than per-kanji furigana.
 - **Vocabulary and kanji:** kana-first furigana is used in the meaning drill only. Back in the
-  kanji journey goes up one level at a time. The standalone kanji screen has no "Open island"
-  on example lines, and opening an island from the vocabulary does not jump to the line.
+  kanji journey goes up one level at a time.
 - **Coach:** "Record & transcribe" only transcribes. There is no "Listen to my take", because
   recording and recognition cannot reliably share the microphone. The Lab's word-review
   grading buttons are not ported.

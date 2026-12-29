@@ -21,7 +21,22 @@ import com.elgansayer.shimasanpo.ui.words.KanjiScreen
 fun kanjiRoute(chars: List<String> = emptyList(), title: String = "", missedLevel: String? = null): String =
     "kanji?chars=${Uri.encode(chars.joinToString(""))}&title=${Uri.encode(title)}&missed=${Uri.encode(missedLevel ?: "")}"
 
-/** Feature screens reached from More and from links between screens. */
+internal fun islandRoute(islandId: String, entry: String? = null): String {
+    val query = entry?.let { "?entry=" + Uri.encode(it) }.orEmpty()
+    return "island/${Uri.encode(islandId)}$query"
+}
+
+/** Opening a line is a reading action. It must not seek the player or change a study round. */
+internal enum class LineLink(val prefix: String, val label: String?) {
+    SEARCH("line", "search result"),
+    EXAMPLE("example", "example"),
+    REVIEW("review", "from review"),
+    PLAYER("player", null);
+
+    fun route(islandId: String, lineId: String?) = islandRoute(islandId, lineId?.let { "$prefix:$it" })
+}
+
+/** Feature screens reached from the main tabs and from links between screens. */
 fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
     val back: () -> Unit = { nav.popBackStack() }
     composable("exams") {
@@ -35,7 +50,7 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
     composable("course") {
         CourseScreen(
             model, onBack = back,
-            onOpenIsland = { id -> nav.navigate("island/$id") },
+            onOpenIsland = { id, entry -> nav.navigate(islandRoute(id, entry)) },
             onOpenKanji = { nav.navigate("kanji") },
             onOpenDictionary = { nav.navigate("dictionary") },
             onOpenExams = { nav.navigate("exams") },
@@ -46,9 +61,10 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
     composable("ai") { AiSettingsScreen(model, onBack = back, open = { nav.navigate(it) }) }
     composable("coach") { CoachScreen(model, onBack = back) }
     composable("lab") { LabScreen(model, onBack = back) }
+    val example: (String, String?) -> Unit = { islandId, lineId -> nav.navigate(LineLink.EXAMPLE.route(islandId, lineId)) }
     composable("dictionary") {
         DictionaryScreen(
-            model, onBack = back, onOpenIsland = { id -> nav.navigate("island/$id") },
+            model, onBack = back, onOpenIsland = example,
             onOpenCourse = { view -> com.elgansayer.shimasanpo.ui.course.openCourseView(model, view); nav.navigate("course") },
         )
     }
@@ -58,7 +74,10 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
     ) { entry ->
         val a = entry.arguments
         val chars = a?.getString("chars").orEmpty().codePoints().toArray().map { String(Character.toChars(it)) }
-        KanjiScreen(model, onBack = back, chars = chars, title = a?.getString("title").orEmpty(), missedLevel = a?.getString("missed")?.takeIf { it.isNotEmpty() })
+        KanjiScreen(
+            model, onBack = back, onOpenIsland = example, chars = chars, title = a?.getString("title").orEmpty(),
+            missedLevel = a?.getString("missed")?.takeIf { it.isNotEmpty() },
+        )
     }
     composable("providers") { ProvidersScreen(model, onBack = back) }
     composable("listening") { com.elgansayer.shimasanpo.ui.screens.ListeningScreen(model, onBack = back, openLab = { nav.navigate("lab") }) }

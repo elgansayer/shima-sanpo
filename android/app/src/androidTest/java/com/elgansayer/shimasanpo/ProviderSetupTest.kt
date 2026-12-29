@@ -52,7 +52,7 @@ class ProviderSetupTest {
 
     @Test
     fun choosingGeminiOpensItsSetupAndSwitchesOnceReady() {
-        finishOnboarding()
+        rule.finishOnboarding()
         rule.openFromSettings("Online voices (optional)")
         rule.waitUntil(15_000) { has("Voice for lessons") }
         assertFalse("no setup is open before a choice", has("Gemini API key"))
@@ -76,11 +76,4 @@ class ProviderSetupTest {
 
     private fun has(text: String, substring: Boolean = false) =
         rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
-
-    private fun finishOnboarding() {
-        rule.waitUntil(30_000) { has("Start learning") || has("Continue without both voices") }
-        val start = if (has("Start learning")) "Start learning" else "Continue without both voices"
-        rule.onNodeWithText(start).performScrollTo().performClick()
-        rule.waitUntil(30_000) { has("Your islands") }
-    }
 }

@@ -21,7 +21,6 @@ import xml.etree.ElementTree as ET
 PKG = "com.elgansayer.shimasanpo"
 SIZE = (1080, 2160)  # Play rejects screenshots longer than twice their width.
 TABS = ("Islands", "Study", "Review", "Progress", "Settings")
-MINI_PLAYER_LINE = re.compile(r"^Line \d+ of \d+$")
 
 
 class Phone:
@@ -175,7 +174,7 @@ def open_tab(phone, tab, mark):
 
 
 def open_study(phone, link, mark):
-    open_tab(phone, "Study", "Units, quizzes, retell and checkpoints")
+    open_tab(phone, "Study", "Listen and speak")
     if not phone.tap(link, wait=3):
         raise RuntimeError(f"no '{link}' on the Study tab")
     for _ in range(2):  # a screen can reopen deeper where it was left; step back to its start
@@ -186,17 +185,15 @@ def open_study(phone, link, mark):
         raise RuntimeError(f"'{link}' did not show '{mark}'")
 
 
-def ensure_mini_player(phone):
-    """The Player opens from the mini player, which appears once something has played."""
-    if phone.find(MINI_PLAYER_LINE.match, bottom=True):
-        return
-    for start in ("Resume audio", "Play"):
-        if phone.tap(start, wait=4):
+def open_player(phone):
+    """Open the featured walk and pause it for a repeatable capture."""
+    for action in ("Open player", "Start listening", "Resume audio"):
+        if phone.tap(action, wait=3):
             phone.tap("Pause", bottom=True)
+            if phone.has("Sleep timer"):
+                return
             break
-    open_tab(phone, "Islands", "Your islands")
-    if not phone.find(MINI_PLAYER_LINE.match, bottom=True):
-        raise RuntimeError("no mini player: play any island once, then run this again")
+    raise RuntimeError("the featured walk did not open the Player")
 
 
 def take(phone, workdir):
@@ -205,14 +202,14 @@ def take(phone, workdir):
     if not phone.wait_for_any({"Welcome to Shima Sanpo", *TABS}):
         raise RuntimeError("the app did not show its first screen within 30 seconds")
     time.sleep(2)
-    if phone.has("Welcome to Shima Sanpo"):  # a fresh install: its button is below the fold
+    if phone.has("Welcome to Shima Sanpo"):
         for _ in range(4):
-            if phone.has("Start learning"):
+            if phone.has("Start learning") or phone.has("Continue without both voices"):
                 break
             phone.swipe_up()
-        phone.tap("Start learning", wait=3)
+        if not phone.tap("Start learning", wait=3):
+            phone.tap("Continue without both voices", wait=3)
     open_tab(phone, "Islands", "Your islands")
-    ensure_mini_player(phone)
     shots = []
 
     def shot(name):
@@ -223,9 +220,7 @@ def take(phone, workdir):
         print("took", name)
 
     shot("1_islands")
-    phone.tap(MINI_PLAYER_LINE.match, bottom=True, wait=3)
-    if not phone.has("Sleep timer"):
-        raise RuntimeError("the mini player did not open the Player")
+    open_player(phone)
     shot("2_player")
     phone.back()
     open_study(phone, "Course journey", "Island map · N5 to N2")

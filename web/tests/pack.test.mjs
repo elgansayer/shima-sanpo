@@ -47,3 +47,32 @@ test('Anki fields escape HTML and keep tabs and line breaks out of the columns',
   assert.equal(deck, "KanaPanel::Wind : 'Trees'");
   assert.ok(back.endsWith('<small>a b<br>c &quot;d&quot; &amp; &lt;e&gt;</small>'), back);
 });
+
+const greeting = (color, track = 'personal') => RIPack.fromIslands([{
+  island: { id: 'custom-greetings', name: 'Greetings', track, color },
+  sentences: [{ id: 's1', kana: 'おはよう。', english: 'Good morning.' }]
+}]);
+
+test('only a valid personal island colour travels with an exported island', () => {
+  const pack = greeting('#A02fc4');
+  assert.equal(pack.islands[0].extra['renshuu-islands'].color, '#A02fc4');
+  assert.equal(greeting('#A02fc4', 'course').islands[0].extra, undefined);
+  assert.equal(greeting('red').islands[0].extra, undefined);
+  assert.equal(RIPack.anki(pack), RIPack.anki(greeting(undefined)));
+});
+
+test('a new island takes its pack colour and an existing island keeps its local choice', () => {
+  const imported = (pack, customIslands = []) => RIPack.merge(RIPack.parse(RIPack.stringify(pack)), {
+    customIslands, customSentences: [], builtinIslandIds: new Set(), builtinSentenceIds: new Set(),
+    validateSentence: s => s
+  }).customIslands[0];
+  const pack = greeting('#A02fc4');
+  const first = imported(pack);
+  assert.equal(first.color, '#A02fc4');
+  assert.equal(imported(pack, [{ ...first, color: '#135a6d' }]).color, '#135a6d');
+  assert.equal(imported(greeting(undefined)).color, '#9dbb8d');
+  for (const color of ['#abc', '#ffffff00', 'red', ['#135a6d']]) {
+    pack.islands[0].extra['renshuu-islands'].color = color;
+    assert.equal(imported(pack).color, '#9dbb8d');
+  }
+});

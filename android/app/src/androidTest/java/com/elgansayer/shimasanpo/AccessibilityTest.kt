@@ -5,6 +5,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.disableAccessibilityChecks
@@ -16,7 +18,10 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -86,6 +91,27 @@ class AccessibilityTest {
         done()
     }
 
+    @Test fun searchAndPagePickerPass() {
+        rule.finishOnboarding()
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasContentDescription("Search all islands"))
+        rule.onNodeWithContentDescription("Search all islands").performClick()
+        rule.waitFor("Search")
+        rule.onNode(hasSetTextAction()).performTextInput("coffee")
+        rule.onNode(hasSetTextAction()).performImeAction()
+        rule.waitFor("I drink coffee at home.", 30_000)
+        check("Sentence results")
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitFor("Your islands")
+        rule.openFromStudy("Vocabulary")
+        rule.waitFor("Find a word", 30_000)
+        val first = hasText("Page 1 of ", substring = true)
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(first)
+        rule.onNode(first).performScrollTo().performClick()
+        rule.waitFor("Jump to a page")
+        check("Page picker")
+        done()
+    }
+
     @Test fun readingScreensPassInEveryTheme() {
         rule.finishOnboarding()
         rule.onAllNodesWithText("Island 1").onFirst().performClick()
@@ -95,10 +121,18 @@ class AccessibilityTest {
             rule.waitForIdle()
             check("Lines, ${mode.label}")
         }
-        for (tab in listOf("Study", "Recall", "Practice", "Patterns")) {
+        for (tab in listOf("Repeat", "Cards", "Quiz", "Patterns")) {
             rule.onAllNodesWithText(tab).onFirst().performScrollTo().performClick()
             rule.waitForIdle()
             check("Island, $tab")
+            if (tab == "Repeat") {
+                rule.waitFor("Study choices")
+                rule.onNodeWithText("Study choices").performScrollTo().performClick()
+                rule.waitFor("Listening stage")
+                check("Study choices")
+                rule.onNodeWithContentDescription("Close study choices").performClick()
+                rule.waitUntil(15_000) { !rule.shows("Listening stage") }
+            }
         }
         rule.onNodeWithContentDescription("Text and display options").performClick()
         rule.waitFor("Text and display")
@@ -109,6 +143,9 @@ class AccessibilityTest {
         rule.onNodeWithText("Play from line 1").performScrollTo().performClick()
         rule.waitFor("Sleep timer")
         check("Player")
+        rule.onNodeWithText("Sleep timer").performScrollTo().performClick()
+        rule.waitFor("When time’s up, the line finishes and your place is saved.")
+        check("Sleep timer")
         done()
     }
 

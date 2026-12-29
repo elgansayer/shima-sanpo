@@ -5,9 +5,12 @@ checks the floors below in every theme, `DesignRulesTest` checks the source for 
 **(tested)**, and `AccessibilityTest` checks the screens on a device. A change that breaks one fails
 `make test` or `make test-device`.
 
-The app is built for learners with low vision: high contrast, large text, clear edges. The palette
-is "Matcha": soft green-tinted neutrals with a green primary, and one colour per level so the eye
-can find things by colour as well as by text.
+Shima Sanpo is built for learners with low vision. Keep strong edges, readable text and large
+targets. Light uses white on mint with deep teal ink. Dark uses mint highlights on deep teal.
+Level colours help people find their way. A level name always accompanies them.
+
+See the [design review](DESIGN-REVIEW.md) for problems found in the original interface,
+comparisons with other language apps and questions for the next learner sessions.
 
 ## Colour
 
@@ -123,8 +126,16 @@ bars. A shape nested in another uses the outer radius minus the inset.
 
 - An icon button is `RiIconButton(name, icon, onClick)` **(tested)**. The name is what TalkBack says and
   what the tooltip shows on a long press, on hover and on keyboard focus. Name the action, not the icon.
-- A number is set with `SliderRow` **(tested)**: the value in words, minus and plus buttons so no drag is
-  needed, and a track that shows how full it is by shape as well as by colour.
+- `SliderRow` **(tested)** shows a value with units, a thumb with a centre mark and a track with a
+  distinct filled portion. Keep minus and plus buttons available for precise changes without dragging.
+  Use `PresetSlider` for named or uneven stops. Preserve a supported value brought in from a backup.
+  Commit expensive changes such as seeking and switching lesson sections on release. Previous line and
+  Next line are the step buttons for the player. The slider has the same range as the playable lines.
+  On a long list, use the page picker to show the first result before committing the jump.
+  Request a system haptic tick only when the learner changes a stop. Use the lighter tick for
+  fine adjustments. There is no tactile feedback when playback advances or the app restores a value.
+- Use sliders for order and quantity. Keep names that people compare, such as voices, scripts,
+  levels and question types, visible as choices. Keep two-state options as switches.
 - Dialogs, menus and sheets are `RiDialog`, `RiMenu` and `RiSheet` **(tested)**. They have a
   `borderStrong` edge, because on a black background a shadow cannot be seen.
 - Keyboard, switch and remote focus shows as a two-colour ring, set once in `ShimaSanpoTheme`.
@@ -132,9 +143,8 @@ bars. A shape nested in another uses the outer radius minus the inset.
 - One filled (`PrimaryButton`) action per area. Beyond three actions, move the rest into a menu.
   Buttons use 16dp sides (not Material's 24dp) so labels keep their room.
 - Rows of two or three related buttons share the width equally and stack full-width above a font
-  scale of 1.3 (`EqualButtons` in the lesson tabs). A row whose labels cannot fit side by side
-  (Resume audio and Open island on the home card) is stacked at every size rather than wrapping a
-  word mid-label. Where buttons keep their natural width, use `FlowRow` so they wrap whole.
+  scale of 1.3 (`EqualButtons` in the lesson tabs). Use `FlowRow` for buttons of different widths so
+  labels wrap as a unit. A single timer icon can sit beside the full-width listening action.
 - A list row keeps the actions the learner uses every time in view (a line's Japanese and English)
   and puts the rest in its own `OverflowMenu`, labelled with the row ("More for line 3").
 - `Choices` shows two or three short options (12 characters or fewer) as equal-width segments. More
@@ -149,7 +159,8 @@ bars. A shape nested in another uses the outer radius minus the inset.
   `ScreenHeader(onBack = …)` above their own list) so the header stays put; a tab's first screen shows
   a large title that scrolls. A pushed header is one line (56dp): its title shrinks a step and then
   ends in an ellipsis rather than wrapping, so a long island name cannot eat the screen. Show the
-  full name in the screen's own hero instead. `context` is one short line of facts under the title.
+  full name in Lines when the header truncates it or Focus mode hides it. `context` holds one short
+  line of facts under the title.
 - Header actions: at most one icon besides `OverflowMenu`. Modes such as Focus mode live in the
   overflow menu, not as extra header icons.
 - `LinkRow` leads with an `IconTile` (a 44dp tile in an accent's container colour with its `fg`
@@ -166,16 +177,50 @@ bars. A shape nested in another uses the outer radius minus the inset.
 - Theme: one of the seven in the table above, stored as the native `themeMode` preference. The system
   bar icons follow the app's theme.
 
+## Illustration and motion
+
+- `IslandPostcard` uses the day or night scene in `drawable-nodpi`. The otter enters once and
+  travels across the water as the line position changes. In a wide, short window the picture and
+  controls sit side by side. Keep labels on the card surface so their contrast is predictable.
+- Player carries the same boat in a thumbnail. On a large tablet the scene can span the reading
+  area when the sentence and playback controls have enough space. Use the thumbnail at larger
+  text settings. Show the scene in one place at a time.
+- The reading otter accompanies a quiet state. Reserve the star for a finished walk, a completed round or a goal.
+  Always spell out the result. The illustrations are decorative and have no accessibility focus.
+- Keep motion brief. The boat arrives in 850 ms, moves between positions in 600 ms and the star
+  celebration takes 780 ms. Use Compose animations that honour the system duration scale. At zero
+  the final frame must still make sense. Keep the sentence still and accept input immediately.
+
 ## Navigation
 
 - Tabs: Islands, Study, Review, Progress, Settings. Study gathers the learning tools in titled groups;
   Settings is a tab root. Screens opened from a tab keep that tab highlighted.
 - Tab labels share one size: the largest (up to `labelMedium`) at which the longest label fits its
   item, so at large font sizes the labels shrink together instead of unevenly.
-- A window 600dp wide or more has the tabs in a rail at its side. That includes a phone in landscape,
-  where a bar at the bottom and the mini player would leave room for about one line at large text.
-- The Player is not a tab. The mini player opens it as a pushed screen with Back, and the mini
-  player shows only when something can be resumed.
+- Show tabs in a side rail at 600dp wide or 480dp in landscape. A bottom bar and the mini player
+  would leave room for about one line at large text on a landscape phone. In landscape below 600dp,
+  Player uses the width of the rail for playback controls and keeps Back to leave the player.
+- Centre reading columns in the available space beside the rail. Keep Back and the other
+  header actions close to the content. Standard headers stop growing at 760dp. Lessons allow
+  860dp plus gutters for paired cards and Player allows 1,120dp for text and controls.
+- The Islands title on the postcard opens the current lesson. The main button starts, resumes or
+  opens the player. The timer opens a sheet with a separate confirmation. Search opens a screen of
+  its own and returns to the same query when the learner backs out of a hit. Re-selecting Islands
+  on that first screen brings the current lesson back into view.
+- The mini player opens Player with Back. On Islands it appears once the postcard scrolls away.
+  Keep it hidden during initial setup and before a first listen. In Player, pin transport below
+  the sentence or beside it in a short window, keeping the reading area scrollable. When someone
+  chooses a different line, reveal the new sentence from its start. Apply the same rule to Repeat.
+  Leave the scroll position alone while the app advances automatically.
+- With a keyboard, Ctrl+Tab and Ctrl+Shift+Tab cycle through the visible main tabs. Ctrl+F opens
+  search from Islands. Leave ordinary Tab, arrow keys and text entry alone.
+- Inside an island, Lines, Repeat, Cards, Quiz and Patterns share one row. At large text sizes
+  keep each label whole and let the row scroll. Reserve Study for the main destination.
+- Course lesson actions start at the section on screen. Keep the audio bookmark independent.
+  Review the sentences shown as due on the map and return to that map when done.
+- Keep practice feedback visible until the learner advances. The IDs and answer for a round must
+  survive changes to the due list and recreation. Put totals and breakdowns after today's progress.
+  The week chart becomes labelled rows at large text sizes.
 - A tab's first screen uses `Page(title)` without `onBack`; everything opened from it uses
   `Page(title, onBack)` or a pinned `ScreenHeader(onBack = …)`.
 - Settings has four groups: Look, Learning, Sound and Your data. Each row says its current value
@@ -192,8 +237,9 @@ bars. A shape nested in another uses the outer radius minus the inset.
   the v2 Compose test rule, which runs effects on the main thread as the app does; the older rule ran
   them on worker threads and failed now and then for reasons the app does not have.
 - `LargestTextTest` opens the lesson tabs, tools and settings at 200% app text and fails when a control is
-  cut off with nothing to scroll. Every page scrolls; when a button changes something above it, bring that
-  part into view (`BringIntoViewRequester`, as in Practice and Recall).
+  cut off with nothing to scroll. It also checks the rendered width of each tab label against its button.
+  Include a 320dp phone at Android font scale 2.0 to catch clipped labels. When a button changes something
+  above it, bring that part into view (`BringIntoViewRequester`, as in Quiz and Cards).
 - Script classes in a regular expression are `\p{sc=Han}`, never `\p{IsHan}`, which crashes Android 8
   **(tested)**.
 - Instrumented tests reach tabs through `androidTest/.../Navigation.kt`, which matches the tab

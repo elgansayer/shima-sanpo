@@ -219,7 +219,7 @@ private fun QuestionsPanel(model: AppModel, session: AiSession, s: UserState) {
     val playing by model.preview.playing.collectAsStateWithLifecycle()
     AiPanel {
         Heading("Questions people will ask you.")
-        Muted("Get the questions a Japanese speaker might ask about a topic, answer them in English in your own words, and turn them into a question-and-answer island. Practise it in Recall with Answer the questions.")
+        Muted("Get the questions a Japanese speaker might ask about a topic, answer them in English in your own words, and turn them into a question-and-answer island. Open Cards and choose “Answer the questions” to practise.")
         OutlinedTextField(
             session.questionTopic, { session.questionTopic = it.take(AiPrompts.TOPIC_MAX) }, Modifier.fillMaxWidth(),
             label = { Text("Topic") },

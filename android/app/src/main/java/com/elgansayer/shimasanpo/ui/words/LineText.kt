@@ -38,7 +38,9 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -139,15 +141,21 @@ internal fun Romaji(text: String, modifier: Modifier = Modifier, center: Boolean
 }
 
 /**
- * The English of a line. When the learner hides English, a button takes its place until it is
- * tapped; [key] keeps each line's choice apart.
+ * When English is hidden, [key] keeps each reveal separate. In a list, [lineNumber]
+ * lets a screen reader distinguish the repeated buttons without giving the answer away.
  */
 @Composable
-internal fun EnglishText(text: String, key: String, modifier: Modifier = Modifier, center: Boolean = false) {
-    var shown by rememberSaveable(key) { mutableStateOf(false) }
-    if (Ri.display.englishShown || shown) {
-        Text(text, modifier, style = Ri.english, color = Ri.c.textSecondary, textAlign = if (center) TextAlign.Center else TextAlign.Start)
-    } else QuietButton("Show English", { shown = true }, icon = Icons.Filled.Visibility)
+internal fun EnglishText(
+    text: String, key: String, modifier: Modifier = Modifier, center: Boolean = false, lineNumber: Int? = null,
+) {
+    val always = Ri.display.englishShown
+    var shown by rememberSaveable(key, always) { mutableStateOf(false) }
+    if (always || shown) {
+        Text(tagged(text), modifier, style = Ri.english, color = Ri.c.textSecondary, textAlign = if (center) TextAlign.Center else TextAlign.Start)
+    } else {
+        val button = if (lineNumber == null) Modifier else Modifier.semantics { contentDescription = "Show English for line $lineNumber" }
+        QuietButton("Show English", { shown = true }, button, icon = Icons.Filled.Visibility)
+    }
 }
 
 /**

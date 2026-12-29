@@ -26,7 +26,6 @@ import com.elgansayer.shimasanpo.core.course.Act
 import com.elgansayer.shimasanpo.core.course.Course
 import com.elgansayer.shimasanpo.core.course.CourseBook
 import com.elgansayer.shimasanpo.core.course.CourseUnit
-import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.IslandArtwork
 import com.elgansayer.shimasanpo.ui.SecondaryButton
@@ -71,15 +70,6 @@ internal fun LazyListScope.mapView(ctl: CourseController, s: UserState, c: Cours
     val due = j.reviews(s, c, day)
     val pending = c.quiz?.takeIf { !j.finished(it) }
 
-    block("head") {
-        PageHeading("Your islands")
-        ActionGrid { cell ->
-            SecondaryButton("Learn kanji", { ctl.act("kanji-open") }, cell)
-            ActButton(Act("Find my level", "start", "N5"), ctl, modifier = cell)
-        }
-        WalkResume(ctl, s, c)
-    }
-    item("levels") { LevelsBar(ctl, c) }
     item("destination") {
         Card(highlighted = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -87,7 +77,10 @@ internal fun LazyListScope.mapView(ctl: CourseController, s: UserState, c: Cours
                     Eyebrow("$l · " + if (u != null) "Island ${u.number} of ${list.size}" else "Checkpoint")
                     Heading(u?.name ?: "You’ve covered the $l islands")
                 }
-                if (list.isNotEmpty()) IslandArtwork(islandColor(list[0].color, l), l, Modifier.size(width = 110.dp, height = 72.dp))
+                if (list.isNotEmpty()) IslandArtwork(
+                    islandColor(u?.island?.color ?: list.first().color, l), l,
+                    Modifier.size(if (Ri.fontScale > 1.3f) 56.dp else 88.dp),
+                )
             }
             Para(if (u != null) writer.plain(u.description) else "Try a new set of six questions in vocabulary, listening and reading.")
             if (u != null) {
@@ -106,17 +99,23 @@ internal fun LazyListScope.mapView(ctl: CourseController, s: UserState, c: Cours
         Text("In progress · ${j.pendingLabel(pending)}", style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary)
         ActButton(Act("Resume check", "resume"), ctl, modifier = Modifier.fillMaxWidth())
     }
+    block("levels") {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Heading("Levels", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            ActButton(Act("Find my level", "start", "N5"), ctl)
+        }
+        LevelsBar(ctl, c)
+    }
     item("status") {
         Card {
             val listens = list.sumOf { j.heard(s, it) }
             Para("$passed passed · $skipped skipped · ${list.size - passed - skipped} to go")
             Small("${count(listens)} / ${count(list.size * 15)} $l lines heard")
             Small("${s.activity[day]?.ids?.size ?: 0} / ${s.settingNumber("dailyGoal").toInt()} sentences today")
-            if (due.isEmpty()) Small("No reviews due")
-            ActionGrid { cell ->
-                ActButton(Act("Kana guide · ${c.kanaRows.size}/${book.syllabary.size}", "kana"), ctl, modifier = cell)
-                if (due.isNotEmpty()) ActButton(Act(if (due.size == 1) "Review 1 due sentence" else "Review ${minOf(5, due.size)} of ${due.size} due", "review"), ctl, icon = Icons.Filled.Repeat, modifier = cell)
-            }
+            if (due.isNotEmpty()) ActButton(
+                Act(if (due.size == 1) "Review 1 due sentence" else "Review ${minOf(5, due.size)} of ${due.size} due", "review"),
+                ctl, icon = Icons.Filled.Repeat, modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
     j.daily(c, day)?.let { d ->
@@ -129,13 +128,19 @@ internal fun LazyListScope.mapView(ctl: CourseController, s: UserState, c: Cours
             }
         }
     }
-    block("links") {
-        ActionGrid { cell ->
-            ActButton(Act("Grammar guide", "grammar"), ctl, modifier = cell)
-            SecondaryButton("Vocabulary", { ctl.act("wordlist-open") }, cell)
-            ActButton(Act("Sentence search", "words"), ctl, modifier = cell)
-            SecondaryButton("Exam centre", { ctl.act("exam-home") }, cell)
-            ActButton(Act("Try checkpoint", "final", l), ctl, modifier = cell)
+    item("links") {
+        Card {
+            Expandable("Guides, vocabulary and exams", initiallyOpen = false) {
+                ActionGrid { cell ->
+                    ActButton(Act("Kana guide · ${c.kanaRows.size}/${book.syllabary.size}", "kana"), ctl, modifier = cell)
+                    ActButton(Act("Grammar guide", "grammar"), ctl, modifier = cell)
+                    SecondaryButton("Learn kanji", { ctl.act("kanji-open") }, cell)
+                    SecondaryButton("Vocabulary", { ctl.act("wordlist-open") }, cell)
+                    ActButton(Act("Sentence search", "words"), ctl, modifier = cell)
+                    SecondaryButton("Exam centre", { ctl.act("exam-home") }, cell)
+                    ActButton(Act("Try checkpoint", "final", l), ctl, modifier = cell)
+                }
+            }
         }
     }
     personal(ctl, s, c, l)
@@ -181,21 +186,6 @@ internal fun LazyListScope.mapView(ctl: CourseController, s: UserState, c: Cours
         }
     }
     item("help") { Card { HowTo() } }
-}
-
-/** app.js:173 `walkResume()`: the player bookmark. */
-@Composable
-private fun WalkResume(ctl: CourseController, s: UserState, c: Course) {
-    val id = s.walk.id ?: return
-    if (s.walk.done) return
-    val line: Sentence = ctl.book.sentence(id) ?: s.sentences.firstOrNull { it.id == id } ?: return
-    val island = ctl.book.unit(line.islandId)?.island ?: s.islands.firstOrNull { it.id == line.islandId }
-        ?: ctl.book.legacyIslands.firstOrNull { it.id == line.islandId } ?: return
-    val lines = ctl.book.builtinLines(island.id).ifEmpty { s.sentences.filter { it.islandId == island.id } }
-    val title = if (ctl.journey.retired(c, island.id) || ctl.journey.parked(s, id)) "Continue past skipped material"
-    else "${island.level} · ${island.name} · Line ${lines.indexOfFirst { it.id == id } + 1}"
-    Small(title)
-    SecondaryButton("Resume audio", { ctl.act("walk", id) }, Modifier.fillMaxWidth(), icon = Icons.Filled.Headphones)
 }
 
 /** journey.js:236 `personal(l)`: the learner's own islands at this level. */

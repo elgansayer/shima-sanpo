@@ -200,6 +200,7 @@ class PlaybackService : MediaSessionService() {
                 Cmd.PREVIOUS_ISLAND -> engine.previousIsland()
                 Cmd.RESTART_ISLAND -> engine.restartIsland()
                 Cmd.REPLAY -> engine.replayLine()
+                Cmd.SEEK_IN_ISLAND -> engine.seekInIsland(args.getString(Cmd.ARG_ISLAND).orEmpty(), args.getInt(Cmd.ARG_NUMBER))
                 Cmd.SKIP_GAP -> engine.skipGap()
                 Cmd.SLEEP -> coordinator.setSleep(args.getInt(Cmd.ARG_MINUTES, 0), args.getBoolean(Cmd.ARG_END_OF_ISLAND, false))
                 Cmd.RETRY -> { graph.renderer.reset(); player.activate(); engine.retry() }

@@ -164,7 +164,9 @@ class LessonPlayer(
         if (playWhenReady) {
             activated = true
             coordinator.play()
-        } else {
+        } else if (coordinator.engine.state.value.playWhenReady) {
+            // Previews pause the lesson before speaking. An idle preload is still a first
+            // listen, and a completed walk should keep its timer message.
             coordinator.engine.pause()
         }
         return Futures.immediateVoidFuture()

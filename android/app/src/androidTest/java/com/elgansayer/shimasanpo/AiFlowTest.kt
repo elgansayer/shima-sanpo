@@ -85,7 +85,7 @@ class AiFlowTest {
     @Test
     fun labTopicBecomesASavedIsland() {
         server.reply = island()
-        finishOnboarding()
+        rule.finishOnboarding()
         rule.openFromStudy("Lab (optional AI)")
         rule.waitUntil(15_000) { has("Generate my island") }
         rule.onNodeWithText("What would you like to talk about?").performScrollTo().performTextInput("A day trip to Kamakura")
@@ -119,7 +119,7 @@ class AiFlowTest {
                 })
             }
         }.toString())
-        finishOnboarding()
+        rule.finishOnboarding()
         rule.openFromStudy("Coach (optional AI)")
         rule.waitUntil(15_000) { has("Get kana feedback") }
         rule.onNodeWithText("Your Japanese in kana").performScrollTo().performTextInput("きょう がっこう いきました")
@@ -140,7 +140,7 @@ class AiFlowTest {
             put("english", "Where is the station?")
             put("note", "")
         }.toString())
-        finishOnboarding()
+        rule.finishOnboarding()
         rule.openFromStudy("Translate and talk")
         rule.waitUntil(15_000) { has("English or Japanese") }
         repeat(2) { round ->
@@ -193,14 +193,6 @@ class AiFlowTest {
     }
 
     private fun has(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-
-
-    private fun finishOnboarding() {
-        rule.waitUntil(30_000) { has("Start learning") || has("Continue without both voices") }
-        val start = if (has("Start learning")) "Start learning" else "Continue without both voices"
-        rule.onNodeWithText(start).performScrollTo().performClick()
-        rule.waitUntil(30_000) { has("Your islands") }
-    }
 
     /** An Interactions API reply whose model output is [json], as engine.js reads it. */
     private fun reply(json: String): String = buildJsonObject {

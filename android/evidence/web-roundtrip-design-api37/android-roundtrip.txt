@@ -1,0 +1,52 @@
+[19:44:41] device: sdk_gphone64_x86_64 / Android 17
+[19:44:41] backup: Renshuu-Islands-backup.json bookmark=n4-rail-6 (Yes, but you'd be better off taking this one.) island=Take the right train custom=['Synthetic commute']
+[19:44:46] PASS the picker has this run's website backup
+[19:45:23] PASS Backup & restore opens
+[19:45:28] PASS Choose a file opens the system picker
+[19:45:40] preview: Back | Backup & restore | Check before importing | Renshuu-Islands-backup.json · website backup | Personal islands | 1 | Personal sentences | 3 | Progress records | 2 | Known lines | 0 | Favourites | 1 | Days of activity | 1 | Finished mock exams | 0 | Kanji records | 0 | Vocabulary entries | 0 | Bookmark: Yes, but you'd be better off taking this one. | Saved Dec 29, 2026, 7:37 PM | This replaces your progress, personal islands, favourites and settings with those in the file. Personal islands that are not in the file are removed. A safety backup is saved first. | Import | Cancel | Import a backup | Choose Renshuu-Islands-backup.json from the website, or an Android backup. The file is only read. | Choose a file | Islands | Study | Review | Progress | Settings
+[19:45:40] PASS preview is shown before anything changes
+[19:45:40] PASS preview personal islands = 1
+[19:45:40] PASS preview personal sentences = 3
+[19:45:40] PASS preview progress records = 2
+[19:45:40] PASS preview favourites = 1
+[19:45:40] PASS preview bookmark is the website's sentence
+[19:45:45] PASS Import tapped
+[19:45:50] PASS a safety backup was made before the import
+[19:45:50] PASS the source file is unchanged (SHA-256)
+[19:46:00] PASS Islands shows the bookmark: Take the right train, line 6
+[19:46:08] PASS My islands lists ['Synthetic commute']
+[19:46:22] PASS island export options open
+[19:46:32] PASS island export offers Anki cards
+[19:46:42] Shima-Sanpo-custom-my93xydb-ti6tx667.anki.txt: app 1081 bytes, website 1093 bytes
+[19:46:42] PASS Anki file is byte-identical to the website's export of the same island apart from the app name in the deck
+[19:46:53] PASS island export options open
+[19:47:03] PASS island export offers Island pack
+[19:47:13] Shima-Sanpo-custom-my93xydb-ti6tx667.island-pack.json: app 3892 bytes, website 3896 bytes
+[19:47:13] PASS island pack matches the website's export of the same island (no BOM; same app id; same JSON apart from exportedAt and app name)
+[19:47:27] PASS Resume audio tapped
+[19:47:32] session after resume: state=3 はい、でも、この電車に乗ったほうがいいですよ。, Again
+[19:47:32] PASS playing the bookmarked sentence
+[19:47:34] paused at: はい、でも、この電車に乗ったほうがいいですよ。, Again
+[19:47:34] bookmark when stopped: n4-rail-6
+[19:47:37] PASS app process stopped
+[19:47:43] device clock moved to Wed Dec 30 19:47:43 GMT 2026 with telephony time suggestion (no root)
+[19:48:07] next day card: N4 · Line 6 of 15
+[19:48:07] PASS next day: Islands shows the line where playback stopped
+[19:48:07] PASS next day: did not restart at N5
+[19:48:17] next day session: state=3 はい、でも、この電車に乗ったほうがいいですよ。, Answer
+[19:48:17] PASS next day: continues the same sentence
+[19:48:21] device clock restored to Tue Dec 29 19:48:20 GMT 2026
+[19:48:21] PASS device clock is back to the real time
+[19:48:42] PASS Website backup opens the save dialog
+[19:49:42] PASS the system picker accepted the new filename
+[19:49:44] PASS export saved (UTF-8 BOM, website format)
+[19:49:44] website file SHA-256 before import 7f68849bc88b, after export 7f68849bc88b
+[19:49:44] PASS the website file is still unchanged after the export
+[19:49:55] PASS Import islands opens the system picker
+[19:50:07] PASS the preview counts both new islands
+[19:50:11] PASS island pack import confirmed
+[19:50:14] after pack import: Island pack imported: 2 new islands, 3 sentences. 1 skipped. Find them under My islands.
+[19:50:14] PASS island pack import reports 2 new islands, 3 sentences, 1 skipped
+[19:50:19] PASS return from island pack import
+[19:50:45] PASS My islands lists the KanaPanel islands
+[19:50:45] done: 0 failure(s)

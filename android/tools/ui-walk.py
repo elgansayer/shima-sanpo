@@ -72,8 +72,7 @@ adb("shell", "am", "force-stop", PKG)
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
 time.sleep(5)
 results = []
-if find("Check your voices"):
-    # First run: the button is at the foot of the page, below the voices.
+if find("Welcome to Shima Sanpo"):
     shot("00-voices")
     tap("Start learning") or tap("Continue without both voices")
 results.append(("islands", bool(find("Your islands")) and alive()))
@@ -85,7 +84,7 @@ for tab in ["Study", "Review", "Progress", "Settings"]:
 # Every link of the Study and Settings tabs. Settings titles repeat words of their own links, so each
 # tab is known by a label only its first screen has.
 LINKS = {
-    "Study": ("Units, quizzes, retell and checkpoints", [
+    "Study": ("Listen and speak", [
         "Course journey", "Vocabulary", "Kanji journey", "Exam centre", "Translate and talk", "Native listening",
         "Coach (optional AI)", "Lab (optional AI)", "New personal island"]),
     "Settings": ("Repeats, pauses, answer time and route", [

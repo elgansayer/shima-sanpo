@@ -59,7 +59,7 @@ interface SinkListener {
     fun onSinkError(message: String) {}
 }
 
-enum class PauseReason { USER, FOCUS_LOSS_TRANSIENT, FOCUS_LOSS, NOISY, ERROR, NONE }
+enum class PauseReason { USER, SLEEP_TIMER, FOCUS_LOSS_TRANSIENT, FOCUS_LOSS, NOISY, ERROR, NONE }
 
 /**
  * The real timeline (Media3 ExoPlayer in the app, a virtual player in tests). Speech and timed

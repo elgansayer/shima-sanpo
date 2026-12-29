@@ -2,33 +2,55 @@ package com.elgansayer.shimasanpo.ui.lesson
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selectableGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.lesson.LessonRules
 import com.elgansayer.shimasanpo.core.lesson.Stage
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Choices
+import com.elgansayer.shimasanpo.ui.Heading
+import com.elgansayer.shimasanpo.ui.LinkRow
+import com.elgansayer.shimasanpo.ui.PresetSlider
+import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.RiCard
+import com.elgansayer.shimasanpo.ui.RiIconButton
+import com.elgansayer.shimasanpo.ui.RiSheet
+import com.elgansayer.shimasanpo.ui.SliderRow
+import com.elgansayer.shimasanpo.ui.SpeedSlider
 import com.elgansayer.shimasanpo.ui.Toggle
+import com.elgansayer.shimasanpo.ui.secondsLabel
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.Picker
+import kotlin.math.roundToInt
 
 /**
- * Settings-screen card for the two island lesson settings, saved in the web's JSON shape:
- * `deckFocus` and `sessionSize` (app.js:497 `learningControls`). Spaces between words are with the
- * other Japanese text options.
+ * Island session settings use the same keys as the web backup. The listen-only switch
+ * affects Study, so it belongs beside the sentence set and session size.
  */
 @Composable
 fun LessonSettingsSection(model: AppModel) {
@@ -39,40 +61,98 @@ fun LessonSettingsSection(model: AppModel) {
             Text("Island lessons", style = MaterialTheme.typography.titleSmall, color = t.textPrimary, modifier = Modifier.semantics { heading() })
             Text("Sentence set", color = t.textPrimary)
             Choices(LessonRules.DECK_FOCUS, LessonRules.deckFocus(s), { v -> model.update { LessonRules.withDeckSetting(it, "deckFocus", v) } }, Modifier.semantics { selectableGroup() })
-            Text("Session", color = t.textPrimary)
-            Choices(LessonRules.SESSION_SIZE, LessonRules.sessionSize(s), { v -> model.update { LessonRules.withDeckSetting(it, "sessionSize", v) } }, Modifier.semantics { selectableGroup() })
+            SessionSize(model, s)
             Text(
-                "The sentence set chooses which lines Study, Recall and Practice use. Parked lines stay in Known only and in All. " +
-                    "The session is how many lines Study plays and Recall asks before stopping.",
+                "Session size sets how many sentences you repeat or answer on cards. " +
+                    "Parked lines are still available in Known only and All.",
                 style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
             )
+            JustListen(model, s)
         }
     }
 }
 
-/**
- * The Study tab's "Study choices" (app.js:497 `learningControls`): session, sentence set, level and
- * "Just listen for meaning". [onDeckChange] runs after a deck setting changes (the web stops
- * playback and restarts the Study, Recall and Practice positions, app.js:823-828); [onStop] after
- * "Just listen for meaning" changes (playback stops, positions stay).
- */
 @Composable
-fun LearningControls(model: AppModel, s: UserState, onDeckChange: () -> Unit, onStop: () -> Unit) {
-    val t = Ri.c
+private fun JustListen(model: AppModel, s: UserState, onStop: () -> Unit = {}) {
+    Toggle("Just listen", s.settingBool("inputOnly"), help = "Hear each sentence once and hide the recorder.") { on ->
+        onStop()
+        model.update { LessonRules.withSetting(it, "inputOnly", on) }
+    }
+}
+
+/** A new deck restarts the session. Switching to listening keeps the current sentence. */
+@Composable
+private fun LearningControls(model: AppModel, s: UserState, onDeckChange: () -> Unit, onStop: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Picker("Session", LessonRules.SESSION_SIZE, LessonRules.sessionSize(s), { v ->
-            model.update { LessonRules.withDeckSetting(it, "sessionSize", v) }; onDeckChange()
-        }, Modifier.fillMaxWidth())
+        SessionSize(model, s, onDeckChange)
         Picker("Sentence set", LessonRules.DECK_FOCUS, LessonRules.deckFocus(s), { v ->
             model.update { LessonRules.withDeckSetting(it, "deckFocus", v) }; onDeckChange()
         }, Modifier.fillMaxWidth())
         Picker("Level", LessonRules.LEVELS, LessonRules.levelFilter(s), { v ->
             model.update { LessonRules.withDeckSetting(it, "levelFilter", v) }; onDeckChange()
         }, Modifier.fillMaxWidth())
-        Toggle("Just listen for meaning", s.settingBool("inputOnly")) { on ->
-            model.update { LessonRules.withSetting(it, "inputOnly", on) }; onStop()
+        JustListen(model, s, onStop)
+    }
+}
+
+@Composable
+private fun SessionSize(model: AppModel, s: UserState, onDeckChange: () -> Unit = {}) {
+    val options = LessonRules.SESSION_SIZE
+    PresetSlider("Session size", LessonRules.sessionSize(s), options.map { it.first }, { key ->
+        options.first { it.first == key }.second
+    }) { value ->
+        model.update { LessonRules.withDeckSetting(it, "sessionSize", value) }
+        onDeckChange()
+    }
+}
+
+/** The current sentence stays in front. Only a committed change interrupts a running loop. */
+@Composable
+internal fun StudyChoices(
+    model: AppModel, s: UserState, stage: Int, onStop: () -> Unit, onStage: (Int) -> Unit, onDeckChange: () -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val inputOnly = s.settingBool("inputOnly")
+    val speed = s.settingNumber("speed")
+    val speedLabel = "${(speed * 100).roundToInt()}%"
+    val session = LessonRules.SESSION_SIZE.first { it.first == LessonRules.sessionSize(s) }.second
+    val mode = if (inputOnly) "Just listen" else Stage.of(stage).label
+    RiCard(padding = 0.dp) {
+        LinkRow("Study choices", "$mode · $session · $speedLabel", Icons.Filled.Tune, Ri.c.blue) { open = true }
+    }
+    if (!open) return
+    fun change(key: String, value: Number) {
+        onStop()
+        model.update { LessonRules.withSetting(it, key, value) }
+    }
+    RiSheet({ open = false }, Ri.c.bg) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Space.gutter),
+            verticalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Heading("Study choices", Modifier.weight(1f))
+                RiIconButton("Close study choices", Icons.Filled.Close, { open = false })
+            }
+            RiCard {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    SpeedSlider(speed) { change("speed", it) }
+                    if (inputOnly) {
+                        Text("Each sentence plays once while Just listen is on.", color = Ri.c.textSecondary)
+                    } else {
+                        SliderRow("Japanese plays", LessonRules.reps(s), 1..5, 1, Int::toString, live = false) {
+                            change("shadowReps", it)
+                        }
+                        PresetSlider("Your speaking time", LessonRules.gapMs(s), (0..4000 step 500).toList(), {
+                            if (it == 0) "Speak along" else secondsLabel(it)
+                        }) { change("shadowGap", it) }
+                    }
+                }
+            }
+            StagePicker(stage, onStage)
+            LearningControls(model, s, onDeckChange, onStop)
+            PrimaryButton("Done", { open = false }, Modifier.fillMaxWidth())
         }
-        Text("Speaking and tests are optional.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
     }
 }
 

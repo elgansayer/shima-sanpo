@@ -205,7 +205,6 @@ fun PracticeSettingsScreen(model: AppModel, onBack: () -> Unit) {
         ReminderCard(model)
         OptionCard("Practice rounds") {
             Toggle("Play the Japanese after answering", s.settingBool("autoAudio")) { on -> model.update { it.withSetting("autoAudio", on) } }
-            Toggle("Listen only", s.settingBool("inputOnly"), help = "Hides recording and repeating aloud.") { on -> model.update { it.withSetting("inputOnly", on) } }
             PresetSlider(
                 "Questions in a round", s.settingString("practiceRound").ifEmpty { "2" },
                 listOf("2", "5", "10", "continuous"), { if (it == "continuous") "Continuous" else it },

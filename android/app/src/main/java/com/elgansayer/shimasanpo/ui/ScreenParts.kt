@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.theme.Accent
 import com.elgansayer.shimasanpo.ui.theme.Radius
@@ -46,7 +48,7 @@ import com.elgansayer.shimasanpo.ui.words.tagged
 
 /**
  * The header of every screen. A screen opened from another passes [onBack] and places the header
- * above its scrolling content, full width; its title is the only title on the screen. A tab's first
+ * above its scrolling content. [maxWidth] keeps Back and actions by the text on wide screens. A tab's first
  * screen leaves [onBack] out and places the header as the first item of its padded content, where it
  * shows a large title. [context] is a short line under the title (a level, a count, a position),
  * never a repeat of it.
@@ -58,12 +60,16 @@ fun ScreenHeader(
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
     context: String? = null,
+    onTitleOverflow: ((Boolean) -> Unit)? = null,
+    maxWidth: Dp = 760.dp,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val t = Ri.c
     val pushed = onBack != null
     Row(
-        modifier.fillMaxWidth().heightIn(min = if (pushed) 56.dp else 64.dp).padding(start = if (pushed) Space.xs else 0.dp, end = if (pushed) Space.xs else 0.dp),
+        modifier.fillMaxWidth().wrapContentWidth().widthIn(max = maxWidth).fillMaxWidth()
+            .heightIn(min = if (pushed) 56.dp else 64.dp)
+            .padding(horizontal = if (pushed) Space.xs else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) RiIconButton(backLabel, Icons.AutoMirrored.Filled.ArrowBack, onBack)
@@ -75,6 +81,7 @@ fun ScreenHeader(
                 Text(
                     tagged(title), Modifier.semantics { heading() }, color = t.textPrimary, style = type.titleLarge,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { layout -> onTitleOverflow?.invoke(layout.isLineEllipsized(0)) },
                     autoSize = TextAutoSize.StepBased(minFontSize = type.titleMedium.fontSize, maxFontSize = type.titleLarge.fontSize),
                 )
                 if (context != null) Text(tagged(context), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)

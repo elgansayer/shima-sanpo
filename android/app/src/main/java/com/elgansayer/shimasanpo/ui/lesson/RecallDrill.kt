@@ -66,7 +66,7 @@ import kotlinx.coroutines.delay
  * lines, and rounds that repeat until every card comes out cleanly.
  */
 @Composable
-fun RecallTab(model: AppModel, s: UserState, lines: List<Sentence>, studyDeck: List<Sentence>) {
+fun RecallTab(model: AppModel, s: UserState, lines: List<Sentence>, studyDeck: List<Sentence>, firstId: String? = null) {
     val pairs = remember(lines) { RecallRounds.pairs(lines) }
     var answerMode by rememberSaveable { mutableStateOf(false) }
     var untilClean by rememberSaveable { mutableStateOf(false) }
@@ -81,7 +81,7 @@ fun RecallTab(model: AppModel, s: UserState, lines: List<Sentence>, studyDeck: L
                 Choices(listOf(false to "Say it in Japanese", true to "Answer the questions"), questions, { answerMode = it })
             }
             Toggle("Repeat until every card is clean", untilClean) { untilClean = it }
-            key(questions, untilClean) { RecallCards(model, s, lines, studyDeck, if (questions) pairs else null, untilClean) }
+            key(questions, untilClean) { RecallCards(model, s, lines, studyDeck, if (questions) pairs else null, untilClean, firstId) }
             Spacer(Modifier.height(Space.xl))
         }
     }
@@ -95,14 +95,14 @@ private fun RecallCards(
     studyDeck: List<Sentence>,
     pairs: List<RecallRounds.QuestionPair>?,
     untilClean: Boolean,
+    firstId: String?,
 ) {
     val t = Ri.c
     val byQuestion = remember(pairs) { pairs?.associateBy { it.question.id } ?: emptyMap() }
-    fun freshQueue(st: UserState): List<String> =
+    fun freshQueue(st: UserState, startAt: String? = null): List<String> =
         if (pairs != null) pairs.map { it.question.id }.shuffled().let { q -> LessonRules.sessionLimit(st)?.let { q.take(it) } ?: q }
-        else LessonRules.recallQueue(studyDeck, st, kotlin.random.Random.Default)
-    // app.js:537 `recallDeck`: the study deck (sentence set, level), shuffled, cut to the session size.
-    var queue by rememberSaveable { mutableStateOf(freshQueue(s)) }
+        else LessonRules.recallQueue(studyDeck, st, kotlin.random.Random.Default, startAt)
+    var queue by rememberSaveable { mutableStateOf(freshQueue(s, firstId)) }
     var at by rememberSaveable { mutableIntStateOf(0) }
     var round by rememberSaveable { mutableIntStateOf(1) }
     var reveal by remember { mutableStateOf(false) }

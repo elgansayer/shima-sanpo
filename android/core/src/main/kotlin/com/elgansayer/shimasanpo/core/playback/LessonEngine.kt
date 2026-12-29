@@ -179,15 +179,11 @@ class LessonEngine(
             return
         }
         val at = index.coerceIn(0, route.lines.size - 1)
-        if (done) {
-            this.done = true
-            bookmark = at
-            reposition(at, 0, play = false)
-            this.done = true
-            publish(status = EngineStatus.ENDED)
-            return
-        }
-        reposition(at, startClip, play)
+        // A new start can follow a finished walk or a route with different line indices.
+        this.done = done
+        bookmark = at
+        reposition(at, if (done) 0 else startClip, play = play && !done)
+        if (done) publish(status = EngineStatus.ENDED)
     }
 
     /** Applies a routine or speed change without losing the current line (restarts the line). */
@@ -225,7 +221,7 @@ class LessonEngine(
             return
         }
         sink.play()
-        publish(status = if (current == null) EngineStatus.PREPARING else EngineStatus.PLAYING, playWhenReady = true)
+        publish(status = if (current == null) EngineStatus.PREPARING else EngineStatus.PLAYING, playWhenReady = true, pauseReason = PauseReason.NONE)
     }
 
     fun pause(reason: PauseReason = PauseReason.USER) {
@@ -237,6 +233,7 @@ class LessonEngine(
 
     /** Stops output and releases queued audio; the bookmark and checkpoint stay. */
     fun stop() {
+        sleep = SleepTimer()
         playRequested = false
         val at = visibleIndex()
         cancelRendering()
@@ -245,13 +242,20 @@ class LessonEngine(
         pending.clear()
         current = null
         if (at >= 0) checkpoint(forceClip = 0)
-        publish(status = if (done) EngineStatus.ENDED else EngineStatus.IDLE, playWhenReady = false, clip = null, clipIndex = -1, inGap = false)
+        publish(status = if (done) EngineStatus.ENDED else EngineStatus.IDLE, playWhenReady = false, clip = null, clipIndex = -1, inGap = false, pauseReason = PauseReason.NONE)
     }
 
     fun nextLine() = moveTo(visibleIndex() + 1)
     fun previousLine() = moveTo(visibleIndex() - 1)
     fun replayLine() = moveTo(visibleIndex())
     fun jumpTo(index: Int) = moveTo(index)
+
+    /** One-based positions on the current playable island. Ignore a drag that outlived its island. */
+    fun seekInIsland(islandId: String, lineNumber: Int) {
+        val state = _state.value
+        if (state.island?.id != islandId || lineNumber !in 1..state.islandLineCount || lineNumber == state.lineInIsland) return
+        moveTo(state.visibleIndex - state.lineInIsland + lineNumber)
+    }
     fun jumpToLine(lineId: String) { route?.indexOf(lineId)?.takeIf { it >= 0 }?.let(::moveTo) }
 
     /** Restarts the current line if more than [Config.restartWindowMs] in, otherwise previous line. */
@@ -304,7 +308,7 @@ class LessonEngine(
         if (previousLine >= 0 && previousLine != item.lineIndex) {
             if (shouldSleepBefore(item.lineIndex, previousLine)) {
                 sleep = SleepTimer()
-                pause(PauseReason.USER)
+                pause(PauseReason.SLEEP_TIMER)
                 listener.onDiagnostic("sleep timer paused playback before line ${item.lineIndex}")
             }
         }
@@ -551,6 +555,7 @@ class LessonEngine(
         val r = route ?: return
         done = true
         playRequested = false
+        sleep = SleepTimer()
         val last = r.lines.size - 1
         bookmark = last
         publish(status = EngineStatus.ENDED, playWhenReady = false, inGap = false, clip = null)
@@ -570,6 +575,10 @@ class LessonEngine(
     }
 
     private fun reset(status: EngineStatus) {
+        sleep = SleepTimer()
+        playRequested = false
+        done = false
+        bookmark = -1
         cancelRendering()
         sink.clear()
         appended.clear()

@@ -1415,9 +1415,10 @@ test('a personal island goes out as an island pack and comes back unchanged in a
   await r.action('export-pack');
   const file = await exported(r);
   assert.match(file.name, /^Renshuu-Islands-custom-.*\.island-pack\.json$/);
+  assert.equal(JSON.parse(file.text).islands[0].extra['renshuu-islands'].color, before.customIslands[0].color);
   const other = runtime();
   await importPackText(other, file.text);
-  assert.deepEqual(other.snapshot().customIslands.map(i => [i.id, i.name, i.level]), before.customIslands.map(i => [i.id, i.name, i.level]));
+  assert.deepEqual(other.snapshot().customIslands.map(i => [i.id, i.name, i.level, i.color]), before.customIslands.map(i => [i.id, i.name, i.level, i.color]));
   assert.deepEqual(other.snapshot().customSentences, before.customSentences);
 });
 
