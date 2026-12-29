@@ -271,7 +271,7 @@ private fun nearest(places: Array<Rect?>, at: Offset): Int? {
 internal fun LineText(text: String, active: IntRange?, size: androidx.compose.ui.unit.TextUnit, inspect: (Int) -> Unit) {
     val marked = buildAnnotatedString {
         append(text)
-        if (active != null) addStyle(SpanStyle(color = Color.Black, background = Color.Yellow), active.first, active.last + 1)
+        if (active != null) addStyle(SpanStyle(color = Ri.c.onPrimary, background = Ri.c.primary), active.first, active.last + 1)
     }
     @Suppress("DEPRECATION")
     androidx.compose.foundation.text.ClickableText(

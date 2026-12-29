@@ -149,7 +149,7 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
         }
     }
     confirm?.let { course ->
-        AlertDialog(onDismissRequest = { confirm = null }, title = { Text(course.title) },
+        com.elgansayer.shimasanpo.ui.RiDialog({ confirm = null }, course.title,
             text = { Text(java.text.NumberFormat.getInstance(Locale.forLanguageTag(ui)).format(course.size) + " B") },
             confirmButton = { Action(label(R.string.lib_download)) {
                 confirm = null
@@ -168,6 +168,8 @@ private fun Reader(island: StudyIsland, meaning: String, strings: Context) {
     var index by remember { mutableIntStateOf(prefs.getInt(island.key, 0).coerceIn(island.items.indices)) }
     var review by remember { mutableStateOf(false) }
     var answer by remember(index, review) { mutableStateOf(false) }
+    var mainSize by remember { mutableIntStateOf(prefs.getInt("mainSize", 30)) }
+    var aidSize by remember { mutableIntStateOf(prefs.getInt("aidSize", 21)) }
     var options by remember { mutableStateOf(false) }
     var inspect by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var primary by remember { mutableStateOf(prefs.getString("main", "text")!!) }
@@ -216,7 +218,7 @@ private fun Reader(island: StudyIsland, meaning: String, strings: Context) {
                 val cue = speaking.cue
                 val active = if (enabled("highlight") && cue?.line == index && cue.speech == line.forms[cue.form])
                     line.highlight(cue.form, speaking.offset, key) else null
-                LineText(text, active, if (key == first) 30.sp else 21.sp) {
+                LineText(text, active, if (key == first) mainSize.sp else aidSize.sp) {
                     StudySpeech.current?.pause()
                     inspect = key to it
                 }
@@ -245,10 +247,14 @@ private fun Reader(island: StudyIsland, meaning: String, strings: Context) {
             Action("$speed×") {
                 speed = when (speed) { 1f -> 0.75f; 0.75f -> 1.25f; else -> 1f }
                 StudySpeech.speed = speed
-                if (speaking.cue != null && !speaking.paused) StudySpeech.current?.run { pause(); play() }
+                StudySpeech.current?.rate(speed)
             }
         }
     }
+    if (speaking.duration > 0) com.elgansayer.shimasanpo.ui.SliderRow(
+        label(R.string.lib_listen), speaking.position / 100, 0..(speaking.duration / 100).coerceAtLeast(1), 1,
+        { "${it / 10.0} s" }, live = false, buttonStep = 10,
+    ) { StudySpeech.current?.seek(it * 100) }
     speaking.missing?.let { Text(label(R.string.lib_voice) + " · " + it) }
     Row {
         Action("←") { move(-1) }
@@ -265,6 +271,14 @@ private fun Reader(island: StudyIsland, meaning: String, strings: Context) {
                 primary = key
                 prefs.edit().putString("main", key).apply()
             }
+        }
+        com.elgansayer.shimasanpo.ui.SliderRow(label(R.string.lib_original), mainSize, 16..48, 1, { "$it sp" }) {
+            mainSize = it
+            prefs.edit().putInt("mainSize", it).apply()
+        }
+        com.elgansayer.shimasanpo.ui.SliderRow(label(R.string.lib_reading), aidSize, 14..40, 1, { "$it sp" }) {
+            aidSize = it
+            prefs.edit().putInt("aidSize", it).apply()
         }
         toggle("highlight", label(R.string.lib_highlight))
         for (area in listOf("line", "word", "sentence")) {
