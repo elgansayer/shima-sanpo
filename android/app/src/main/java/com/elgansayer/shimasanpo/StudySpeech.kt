@@ -10,6 +10,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.elgansayer.shimasanpo.core.interop.StudyForm
+import com.elgansayer.shimasanpo.core.interop.SpeechTimeline
 import kotlinx.coroutines.flow.MutableStateFlow
 
 data class Cue(val line: Int, val form: String, val speech: StudyForm)
@@ -34,6 +35,8 @@ class StudySpeech : Service() {
     private var sampleRate = 0
     private val boundaries = mutableListOf<Pair<Int, Int>>()
     private var inspecting = false
+    private var timeline: SpeechTimeline? = null
+    private val poll = Runnable { player?.let(::tick) }
     override fun onBind(intent: Intent?) = null
 
     override fun onCreate() {
@@ -53,7 +56,7 @@ class StudySpeech : Service() {
             }
             override fun onStart(id: String) {}
             override fun onBeginSynthesis(id: String, sampleRateInHz: Int, audioFormat: Int, channelCount: Int) = update(id) {
-                sampleRate = sampleRateInHz
+                if (!inspecting) sampleRate = sampleRateInHz
             }
             override fun onRangeStart(id: String, start: Int, end: Int, frame: Int) = update(id) {
                 if (!inspecting && frame >= 0) boundaries.add(frame to start)
@@ -88,6 +91,8 @@ class StudySpeech : Service() {
     }
 
     private fun releaseAudio() {
+        main.removeCallbacks(poll)
+        timeline = null
         player?.release()
         player = null
         wav?.delete()
@@ -102,7 +107,11 @@ class StudySpeech : Service() {
             player = audio
             audio.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
             audio.setDataSource(requireNotNull(wav).path)
-            audio.setOnErrorListener { _, _, _ -> fail(); true }
+            audio.setOnErrorListener { source, _, _ ->
+                if (player === source) fail()
+                true
+            }
+            audio.setOnSeekCompleteListener { source -> if (player === source) tick(source) }
             audio.setOnCompletionListener {
                 if (player === it) {
                     queue = queue.drop(1)
@@ -110,6 +119,7 @@ class StudySpeech : Service() {
                     play()
                 }
             }
+            timeline = SpeechTimeline(sampleRate, boundaries, queue.first().speech.text)
             audio.prepare()
             wav?.delete()
             if (!state.value.paused) {
@@ -123,11 +133,9 @@ class StudySpeech : Service() {
     private fun tick(audio: MediaPlayer) {
         if (player !== audio) return
         val ms = audio.currentPosition
-        val frame = ms.toLong() * sampleRate / 1000
-        val at = if (sampleRate > 0 && boundaries.any { it.first > 0 })
-            boundaries.lastOrNull { it.first <= frame }?.second else null
-        state.value = state.value.copy(position = ms, duration = audio.duration, offset = at)
-        if (!state.value.paused) main.postDelayed({ tick(audio) }, 50)
+        state.value = state.value.copy(position = ms, duration = audio.duration, offset = timeline?.offsetAt(ms))
+        main.removeCallbacks(poll)
+        if (!state.value.paused) main.postDelayed(poll, 50)
     }
 
     fun seek(ms: Int) {
@@ -140,8 +148,10 @@ class StudySpeech : Service() {
     }
 
     fun pause() {
-        player?.pause()
+        val audio = player
+        if (audio?.isPlaying == true) audio.pause()
         state.value = state.value.copy(paused = true)
+        if (audio != null) tick(audio)
     }
 
     fun play(sample: StudyForm? = null) {
@@ -193,7 +203,10 @@ class StudySpeech : Service() {
         stopSelf()
     }
     override fun onDestroy() {
-        if (current === this) current = null
+        if (current === this) {
+            current = null
+            if (state.value.cue != null) state.value = Speaking()
+        }
         releaseAudio()
         engine.shutdown()
         super.onDestroy()
