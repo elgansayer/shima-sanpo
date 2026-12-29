@@ -25,7 +25,15 @@ internal fun Action(label: String, run: () -> Unit) {
 }
 
 @Composable
-fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit) = ShimaSanpoTheme {
+fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit) {
+    val native by LocalContext.current.graph.native.collectAsState()
+    ShimaSanpoTheme(display = native.display, textScale = native.textScale / 100f) {
+        LibraryScreen(incoming, clear, japanese)
+    }
+}
+
+@Composable
+private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit) {
     val context = LocalContext.current
     val store = remember { Library(context) }
     val prefs = remember { context.getSharedPreferences("library", Context.MODE_PRIVATE) }
