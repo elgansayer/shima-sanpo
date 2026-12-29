@@ -21,7 +21,7 @@ The [illustration code](../app/src/main/java/com/elgansayer/shimasanpo/ui/Island
 
 <img src="images/course-section.png" width="230" alt="Course journey showing lines 3 and 4"> <img src="images/course-menu.png" width="230" alt="Lesson options with Recall cards"> <img src="images/course-cards.png" width="230" alt="The first card asks Ken, are you a student?">
 
-In **Course journey**, move from Lines 1–2 to Lines 3–4. The first sentence is 「ケンさんは がくせいですか。」. Open **Lesson options → Recall cards**. The first card asks “Ken, are you a student?” The listening bookmark stays on line 1. This is a useful way to check two things at once. The section determines the exercise, and the exercise leaves the walk alone.
+On a fresh install, **Study** shows “N5 · Lines 1–2” under **Course journey**. Open it and move to Lines 3–4. Tap the Study tab again. The card should now say “N5 · Lines 3–4”. Reopen the lesson. The first sentence is 「ケンさんは がくせいですか。」. Open **Lesson options → Recall cards**. The first card asks “Ken, are you a student?” The listening bookmark stays on line 1. This is a useful way to check two things at once. The section determines the exercise, and the exercise leaves the walk alone.
 
 </details>
 

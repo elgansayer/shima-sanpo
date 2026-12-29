@@ -36,6 +36,7 @@ import com.elgansayer.shimasanpo.ui.ReadingOtter
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.course.CourseData
 import com.elgansayer.shimasanpo.ui.course.savedView
+import com.elgansayer.shimasanpo.ui.course.sectionLabel
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 
@@ -50,7 +51,12 @@ fun StudyScreen(model: AppModel, open: (String) -> Unit) {
     val course = remember(journey, s.course) { journey.course(s) }
     val (caption, title) = remember(journey, course) {
         when (journey.savedView(course)) {
-            "lesson" -> "Continue ${course.level}" to journey.book.unit(course.unit)?.name
+            "lesson" -> {
+                // savedView only returns a lesson for a unit in this course.
+                val unit = requireNotNull(journey.book.unit(course.unit))
+                val section = sectionLabel(journey.book.stops(unit), course.part)
+                "${course.level} · $section" to unit.name
+            }
             "quiz" -> "Open your course check" to null
             "kana" -> "Kana guide" to null
             "grammar" -> "Grammar guide" to null
