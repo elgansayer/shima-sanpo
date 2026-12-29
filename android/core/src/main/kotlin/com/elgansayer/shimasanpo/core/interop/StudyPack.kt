@@ -1,0 +1,107 @@
+package com.elgansayer.shimasanpo.core.interop
+
+import kotlinx.serialization.json.*
+import java.util.Locale
+import java.util.UUID
+
+/** The source document stays intact for export, including origin, extensions and v1 tokens. */
+data class StudyPack(val source: JsonObject, val language: String, val islands: List<StudyIsland>) {
+    companion object {
+        fun tag(value: String): String {
+            Locale.Builder().setLanguageTag(value)
+            return value.lowercase(Locale.ROOT)
+        }
+
+        fun create(language: String, meaning: String, title: String, lines: String): StudyPack {
+            fun id() = UUID.randomUUID().toString()
+            val items = lines.lineSequence().filter { it.isNotBlank() }.map { line ->
+                buildJsonObject {
+                    put("id", id())
+                    put("kind", "sentence")
+                    put("text", line.substringBefore('|'))
+                    putJsonObject("translation") {
+                        line.substringAfter('|', "").takeIf { it.isNotBlank() }?.let { put(tag(meaning), it) }
+                    }
+                }
+            }.toList()
+            return read(buildJsonObject {
+                put("format", "island-pack")
+                put("version", 2)
+                put("language", language)
+                putJsonObject("app") { put("id", IslandPack.APP_ID); put("name", IslandPack.APP_NAME) }
+                putJsonArray("islands") {
+                    addJsonObject { put("id", id()); put("name", title); put("items", JsonArray(items)) }
+                }
+            }.toString())
+        }
+
+        fun read(raw: String): StudyPack {
+            require(raw.toByteArray().size <= IslandPack.MAX_BYTES)
+            val root = Json.parseToJsonElement(raw.removePrefix("\uFEFF")).jsonObject
+            require(root.string("format") == "island-pack")
+            val version = root.getValue("version").jsonPrimitive.int
+            require(version in 1..2) { IslandPack.NEWER }
+            val language = tag(root.string("language"))
+            val app = root.getValue("app").jsonObject.id()
+            val islands = root.getValue("islands").jsonArray.map { entry ->
+                val island = entry.jsonObject
+                val items = island.getValue("items").jsonArray.map { item ->
+                    val row = item.jsonObject
+                    val forms = linkedMapOf<String, StudyForm>()
+                    val original = if (version == 1) {
+                        val kana = row.string("kana")
+                        forms["kana"] = StudyForm("Kana", language, kana)
+                        row["romaji"]?.let { forms["romaji"] = StudyForm("Rōmaji", language, it.jsonPrimitive.content, true) }
+                        row["text"]?.jsonPrimitive?.content ?: kana.replace(" ", "")
+                    } else row.string("text")
+                    forms["text"] = StudyForm("Original", language, original)
+                    row["forms"]?.jsonObject?.forEach { (key, value) ->
+                        require(key != "text" && key.matches(ID))
+                        val form = value.jsonObject
+                        tag(form.string("tag"))
+                        forms[key] = StudyForm(form.string("system"), language, form.string("text"), form["latin"]?.jsonPrimitive?.boolean == true)
+                    }
+                    row["translation"]?.jsonObject?.forEach { (locale, _) ->
+                        val key = tag(locale)
+                        forms["@$key"] = StudyForm(locale, key, row.getValue("translation").jsonObject.string(locale))
+                    }
+                    val spans = row["spans"]?.jsonArray.orEmpty().map { token ->
+                        token.jsonObject.mapKeys { (k, _) -> if (k.startsWith("@")) k.lowercase() else k }.mapValues { (k, v) ->
+                            val (start, end) = v.jsonArray.map { it.jsonPrimitive.int }
+                            val text = forms.getValue(k).text
+                            require(start in 0 until end && end <= text.length && !text[start].isLowSurrogate() && text.getOrNull(end)?.isLowSurrogate() != true)
+                            start until end
+                        }
+                    }
+                    forms.keys.forEach { k ->
+                        require(spans.mapNotNull { it[k] }.sortedBy { it.first }.zipWithNext().all { (a,b) -> a.last < b.first })
+                    }
+                    val origin = row["origin"]?.jsonObject
+                    StudyLine(row.id(), if (origin == null) "$app/${row.id()}" else "${origin.string("app")}/${origin.id()}", forms, spans)
+                }
+                require(items.size in 1..5000 && items.distinctBy { it.id }.size == items.size)
+                StudyIsland("$app/${island.id()}", island.string("name"), items)
+            }
+            require(islands.size in 1..300 && islands.distinctBy { it.key }.size == islands.size)
+            return StudyPack(root, language, islands)
+        }
+
+        private val ID = Regex("[A-Za-z0-9_-]{1,128}")
+        private fun JsonObject.id() = string("id").also { require(it.matches(ID)) }
+        private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.let {
+            require(it.isString && it.content.isNotBlank())
+            it.content
+        }
+    }
+}
+
+data class StudyIsland(val key: String, val name: String, val items: List<StudyLine>)
+data class StudyForm(val name: String, val language: String, val text: String, val latin: Boolean = false)
+data class StudyLine(val id: String, val key: String, val forms: Map<String, StudyForm>, val spans: List<Map<String, IntRange>>) {
+    fun token(form: String, offset: Int) = spans.singleOrNull { it[form]?.contains(offset) == true }
+    fun highlight(spoken: String, offset: Int?, visible: String): IntRange? {
+        val token = offset?.let { token(spoken, it) }
+        return token?.get(visible) ?: if (visible == spoken || (!spoken.startsWith("@") && !visible.startsWith("@")))
+            forms[visible]?.text?.indices else null
+    }
+}
