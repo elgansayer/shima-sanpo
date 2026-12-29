@@ -1,3 +1,4 @@
+import {narrated} from "./audio.mjs";
 import {japanese} from "./japanese.mjs";
 import {starters} from "./starter.mjs";
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
@@ -14,11 +15,11 @@ function artifact(id, extension, bytes) {
   return {size:bytes.length, sha256, path};
 }
 courses.push({id:'saludos', language:'es', meanings:['fr'], title:'Saludos · es → fr',
-  description:'Saludos cotidianos', capabilities:['read','walk','review'], schema:2, version:1,
-  ...artifact('saludos','json',readFileSync(new URL('hola.json',import.meta.url)))});
+  description:'Saludos cotidianos', capabilities:['read','walk','review'], audio:'espeak-ng', schema:2, version:2,
+  ...artifact('saludos','json',narrated(JSON.parse(readFileSync(new URL('hola.json',import.meta.url)))))});
 for (const {pack,...info} of starters()) {
-  courses.push({...info,description:info.title,capabilities:["read","walk","review"],schema:2,version:1,
-    ...artifact(info.id,"json",Buffer.from(JSON.stringify(pack)))});
+  courses.push({...info,description:info.title,capabilities:["read","walk","review"],schema:2,version:2,audio:'espeak-ng',
+    ...artifact(info.id,"json",narrated(pack))});
 }
 if (process.argv[3]) {
   const db = process.argv[3];

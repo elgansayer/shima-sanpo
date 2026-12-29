@@ -16,7 +16,7 @@ internal fun TextToSpeech.localVoices(language: String): List<Voice> {
 }
 
 @Composable
-internal fun StudyVoices(strings: Context, languages: Set<String>) {
+internal fun StudyVoices(strings: Context, languages: Set<String>, tracks: Set<String>) {
     val prefs = strings.getSharedPreferences("study", Context.MODE_PRIVATE)
     var catalog by remember { mutableStateOf<Map<String,List<Voice>>?>(null) }
     DisposableEffect(languages) {
@@ -31,14 +31,15 @@ internal fun StudyVoices(strings: Context, languages: Set<String>) {
     for (language in languages) {
         val key = "voice/$language"
         val options = voices[language].orEmpty()
+        val names = (if (language in tracks) listOf("") else emptyList()) + options.map { it.name }
         if (options.isEmpty()) Text(strings.getString(R.string.lib_voice) + " · " + language)
-        else {
+        if (names.isNotEmpty()) {
             var selected by remember(language) { mutableStateOf(prefs.getString(key, null)) }
-            val current = options.firstOrNull { it.name == selected } ?: options.first()
+            val current = names.firstOrNull { it == selected } ?: names.first()
             OutlinedButton(onClick = {
-                selected = options[(options.indexOf(current) + 1) % options.size].name
+                selected = names[(names.indexOf(current) + 1) % names.size]
                 prefs.edit().putString(key, selected).apply()
-            }) { Text("$language · ${current.name}") }
+            }) { Text("$language · " + current.ifBlank { strings.getString(R.string.lib_download) + " ✓" }) }
         }
     }
 }

@@ -14,6 +14,22 @@ class StudyPackTest {
         assertNull(lines.first().token("text", 5))
     }
 
+    @Test fun courseNarrationUsesAuthoredOffsetsOnly() {
+        val raw = File(System.getProperty("ri.specDir"), "courses/hola.json").readText()
+        val track = """{"text":{"data":"YWJj","marks":[[0,1],[505,7]],"words":{"1":"ZGVm"}}}"""
+        val narrated = raw.replaceFirst(""""spans":""", """"audio":$track,"spans":""")
+        val forms = StudyPack.read(narrated).islands.single().items.first().forms
+        val original = forms.getValue("text")
+        assertEquals("ZGVm", original.word(1..4).audio?.data)
+        assertNull(original.word(7..11).audio)
+        assertNull(forms.getValue("@fr").audio)
+        for (bad in listOf("[0,7]", "[505,6]")) {
+            assertThrows(IllegalArgumentException::class.java) {
+                StudyPack.read(narrated.replace("[505,7]", bad))
+            }
+        }
+    }
+
     @Test fun personalRoundTrip() {
         val pack = StudyPack.create("ar-EG", "zh-Hant", "درس", "أهلاً!|你好！\né")
         val copy = StudyPack.read(pack.source.toString())

@@ -31,6 +31,9 @@ class StudySpeech : Service() {
     private var serial = 0
     private var queue = listOf<Cue>()
     private var player: MediaPlayer? = null
+    private var preview: MediaPlayer? = null
+    private var initialized = false
+    private var unavailable: String? = null
     private var wav: File? = null
     private var sampleRate = 0
     private val boundaries = mutableListOf<Pair<Int, Int>>()
@@ -46,7 +49,8 @@ class StudySpeech : Service() {
             main.post {
                 if (current === this) {
                     ready = status == TextToSpeech.SUCCESS
-                    if (ready) play() else fail()
+                    initialized = true
+                    if (queue.isNotEmpty()) play()
                 }
             }
         }
@@ -85,7 +89,8 @@ class StudySpeech : Service() {
             queue = pending
             pending = emptyList()
             releaseAudio()
-            if (ready) play()
+            unavailable = null
+            if (initialized) play()
         }
         return START_NOT_STICKY
     }
@@ -93,6 +98,8 @@ class StudySpeech : Service() {
     private fun releaseAudio() {
         main.removeCallbacks(poll)
         timeline = null
+        preview?.release()
+        preview = null
         player?.release()
         player = null
         wav?.delete()
@@ -154,7 +161,33 @@ class StudySpeech : Service() {
         if (audio != null) tick(audio)
     }
 
+    private fun recorded(speech: StudyForm) {
+        val source = requireNotNull(speech.audio)
+        try {
+            val file = File.createTempFile("course", ".mp3", cacheDir)
+            try {
+                file.writeBytes(android.util.Base64.decode(source.data, android.util.Base64.NO_WRAP))
+                if (inspecting) {
+                    val audio = MediaPlayer()
+                    preview = audio
+                    audio.setDataSource(file.path)
+                    audio.setOnCompletionListener { if (preview === it) { preview = null; it.release() } }
+                    audio.setOnErrorListener { _, _, _ -> fail(speech.language); true }
+                    audio.prepare()
+                    audio.start()
+                } else {
+                    wav = file
+                    sampleRate = 1000
+                    boundaries.addAll(source.marks)
+                    startAudio()
+                }
+            } finally { file.delete() }
+        } catch (_: Exception) { fail(speech.language) }
+    }
+
     fun play(sample: StudyForm? = null) {
+        preview?.release()
+        preview = null
         if (sample == null && state.value.paused && player != null) {
             serial++
             engine.stop()
@@ -167,20 +200,21 @@ class StudySpeech : Service() {
             return
         }
         val cue = queue.firstOrNull()
-        val speech = sample ?: cue?.speech ?: return finish()
+        val speech = sample ?: cue?.speech ?: return finish(unavailable)
         inspecting = sample != null
         if (!inspecting) {
             releaseAudio()
-            state.value = Speaking(cue)
+            state.value = Speaking(cue, missing = unavailable)
         }
         serial++
         engine.stop()
         val preferred = getSharedPreferences("study", MODE_PRIVATE).getString("voice/${speech.language}", null)
-        val options = engine.localVoices(speech.language)
+        if (speech.audio != null && preferred.isNullOrEmpty()) return recorded(speech)
+        val options = if (ready) engine.localVoices(speech.language) else emptyList()
         val voice = options.firstOrNull { it.name == preferred } ?: options.firstOrNull()
         if (voice == null || engine.setVoice(voice) != TextToSpeech.SUCCESS) {
-            if (inspecting && cue != null) state.value = state.value.copy(missing = speech.language)
-            else fail(speech.language)
+            if (speech.audio != null) return recorded(speech)
+            fail(speech.language)
             return
         }
         engine.setSpeechRate(if (inspecting) speed else 1f)
@@ -193,7 +227,15 @@ class StudySpeech : Service() {
         if (result == TextToSpeech.ERROR) fail(speech.language)
     }
 
-    private fun fail(language: String = queue.firstOrNull()?.speech?.language ?: "?") = finish(language)
+    private fun fail(language: String = queue.firstOrNull()?.speech?.language ?: "?") {
+        if (inspecting && queue.isNotEmpty()) {
+            state.value = state.value.copy(missing = language)
+        } else if (queue.firstOrNull()?.form?.startsWith("@") == true && queue.size > 1) {
+            unavailable = language
+            queue = queue.drop(1)
+            play()
+        } else finish(language)
+    }
     fun finish(missing: String? = null) {
         serial++
         engine.stop()

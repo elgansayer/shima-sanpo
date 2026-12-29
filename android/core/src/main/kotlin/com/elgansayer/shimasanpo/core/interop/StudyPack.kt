@@ -69,6 +69,26 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
                         val key = tag(locale)
                         forms["@$key"] = StudyForm(locale, key, row.getValue("translation").jsonObject.string(locale))
                     }
+                    row["audio"]?.jsonObject?.forEach { (key, rawTrack) ->
+                        val form = forms.getValue(key)
+                        val track = rawTrack.jsonObject
+                        fun encoded(value: JsonElement): String {
+                            val data = value.jsonPrimitive.content
+                            require(data.length in 4..2_000_000 && data.length % 4 == 0)
+                            require(value.jsonPrimitive.isString && data.dropLastWhile { it == '=' }.length >= data.length - 2)
+                            require(data.trimEnd('=').all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it in "+/" })
+                            return data
+                        }
+                        val marks = track["marks"]?.jsonArray.orEmpty().map {
+                            val pair = it.jsonArray
+                            require(pair.size == 2)
+                            pair[0].jsonPrimitive.int to pair[1].jsonPrimitive.int
+                        }
+                        val words = track["words"]?.jsonObject.orEmpty().map { (at, data) ->
+                            at.toInt() to encoded(data)
+                        }.toMap()
+                        forms[key] = form.copy(audio = StudyAudio(encoded(track.getValue("data")), marks, words))
+                    }
                     val legacy = if (version == 1) row["tokens"]?.jsonArray.orEmpty() else emptyList()
                     val spans = if (legacy.isNotEmpty()) align(legacy, forms) else row["spans"]?.jsonArray.orEmpty().map { token ->
                         token.jsonObject.mapKeys { (k, _) -> if (k.startsWith("@")) k.lowercase() else k }.mapValues { (k, v) ->
@@ -80,6 +100,14 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
                     }
                     forms.keys.forEach { k ->
                         require(spans.mapNotNull { it[k] }.sortedBy { it.first }.zipWithNext().all { (a,b) -> a.last < b.first })
+                    }
+                    forms.forEach { (key, form) ->
+                        form.audio?.let { track ->
+                            val starts = spans.mapNotNull { it[key]?.first }.toSet()
+                            require(track.words.keys.all { it in starts })
+                            require(track.marks.all { (ms, offset) -> ms >= 0 && offset in starts })
+                            require(track.marks.zipWithNext().all { (a, b) -> a.first < b.first && a.second < b.second })
+                        }
                     }
                     val origin = row["origin"]?.jsonObject
                     StudyLine(row.id(), if (origin == null) "$app/${row.id()}" else "${origin.string("app").also { require(it.matches(ID)) }}/${origin.id()}", forms, spans, legacy.map { it.jsonObject["gloss"]?.jsonPrimitive?.content })
@@ -125,7 +153,10 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
 }
 
 data class StudyIsland(val key: String, val name: String, val items: List<StudyLine>)
-data class StudyForm(val name: String, val language: String, val text: String, val latin: Boolean = false)
+data class StudyAudio(val data: String, val marks: List<Pair<Int, Int>> = emptyList(), val words: Map<Int, String> = emptyMap())
+data class StudyForm(val name: String, val language: String, val text: String, val latin: Boolean = false, val audio: StudyAudio? = null) {
+    fun word(range: IntRange) = copy(text = text.substring(range), audio = audio?.words?.get(range.first)?.let { StudyAudio(it) })
+}
 data class StudyLine(val id: String, val key: String, val forms: Map<String, StudyForm>, val spans: List<Map<String, IntRange>>, val glosses: List<String?> = emptyList()) {
     fun gloss(token: Map<String, IntRange>?, meaning: String): String? =
         if (token == null || meaning != "@en") null else glosses.getOrNull(spans.indexOf(token))

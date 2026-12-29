@@ -163,7 +163,8 @@ internal fun Reader(island: StudyIsland, meaning: String, strings: Context, acti
     }
     Action(label(R.string.lib_display)) { options = !options }
     if (options) {
-        StudyVoices(strings, setOf(line.forms.getValue("text").language, meaning).filter { it.isNotBlank() }.toSet())
+        val tracks = listOfNotNull(line.forms["text"], line.forms[translation]).filter { it.audio != null }.map { it.language }.toSet()
+        StudyVoices(strings, setOf(line.forms.getValue("text").language, meaning).filter { it.isNotBlank() }.toSet(), tracks)
         line.forms.filterKeys { !it.startsWith("@") }.forEach { (key, form) ->
             Action((if (key == main) "✓ " else "") + if (key == "text") label(R.string.lib_original) else form.name) {
                 primary = key
@@ -198,7 +199,7 @@ internal fun Reader(island: StudyIsland, meaning: String, strings: Context, acti
         }
         val area = if (token == null) "sentence" else "word"
         val tapped = line.forms.getValue(key)
-        val sample = token?.get(key)?.let { tapped.copy(text = tapped.text.substring(it)) } ?: tapped
+        val sample = token?.get(key)?.let { tapped.word(it) } ?: tapped
         WordSheet({ inspect = null }) {
             var reveal by remember { mutableStateOf(false) }
             forms(area, token, reveal)
