@@ -170,5 +170,6 @@ data class StudyLine(val id: String, val key: String, val forms: Map<String, Stu
 
 fun StudyLine.canShowRuby(): Boolean {
     if (forms["text"]?.language?.substringBefore('-') != "ja" || "kana" !in forms) return false
-    return spans.isNotEmpty() && spans.all { "text" in it && "kana" in it }
+    val original = spans.filter { "text" in it }
+    return original.isNotEmpty() && original.all { "kana" in it }
 }

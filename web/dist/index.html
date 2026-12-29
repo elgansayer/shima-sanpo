@@ -5580,7 +5580,7 @@ function enabled(area,key,form) {
 }
 function hasRuby(all) {
   return all.has('kana') && all.get('text').language.split('-')[0]==='ja' &&
-    current().spans?.length && current().spans.every(t=>t.text&&t.kana);
+    current().spans?.some(t=>t.text) && current().spans.every(t=>!t.text||t.kana);
 }
 function display(parent,area,span,reveal=false) {
   const all = visible();
