@@ -29,7 +29,7 @@ android {
         targetSdk = 37
         versionCode = riVersionCode.get().toInt()
         versionName = riVersionName.get()
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.elgansayer.shimasanpo.CourseTestRunner"
         // The web reference version this build ports (Sites version 8).
         buildConfigField("String", "REFERENCE_COMMIT", "\"fae298609381868676aed0bc3a00c3d05c0952f2\"")
         buildConfigField("String", "PLUS_URL", "\"$riPlusUrl\"")
@@ -118,7 +118,7 @@ val contentDb = tasks.register<ContentDbTask>("generateContentDb") {
 }
 
 extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { variant ->
-    variant.sources.assets?.addGeneratedSourceDirectory(contentDb, ContentDbTask::outputDir)
+    variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(contentDb, ContentDbTask::outputDir)
 }
 
 dependencies {

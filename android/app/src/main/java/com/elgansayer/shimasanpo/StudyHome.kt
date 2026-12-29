@@ -38,7 +38,7 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
     var learn by remember { mutableStateOf(get("learn", "")) }
     var meaning by remember { mutableStateOf(get("meaning", "")) }
     val strings = remember(ui) {
-        context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale(ui)) })
+        context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(ui)) })
     }
     fun label(id: Int) = strings.getString(id)
     val scope = rememberCoroutineScope()
@@ -99,6 +99,7 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
             }
             if (busy) LinearProgressIndicator()
             if (error.isNotEmpty()) Text(error)
+
             val open = selected
             if (open != null) {
                 Row {
@@ -149,7 +150,7 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
     }
     confirm?.let { course ->
         AlertDialog(onDismissRequest = { confirm = null }, title = { Text(course.title) },
-            text = { Text(java.text.NumberFormat.getInstance(Locale(ui)).format(course.size) + " B") },
+            text = { Text(java.text.NumberFormat.getInstance(Locale.forLanguageTag(ui)).format(course.size) + " B") },
             confirmButton = { Action(label(R.string.lib_download)) {
                 confirm = null
                 work { withContext(Dispatchers.IO) { store.install(course) } }

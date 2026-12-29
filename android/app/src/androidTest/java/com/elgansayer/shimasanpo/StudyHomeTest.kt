@@ -10,6 +10,8 @@ class StudyHomeTest {
 
     @Test fun personalIslandKeepsStudyPairAcrossMenuChange() {
         with(rule) {
+            runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
+            waitFor("Français")
             onNodeWithText("Français").performClick()
             onAllNodes(hasSetTextAction())[0].performTextReplacement("es")
             onAllNodes(hasSetTextAction())[1].performTextReplacement("fr")

@@ -50,8 +50,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        course = savedInstanceState?.getBoolean("course") ?: java.io.File(noBackupFilesDir, "content/content.sha256").exists() &&
+            java.io.File(noBackupFilesDir, "content/content.db").exists()
         if (savedInstanceState == null) handle(intent)
         setContent {
+            androidx.activity.compose.BackHandler(course) {
+                course = false
+                model.player.release()
+                model.preview.stop()
+            }
             if (course || openPlayer > 0 || openRoute != null || packIn(intent) != null) AppRoot(model, openPlayer, openRoute)
             else StudyHome { course = true; model.player.connect() }
         }
@@ -89,6 +96,11 @@ class MainActivity : ComponentActivity() {
     override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
         super.onProvideKeyboardShortcuts(data, menu, deviceId)
         if (shortcuts.isNotEmpty()) data.add(KeyboardShortcutGroup("Shima Sanpo", shortcuts.keys.toList()))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("course", course)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onNewIntent(intent: Intent) {
