@@ -1,0 +1,35 @@
+<resources>
+    <string name="lib_learn">Leertaal</string>
+    <string name="lib_mean">Betekenissen</string>
+    <string name="lib_create">Maken</string>
+    <string name="lib_title">Eilandnaam</string>
+    <string name="lib_lines">Tekst | betekenis</string>
+    <string name="lib_save">Opslaan</string>
+    <string name="lib_load">Importeren</string>
+    <string name="lib_export">Exporteren</string>
+    <string name="lib_courses">Cursussen zoeken</string>
+    <string name="lib_empty">Geen cursussen</string>
+    <string name="lib_download">Downloaden</string>
+    <string name="lib_delete">Cursus verwijderen</string>
+    <string name="lib_cancel">Annuleren</string>
+    <string name="lib_listen">Luisteren</string>
+    <string name="lib_pause">Pauze</string>
+    <string name="lib_resume">Hervatten</string>
+    <string name="lib_next">Volgende</string>
+    <string name="lib_review">Herhalen</string>
+    <string name="lib_show">Tonen</string>
+    <string name="lib_known">Onthouden</string>
+    <string name="lib_reading">Lezing</string>
+    <string name="lib_latin">Latijns</string>
+    <string name="lib_highlight">Markeren</string>
+    <string name="lib_missing">Geen vertaling</string>
+    <string name="lib_voice">Geen lokale stem</string>
+    <string name="lib_error">Mislukt</string>
+    <string name="lib_original">Origineel</string>
+    <string name="lib_close">Sluiten</string>
+    <string name="lib_display">Tekstopties</string>
+    <string name="lib_japan">Japans · JLPT en kanji</string>
+    <string name="lib_line">Regel</string>
+    <string name="lib_word">Woord</string>
+    <string name="lib_sentence">Zin</string>
+</resources>

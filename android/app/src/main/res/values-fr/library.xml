@@ -3,7 +3,7 @@
     <string name="lib_mean">Traductions</string>
     <string name="lib_create">Créer</string>
     <string name="lib_title">Nom de l’île</string>
-    <string name="lib_lines">Une phrase par ligne · texte | traduction</string>
+    <string name="lib_lines">Texte | traduction</string>
     <string name="lib_save">Enregistrer</string>
     <string name="lib_load">Importer</string>
     <string name="lib_export">Exporter</string>
@@ -29,4 +29,7 @@
     <string name="lib_close">Fermer</string>
     <string name="lib_display">Affichage</string>
     <string name="lib_japan">Japonais · JLPT et kanji</string>
+    <string name="lib_line">Ligne</string>
+    <string name="lib_word">Mot</string>
+    <string name="lib_sentence">Phrase</string>
 </resources>

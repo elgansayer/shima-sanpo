@@ -1,0 +1,35 @@
+<resources>
+    <string name="lib_learn">Idioma de estudio</string>
+    <string name="lib_mean">Significados</string>
+    <string name="lib_create">Crear</string>
+    <string name="lib_title">Nombre de la isla</string>
+    <string name="lib_lines">Texto | significado</string>
+    <string name="lib_save">Guardar</string>
+    <string name="lib_load">Importar</string>
+    <string name="lib_export">Exportar</string>
+    <string name="lib_courses">Buscar cursos</string>
+    <string name="lib_empty">Sin cursos</string>
+    <string name="lib_download">Descargar</string>
+    <string name="lib_delete">Eliminar curso</string>
+    <string name="lib_cancel">Cancelar</string>
+    <string name="lib_listen">Escuchar</string>
+    <string name="lib_pause">Pausa</string>
+    <string name="lib_resume">Continuar</string>
+    <string name="lib_next">Siguiente</string>
+    <string name="lib_review">Repasar</string>
+    <string name="lib_show">Mostrar</string>
+    <string name="lib_known">Lo sabía</string>
+    <string name="lib_reading">Lectura</string>
+    <string name="lib_latin">Latino</string>
+    <string name="lib_highlight">Resaltar</string>
+    <string name="lib_missing">Sin traducción</string>
+    <string name="lib_voice">Voz local no disponible</string>
+    <string name="lib_error">Error</string>
+    <string name="lib_original">Original</string>
+    <string name="lib_close">Cerrar</string>
+    <string name="lib_display">Opciones de texto</string>
+    <string name="lib_japan">Japonés · JLPT y kanji</string>
+    <string name="lib_line">Línea</string>
+    <string name="lib_word">Palabra</string>
+    <string name="lib_sentence">Frase</string>
+</resources>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="lib_learn">학습 언어</string>
+    <string name="lib_mean">뜻</string>
+    <string name="lib_create">만들기</string>
+    <string name="lib_title">섬 이름</string>
+    <string name="lib_lines">본문 | 뜻</string>
+    <string name="lib_save">저장</string>
+    <string name="lib_load">가져오기</string>
+    <string name="lib_export">내보내기</string>
+    <string name="lib_courses">강좌 찾기</string>
+    <string name="lib_empty">강좌 없음</string>
+    <string name="lib_download">다운로드</string>
+    <string name="lib_delete">강좌 삭제</string>
+    <string name="lib_cancel">취소</string>
+    <string name="lib_listen">듣기</string>
+    <string name="lib_pause">일시 정지</string>
+    <string name="lib_resume">계속</string>
+    <string name="lib_next">다음</string>
+    <string name="lib_review">복습</string>
+    <string name="lib_show">보기</string>
+    <string name="lib_known">기억함</string>
+    <string name="lib_reading">읽기</string>
+    <string name="lib_latin">로마자</string>
+    <string name="lib_highlight">강조</string>
+    <string name="lib_missing">번역 없음</string>
+    <string name="lib_voice">기기 음성 없음</string>
+    <string name="lib_error">실패</string>
+    <string name="lib_original">원문</string>
+    <string name="lib_close">닫기</string>
+    <string name="lib_display">텍스트 설정</string>
+    <string name="lib_japan">일본어 · JLPT 및 한자</string>
+    <string name="lib_line">줄</string>
+    <string name="lib_word">단어</string>
+    <string name="lib_sentence">문장</string>
+</resources>

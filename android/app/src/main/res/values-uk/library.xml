@@ -1,0 +1,35 @@
+<resources>
+    <string name="lib_learn">Мова вивчення</string>
+    <string name="lib_mean">Значення</string>
+    <string name="lib_create">Створити</string>
+    <string name="lib_title">Назва острова</string>
+    <string name="lib_lines">Текст | значення</string>
+    <string name="lib_save">Зберегти</string>
+    <string name="lib_load">Імпорт</string>
+    <string name="lib_export">Експорт</string>
+    <string name="lib_courses">Знайти курси</string>
+    <string name="lib_empty">Немає курсів</string>
+    <string name="lib_download">Завантажити</string>
+    <string name="lib_delete">Видалити курс</string>
+    <string name="lib_cancel">Скасувати</string>
+    <string name="lib_listen">Слухати</string>
+    <string name="lib_pause">Пауза</string>
+    <string name="lib_resume">Продовжити</string>
+    <string name="lib_next">Далі</string>
+    <string name="lib_review">Повторити</string>
+    <string name="lib_show">Показати</string>
+    <string name="lib_known">Пам’ятаю</string>
+    <string name="lib_reading">Читання</string>
+    <string name="lib_latin">Латиниця</string>
+    <string name="lib_highlight">Виділити</string>
+    <string name="lib_missing">Немає перекладу</string>
+    <string name="lib_voice">Немає локального голосу</string>
+    <string name="lib_error">Помилка</string>
+    <string name="lib_original">Оригінал</string>
+    <string name="lib_close">Закрити</string>
+    <string name="lib_display">Параметри тексту</string>
+    <string name="lib_japan">Японська · JLPT і кандзі</string>
+    <string name="lib_line">Рядок</string>
+    <string name="lib_word">Слово</string>
+    <string name="lib_sentence">Речення</string>
+</resources>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="lib_learn">Lugha ya kujifunza</string>
+    <string name="lib_mean">Maana</string>
+    <string name="lib_create">Unda</string>
+    <string name="lib_title">Jina la kisiwa</string>
+    <string name="lib_lines">Maandishi | maana</string>
+    <string name="lib_save">Hifadhi</string>
+    <string name="lib_load">Ingiza</string>
+    <string name="lib_export">Hamisha</string>
+    <string name="lib_courses">Tafuta kozi</string>
+    <string name="lib_empty">Hakuna kozi</string>
+    <string name="lib_download">Pakua</string>
+    <string name="lib_delete">Futa kozi</string>
+    <string name="lib_cancel">Ghairi</string>
+    <string name="lib_listen">Sikiliza</string>
+    <string name="lib_pause">Sitisha</string>
+    <string name="lib_resume">Endelea</string>
+    <string name="lib_next">Ifuatayo</string>
+    <string name="lib_review">Rudia</string>
+    <string name="lib_show">Onyesha</string>
+    <string name="lib_known">Nimekumbuka</string>
+    <string name="lib_reading">Matamshi</string>
+    <string name="lib_latin">Kilatini</string>
+    <string name="lib_highlight">Angazia</string>
+    <string name="lib_missing">Hakuna tafsiri</string>
+    <string name="lib_voice">Hakuna sauti ya kifaa</string>
+    <string name="lib_error">Imeshindikana</string>
+    <string name="lib_original">Asili</string>
+    <string name="lib_close">Funga</string>
+    <string name="lib_display">Chaguo za maandishi</string>
+    <string name="lib_japan">Kijapani · JLPT na kanji</string>
+    <string name="lib_line">Mstari</string>
+    <string name="lib_word">Neno</string>
+    <string name="lib_sentence">Sentensi</string>
+</resources>

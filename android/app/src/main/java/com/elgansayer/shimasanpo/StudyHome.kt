@@ -87,11 +87,24 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
         creating = false
     }
     BackHandler(selected != null || creating) { close() }
+    var choosing by remember { mutableStateOf(false) }
+    val tags = remember { context.resources.getStringArray(R.array.library_languages).toList() }
+    if (choosing) com.elgansayer.shimasanpo.ui.RiDialog({ choosing = false }, "🌐", text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            tags.forEach { tag ->
+                val locale = Locale.forLanguageTag(tag)
+                Action(locale.getDisplayName(locale)) { ui = tag; put("ui", tag); choosing = false }
+            }
+        }
+    }, confirmButton = { Action(label(R.string.lib_close)) { choosing = false } })
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides
+        if (ui in setOf("ar", "ur")) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row {
                 Text("Shima Sanpo", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                Action("🌐") { choosing = true }
                 Action(if (ui == "en") "Français" else "English") {
                     ui = if (ui == "en") "fr" else "en"
                     put("ui", ui)
@@ -147,6 +160,7 @@ fun StudyHome(japanese: () -> Unit) = ShimaSanpoTheme {
                 }
             }
         }
+    }
     }
     confirm?.let { course ->
         com.elgansayer.shimasanpo.ui.RiDialog({ confirm = null }, course.title,
@@ -282,7 +296,7 @@ private fun Reader(island: StudyIsland, meaning: String, strings: Context) {
         }
         toggle("highlight", label(R.string.lib_highlight))
         for (area in listOf("line", "word", "sentence")) {
-            Text(area)
+            Text(label(when(area) { "word" -> R.string.lib_word; "line" -> R.string.lib_line; else -> R.string.lib_sentence }))
             if (line.forms.any { (k,v) -> k != main && !k.startsWith("@") && !v.latin }) toggle(area+"reading", label(R.string.lib_reading))
             if (line.forms.any { (k,v) -> k != main && v.latin }) toggle(area+"latin", label(R.string.lib_latin))
             if (translation in line.forms) toggle(area+"meaning", label(R.string.lib_mean) + " · " + meaning)

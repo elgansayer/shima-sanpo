@@ -1,3 +1,4 @@
+import {starters} from "./starter.mjs";
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
@@ -14,6 +15,10 @@ function artifact(id, extension, bytes) {
 courses.push({id:'saludos', language:'es', meanings:['fr'], title:'Saludos · es → fr',
   description:'Saludos cotidianos', capabilities:['read','walk','review'], schema:2, version:1,
   ...artifact('saludos','json',readFileSync(new URL('hola.json',import.meta.url)))});
+for (const {pack,...info} of starters()) {
+  courses.push({...info,description:info.title,capabilities:["read","walk","review"],schema:2,version:1,
+    ...artifact(info.id,"json",Buffer.from(JSON.stringify(pack)))});
+}
 if (process.argv[3]) {
   const db = process.argv[3];
   courses.push({id:'ja', language:'ja', meanings:['en'], title:'日本語 · ja → en',

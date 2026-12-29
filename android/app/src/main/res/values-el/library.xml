@@ -1,0 +1,35 @@
+<resources>
+    <string name="lib_learn">Γλώσσα εκμάθησης</string>
+    <string name="lib_mean">Σημασίες</string>
+    <string name="lib_create">Δημιουργία</string>
+    <string name="lib_title">Όνομα νησιού</string>
+    <string name="lib_lines">Κείμενο | σημασία</string>
+    <string name="lib_save">Αποθήκευση</string>
+    <string name="lib_load">Εισαγωγή</string>
+    <string name="lib_export">Εξαγωγή</string>
+    <string name="lib_courses">Αναζήτηση μαθημάτων</string>
+    <string name="lib_empty">Δεν υπάρχουν μαθήματα</string>
+    <string name="lib_download">Λήψη</string>
+    <string name="lib_delete">Διαγραφή μαθήματος</string>
+    <string name="lib_cancel">Ακύρωση</string>
+    <string name="lib_listen">Ακρόαση</string>
+    <string name="lib_pause">Παύση</string>
+    <string name="lib_resume">Συνέχεια</string>
+    <string name="lib_next">Επόμενο</string>
+    <string name="lib_review">Επανάληψη</string>
+    <string name="lib_show">Εμφάνιση</string>
+    <string name="lib_known">Το θυμήθηκα</string>
+    <string name="lib_reading">Ανάγνωση</string>
+    <string name="lib_latin">Λατινικά</string>
+    <string name="lib_highlight">Επισήμανση</string>
+    <string name="lib_missing">Χωρίς μετάφραση</string>
+    <string name="lib_voice">Δεν υπάρχει τοπική φωνή</string>
+    <string name="lib_error">Αποτυχία</string>
+    <string name="lib_original">Πρωτότυπο</string>
+    <string name="lib_close">Κλείσιμο</string>
+    <string name="lib_display">Επιλογές κειμένου</string>
+    <string name="lib_japan">Ιαπωνικά · JLPT και κάντζι</string>
+    <string name="lib_line">Γραμμή</string>
+    <string name="lib_word">Λέξη</string>
+    <string name="lib_sentence">Πρόταση</string>
+</resources>

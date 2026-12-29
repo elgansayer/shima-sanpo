@@ -1,0 +1,35 @@
+<resources>
+    <string name="lib_learn">Bahasa yang dipelajari</string>
+    <string name="lib_mean">Arti</string>
+    <string name="lib_create">Buat</string>
+    <string name="lib_title">Nama pulau</string>
+    <string name="lib_lines">Teks | arti</string>
+    <string name="lib_save">Simpan</string>
+    <string name="lib_load">Impor</string>
+    <string name="lib_export">Ekspor</string>
+    <string name="lib_courses">Cari kursus</string>
+    <string name="lib_empty">Tidak ada kursus</string>
+    <string name="lib_download">Unduh</string>
+    <string name="lib_delete">Hapus kursus</string>
+    <string name="lib_cancel">Batal</string>
+    <string name="lib_listen">Dengarkan</string>
+    <string name="lib_pause">Jeda</string>
+    <string name="lib_resume">Lanjutkan</string>
+    <string name="lib_next">Berikutnya</string>
+    <string name="lib_review">Ulangi</string>
+    <string name="lib_show">Tampilkan</string>
+    <string name="lib_known">Ingat</string>
+    <string name="lib_reading">Bacaan</string>
+    <string name="lib_latin">Latin</string>
+    <string name="lib_highlight">Sorot</string>
+    <string name="lib_missing">Tidak ada terjemahan</string>
+    <string name="lib_voice">Suara lokal tidak tersedia</string>
+    <string name="lib_error">Gagal</string>
+    <string name="lib_original">Asli</string>
+    <string name="lib_close">Tutup</string>
+    <string name="lib_display">Opsi teks</string>
+    <string name="lib_japan">Bahasa Jepang · JLPT dan kanji</string>
+    <string name="lib_line">Baris</string>
+    <string name="lib_word">Kata</string>
+    <string name="lib_sentence">Kalimat</string>
+</resources>

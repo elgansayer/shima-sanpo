@@ -1,0 +1,35 @@
+<resources>
+    <string name="lib_learn">Język nauki</string>
+    <string name="lib_mean">Znaczenia</string>
+    <string name="lib_create">Utwórz</string>
+    <string name="lib_title">Nazwa wyspy</string>
+    <string name="lib_lines">Tekst | znaczenie</string>
+    <string name="lib_save">Zapisz</string>
+    <string name="lib_load">Importuj</string>
+    <string name="lib_export">Eksportuj</string>
+    <string name="lib_courses">Znajdź kursy</string>
+    <string name="lib_empty">Brak kursów</string>
+    <string name="lib_download">Pobierz</string>
+    <string name="lib_delete">Usuń kurs</string>
+    <string name="lib_cancel">Anuluj</string>
+    <string name="lib_listen">Słuchaj</string>
+    <string name="lib_pause">Pauza</string>
+    <string name="lib_resume">Wznów</string>
+    <string name="lib_next">Dalej</string>
+    <string name="lib_review">Powtórka</string>
+    <string name="lib_show">Pokaż</string>
+    <string name="lib_known">Pamiętam</string>
+    <string name="lib_reading">Czytanie</string>
+    <string name="lib_latin">Łacinka</string>
+    <string name="lib_highlight">Podświetl</string>
+    <string name="lib_missing">Brak tłumaczenia</string>
+    <string name="lib_voice">Brak lokalnego głosu</string>
+    <string name="lib_error">Błąd</string>
+    <string name="lib_original">Oryginał</string>
+    <string name="lib_close">Zamknij</string>
+    <string name="lib_display">Opcje tekstu</string>
+    <string name="lib_japan">Japoński · JLPT i kanji</string>
+    <string name="lib_line">Wiersz</string>
+    <string name="lib_word">Słowo</string>
+    <string name="lib_sentence">Zdanie</string>
+</resources>
