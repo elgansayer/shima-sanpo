@@ -66,6 +66,7 @@ import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import com.elgansayer.shimasanpo.ui.ScreenHeader
 import com.elgansayer.shimasanpo.ui.SecondaryButton
+import com.elgansayer.shimasanpo.ui.PresetSlider
 import com.elgansayer.shimasanpo.ui.SliderRow
 import com.elgansayer.shimasanpo.ui.Toggle
 import com.elgansayer.shimasanpo.ui.androidSelectable
@@ -222,13 +223,13 @@ private fun JapaneseOptions(model: AppModel, s: UserState) {
         Text("BIZ UDPGothic is a universal design font: open shapes that stay clear at any size.", style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
     }
     OptionCard("Spacing") {
-        OptionChoice("Between kana", LetterGap.entries.map { it to it.label }, d.letterGap) { v -> model.display { it.copy(letterGap = v) } }
-        OptionChoice("Between words", WordGap.entries.map { it to it.label }, wordGap(s, d)) { v ->
+        PresetSlider("Between kana", d.letterGap, LetterGap.entries, { it.label }) { v -> model.display { it.copy(letterGap = v) } }
+        PresetSlider("Between words", wordGap(s, d), WordGap.entries, { it.label }) { v ->
             // The website knows only spaces or none; the width is this phone's.
             if (v != WordGap.NONE) model.display { it.copy(wordGap = v) }
             model.update { it.withSetting("spacing", v != WordGap.NONE) }
         }
-        OptionChoice("Between lines", LineGap.entries.map { it to it.label }, d.lineGap) { v -> model.display { it.copy(lineGap = v) } }
+        PresetSlider("Between lines", d.lineGap, LineGap.entries, { it.label }) { v -> model.display { it.copy(lineGap = v) } }
     }
     OptionCard("Kanji and kana") {
         Toggle("Show kanji", kanji, help = "When this is off, every line is in kana.") { on -> model.update { it.withCourse("kanji", JsonPrimitive(on)) } }

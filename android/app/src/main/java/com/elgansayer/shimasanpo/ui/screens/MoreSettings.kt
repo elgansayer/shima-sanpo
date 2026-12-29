@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.elgansayer.shimasanpo.ui.PrimaryButton
+import com.elgansayer.shimasanpo.ui.PresetSlider
 import com.elgansayer.shimasanpo.ui.SpeedSlider
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import androidx.compose.ui.Alignment
@@ -64,7 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.BuildConfig
 import com.elgansayer.shimasanpo.data.NativeSettings
 import com.elgansayer.shimasanpo.ui.AppModel
-import com.elgansayer.shimasanpo.ui.Choices
+import com.elgansayer.shimasanpo.core.time.ReminderTime
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
 import com.elgansayer.shimasanpo.ui.LinkRow
@@ -110,12 +111,11 @@ private fun ReminderCard(model: AppModel) {
             change { it.copy(reminderOn = on) }
         }
         if (native.reminderOn) {
-            Choices(
-                com.elgansayer.shimasanpo.core.time.ReminderTime.CHOICES.map { it to com.elgansayer.shimasanpo.core.time.ReminderTime.label(it) },
-                native.reminderMinute, { m -> change { it.copy(reminderMinute = m) } },
-            )
+            PresetSlider("Reminder time", native.reminderMinute, ReminderTime.CHOICES, ReminderTime::label) { m ->
+                change { it.copy(reminderMinute = m) }
+            }
         }
-        Text("One notification a day at the time you choose. A fixed time, such as before bed, makes the habit easier. It may arrive a few minutes late.", style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
+        Text("One notification a day. It may arrive a few minutes late.", style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
     }
 }
 
@@ -157,7 +157,7 @@ fun SettingsScreen(model: AppModel, open: (String) -> Unit) {
             LinkCard {
                 LinkRow(
                     "Practice and reminders",
-                    if (native.reminderOn) "Reminder at " + com.elgansayer.shimasanpo.core.time.ReminderTime.label(native.reminderMinute) else "No reminder",
+                    if (native.reminderOn) "Reminder at " + ReminderTime.label(native.reminderMinute) else "No reminder",
                     Icons.Filled.School, t.amber,
                 ) { open("settings/practice") }
                 HorizontalDivider(color = t.borderSubtle)
@@ -206,7 +206,10 @@ fun PracticeSettingsScreen(model: AppModel, onBack: () -> Unit) {
         OptionCard("Practice rounds") {
             Toggle("Play the Japanese after answering", s.settingBool("autoAudio")) { on -> model.update { it.withSetting("autoAudio", on) } }
             Toggle("Listen only", s.settingBool("inputOnly"), help = "Hides recording and repeating aloud.") { on -> model.update { it.withSetting("inputOnly", on) } }
-            OptionChoice("Questions in a round", listOf("2" to "2", "5" to "5", "10" to "10", "continuous" to "Continuous"), s.settingString("practiceRound").ifEmpty { "2" }) { v ->
+            PresetSlider(
+                "Questions in a round", s.settingString("practiceRound").ifEmpty { "2" },
+                listOf("2", "5", "10", "continuous"), { if (it == "continuous") "Continuous" else it },
+            ) { v ->
                 model.update { it.withSetting("practiceRound", v) }
             }
         }
@@ -234,7 +237,7 @@ fun AudioSettingsScreen(model: AppModel, onBack: () -> Unit) {
             "Storage",
             "Spoken audio is kept so lines replay instantly: " + (if (cacheBytes < 0) "…" else "%.1f MB".format(cacheBytes / 1_048_576.0)) + " used. Offline downloads are separate.",
         ) {
-            OptionChoice("Limit", listOf(100 to "100 MB", 300 to "300 MB", 1000 to "1 GB"), native.cacheCapMb) { v ->
+            PresetSlider("Cache limit", native.cacheCapMb, listOf(100, 300, 1000), { if (it == 1000) "1 GB" else "$it MB" }) { v ->
                 scope.launch { model.graph.prefs.update { it.copy(cacheCapMb = v) }; withContext(Dispatchers.IO) { model.graph.cache.trim() } }
             }
             SecondaryButton("Clear audio cache", {
