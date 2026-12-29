@@ -271,14 +271,42 @@ class LessonEngineTest {
         val r = route(guided, from = catalog.builtinLines(catalog.courseIslands.first().id)[13].id, scope = WalkScope.ISLAND)
         val rig = Rig(this, guided, r)
         rig.load(index = r.at)
+        rig.engine.setSleepTimer(SleepTimer(endOfIsland = true))
         advanceTimeBy(5 * 60_000); runCurrent()
         val st = rig.engine.state.value
         assertEquals(EngineStatus.ENDED, st.status)
+        assertEquals(SleepTimer(), st.sleep)
         assertTrue(st.done)
         assertEquals(r.lines.size - 1, st.visibleIndex)
         rig.engine.play(); runCurrent()
         assertEquals(EngineStatus.ENDED, rig.engine.state.value.status)
         assertTrue(rig.rec.bookmarks.last().second)
+    }
+
+    @Test fun aNewWalkAfterCompletionStartsAtTheChosenLine() = runTest {
+        val r = route(guided, scope = WalkScope.ISLAND)
+        val rig = Rig(this, guided, r)
+        rig.engine.load(r, rig.planner, 1f, r.lines.lastIndex, play = false, done = true)
+        assertTrue(rig.engine.state.value.done)
+        rig.load(index = 2, play = false)
+        assertFalse(rig.engine.state.value.done)
+        assertEquals(2, rig.engine.state.value.bookmarkIndex)
+        rig.engine.play()
+        advanceTimeBy(500)
+        assertTrue(rig.engine.state.value.playWhenReady)
+        assertEquals(2, rig.engine.state.value.visibleIndex)
+    }
+
+    @Test fun emptyRouteClearsTheOldWalkTimerAndBookmark() = runTest {
+        val r = route(guided)
+        val rig = Rig(this, guided, r)
+        rig.load(index = 2)
+        rig.engine.setSleepTimer(SleepTimer(endOfIsland = true))
+        rig.engine.load(Route(emptyList(), emptyList(), emptyMap(), -1, null), rig.planner, 1f, 0, play = false)
+        val empty = rig.engine.state.value
+        assertEquals(SleepTimer(), empty.sleep)
+        assertEquals(-1, empty.bookmarkIndex)
+        assertFalse(empty.playWhenReady)
     }
 
     @Test fun sleepTimerEndOfIslandPausesAtTheBoundary() = runTest {
@@ -290,7 +318,50 @@ class LessonEngineTest {
         val st = rig.engine.state.value
         assertEquals(EngineStatus.PAUSED, st.status)
         assertEquals(15, st.visibleIndex)
+        assertEquals(PauseReason.SLEEP_TIMER, st.pauseReason)
+        assertEquals(SleepTimer(), st.sleep)
         assertEquals(1, rig.rec.heard.map { it.lineId }.distinct().size)
+    }
+
+    @Test fun timedWalkFinishesTheLineAndResumesFromTheNextOne() = runTest {
+        val r = route(guided)
+        val rig = Rig(this, guided, r)
+        rig.load()
+        rig.engine.setSleepTimer(SleepTimer(deadlineMs = 1000L))
+        advanceTimeBy(60_000); runCurrent()
+        val paused = rig.engine.state.value
+        assertEquals(EngineStatus.PAUSED, paused.status)
+        assertEquals(PauseReason.SLEEP_TIMER, paused.pauseReason)
+        assertEquals(SleepTimer(), paused.sleep)
+        assertEquals(r.lines[1].id, paused.line?.id)
+        assertEquals(listOf(r.lines[0].id), rig.rec.heard.map { it.lineId }.distinct())
+        rig.engine.play(); runCurrent()
+        assertEquals(PauseReason.NONE, rig.engine.state.value.pauseReason)
+        advanceTimeBy(60_000); runCurrent()
+        assertTrue(rig.rec.heard.any { it.lineId == r.lines[1].id })
+        rig.engine.setSleepTimer(SleepTimer(endOfIsland = true))
+        rig.engine.stop()
+        assertEquals(SleepTimer(), rig.engine.state.value.sleep)
+    }
+
+    @Test fun seekingSelectsPlayableLinesAndDoesNotCrossIslandBoundaries() = runTest {
+        val r = route(guided)
+        val rig = Rig(this, guided, r)
+        rig.load(index = 16, play = false)
+        val id = r.lines[16].islandId
+        rig.engine.seekInIsland(id, 4)
+        assertEquals(18, rig.engine.state.value.visibleIndex)
+        assertFalse(rig.engine.state.value.playWhenReady)
+        assertEquals(r.lines[18].id, rig.rec.bookmarks.last().first)
+        rig.engine.seekInIsland(id, 0)
+        rig.engine.seekInIsland(id, 16)
+        rig.engine.seekInIsland(r.lines.first().islandId, 2)
+        assertEquals(18, rig.engine.state.value.visibleIndex)
+        rig.engine.play()
+        rig.engine.seekInIsland(id, 1)
+        assertEquals(15, rig.engine.state.value.visibleIndex)
+        assertTrue(rig.engine.state.value.playWhenReady)
+        assertTrue(rig.rec.heard.isEmpty())
     }
 
     @Test fun routineChangeMidSessionKeepsTheCurrentLine() = runTest {

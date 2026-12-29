@@ -63,8 +63,8 @@ object IslandArt {
 
     fun parseColor(hex: String?, fallback: Long = 0xFFA5CDA0): Long {
         val h = hex?.removePrefix("#") ?: return fallback
-        val rgb = h.takeIf { it.length == 6 }?.toLongOrNull(16) ?: return fallback
-        return if (rgb in 0..0xFFFFFF) 0xFF000000 or rgb else fallback
+        if (h.length != 6 || h.any { it !in '0'..'9' && it !in 'a'..'f' && it !in 'A'..'F' }) return fallback
+        return 0xFF000000 or h.toLong(16)
     }
 
     /** Variant per level as on the journey map: N3 shows the mountain. */

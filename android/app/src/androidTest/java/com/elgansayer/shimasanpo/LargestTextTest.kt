@@ -1,9 +1,11 @@
 package com.elgansayer.shimasanpo
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -15,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
@@ -46,11 +50,13 @@ class LargestTextTest {
         rule.onAllNodesWithText("Island 1").onFirst().performClick()
         rule.waitFor("Play from line 1")
         check("Lines")
-        for (tab in listOf("Study", "Recall", "Patterns", "Practice")) {
+        for (tab in listOf("Repeat", "Cards", "Patterns", "Quiz")) {
             rule.onAllNodesWithText(tab).onFirst().performScrollTo().performClick()
             check(tab)
         }
         for (mode in listOf("Builder", "Listening", "Meaning")) {
+            rule.onNodeWithText("Question type").performScrollTo().performClick()
+            rule.waitFor(mode)
             rule.onNodeWithText(mode).performScrollTo().performClick()
             check("Practice, $mode")
         }
@@ -63,6 +69,26 @@ class LargestTextTest {
         rule.onNodeWithContentDescription("Text and display options").performClick()
         rule.waitFor("Text and display")
         check("Display panel")
+        done()
+    }
+
+    /** The full button can fit even when its last few letters are outside the label. */
+    @Test fun tabLabelsFitEachButton() {
+        rule.finishOnboarding()
+        for (label in listOf("Islands", "Study", "Review", "Progress", "Settings")) {
+            val results = mutableListOf<TextLayoutResult>()
+            rule.onNodeWithText(label, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            val text = results.single()
+            // The last visible glyph can fit while the rest of the word is cut off.
+            // Compare the intrinsic width of the complete label with its own button.
+            val tab = rule.onNode(hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            val width = tab.fetchSemanticsNode().boundsInRoot.width
+            val line = text.multiParagraph.maxIntrinsicWidth
+            if (line > width + 1 || text.lineCount != 1 || text.isLineEllipsized(0) || text.getLineEnd(0) < label.length) {
+                problems += "Tab label “$label” is ${line}px wide in a ${width}px button"
+            }
+        }
         done()
     }
 

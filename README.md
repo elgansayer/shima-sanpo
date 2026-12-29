@@ -20,6 +20,9 @@ is the original specification for the Android app and `START-HERE.md` is the ori
 note. `SHA256SUMS` lists checksums of the handed-over files and is updated with every intended
 change to them, so `sha256sum -c SHA256SUMS` catches accidental edits.
 
+See the [Android design review](android/docs/DESIGN-REVIEW.md) for a first walk in pictures,
+the interface changes, comparisons with 22 language apps and the next learner tests.
+
 ## Island packs and Anki
 
 Islands travel between apps as island packs, a small JSON format described in

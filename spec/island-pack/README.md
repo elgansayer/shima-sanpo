@@ -91,6 +91,11 @@ SHOULD write back entries they read when they export the same island again.
 Shima Sanpo and the website write `extra["renshuu-islands"]` on items with `blankIndex` (the token used for
 the gap), `distractors` (wrong answers in kana) and `tts` (the spoken form of each token).
 
+For a personal island, Shima Sanpo and the website also save its colour in
+`extra["renshuu-islands"].color` on the island itself. The value is a six-digit RGB code such as
+`"#9dbb8d"`. A new import uses the default colour if the value is missing or invalid. Importing an
+existing island again keeps its local colour.
+
 ## Anki export
 
 Each app also writes an Anki text import file built from the pack it would export, with no

@@ -1,46 +1,46 @@
 package com.elgansayer.shimasanpo.ui
 
-import androidx.compose.material3.VerticalDivider
+import android.graphics.Color as AndroidColor
 import android.os.SystemClock
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
+import android.view.KeyEvent
+import android.view.KeyboardShortcutInfo
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -53,7 +53,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,13 +64,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -76,6 +85,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.elgansayer.shimasanpo.MainActivity
 import com.elgansayer.shimasanpo.ui.screens.AboutScreen
 import com.elgansayer.shimasanpo.ui.screens.AudioSettingsScreen
 import com.elgansayer.shimasanpo.ui.screens.BackupScreen
@@ -85,27 +95,24 @@ import com.elgansayer.shimasanpo.ui.screens.DisplayScreen
 import com.elgansayer.shimasanpo.ui.screens.DisplaySheetHost
 import com.elgansayer.shimasanpo.ui.screens.IslandImportHost
 import com.elgansayer.shimasanpo.ui.screens.IslandScreen
-import com.elgansayer.shimasanpo.ui.screens.OfflineScreen
-import com.elgansayer.shimasanpo.ui.screens.RoutineScreen
+import com.elgansayer.shimasanpo.ui.screens.IslandSearchScreen
 import com.elgansayer.shimasanpo.ui.screens.IslandsScreen
-import com.elgansayer.shimasanpo.ui.screens.StudyScreen
+import com.elgansayer.shimasanpo.ui.screens.OfflineScreen
 import com.elgansayer.shimasanpo.ui.screens.PlayerScreen
 import com.elgansayer.shimasanpo.ui.screens.PracticeSettingsScreen
 import com.elgansayer.shimasanpo.ui.screens.ProgressScreen
 import com.elgansayer.shimasanpo.ui.screens.ReviewScreen
+import com.elgansayer.shimasanpo.ui.screens.RoutineScreen
 import com.elgansayer.shimasanpo.ui.screens.SettingsScreen
+import com.elgansayer.shimasanpo.ui.screens.StudyScreen
 import com.elgansayer.shimasanpo.ui.screens.VoicesScreen
-import com.elgansayer.shimasanpo.ui.words.WordSheetHost
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
-import kotlinx.serialization.json.booleanOrNull
-import android.graphics.Color as AndroidColor
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
-import androidx.activity.compose.LocalActivity
-import androidx.activity.enableEdgeToEdge
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
+import com.elgansayer.shimasanpo.ui.words.WordSheetHost
+import kotlinx.coroutines.delay
+import kotlinx.serialization.json.booleanOrNull
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
@@ -135,9 +142,10 @@ fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = nu
                 }
                 ready == null || !nativeReady -> Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(color = Ri.c.primary)
-                        Spacer(Modifier.heightIn(min = 16.dp))
+                        ReadingOtter(Modifier.size(104.dp))
                         Text("Opening your islands…", color = Ri.c.textSecondary)
+                        Spacer(Modifier.heightIn(min = 16.dp))
+                        LinearProgressIndicator(Modifier.width(132.dp), color = Ri.c.primary, trackColor = Ri.c.primaryContainer)
                     }
                 }
                 !native.onboardingDone -> Box(Modifier.safeDrawingPadding()) { VoicesScreen(model, onboarding = true, onBack = {}) }
@@ -179,10 +187,21 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
     // A wide window has room at its side and, on a phone in landscape, none to spare at its bottom:
     // there the bar and the mini player together covered more than half of a line at large text.
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
-    val wide = with(density) { window.width.toDp() >= 600.dp }
+    val width = with(density) { window.width.toDp() }
+    val landscape = window.width > window.height
+    val wide = width >= 600.dp || (landscape && width >= 480.dp)
+    // On a small landscape phone, give the two player columns the width of the rail.
+    // The player's Back action always returns to the previous screen.
+    val hideTabs = focus || (route == "player" && landscape && width < 600.dp)
     // Switching tabs restores the other tab's saved screens. Tapping the tab that is already open
     // (for example Islands while an island page is showing) returns to that tab's first screen.
-    val go: (String) -> Unit = { r ->
+    val islands = rememberLazyListState()
+    val go: (String) -> Unit = go@{ r ->
+        if (r == "islands" && nav.currentDestination?.route == r) {
+            // Deep in a long level, tapping the tab again brings back the walk and search.
+            islands.requestScrollToItem(0)
+            return@go
+        }
         // Islands is always at the bottom of the stack and switching tabs pops back to it, so at
         // most one other tab is in the stack: the open tab is the last one found.
         val openTab = TABS.map { it.route }.lastOrNull { t -> runCatching { nav.getBackStackEntry(t) }.isSuccess }
@@ -191,23 +210,27 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
         }
     }
 
-    Row(Modifier.fillMaxSize()) {
-        if (wide && !focus) {
-            NavigationRail(containerColor = Ri.c.surface1) {
-                // Scrolls so every tab stays reachable in landscape at large font sizes.
-                Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val labelStyle = navLabelStyle(RAIL_LABEL_WIDTH)
-                    TABS.forEach { t ->
-                        NavigationRailItem(
-                            selected = tab == t.route, onClick = { go(t.route) }, icon = { WithTooltip(t.label) { Icon(t.icon, null) } }, label = { NavLabel(t.label, labelStyle) },
-                            colors = NavigationRailItemDefaults.colors(
-                                selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Ri.c.primaryContainer,
-                                unselectedIconColor = Ri.c.textSecondary, unselectedTextColor = Ri.c.textSecondary,
-                            ),
-                        )
-                    }
+    // Skip a long list without changing normal Tab order, slider arrows or text editing.
+    val activity = LocalActivity.current as? MainActivity
+    DisposableEffect(activity, tab, route, hideTabs) {
+        if (!hideTabs) {
+            val ctrl = KeyEvent.META_CTRL_ON
+            val at = TABS.indexOfFirst { it.route == tab }
+            fun step(delta: Int) = go(TABS[Math.floorMod(at + delta, TABS.size)].route)
+            activity?.shortcuts = buildMap {
+                put(KeyboardShortcutInfo("Next main tab", KeyEvent.KEYCODE_TAB, ctrl)) { step(1) }
+                put(KeyboardShortcutInfo("Previous main tab", KeyEvent.KEYCODE_TAB, ctrl or KeyEvent.META_SHIFT_ON)) { step(-1) }
+                if (route == "islands") put(KeyboardShortcutInfo("Search from Islands", KeyEvent.KEYCODE_F, ctrl)) {
+                    nav.navigate("island-search") { launchSingleTop = true }
                 }
             }
+        }
+        onDispose { activity?.shortcuts = emptyMap() }
+    }
+    // A focused Compose list can consume Tab before the activity's onKeyDown.
+    Row(Modifier.fillMaxSize().onPreviewKeyEvent { activity?.handleShortcut(it.nativeKeyEvent) == true }) {
+        if (wide && !hideTabs) {
+            RailTabs(tab, go)
             VerticalDivider(color = Ri.c.borderSubtle)
         }
         Scaffold(
@@ -215,9 +238,10 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
             containerColor = Ri.c.bg,
             snackbarHost = { SnackbarHost(snack) },
             bottomBar = {
-                Column {
-                    if (route != "player" && !focus) MiniPlayer(model) { nav.navigate("player") { launchSingleTop = true } }
-                    if (!wide && !focus) BoxWithConstraints {
+                // A rail has no bottom bar to supply the system navigation inset.
+                Column(if (wide || hideTabs) Modifier.navigationBarsPadding() else Modifier) {
+                    if (route != "player" && route != "islands" && route != "island-search" && !focus) MiniPlayer(model) { nav.navigate("player") { launchSingleTop = true } }
+                    if (!wide && !hideTabs) BoxWithConstraints {
                         // NavigationBar spaces its items 8dp apart; keep 4dp clear of each label's neighbours.
                         val labelStyle = navLabelStyle((maxWidth - 8.dp * (TABS.size - 1)) / TABS.size - 4.dp)
                         NavigationBar(containerColor = Ri.c.surface1) {
@@ -236,7 +260,7 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
                 }
             },
         ) { pad ->
-            Box(Modifier.padding(pad).trackTouches(model)) { Routes(model, nav) { focus = it } }
+            Box(Modifier.padding(pad).consumeWindowInsets(pad).trackTouches(model)) { Routes(model, nav, islands) { focus = it } }
         }
     }
     StudyClock(model, route)
@@ -289,16 +313,22 @@ private const val STUDY_TICK_MS = 5_000L
 private const val STUDY_IDLE_MS = 120_000L
 
 @Composable
-private fun Routes(model: AppModel, nav: NavHostController, onFocusChange: (Boolean) -> Unit) {
+private fun Routes(model: AppModel, nav: NavHostController, islands: LazyListState, onFocusChange: (Boolean) -> Unit) {
     val back: () -> Unit = { nav.popBackStack() }
+    fun chooseIsland(id: String, lineId: String? = null) {
+        model.ready.value?.content?.let { c ->
+            model.update { st -> com.elgansayer.shimasanpo.core.lesson.LessonRules.chooseIsland(st, id, c.linesOf(st, id)) }
+        }
+        nav.navigate(LineLink.SEARCH.route(id, lineId))
+    }
     NavHost(nav, startDestination = "islands") {
         composable("islands") {
-            IslandsScreen(model, openIsland = { id ->
-                // journey.js `choose-island`: picking an island from the hub resets its stage and sentence set.
-                model.ready.value?.content?.let { c -> model.update { st -> com.elgansayer.shimasanpo.core.lesson.LessonRules.chooseIsland(st, id, c.linesOf(st, id)) } }
-                nav.navigate("island/$id")
-            }, openPlayer = { nav.navigate("player") { launchSingleTop = true } }, openBuilder = { nav.navigate("builder") })
+            IslandsScreen(
+                model, list = islands, openIsland = { chooseIsland(it) }, openSearch = { nav.navigate("island-search") },
+                openPlayer = { nav.navigate("player") { launchSingleTop = true } }, openBuilder = { nav.navigate("builder") },
+            )
         }
+        composable("island-search") { IslandSearchScreen(model, onBack = back, open = ::chooseIsland) }
         composable(
             "island/{id}?entry={entry}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }, navArgument("entry") { type = NavType.StringType; defaultValue = "" }),
@@ -310,11 +340,19 @@ private fun Routes(model: AppModel, nav: NavHostController, onFocusChange: (Bool
             )
         }
         composable("player") {
-            PlayerScreen(model, onBack = back, openIsland = { nav.navigate("island/$it") }, openVoices = { nav.navigate("voices") })
+            PlayerScreen(
+                model, onBack = back, openIsland = { id, line -> nav.navigate(LineLink.PLAYER.route(id, line)) },
+                openVoices = { nav.navigate("voices") }, openRoutine = { nav.navigate("routine") },
+            )
         }
-        composable("review") { ReviewScreen(model, openIsland = { nav.navigate("island/$it") }, openIslands = { nav.popBackStack("islands", inclusive = false) }) }
+        composable("review") {
+            ReviewScreen(
+                model, openIsland = { nav.navigate(LineLink.REVIEW.route(it.islandId, it.id)) },
+                openIslands = { nav.popBackStack("islands", inclusive = false) },
+            )
+        }
         composable("progress") { ProgressScreen(model, onOpen = { r -> nav.navigate(r) }) }
-        composable("study") { StudyScreen(open = { nav.navigate(it) }) }
+        composable("study") { StudyScreen(model, open = { nav.navigate(it) }) }
         composable("settings") { SettingsScreen(model, open = { nav.navigate(it) }) }
         for (g in DisplayGroup.entries) composable("settings/${g.name.lowercase()}") { DisplayScreen(model, g, onBack = back) }
         composable("settings/practice") { PracticeSettingsScreen(model, onBack = back) }
@@ -333,6 +371,8 @@ private fun Routes(model: AppModel, nav: NavHostController, onFocusChange: (Bool
 fun MiniPlayer(model: AppModel, open: () -> Unit) {
     val v by model.player.view.collectAsStateWithLifecycle()
     if (!v.ready || v.lineId == null || (v.status == "IDLE" && !v.playWhenReady)) return
+    val s by model.learner.collectAsStateWithLifecycle()
+    if (v.beforeFirstListen(s)) return
     val t = Ri.c
     HorizontalDivider(color = t.borderSubtle)
     Row(
@@ -348,7 +388,8 @@ fun MiniPlayer(model: AppModel, open: () -> Unit) {
                 when {
                     v.done -> "End of playlist"
                     v.error != null -> "Audio stopped"
-                    v.inGap -> v.clipLabel ?: "Pause"
+                    v.pauseReason == "SLEEP_TIMER" -> "Walk complete"
+                    v.playWhenReady && v.inGap -> v.clipLabel ?: "Pause"
                     else -> "Line ${v.lineInIsland} of ${v.islandLineCount}"
                 },
                 style = MaterialTheme.typography.bodyMedium, color = t.textSecondary, maxLines = 1,
@@ -359,11 +400,33 @@ fun MiniPlayer(model: AppModel, open: () -> Unit) {
     }
 }
 
-/** Width a navigation rail item gives its label. */
-private val RAIL_LABEL_WIDTH = 72.dp
-
-/** Smallest tab label size; below this a label is clipped rather than shrunk further. */
-private const val MIN_NAV_LABEL_SP = 8f
+/** Fit all five destinations on a short phone, allowing the rail to scroll in a smaller window. */
+@Composable
+private fun RailTabs(tab: String, go: (String) -> Unit) {
+    NavigationRail(containerColor = Ri.c.surface1) {
+        BoxWithConstraints {
+            val slot = (maxHeight / TABS.size).coerceAtLeast(48.dp)
+            val compact = slot < 60.dp
+            val labelStyle = navLabelStyle(if (compact) 54.dp else 72.dp)
+            // Leave room for the label and the selected indicator even at a 320dp window height.
+            val iconSize = (slot - 34.dp).coerceIn(18.dp, 24.dp)
+            Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                TABS.forEach { t ->
+                    NavigationRailItem(
+                        modifier = Modifier.heightIn(max = slot),
+                        selected = tab == t.route, onClick = { go(t.route) },
+                        icon = { WithTooltip(t.label) { Icon(t.icon, null, Modifier.size(iconSize)) } },
+                        label = { NavLabel(t.label, labelStyle) },
+                        colors = NavigationRailItemDefaults.colors(
+                            selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Ri.c.primaryContainer,
+                            unselectedIconColor = Ri.c.textSecondary, unselectedTextColor = Ri.c.textSecondary,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
 
 /**
  * One label size for every tab: the largest, up to labelMedium, at which the longest label fits
@@ -376,9 +439,20 @@ private fun navLabelStyle(itemWidth: Dp): TextStyle {
     val density = LocalDensity.current
     return remember(base, itemWidth, density) {
         val maxPx = with(density) { itemWidth.roundToPx() }
-        fun fits(size: Float) = TABS.all { measurer.measure(it.label, base.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width <= maxPx }
+        fun fits(size: Float) = TABS.all {
+            measurer.measure(it.label, base.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width <= maxPx
+        }
         var size = base.fontSize.value
-        while (size > MIN_NAV_LABEL_SP && !fits(size)) size -= 0.5f
+        if (!fits(size)) {
+            // At 200% on a 320dp phone even an 8sp minimum cuts off Progress and Settings.
+            // Measure the actual font, including bold, and keep the largest size that fits.
+            var upper = size
+            size = with(density) { minOf(8f, 11.dp.toSp().value) }
+            while (upper - size > 0.125f) {
+                val candidate = (size + upper) / 2
+                if (fits(candidate)) size = candidate else upper = candidate
+            }
+        }
         base.copy(fontSize = size.sp, lineHeight = (size * 1.25f).sp)
     }
 }

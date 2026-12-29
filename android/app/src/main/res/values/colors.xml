@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Web reference tokens (style.css:1-2). -->
-    <color name="ri_night">#FF10191E</color>
-    <color name="ri_paper">#FFF2F4ED</color>
+    <!-- Keep the launch window in step with DarkTokens.bg and LightTokens.bg in Theme.kt. -->
+    <color name="ri_night">#FF071B1C</color>
+    <color name="ri_paper">#FFF2FBF7</color>
 </resources>

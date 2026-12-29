@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.theme.Radius
+import com.elgansayer.shimasanpo.ui.theme.Accent
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.tagged
@@ -86,7 +87,10 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
 
 /** Chips that wrap onto further lines, so every option stays in view. The selected chip has a tick as well as its colour. */
 @Composable
-fun <T> ChipRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> ChipRow(
+    options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier,
+    colors: ((T) -> Accent)? = null,
+) {
     val t = Ri.c
     FlowRow(
         modifier.fillMaxWidth().selectableGroup(),
@@ -95,21 +99,23 @@ fun <T> ChipRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Un
     ) {
         for ((value, label) in options) {
             val on = value == selected
+            val accent = colors?.invoke(value)
+            val ink = accent?.fg ?: if (on) t.onPrimaryContainer else t.textPrimary
             Row(
                 Modifier
                     .defaultMinSize(48.dp, 48.dp)
                     .clip(Radius.sm)
-                    .background(if (on) t.primaryContainer else t.surface2)
-                    .border(1.dp, if (on) t.primary else t.borderStrong, Radius.sm)
+                    .background(accent?.container ?: if (on) t.primaryContainer else t.surface2)
+                    .border(if (on && accent != null) 2.dp else 1.dp, if (on) accent?.fg ?: t.primary else t.borderStrong, Radius.sm)
                     .selectable(selected = on, role = Role.RadioButton) { onSelect(value) }
                     .padding(horizontal = Space.md),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
                 if (on) {
-                    Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = t.onPrimaryContainer)
+                    Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = ink)
                     Spacer(Modifier.width(Space.xs))
                 }
-                Text(tagged(label), style = MaterialTheme.typography.labelLarge, color = if (on) t.onPrimaryContainer else t.textPrimary)
+                Text(tagged(label), style = MaterialTheme.typography.labelLarge, color = ink)
             }
         }
     }

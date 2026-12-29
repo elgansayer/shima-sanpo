@@ -9,6 +9,7 @@ object Cmd {
     const val NEXT_ISLAND = "ri.next_island"
     const val PREVIOUS_ISLAND = "ri.previous_island"
     const val RESTART_ISLAND = "ri.restart_island"
+    const val SEEK_IN_ISLAND = "ri.seek_in_island"
     const val REPLAY = "ri.replay"
     const val SKIP_GAP = "ri.skip_gap"
     const val SLEEP = "ri.sleep"
@@ -16,10 +17,12 @@ object Cmd {
     const val RESTART_ROUTE = "ri.restart_route"
     const val RELOAD = "ri.reload"
 
-    val ALL = listOf(START, NEXT_ISLAND, PREVIOUS_ISLAND, RESTART_ISLAND, REPLAY, SKIP_GAP, SLEEP, RETRY, RESTART_ROUTE, RELOAD)
+    val ALL = listOf(START, NEXT_ISLAND, PREVIOUS_ISLAND, RESTART_ISLAND, SEEK_IN_ISLAND, REPLAY, SKIP_GAP, SLEEP, RETRY, RESTART_ROUTE, RELOAD)
     fun command(action: String) = SessionCommand(action, Bundle.EMPTY)
 
     const val ARG_LINE = "line"
+    const val ARG_ISLAND = "island"
+    const val ARG_NUMBER = "number"
     const val ARG_SCOPE = "scope"
     const val ARG_PLAY = "play"
     const val ARG_MINUTES = "minutes"

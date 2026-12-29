@@ -4,6 +4,10 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -47,6 +51,40 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handle(intent)
         setContent { AppRoot(model, openPlayer, openRoute) }
+    }
+
+    /** The active screen advertises only the shortcuts it can handle. The first key can arrive
+     * before any Compose item has focus, so route these shortcuts at the window. */
+    internal var shortcuts = emptyMap<KeyboardShortcutInfo, () -> Unit>()
+
+    // Ctrl+Tab can be routed to focus navigation before Android calls onKeyShortcut.
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
+        handleShortcut(event) || super.onKeyDown(keyCode, event)
+
+    // Android 8 can use the first Tab down after a tap to move focus out of touch mode.
+    // It still sends the release. Only use that release if we missed the matching press.
+    private var lastTabDown: Long? = null
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        handleShortcut(event) || super.onKeyUp(keyCode, event)
+
+    internal fun handleShortcut(event: KeyEvent): Boolean {
+        val tab = event.keyCode == KeyEvent.KEYCODE_TAB
+        val firstPress = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+        if (tab && firstPress) lastTabDown = event.downTime
+        if (!event.isCtrlPressed) return false
+        val match = shortcuts.entries.firstOrNull { (key, _) ->
+            key.keycode == event.keyCode && event.hasModifiers(key.modifiers)
+        } ?: return false
+        val missedPress = tab && event.action == KeyEvent.ACTION_UP &&
+            !event.isCanceled && event.downTime != lastTabDown
+        if (firstPress || missedPress) match.value()
+        return true
+    }
+
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        if (shortcuts.isNotEmpty()) data.add(KeyboardShortcutGroup("Shima Sanpo", shortcuts.keys.toList()))
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -1,0 +1,37 @@
+[2026-12-29T18:19:48Z] device: Android SDK built for x86_64 / Android 8.0.0 (SDK 26)
+[2026-12-29T18:19:48Z] app version: versionName=1.0.0
+[2026-12-29T18:19:48Z] requesting Wi-Fi and mobile data off
+[2026-12-29T18:19:48Z] default network before playback: none
+[2026-12-29T18:19:48Z] opening the player
+Starting: Intent { cmp=com.elgansayer.shimasanpo/.MainActivity (has extras) }
+Status: ok
+Activity: com.elgansayer.shimasanpo/.MainActivity
+ThisTime: 1159
+TotalTime: 1159
+WaitTime: 1179
+Complete
+[2026-12-29T18:19:59Z] finished onboarding
+[2026-12-29T18:20:15Z] session after Play: active=true | state=PlaybackState {state=3, position=6964, buffered position=6964, speed=1.0, updated=4002997, actions=21171, custom actions=[Action:mName='Replay line, mIcon=2131165355, mExtras=Bundle[mParcelledData.dataSize=140], Action:mName='Next island, mIcon=2131165360, mExtras=Bundle[mParcelledData.dataSize=140]], active item id=0, error=null} | metadata:size=10, description=Nice to meet you. I’m Mina., Say it in Japanese, null
+[2026-12-29T18:20:15Z] display off (KEYCODE_SLEEP)
+[2026-12-29T18:20:21Z] forcing doze: Now forced in to deep idle mode
+[2026-12-29T18:20:21Z] default network at sample: none
+[2026-12-29T18:20:21Z] screen=mWakefulness=Asleep idle=IDLE | active=true | state=PlaybackState {state=3, position=12200, buffered position=12200, speed=1.0, updated=4008233, actions=21171, custom actions=[Action:mName='Replay line, mIcon=2131165355, mExtras=Bundle[mParcelledData.dataSize=140], Action:mName='Next island, mIcon=2131165360, mExtras=Bundle[mParcelledData.dataSize=140]], active item id=0, error=null} | metadata:size=10, description=初めまして、ミナです。, Answer, null
+  PARTIAL_WAKE_LOCK              'AudioMix' ACQ=-7s131ms (uid=1041 ws=WorkSource{10077})
+  PARTIAL_WAKE_LOCK              'ExoPlayer:WakeLockManager' ACQ=-14s96ms (uid=10077 pid=23756)
+[2026-12-29T18:25:21Z] default network at sample: none
+[2026-12-29T18:25:21Z] screen=mWakefulness=Asleep idle=IDLE | active=true | state=PlaybackState {state=3, position=2054, buffered position=2054, speed=1.0, updated=4309306, actions=21171, custom actions=[Action:mName='Replay line, mIcon=2131165355, mExtras=Bundle[mParcelledData.dataSize=140], Action:mName='Next island, mIcon=2131165360, mExtras=Bundle[mParcelledData.dataSize=140]], active item id=1, error=null} | metadata:size=10, description=姉は会社員です。, English next, null
+  PARTIAL_WAKE_LOCK              'AudioMix' ACQ=-5s172ms (uid=1041 ws=WorkSource{10077})
+  PARTIAL_WAKE_LOCK              'ExoPlayer:WakeLockManager' ACQ=-5m14s251ms LONG (uid=10077 pid=23756)
+[2026-12-29T18:30:21Z] default network at sample: none
+[2026-12-29T18:30:21Z] screen=mWakefulness=Asleep idle=IDLE | active=true | state=PlaybackState {state=3, position=13492, buffered position=13492, speed=1.0, updated=4609343, actions=21171, custom actions=[Action:mName='Replay line, mIcon=2131165355, mExtras=Bundle[mParcelledData.dataSize=140], Action:mName='Next island, mIcon=2131165360, mExtras=Bundle[mParcelledData.dataSize=140]], active item id=1, error=null} | metadata:size=10, description=この人は林さんですか。, Answer, null
+  PARTIAL_WAKE_LOCK              'AudioMix' ACQ=-16s707ms (uid=1041 ws=WorkSource{10077})
+  PARTIAL_WAKE_LOCK              'ExoPlayer:WakeLockManager' ACQ=-10m14s349ms LONG (uid=10077 pid=23756)
+[2026-12-29T18:30:21Z] waking the display and capturing dumpsys
+[2026-12-29T18:30:24Z] first sample: active=true | state=PlaybackState {state=3, position=12200, buffered position=12200, speed=1.0, updated=4008233, actions=21171, custom actions=[Action:mName='Replay line, mIcon=2131165355, mExtras=Bundle[mParcelledData.dataSize=140], Action:mName='Next island, mIcon=2131165360, mExtras=Bundle[mParcelledData.dataSize=140]], active item id=0, error=null} | metadata:size=10, description=初めまして、ミナです。, Answer, null
+[2026-12-29T18:30:24Z] last sample:  active=true | state=PlaybackState {state=3, position=13492, buffered position=13492, speed=1.0, updated=4609343, actions=21171, custom actions=[Action:mName='Replay line, mIcon=2131165355, mExtras=Bundle[mParcelledData.dataSize=140], Action:mName='Next island, mIcon=2131165360, mExtras=Bundle[mParcelledData.dataSize=140]], active item id=1, error=null} | metadata:size=10, description=この人は林さんですか。, Answer, null
+[2026-12-29T18:30:24Z] PASS playing at every sample
+[2026-12-29T18:30:24Z] PASS metadata advanced during the run
+[2026-12-29T18:30:24Z] PASS foreground service running at the end
+[2026-12-29T18:30:24Z] PASS no default network at every sample
+[2026-12-29T18:30:24Z] evidence in [local output folder]
+[2026-12-29T18:30:24Z] restoring device settings

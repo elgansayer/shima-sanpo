@@ -1,51 +1,102 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.elgansayer.shimasanpo.ui.AppModel
+import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.LinkRow
 import com.elgansayer.shimasanpo.ui.Page
+import com.elgansayer.shimasanpo.ui.ReadingOtter
+import com.elgansayer.shimasanpo.ui.RiCard
+import com.elgansayer.shimasanpo.ui.course.CourseData
+import com.elgansayer.shimasanpo.ui.course.savedView
 import com.elgansayer.shimasanpo.ui.theme.Ri
+import com.elgansayer.shimasanpo.ui.theme.Space
 
 /** The Study tab: every study tool beyond the islands, grouped by what it trains. */
 @Composable
-fun StudyScreen(open: (String) -> Unit) {
+fun StudyScreen(model: AppModel, open: (String) -> Unit) {
     val t = Ri.c
+    val ready by model.ready.collectAsStateWithLifecycle()
+    val content = ready?.content ?: return
+    val s by model.learner.collectAsStateWithLifecycle()
+    val journey = remember(content) { CourseData.journey(content) }
+    val course = remember(journey, s.course) { journey.course(s) }
+    val (caption, title) = remember(journey, course) {
+        when (journey.savedView(course)) {
+            "lesson" -> "Continue ${course.level}" to journey.book.unit(course.unit)?.name
+            "quiz" -> "Open your course check" to null
+            "kana" -> "Kana guide" to null
+            "grammar" -> "Grammar guide" to null
+            "words" -> "Sentence search" to null
+            else -> journey.next(course)?.let { "Up next in ${course.level}" to it.name }
+                ?: ("${course.level} islands covered" to null)
+        }
+    }
     Page("Study") {
-        Section("Learn") {
+        RiCard(onClick = { open("course") }, padding = 0.dp) {
+            Row(
+                Modifier.fillMaxWidth().background(t.blue.container).padding(Space.card),
+                horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    Heading("Course journey", style = MaterialTheme.typography.headlineSmall)
+                    Text(caption, style = MaterialTheme.typography.labelLarge, color = t.blue.fg)
+                    if (title != null) Text(title, style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
+                }
+                ReadingOtter(Modifier.size(if (Ri.fontScale > 1.3f) 64.dp else 100.dp))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.blue.fg)
+            }
+        }
+        Section("Words and exams") {
             LinkCard {
-                LinkRow("Course journey", "Units, quizzes, retell and checkpoints", Icons.Filled.Map, Ri.c.green) { open("course") }
+                LinkRow("Vocabulary", "Search and practise words", Icons.AutoMirrored.Filled.LibraryBooks, t.blue) { open("dictionary") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Vocabulary", "Word list, search and drills", Icons.AutoMirrored.Filled.LibraryBooks, Ri.c.blue) { open("dictionary") }
+                LinkRow("Kanji journey", "Read and review characters", Icons.Filled.Translate, t.violet) { open("kanji") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Kanji journey", "Learn characters with spaced reviews", Icons.Filled.Translate, Ri.c.violet) { open("kanji") }
-                HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Exam centre", "Timed practice papers by level", Icons.Filled.School, Ri.c.amber) { open("exams") }
+                LinkRow("Exam centre", "Timed practice papers", Icons.Filled.School, t.amber) { open("exams") }
             }
         }
         Section("Listen and speak") {
             LinkCard {
-                LinkRow("Translate and talk", "Say it in English, hear it in Japanese, and back", Icons.Filled.RecordVoiceOver, Ri.c.green) { open("talk") }
+                LinkRow("Translate and talk", "English ↔ Japanese", Icons.Filled.RecordVoiceOver, t.green) { open("talk") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Native listening", "Timed listening to real Japanese, and how much you understood", Icons.Filled.Headphones, Ri.c.blue) { open("listening") }
+                LinkRow("Native listening", "Time a video or podcast", Icons.Filled.Headphones, t.blue) { open("listening") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Coach (optional AI)", "Conversation practice with your own key or computer", Icons.Filled.Forum, Ri.c.pink) { open("coach") }
-                HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Lab (optional AI)", "Islands from transcripts or topics, sound hooks", Icons.Filled.Science, Ri.c.violet) { open("lab") }
+                LinkRow("Coach (optional AI)", "Practise a conversation", Icons.Filled.Forum, t.pink) { open("coach") }
             }
         }
         Section("Make your own") {
             LinkCard {
-                LinkRow("New personal island", "Turn your own phrases into an island", Icons.Filled.AddCircleOutline, Ri.c.green) { open("builder") }
+                LinkRow("New personal island", "Use your own phrases", Icons.Filled.AddCircleOutline, t.green) { open("builder") }
+                HorizontalDivider(color = t.borderSubtle)
+                LinkRow("Lab (optional AI)", "Build from a transcript or topic", Icons.Filled.Science, t.violet) { open("lab") }
             }
         }
     }

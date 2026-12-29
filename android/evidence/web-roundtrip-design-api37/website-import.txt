@@ -1,0 +1,16 @@
+site messages: [
+  'No prepared session yet. Preparing may use your connected voice service.',
+  'Backup restored and saved on this device.'
+]
+custom islands: [ 'Synthetic commute' ] | sentences: 3
+favorites: [ 'n4-rail-6' ] | walk.id: n4-rail-6 | speaking: {"n4-rail-6":1}
+records: {"n4-rail-6":{"listens":1,"lastSeen":"2026-12-30","nextReview":"2026-12-31"},"n4-rail-7":{"attempts":1,"correct":1,"lastSeen":"2026-12-29","nextReview":"2026-12-30"},"n4-rail-10":{"attempts":1,"lastSeen":"2026-12-29","nextReview":"2026-12-29"}}
+PASS round trip keeps personal islands
+PASS round trip keeps personal island colours
+PASS round trip keeps personal sentences
+PASS round trip keeps favourites
+PASS round trip keeps the bookmark
+PASS round trip keeps speaking scores
+PASS round trip keeps result n4-rail-7
+PASS round trip keeps result n4-rail-10
+site resume buttons: [ 'Player', 'Player' ]

@@ -13,7 +13,7 @@ e18cc200b87026c7a31fe95567e75198fe4115eee0cd7f07d514f42108917eeb  ./extract.mjs
 5fffe30130ccb168a3dd6398d3ab6d6641e240150fe69089db1439eba1f80836  ./web/.openai/hosting.json
 510dd8f41acca1186859775b099e8aa7e30e4efa513e70d7bd8e7bd6d350534f  ./web/build.mjs
 3616abaeadc7b4146bffe93cd3038a89cfab8f37111ad475180cdc7221bc1cfe  ./web/curriculum.mjs
-d6c67bcb69aa12530af31a80708f7dc7b3215de192f4bc6d1dfc0d29576e8a37  ./web/dist/index.html
+8c231662d14debd0c44f40f747d87a2532fbba57bdb79c638887f007d1b665ef  ./web/dist/index.html
 072b6611c6c64baed1cbc78b35e1fcbc987af7168e4df052c135d3ea8ee90e2c  ./web/docs/course-and-assessment.md
 e902b05b9871c65799744709154dbd8ef9a0fc5b20099784de0f138c42a6cc17  ./web/docs/learning-research.md
 6745a065c65d0d47fece287b0c92e0068071c667f4aedcca44c96842165a2942  ./web/docs/release-checklist.md
@@ -56,13 +56,13 @@ c0e79fdf5fb9b8fad4dff30b6253b96cbc009ac462a4c6b81e0684845259d37e  ./web/src/less
 27ae385cc9ede58f13b0c8b47b935b5695a4e98ede17cf544f6bd6ac65bb31fb  ./web/src/lessons/n3.json
 29aab4dd1cebe94c09fe8941388ce1488d9c0161133bdff9108cd24169d3dea1  ./web/src/lessons/n4.json
 647843346031721b4b3f4b792a085a9d28ca6cd9b51e43933367c9b3e41921ba  ./web/src/lessons/n5.json
-bd490561b8da6e51e227484ff5e23212dcd620b1b05cbd57aa9a11dba708daaa  ./web/src/pack.js
+9b96cfdbb304dc170d8cac55d9b9c7b4271a9de6abc5fef4619455793e8630d9  ./web/src/pack.js
 c1a20939da9bba516dace0201851f3f8c5f9c01f4abf572a1fe97fe1422aa3a2  ./web/src/page.html
 84ec53ed0047ec6fe10b90ad15c254c3e45b75195cf2b45f1db487045a545b6e  ./web/src/progress.js
 495bde1bac7bc3f751971c99064bf734587f9bfd701d06cdf2e29d92d55e8e15  ./web/src/style.css
 ae7f4c006053124c2073800be457eb502404047aff76bbe55f8d1a5a0c467751  ./web/src/walk.js
-c10175205adf74a1607dea29e8dcdacc0d7e97f58b02cca016ed7732a3295ded  ./web/tests/app.test.mjs
+8395c3799dfd997c7b50adcbeb6f50c5eff2f1f36ebd7418c41306abd3ec91be  ./web/tests/app.test.mjs
 6c1aee0fd28e0477812a36e043628cf7ed65db905cd3aea9b7432ce156eeb436  ./web/tests/background.test.mjs
 1b129f7d3b01d4277f02bc37a0d8a211cf6192bae1fe2890cf5e719080c31c99  ./web/tests/engine.test.mjs
-c121bd1b51de29a074f9cd997468b886e4f858038af30b04e9dea4c22c86230c  ./web/tests/pack.test.mjs
+fc3a0058bb061daef903b74ce34b9664d646b1697d8ac08600b98966ee422acd  ./web/tests/pack.test.mjs
 06afbfa94dae1dc946eed30f0193058de3c4620547fbbec95db1028df03d5b17  ./web/tests/progress.test.mjs

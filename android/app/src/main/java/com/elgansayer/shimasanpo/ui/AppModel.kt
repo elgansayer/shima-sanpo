@@ -140,6 +140,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         WalkActions.touch(s.copy(progress = p, passes = s.passes + (lineId to ((s.passes[lineId] ?: 0) + 1))), kind, lineId, day)
     }
 
+    /** Keep the already loaded scope, line and clip. Starting a new route would reset all three. */
+    fun resumeAudio() {
+        preview.stop()
+        player.resume()
+    }
+
     fun playFrom(lineId: String, scope: WalkScope? = null) {
         preview.stop()
         player.start(lineId, scope, play = true)
@@ -197,16 +203,24 @@ class PlayerConnection(private val context: Context) {
     })
 
     fun playPause() = with { c ->
+        if (view.value.playWhenReady) c.pause() else resume()
+    }
+
+    fun resume() = with { c ->
         val v = view.value
         when {
+            v.playWhenReady -> Unit
             v.done -> send(Cmd.RESTART_ROUTE)
             v.status == "ERROR" -> send(Cmd.RETRY)
-            v.playWhenReady -> c.pause()
             else -> { c.prepare(); c.play() }
         }
     }
 
     fun pause() = with { it.pause() }
+    fun seekInIsland(id: String, number: Int) = send(Cmd.SEEK_IN_ISLAND, Bundle().apply {
+        putString(Cmd.ARG_ISLAND, id)
+        putInt(Cmd.ARG_NUMBER, number)
+    })
     fun nextLine() = with { it.seekToNextMediaItem() }
     fun previousLine() = with { it.seekToPrevious() }
     fun stop() = with { it.stop() }
@@ -312,3 +326,15 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
 
     fun release() = exo.release()
 }
+
+/**
+ * Connecting preloads the first sentence, even before a learner requests audio.
+ * A failed preload is not a reason to show a permanent player in reading screens.
+ */
+internal fun PlayerView.beforeFirstListen(s: UserState): Boolean =
+    !playWhenReady && !done && pauseReason == "NONE" &&
+        lineInIsland <= 1 && clipIndex <= 0 && s.passes.isEmpty()
+
+/** Shared by the home postcard and the player, including filtered and one-line islands. */
+internal val PlayerView.islandProgress: Float
+    get() = if (done) 1f else ((lineInIsland - 1).toFloat() / (islandLineCount - 1).coerceAtLeast(1)).coerceIn(0f, 1f)

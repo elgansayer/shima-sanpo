@@ -15,6 +15,7 @@ import com.elgansayer.shimasanpo.core.content.parseArray
 import com.elgansayer.shimasanpo.core.content.parseObject
 import com.elgansayer.shimasanpo.core.content.questions
 import com.elgansayer.shimasanpo.core.walk.CourseCatalog
+import com.elgansayer.shimasanpo.core.words.JapaneseText
 import com.elgansayer.shimasanpo.core.words.WordGloss
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -143,13 +144,22 @@ class ContentStore private constructor(private val db: SQLiteDatabase, val sha25
         )
     }
 
+    // Build only on the first search. Keep field boundaries so the end of a translation
+    // never matches the beginning of the reading. Personal lines can change between queries.
+    private fun Sentence.searchKey() = fold("$english\u0000$kana\u0000$ttsText\u0000$romaji")
+    private val searchIndex by lazy {
+        linesByIsland.values.flatten().map { it to it.searchKey() }
+    }
+
     /** Case and kana-insensitive substring search over lines (NFKC, katakana folded to hiragana). */
-    fun searchLines(query: String, limit: Int = 60): List<Sentence> {
+    fun searchLines(query: String, limit: Int = 60, personal: List<Sentence> = emptyList()): List<Sentence> {
         val q = fold(query)
         if (q.isEmpty()) return emptyList()
-        return linesById.values.asSequence().filter { s ->
-            fold(s.english).contains(q) || fold(s.kana).contains(q) || fold(s.ttsText).contains(q) || fold(s.romaji).contains(q)
-        }.take(limit).toList()
+        // Give personal phrases a chance to appear even for a common word. Use course order
+        // for the remaining matches, so the same search works across phones and restarts.
+        val own = personal.asSequence().filter { q in it.searchKey() }
+        val bundled = searchIndex.asSequence().filter { q in it.second }.map { it.first }
+        return (own + bundled).take(limit).toList()
     }
 
     fun close() = db.close()
@@ -157,8 +167,7 @@ class ContentStore private constructor(private val db: SQLiteDatabase, val sha25
     companion object {
         private const val TAG = "ContentStore"
 
-        fun fold(v: String): String = java.text.Normalizer.normalize(v, java.text.Normalizer.Form.NFKC).lowercase()
-            .map { c -> if (c in 'ァ'..'ヶ') (c.code - 0x60).toChar() else c }.joinToString("").replace(Regex("\\s"), "")
+        fun fold(v: String): String = JapaneseText.fold(v)
 
         private fun kotlinx.serialization.json.JsonElement.str() = (this as JsonPrimitive).content
 

@@ -106,6 +106,8 @@ class VocabularyTest {
         dict = WordBank.togglePark(dict, parked.id)
         val bank = WordBank.from(dict)
         assertEquals(listOf(rain), vocab.matches(bank, "", "N5", WordFilter.DUE, today))
+        assertEquals(listOf(Skill.MEANING), vocab.skillsFor(listOf(rain), bank, dueOn = today))
+        assertTrue(vocab.skillsFor(listOf(eat), bank, dueOn = today).isEmpty())
         assertEquals(listOf(rain, eat).sortedBy { vocab.entries.indexOf(it) }, vocab.matches(bank, "", "N5", WordFilter.DUE, "2026-12-21"))
         assertEquals(listOf(parked), vocab.matches(bank, "", "N5", WordFilter.KNOWN, today))
         assertFalse(vocab.matches(bank, "", "N5", WordFilter.ACTIVE, today).contains(parked))
@@ -113,6 +115,15 @@ class VocabularyTest {
         assertEquals(998, vocab.matches(bank, "", "N5", WordFilter.NEW, today).size)
         assertEquals(1, vocab.dueCount(bank, "N5", today))
         assertEquals(VocabSummary(5602, 1, mapOf(Skill.MEANING to 0, Skill.READING to 0, Skill.LISTENING to 0)), vocab.summary(bank))
+    }
+
+    @Test
+    fun exactSearchComesFirstWithoutJoiningFields() {
+        val train = VocabWord("N5", "電車", "でんしゃ", "train")
+        val rain = VocabWord("N5", "雨", "あめ", "rain")
+        val sample = Vocabulary(listOf(train, rain), emptyList())
+        assertEquals(listOf(rain, train), sample.matches(empty, "ＲＡＩＮ", "N5", WordFilter.ALL, today))
+        assertEquals(emptyList<VocabWord>(), sample.matches(empty, "車で", "all", WordFilter.ALL, today))
     }
 
     @Test

@@ -91,34 +91,34 @@ data class RiColors(
 }
 
 val DarkTokens = RiColors(
-    bg = Color(0xFF0F1611), surface1 = Color(0xFF1C281F), surface2 = Color(0xFF253429), surface3 = Color(0xFF2F4034),
-    borderSubtle = Color(0xFF475D4C), borderStrong = Color(0xFF85A28D),
-    textPrimary = Color(0xFFEAF3EA), textSecondary = Color(0xFFB8CABB),
-    primary = Color(0xFF7FD99A), onPrimary = Color(0xFF0A2413),
-    primaryContainer = Color(0xFF24482F), onPrimaryContainer = Color(0xFFCDF3D7),
-    info = Color(0xFF8CC0FF), warning = Color(0xFFFFB870), danger = Color(0xFFFF9DA0), onDanger = Color(0xFF3A0A0C),
-    reading = Color(0xFFA3CFFF),
-    green = Accent(Color(0xFF7FD99A), Color(0xFF1F3D29)),
-    blue = Accent(Color(0xFF8CC0FF), Color(0xFF1B3049)),
-    violet = Accent(Color(0xFFCDA8FF), Color(0xFF34274B)),
-    amber = Accent(Color(0xFFFFB870), Color(0xFF45311B)),
-    pink = Accent(Color(0xFFFF9DBF), Color(0xFF472131)),
+    bg = Color(0xFF071B1C), surface1 = Color(0xFF112E2F), surface2 = Color(0xFF1A3737), surface3 = Color(0xFF254443),
+    borderSubtle = Color(0xFF496867), borderStrong = Color(0xFF88ABA5),
+    textPrimary = Color(0xFFF3FAF7), textSecondary = Color(0xFFC3DCD6),
+    primary = Color(0xFF64E8B6), onPrimary = Color(0xFF06291E),
+    primaryContainer = Color(0xFF0D4A39), onPrimaryContainer = Color(0xFFD7FFF1),
+    info = Color(0xFF96C9FF), warning = Color(0xFFFFBF75), danger = Color(0xFFFF9DA0), onDanger = Color(0xFF3A0A0C),
+    reading = Color(0xFFB2D8FF),
+    green = Accent(Color(0xFF64E8B6), Color(0xFF0B4339)),
+    blue = Accent(Color(0xFF96C9FF), Color(0xFF1B3049)),
+    violet = Accent(Color(0xFFD0B3FF), Color(0xFF34274B)),
+    amber = Accent(Color(0xFFFFBF75), Color(0xFF45311B)),
+    pink = Accent(Color(0xFFFFA1C7), Color(0xFF472131)),
     dark = true,
 )
 
 val LightTokens = RiColors(
-    bg = Color(0xFFF0F5EA), surface1 = Color(0xFFFFFFFF), surface2 = Color(0xFFF5F9F1), surface3 = Color(0xFFE2EBDC),
-    borderSubtle = Color(0xFFC3D2BF), borderStrong = Color(0xFF687C6D),
-    textPrimary = Color(0xFF16241B), textSecondary = Color(0xFF3B5143),
-    primary = Color(0xFF155C30), onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFCDEBD5), onPrimaryContainer = Color(0xFF0B2E17),
-    info = Color(0xFF1F5FA8), warning = Color(0xFF7A4A00), danger = Color(0xFFA12A2A), onDanger = Color(0xFFFFFFFF),
-    reading = Color(0xFF1A5599),
-    green = Accent(Color(0xFF155C30), Color(0xFFD6EFDD)),
-    blue = Accent(Color(0xFF1F5FA8), Color(0xFFDDE9FA)),
-    violet = Accent(Color(0xFF6A3FA0), Color(0xFFECE1F8)),
-    amber = Accent(Color(0xFF8F4700), Color(0xFFFBE6D0)),
-    pink = Accent(Color(0xFFA8325E), Color(0xFFF9DEE8)),
+    bg = Color(0xFFF2FBF7), surface1 = Color(0xFFFFFFFF), surface2 = Color(0xFFEFFAF8), surface3 = Color(0xFFDFF0EF),
+    borderSubtle = Color(0xFFCBDFDD), borderStrong = Color(0xFF607D7C),
+    textPrimary = Color(0xFF102D35), textSecondary = Color(0xFF315057),
+    primary = Color(0xFF00624D), onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFB1F3D9), onPrimaryContainer = Color(0xFF06392E),
+    info = Color(0xFF1854AB), warning = Color(0xFF7A4A00), danger = Color(0xFFA12A2A), onDanger = Color(0xFFFFFFFF),
+    reading = Color(0xFF194E96),
+    green = Accent(Color(0xFF00624D), Color(0xFFC4F5D8)),
+    blue = Accent(Color(0xFF1854AB), Color(0xFFDCEBFF)),
+    violet = Accent(Color(0xFF6840AE), Color(0xFFEDE3FF)),
+    amber = Accent(Color(0xFF8A4200), Color(0xFFFFE5AA)),
+    pink = Accent(Color(0xFFA7255B), Color(0xFFFFDEEB)),
     dark = false,
 )
 
@@ -189,14 +189,6 @@ val CreamTokens = RiColors(
     pink = Accent(Color(0xFF8F2A50), Color(0xFFF6DDDD)),
     dark = false,
 )
-
-/** Illustration colours for the daytime postcard. No text or controls sit on these colours. */
-internal object WalkPostcardColors {
-    val sky = listOf(Color(0xFFFFEAAA), Color(0xFFFFF7D8), Color(0xFF99DED9))
-    val wake = Color.White.copy(alpha = 0.85f)
-    val hull = Color(0xFFCC594B)
-    val sail = Color(0xFFFFFAED)
-}
 
 /** Spacing scale (4dp steps). Screens use [gutter] at their edges. */
 object Space {
@@ -322,8 +314,8 @@ object Ri {
 /** The learner's appearance choice. [help] says what it looks like, for anyone who cannot see the sample. */
 enum class ThemeMode(val key: String, val label: String, val help: String) {
     SYSTEM("system", "System", "Follows the phone"),
-    LIGHT("light", "Light", "Dark green on white"),
-    DARK("dark", "Dark", "Pale green on dark green"),
+    LIGHT("light", "Light", "Deep teal on white"),
+    DARK("dark", "Dark", "Mint on deep teal"),
     PAPER("paper", "Black on white", "Highest contrast, light"),
     BLACK("black", "White on black", "Highest contrast, dark"),
     YELLOW("yellow", "Yellow on black", "High contrast, low glare"),

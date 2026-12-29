@@ -1,14 +1,10 @@
 package com.elgansayer.shimasanpo.ui.lesson
 
-import kotlin.math.roundToInt
-import com.elgansayer.shimasanpo.ui.words.asShown
-import com.elgansayer.shimasanpo.ui.words.LineText
-import com.elgansayer.shimasanpo.ui.RiIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -26,8 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -37,14 +31,15 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,7 +70,9 @@ import com.elgansayer.shimasanpo.ui.Meter
 import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
+import com.elgansayer.shimasanpo.ui.RiIconButton
 import com.elgansayer.shimasanpo.ui.SecondaryButton
+import com.elgansayer.shimasanpo.ui.SliderRow
 import com.elgansayer.shimasanpo.ui.Tag
 import com.elgansayer.shimasanpo.ui.isFavourite
 import com.elgansayer.shimasanpo.ui.screens.RecordPanel
@@ -84,10 +81,12 @@ import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.toggleFavourite
+import com.elgansayer.shimasanpo.ui.words.Expandable
 import com.elgansayer.shimasanpo.ui.words.Jp
-import com.elgansayer.shimasanpo.ui.words.Picker
-import com.elgansayer.shimasanpo.ui.words.PickerRow
+import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.words.asShown
 import com.elgansayer.shimasanpo.ui.words.tagged
+import kotlinx.coroutines.launch
 
 /** Session state of the Study tab (the web's `ui.stage`, `ui.index`, `ui.peek`, `ui.word`). */
 @Stable
@@ -137,11 +136,23 @@ fun StudyTab(
     val at = LessonRules.clamp(ui.index, list.size)
     val line = list.getOrNull(at)
     val latestDeck by rememberUpdatedState(deck)
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
 
-    fun nav(delta: Int) {
+    // A slider or step can be visible below a partially hidden sentence. Bring back
+    // the prompt on an explicit move, leaving automatic repeats and scrolling alone.
+    fun showSentence() {
+        if (scroll.value > 0) scope.launch { scroll.animateScrollTo(0) }
+    }
+
+    // Accept an absolute index. A retained reference to a relative action must not keep the
+    // position from the first composition when a learner alternates the slider and buttons.
+    fun seek(index: Int) {
         runner.stop()
-        ui.index = LessonRules.nav(ui.index, delta, list.size)
-        ui.word = -1; ui.peek = false
+        ui.index = index
+        ui.word = -1
+        ui.peek = false
+        showSentence()
     }
 
     // app.js:536 `shadowLoop`: credit each completed Japanese repeat; stop on the session size.
@@ -154,7 +165,8 @@ fun StudyTab(
                 val today = model.today()
                 val stg = ui.stage(st)
                 val cur = LessonRules.currentDeck(st, latestDeck, stg, today)
-                val l = cur.getOrNull(ui.index) ?: break
+                val index = LessonRules.clamp(ui.index, cur.size)
+                val l = cur.getOrNull(index) ?: break
                 for (n in 0 until LessonRules.reps(st)) {
                     status = LessonRules.repLabel(st, n); fraction = 0f
                     if (!speak("study-${l.id}-$n", l.ttsText, Lang.JA)) return@start
@@ -162,7 +174,7 @@ fun StudyTab(
                     pause(LessonRules.gapMs(st), LessonRules.gapLabel(st))
                 }
                 completed++
-                val a = LessonRules.afterSentence(ui.index, cur.size, completed, LessonRules.sessionSize(st), stg)
+                val a = LessonRules.afterSentence(index, cur.size, completed, LessonRules.sessionSize(st), stg)
                 ui.index = a.index
                 if (a.stop) { a.toast?.let(model::toast); break }
                 ui.word = -1; ui.peek = false
@@ -172,52 +184,38 @@ fun StudyTab(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.gutter),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(Space.gutter),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 860.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            StudyChoices(model, s, onDeckChange = { runner.stop(); ui.index = 0; ui.word = -1; onDeckChange() }, onStop = { runner.stop() })
-            StagePicker(stage) { v ->
-                runner.stop()
-                ui.chosen = v; ui.index = 0; ui.peek = false; ui.word = -1
-                model.update { LessonRules.setStage(it, v) }
-            }
             if (line == null) EmptyStudy(stage, ui, runner, model, onExploreIslands)
-            else {
-                StudyCard(model, s, line, at, list.size, ui, runner, ::nav, ::shadowLoop)
+            else StudyCard(model, s, line, at, list.size, ui, runner, ::seek, ::shadowLoop)
+            StudyChoices(
+                model, s, stage, onStop = runner::stop,
+                onStage = { v ->
+                    runner.stop()
+                    ui.chosen = v
+                    ui.index = 0
+                    ui.peek = false
+                    ui.word = -1
+                    model.update { LessonRules.setStage(it, v) }
+                },
+                onDeckChange = {
+                    runner.stop()
+                    ui.index = 0
+                    ui.word = -1
+                    ui.peek = false
+                    onDeckChange()
+                },
+            )
+            if (line != null) {
                 DifficultyCard(model, s, line, deck, ui, runner, onDeckChange)
                 if (!s.settingBool("inputOnly")) RecordPanel(model, line)
                 if (line.tokens.isNotEmpty() || !line.patternNote.isNullOrBlank()) Breakdown(model, line, ui, runner)
             }
-            if (!focus) IslandQueue(model, s, deck, line?.id, ui, runner)
+            if (!focus) IslandQueue(model, s, deck, line?.id, ui, runner, ::showSentence)
             Spacer(Modifier.height(Space.xl))
         }
-    }
-}
-
-/** app.js:497 `learningControls`, folded on phones behind a summary. */
-@Composable
-private fun StudyChoices(model: AppModel, s: UserState, onDeckChange: () -> Unit, onStop: () -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    val summary = listOf(
-        LessonRules.SESSION_SIZE.first { it.first == LessonRules.sessionSize(s) }.second,
-        LessonRules.DECK_FOCUS.first { it.first == LessonRules.deckFocus(s) }.second,
-        LessonRules.LEVELS.firstOrNull { it.first == LessonRules.levelFilter(s) }?.second ?: "All levels",
-    ).joinToString(" · ") + if (s.settingBool("inputOnly")) " · Just listening" else ""
-    RiCard(padding = Space.md) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = if (open) "Hide study choices" else "Show study choices") { open = !open }
-                .semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("Study choices", style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
-                Text(summary, style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
-            }
-            Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = Ri.c.textSecondary)
-        }
-        if (open) LearningControls(model, s, onDeckChange, onStop)
     }
 }
 
@@ -241,66 +239,100 @@ private fun EmptyStudy(stage: Int, ui: StudyUi, runner: LessonRunner, model: App
 @Composable
 private fun StudyCard(
     model: AppModel, s: UserState, line: Sentence, at: Int, size: Int,
-    ui: StudyUi, runner: LessonRunner, nav: (Int) -> Unit, play: () -> Unit,
+    ui: StudyUi, runner: LessonRunner, seek: (Int) -> Unit, play: () -> Unit,
 ) {
     val t = Ri.c
-    val fav = s.isFavourite(line.id)
-    val running = runner.kind == "shadow"
     val status = Progress.status(s.progress.record(line.id))
     RiCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // The island's name is already in the page header above the tabs.
-            Box(Modifier.weight(1f)) { LevelTag(line.level) }
-            Text("%02d / %02d".format(at + 1, size), style = MaterialTheme.typography.labelMedium, color = t.textPrimary,
-                modifier = Modifier.semantics { contentDescription = "Sentence ${at + 1} of $size" })
-            RiIconButton(
-                if (fav) "Remove from favourites" else "Add to favourites", if (fav) Icons.Filled.Star else Icons.Filled.StarBorder,
-                { model.update { it.toggleFavourite(line.id) } }, tint = t.warning,
-            )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 500.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                    Column(Modifier.weight(1f)) { StudyLine(model, s, line, ui, runner) }
+                    Column(Modifier.weight(1f)) { StudyControls(model, s, line, at, size, runner, seek, play) }
+                }
+            } else {
+                Column {
+                    StudyLine(model, s, line, ui, runner)
+                    StudyControls(model, s, line, at, size, runner, seek, play)
+                }
+            }
         }
-        val stage = ui.stage(s)
-        Kicker(LessonRules.overline(s, stage))
-        LineText(model, s, line.asShown(), style = Ri.jp.hero)
-        // A learner who hides English everywhere reveals it here with the same button.
-        val english = ui.peek || (LessonRules.showEnglish(stage, false) && Ri.display.englishShown)
-        if (english) Text(line.english, color = t.textSecondary, style = Ri.english)
-        EqualButtons(Modifier.padding(top = Space.xs)) {
-            if (!english) QuietButton("Reveal English", { ui.peek = !ui.peek }, icon = Icons.Filled.Visibility)
-            QuietButton("Hear English", { model.single(runner, "${line.id}/en-GB", line.english, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp, color = t.textSecondary)
+        QuietButton(if (status.known) status.label else "I understand this without English", {
+            model.update { LessonRules.understood(it, line.id, model.today()) }
+            model.toast(LessonRules.UNDERSTOOD_TOAST)
+        }, Modifier.fillMaxWidth(), icon = Icons.Filled.Check, color = if (status.known) t.primary else t.textSecondary)
+    }
+}
+
+@Composable
+private fun StudyLine(model: AppModel, s: UserState, line: Sentence, ui: StudyUi, runner: LessonRunner) {
+    // On a short screen the instruction and favourite button can take up the
+    // whole left column at large type sizes. Keep the sentence level with Play.
+    val textFirst = Ri.fontScale > 1.3f
+    val running = runner.kind == "shadow"
+    val stage = ui.stage(s)
+    if (!textFirst) StudyLineDetails(model, s, line, runner, stage)
+    LineText(model, s, line.asShown(), style = Ri.jp.hero)
+    val english = ui.peek || (LessonRules.showEnglish(stage, false) && Ri.display.englishShown)
+    if (english) Text(tagged(line.english), color = Ri.c.textSecondary, style = Ri.english)
+    else QuietButton("Reveal English", { ui.peek = true }, icon = Icons.Filled.Visibility)
+    if (running) Meter(runner.fraction, Modifier.padding(top = Space.sm))
+    if (textFirst) StudyLineDetails(model, s, line, runner, stage)
+}
+
+@Composable
+private fun StudyLineDetails(model: AppModel, s: UserState, line: Sentence, runner: LessonRunner, stage: Int) {
+    val fav = s.isFavourite(line.id)
+    val running = runner.kind == "shadow"
+    val listens = s.passes[line.id] ?: 0
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        LevelTag(line.level)
+        Column(Modifier.weight(1f)) {
+            Kicker(runner.status.takeIf { running && it.isNotEmpty() } ?: LessonRules.overline(s, stage))
+            if (listens > 0) {
+                Text(if (listens == 1) "1 listen" else "$listens listens", style = MaterialTheme.typography.labelMedium, color = Ri.c.textSecondary)
+            }
         }
-        Spacer(Modifier.height(Space.sm))
-        Text(
-            if (running && runner.status.isNotEmpty()) runner.status else "Listen for the meaning. Speaking is optional.",
-            style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
+        RiIconButton(
+            if (fav) "Remove from favourites" else "Add to favourites", if (fav) Icons.Filled.Star else Icons.Filled.StarBorder,
+            { model.update { it.toggleFavourite(line.id) } }, tint = Ri.c.warning,
         )
-        Meter(if (running) runner.fraction else 0f, Modifier.padding(vertical = Space.sm))
+    }
+}
+
+@Composable
+private fun StudyControls(
+    model: AppModel, s: UserState, line: Sentence, at: Int, size: Int,
+    runner: LessonRunner, seek: (Int) -> Unit, play: () -> Unit,
+) {
+    val running = runner.kind == "shadow"
+    val transport: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-            RiIconButton("Previous sentence", Icons.Filled.SkipPrevious, { nav(-1) })
-            PrimaryButton(LessonRules.playLabel(s, running), play, Modifier.weight(1f).semantics { stateDescription = if (running) "Playing" else "Stopped" },
-                icon = if (running) Icons.Filled.Pause else Icons.Filled.PlayArrow)
-            RiIconButton("Next sentence", Icons.Filled.SkipNext, { nav(1) })
-            // app.js:739 `replay`: one Japanese play, no listening credit.
-            RiIconButton("Play once", Icons.AutoMirrored.Filled.VolumeUp, { model.single(runner, "${line.id}/replay", line.ttsText, Lang.JA) })
+            if (size > 1) RiIconButton("Previous sentence", Icons.Filled.SkipPrevious, { seek(LessonRules.nav(at, -1, size)) })
+            PrimaryButton(
+                LessonRules.playLabel(s, running), play,
+                Modifier.weight(1f).semantics { stateDescription = if (running) "Playing" else "Stopped" },
+                icon = when {
+                    Ri.fontScale > 1.5f -> null
+                    running -> Icons.Filled.Pause
+                    else -> Icons.Filled.PlayArrow
+                },
+            )
+            if (size > 1) RiIconButton("Next sentence", Icons.Filled.SkipNext, { seek(LessonRules.nav(at, 1, size)) })
         }
-        // Equal shares of each row: two then one on a phone, all three on a tablet, one each with large text.
-        PickerRow(Modifier.padding(top = Space.sm)) { pick ->
-            Picker("Repeat", listOf(1 to "1 time", 2 to "2 times", 3 to "3 times", 5 to "5 times"), s.settingNumber("shadowReps").toInt(), { v ->
-                runner.stop(); model.update { LessonRules.withSetting(it, "shadowReps", v) }
-            }, pick)
-            Picker("Speed", (70..110 step 5).map { it to "$it%" }, (s.settingNumber("speed") * 20).roundToInt() * 5, { v ->
-                runner.stop(); model.update { LessonRules.withSetting(it, "speed", v / 100.0) }
-            }, pick)
-            Picker("Your speaking time", listOf(0 to "No gap · shadow together", 1500 to "1.5 seconds", 2500 to "2.5 seconds", 3000 to "3 seconds", 4000 to "4 seconds"),
-                s.settingNumber("shadowGap").toInt(), { v -> runner.stop(); model.update { LessonRules.withSetting(it, "shadowGap", v) } }, pick)
+    }
+    if (size > 1) {
+        key(size) {
+            SliderRow(
+                "Sentence", at + 1, 1..size, 1, { "$it of $size" }, live = false, stepControls = transport,
+                compactValue = if (Ri.fontScale > 1.3f) { n -> "$n / $size" } else null,
+            ) { seek(it - 1) }
         }
-        Row(Modifier.fillMaxWidth().padding(top = Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            QuietButton(if (status.known) status.label else "I understand this without English", {
-                // app.js:729 `understood`.
-                model.update { LessonRules.understood(it, line.id, model.today()) }
-                model.toast(LessonRules.UNDERSTOOD_TOAST)
-            }, Modifier.weight(1f), icon = Icons.Filled.Check, color = if (status.known) t.primary else t.textSecondary)
-            Text("${s.passes[line.id] ?: 0} listens", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
-        }
+    } else transport()
+    EqualButtons(Modifier.padding(top = Space.sm)) {
+        // Single previews never count as a completed listen.
+        QuietButton("Japanese", { model.single(runner, "${line.id}/replay", line.ttsText, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
+        QuietButton("English", { model.single(runner, "${line.id}/en-GB", line.english, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
     }
 }
 
@@ -320,16 +352,17 @@ private fun DifficultyCard(model: AppModel, s: UserState, line: Sentence, deck: 
         model.toast(d.toast)
     }
     RiCard {
-        Text("Does this sentence fit?", style = MaterialTheme.typography.titleSmall, color = t.textPrimary, modifier = Modifier.semantics { heading() })
-        Text("${status.label}. ${LessonRules.statusReason(s, line.id)}", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
-        EqualButtons(Modifier.padding(vertical = Space.sm)) {
-            val kept = record.difficulty == "just-right"
-            SecondaryButton("Too easy · park it", { choose("easy") })
-            SecondaryButton("Keep practising", { choose("restore") }, icon = if (kept) Icons.Filled.Check else null, selected = kept)
-            SecondaryButton("Needs support", { choose("hard") })
+        Expandable("Does this sentence fit?", initiallyOpen = false, summary = status.label) {
+            Text("${status.label}. ${LessonRules.statusReason(s, line.id)}", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+            EqualButtons(Modifier.padding(vertical = Space.sm)) {
+                val kept = record.difficulty == "just-right"
+                SecondaryButton("Too easy · park it", { choose("easy") })
+                SecondaryButton("Keep practising", { choose("restore") }, icon = if (kept) Icons.Filled.Check else null, selected = kept)
+                SecondaryButton("Needs support", { choose("hard") })
+            }
+            Text("Parked sentences leave your learning sessions and stay available in Known only or All. You can bring them back at any time.",
+                style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
         }
-        Text("Parked sentences leave your learning sessions and stay available in Known only or All. You can bring them back at any time.",
-            style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
     }
 }
 
@@ -372,7 +405,10 @@ private fun Breakdown(model: AppModel, line: Sentence, ui: StudyUi, runner: Less
 
 /** app.js:465 sidebar "On this island": every line of the island, tap to `jump` to it. */
 @Composable
-private fun IslandQueue(model: AppModel, s: UserState, deck: List<Sentence>, currentId: String?, ui: StudyUi, runner: LessonRunner) {
+private fun IslandQueue(
+    model: AppModel, s: UserState, deck: List<Sentence>, currentId: String?, ui: StudyUi, runner: LessonRunner,
+    onSelect: () -> Unit,
+) {
     val t = Ri.c
     val known = deck.count { LessonRules.known(s, it.id) }
     RiCard(padding = Space.md) {
@@ -396,6 +432,7 @@ private fun IslandQueue(model: AppModel, s: UserState, deck: List<Sentence>, cur
                         val j = LessonRules.jump(s, deck, l.id, fromStudyTab = true, stage = stage, day = model.today())
                         model.update { LessonRules.jump(it, deck, l.id, true, stage, model.today()).state }
                         ui.chosen = j.stage; ui.index = j.index; ui.word = -1; ui.peek = false
+                        onSelect()
                     }
                     .semantics { selected = active; stateDescription = listOfNotNull(if (isKnown) "Known" else null, if (parked) "Parked" else null).joinToString(", ") }
                     .padding(horizontal = Space.sm, vertical = Space.xs),
@@ -403,7 +440,8 @@ private fun IslandQueue(model: AppModel, s: UserState, deck: List<Sentence>, cur
             ) {
                 Text("%02d".format(i + 1), style = MaterialTheme.typography.labelMedium, color = if (active) t.textPrimary else t.textSecondary, modifier = Modifier.padding(end = Space.md))
                 Column(Modifier.weight(1f)) {
-                    Text(l.english, color = t.textPrimary, style = Ri.english)
+                    if (Ri.display.englishShown) Text(l.english, color = t.textPrimary, style = Ri.english)
+                    else LineText(model, s, l.asShown(), style = Ri.jp.inline, tappable = false, romaji = false)
                     if (parked) Text("Parked", style = MaterialTheme.typography.labelSmall, color = t.textSecondary)
                 }
                 if (isKnown) Icon(Icons.Filled.Check, null, tint = t.primary, modifier = Modifier.size(20.dp))

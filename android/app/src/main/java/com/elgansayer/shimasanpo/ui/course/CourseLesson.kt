@@ -1,8 +1,5 @@
 package com.elgansayer.shimasanpo.ui.course
 
-import com.elgansayer.shimasanpo.ui.words.Romaji
-import com.elgansayer.shimasanpo.ui.words.LineShown
-import com.elgansayer.shimasanpo.ui.words.asShown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.Sentence
@@ -25,14 +24,20 @@ import com.elgansayer.shimasanpo.core.course.Course
 import com.elgansayer.shimasanpo.core.course.CourseUnit
 import com.elgansayer.shimasanpo.core.words.JapaneseText
 import com.elgansayer.shimasanpo.data.ContentStore
-import com.elgansayer.shimasanpo.ui.Choices
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
+import com.elgansayer.shimasanpo.ui.MenuItem
+import com.elgansayer.shimasanpo.ui.OverflowMenu
 import com.elgansayer.shimasanpo.ui.SecondaryButton
+import com.elgansayer.shimasanpo.ui.SliderRow
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.words.EnglishText
 import com.elgansayer.shimasanpo.ui.words.Expandable
 import com.elgansayer.shimasanpo.ui.words.Jp
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.ui.words.Romaji
+import com.elgansayer.shimasanpo.ui.words.asShown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -55,25 +60,37 @@ internal fun LazyListScope.lessonView(ctl: CourseController, s: UserState, c: Co
     val title = if (u.story && p < 3) "pair" else "group"
     val lines = book.lines(u)
     block("lesson-head") {
-        PageHeading(u.name)
-        Para(writer.plain(u.description))
-        WalkButton(ctl, j.firstFor(s, c, u.id, lines), "Play from here", primary = true, modifier = Modifier.fillMaxWidth())
-        ActionGrid { cell ->
-            listOf("shadow" to "Study", "recall" to "Recall cards", "practice" to "Practice").forEach { (m, label) -> ActButton(Act(label, "study", m), ctl, modifier = cell) }
-            KanjiIslandButton(ctl, s, lines, cell)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Heading(u.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            val kanji = remember(lines, s.kanji) { kanjiLabel(s, lines) }
+            OverflowMenu(
+                buildList {
+                    j.firstFor(s, c, u.id, lines)?.let { first ->
+                        add(MenuItem("Play from here") { ctl.act("walk", first) })
+                    }
+                    add(MenuItem("Listen and repeat") { ctl.act("study", "shadow") })
+                    add(MenuItem("Recall cards") { ctl.act("study", "recall") })
+                    add(MenuItem("Listening quiz") { ctl.act("study", "practice") })
+                    if (kanji != null) add(MenuItem(kanji) { ctl.act("kanji-open") })
+                    add(MenuItem(if (c.kanji) "Use my writing setting" else "Show all kanji") { ctl.act("kanji") })
+                },
+                label = "Lesson options",
+            )
         }
-    }
-    item("concept") { Card { Concept(ctl, s, c, u, writer) } }
-    block("parts") {
-        Choices(a.indices.map { k -> k to if (k == end) "Your turn" else "${a[k] + 1}–${a[k + 1]}" }, p, { ctl.act("part", it.toString()) })
-        Small("${j.reached(s, c, u)} / 15 lines covered · ${j.heard(s, u)} heard")
+        Para(writer.plain(u.description))
+        // Use authored section boundaries, including the speaking exercise at the end.
+        // Jump once on release so a drag never steps through intermediate lessons.
+        if (end > 0) SliderRow(
+            "Section", p, 0..end, 1, { k ->
+                if (k == end) "Your turn" else "Lines ${a[k] + 1}–${a[k + 1]}"
+            }, live = false,
+        ) { ctl.act("part", it.toString()) }
         ActionGrid { cell ->
             if (p < end) {
-                ActButton(Act("Play $title", "audio", "pair"), ctl, icon = Icons.Filled.Headphones, modifier = cell)
+                ActButton(Act("Play $title", "audio", "pair", true), ctl, icon = Icons.Filled.Headphones, modifier = cell)
                 ActButton(Act("English $title", "audio", "english-pair"), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
-                Spelling(ctl, c, cell)
             } else {
-                ActButton(Act("Play all 15", "audio", "whole"), ctl, icon = Icons.Filled.Headphones, modifier = cell)
+                ActButton(Act("Play all 15", "audio", "whole", true), ctl, icon = Icons.Filled.Headphones, modifier = cell)
                 ActButton(Act("English · all 15", "audio", "english-whole"), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
             }
         }
@@ -114,11 +131,13 @@ internal fun LazyListScope.lessonView(ctl: CourseController, s: UserState, c: Co
             )
         }
     }
+    item("concept") { Card { Concept(ctl, s, c, u, writer) } }
     if (d?.due != null) block("next-review") {
         Para("Next review · ${d.due}")
         if (j.reviewDue(c, u, ctl.model.today())) Buttons { ActButton(Act("Review now", if (d.needs) "unit" else "later", u.id), ctl) }
     }
     block("study-links") {
+        Small("${j.reached(s, c, u)} / 15 lines covered · ${j.heard(s, u)} heard")
         ActionGrid { cell ->
             WalkButton(ctl, lines.firstOrNull()?.id, "Play from line 1", modifier = cell)
             SkipButton(ctl, c, u.id, u.name, modifier = cell)
@@ -140,7 +159,7 @@ private fun Concept(ctl: CourseController, s: UserState, c: Course, u: CourseUni
             Para(writer.plain(u.focusExplain))
             if (ex != null) {
                 JpLine(ctl.model, s, writer, ex.asShown())
-                Para(ex.english, muted = true)
+                EnglishText(ex.english, ex.id)
                 ActionGrid { cell ->
                     ActButton(Act("Japanese", "audio", ex.id), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
                     EnglishButton(ctl, ex, modifier = cell)
@@ -164,9 +183,19 @@ private fun LineCard(ctl: CourseController, s: UserState, c: Course, writer: Wri
         else -> ""
     } + if (!parked && s.walk.id == line.id && !s.walk.done) " · Audio bookmark" else ""
     Card {
-        Kicker("Line $number$state")
-        if (parked) Para(line.english)
-        else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Kicker("Line $number$state", Modifier.weight(1f))
+            if (!parked) OverflowMenu(
+                listOf(
+                    MenuItem("Play from here") { ctl.act("walk", line.id) },
+                    MenuItem("I know this") { ctl.act("park", line.id) },
+                ),
+                label = "More for line $number",
+            )
+        }
+        if (parked) {
+            if (Ri.display.englishShown) Para(line.english) else JpLine(ctl.model, s, writer, line.asShown())
+        } else {
             JpLine(ctl.model, s, writer, line.asShown(), Ri.jp.hero)
             if (s.settingBool("romaji")) Romaji(line.romaji)
             Expandable("Meaning & grammar · line $number", false) {
@@ -185,21 +214,20 @@ private fun LineCard(ctl: CourseController, s: UserState, c: Course, writer: Wri
             if (!parked) {
                 ActButton(Act("Japanese", "audio", line.id), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, description = "Japanese · line $number", modifier = cell)
                 EnglishButton(ctl, line, modifier = cell)
-                WalkButton(ctl, line.id, "Player", modifier = cell)
+            } else {
+                ActButton(Act("Bring back", "park", line.id), ctl, description = "Bring back · line $number", modifier = cell)
             }
-            ActButton(Act(if (parked) "Bring back" else "I know this", "park", line.id), ctl, description = (if (parked) "Bring back" else "I know this") + " · line $number", modifier = cell)
         }
     }
 }
 
 /** kanji.js:162 `islandButton`: kanji on this island the learner has unlocked. */
-@Composable
-private fun KanjiIslandButton(ctl: CourseController, s: UserState, lines: List<Sentence>, modifier: Modifier = Modifier) {
+private fun kanjiLabel(s: UserState, lines: List<Sentence>): String? {
     val set = JapaneseText.han(lines.joinToString("") { it.ttsText })
-    if (set.isEmpty()) return
+    if (set.isEmpty()) return null
     val bank = com.elgansayer.shimasanpo.core.words.KanjiBank.from(s.kanji)
     val all = JapaneseText.codePoints(set)
-    SecondaryButton("Kanji · ${all.count(bank::known)} / ${all.size}", { ctl.act("kanji-open") }, modifier)
+    return "Kanji · ${all.count(bank::known)} / ${all.size}"
 }
 
 /** journey.js:244 `retell(u)`: say it from memory, then answer a question back. */
@@ -220,7 +248,7 @@ internal fun LazyListScope.retellView(ctl: CourseController, s: UserState, c: Co
             }
             if (ui.model) for (line in set.take(3)) {
                 JpLine(ctl.model, s, writer, line.asShown())
-                Para(line.english, muted = true)
+                EnglishText(line.english, line.id)
                 Buttons { EnglishButton(ctl, line) }
             }
         }

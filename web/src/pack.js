@@ -24,6 +24,7 @@
   const str = (v, max = 2000) => typeof v === 'string' && v.length <= max;
   const optionalStr = (v, max = 2000) => v === undefined || str(v, max);
   const nonEmpty = v => typeof v === 'string' && v.trim() !== '';
+  const isColour = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 
   /** Structural checks from the spec. Throws on anything that is not a usable version 1 pack. */
   function check(raw) {
@@ -92,6 +93,7 @@
       if (island.kana) out.kana = island.kana;
       if (island.description) out.description = island.description;
       if (island.level) out.level = island.level;
+      if (island.track === 'personal' && isColour(island.color)) out.extra = {[APP.id]:{color:island.color}};
       out.items = sentences.map(item);
       return out;
     });
@@ -240,7 +242,9 @@
       });
       if (!made.length) continue;
       const existing = islands.findIndex(x => x.id === islandId);
-      const island = {...(existing >= 0 ? islands[existing] : {icon:'leaf', color:'#9dbb8d'}), id:islandId, name,
+      // Keep a local choice on re-import, as on Android.
+      const color = src.extra?.[APP.id]?.color;
+      const island = {...(existing >= 0 ? islands[existing] : {icon:'leaf', color:isColour(color) ? color : '#9dbb8d'}), id:islandId, name,
         kana:typeof src.kana === 'string' && KANA.test(src.kana) ? src.kana : 'わたしの しま',
         description:visible(src.description, 300) || made[0].english.slice(0, 150), track:'personal',
         level:LEVELS.includes(src.level) ? src.level : 'Mixed'};

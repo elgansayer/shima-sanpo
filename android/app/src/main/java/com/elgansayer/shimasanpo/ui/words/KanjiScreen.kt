@@ -2,6 +2,7 @@ package com.elgansayer.shimasanpo.ui.words
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,19 +16,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,10 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.walk.Lang
@@ -68,17 +66,17 @@ import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
+import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
+import com.elgansayer.shimasanpo.ui.theme.Space
+import kotlin.random.Random
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlin.random.Random
-import com.elgansayer.shimasanpo.ui.theme.Radius
-import com.elgansayer.shimasanpo.ui.theme.Space
 
 /** The kanji journey (kanji.js): character list, study, reading and spelling checks, and sets. */
 @Composable
 fun KanjiScreen(
-    model: AppModel, onBack: () -> Unit,
+    model: AppModel, onBack: () -> Unit, onOpenIsland: (String, String?) -> Unit,
     /** A focused selection (web `kanji-text`), e.g. characters from missed exam questions. */
     chars: List<String> = emptyList(), title: String = "",
     /** Opens the "Exam mistakes" list for this level (web `kanji-missed`). */
@@ -94,7 +92,7 @@ fun KanjiScreen(
         chars.isNotEmpty() -> KanjiEntry(chars, title)
         else -> null
     }
-    KanjiJourneyView(model, data, entry = entry, backLabel = "Back", embedded = false, onBack = onBack, onOpenIsland = null)
+    KanjiJourneyView(model, data, entry = entry, backLabel = "Back", embedded = false, onBack = onBack, onOpenIsland = onOpenIsland)
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -102,7 +100,7 @@ private val pageSaver = listSaver<KanjiPage, Any?>(
     save = { p ->
         listOf(
             p.source.key, p.level, p.query, p.page, ArrayList(p.set), p.title, p.current, p.word, p.linePage, p.wordPage,
-            p.q?.step?.name, p.q?.options?.let(::ArrayList), p.q?.answer, p.q?.choice, p.complete?.let(::ArrayList),
+            p.q?.step?.name, p.q?.options?.let { ArrayList(it) }, p.q?.answer, p.q?.choice, p.complete?.let { ArrayList(it) },
         )
     },
     restore = { l ->
@@ -123,7 +121,7 @@ private val pageSaver = listSaver<KanjiPage, Any?>(
 @Composable
 internal fun KanjiJourneyView(
     model: AppModel, data: WordsData, entry: KanjiEntry?, backLabel: String, embedded: Boolean,
-    onBack: () -> Unit, onOpenIsland: ((String) -> Unit)?,
+    onBack: () -> Unit, onOpenIsland: (String, String?) -> Unit,
 ) {
     val learner by model.learner.collectAsState()
     val journey = data.journey
@@ -194,10 +192,10 @@ internal fun KanjiJourneyView(
             context = "${summary.unlocked} unlocked · ${summary.due} due"
         }
     }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         WordsTopBar(title, back, goUp, context = context)
         LazyColumn(
-            Modifier.weight(1f), list, contentPadding = PaddingValues(top = Space.sm, bottom = Space.xl),
+            Modifier.fillMaxWidth().weight(1f), list, contentPadding = PaddingValues(top = Space.sm, bottom = Space.xl),
             verticalArrangement = Arrangement.spacedBy(Space.md), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             when {
@@ -244,7 +242,8 @@ private fun LazyListScope.hub(
     val journey = data.journey
     val index = data.kanji
     val summary = bank.summary(today)
-    if (!page.focus && page.source == KanjiSource.PATH && page.level == "all" && page.query.isEmpty()) item {
+    val home = !page.focus && page.source == KanjiSource.PATH && page.level == "all" && page.query.isEmpty()
+    if (home) item(key = "kanji-next") {
         val next = remember(bank, today, exams) { journey.next(bank, today, exams) }
         val missed = remember(exams) { index.missed(exams, "all") }
         val glyph = next.key ?: bank.last ?: index.start[0]
@@ -252,7 +251,11 @@ private fun LazyListScope.hub(
         Column(Narrow.padding(horizontal = Space.gutter)) {
             RiCard(highlighted = true) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Jp(glyph, style = MaterialTheme.typography.displaySmall.copy(fontSize = MaterialTheme.typography.displaySmall.fontSize * 1.6f))
+                    Jp(
+                        glyph, Modifier.background(Ri.c.violet.container, Radius.md).padding(Space.md),
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = MaterialTheme.typography.displaySmall.fontSize * 1.5f),
+                        color = Ri.c.violet.fg,
+                    )
                     Spacer(Modifier.width(Space.lg))
                     Column(Modifier.weight(1f)) {
                         Kicker(next.kicker)
@@ -272,23 +275,21 @@ private fun LazyListScope.hub(
             }
         }
     }
-    item {
+    item(key = "kanji-display") {
         Column(Narrow.padding(horizontal = Space.gutter)) {
-            RiCard(padding = Space.card) {
-                Expandable("How kanji appear as you learn", initiallyOpen = false) {
-                    Body("Practise reading a real word and picking its spelling. Pass both checks or mark the character known to use it in study. A compound stays in kana until you know all its kanji. Kana above the word shows its reading in that sentence.")
-                    Spacer(Modifier.height(Space.sm))
-                    Body("Review on a later day to strengthen recall. Missing a check brings the character back for study. Reading tests keep the original script.")
-                    Spacer(Modifier.height(Space.md))
-                    prefs()
-                }
+            Expandable("Reading options", initiallyOpen = false) {
+                prefs()
+                Spacer(Modifier.height(Space.md))
+                Body("Check a word’s reading and spelling or mark the character known. A word stays in kana until you know all its kanji. Furigana show the reading above the word. Reading tests keep the original script.")
+                Spacer(Modifier.height(Space.sm))
+                Body("Review on a later day to strengthen recall. Missing a check brings the character back for study.")
             }
         }
     }
     if (page.source == KanjiSource.MISSED) item {
         Body("Tested characters come first. Others are here for context. Skip any you know.", Narrow.padding(horizontal = Space.gutter))
     }
-    item {
+    item(key = "kanji-search") {
         val pool = remember(page.source, page.level, page.query, page.set, bank, today, exams) { journey.pool(page, bank, today, exams) }
         val n = pool.size
         val p = journey.clampPage(page.page, n)
@@ -297,23 +298,22 @@ private fun LazyListScope.hub(
             RiCard(padding = Space.card) {
                 Heading(if (page.focus) "Characters to study" else "Find a character", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(Space.md))
-                OutlinedTextField(
-                    page.query, { go(page.copy(query = it.take(120), page = 0)) }, Modifier.fillMaxWidth(),
-                    label = { Text("Search") }, placeholder = { Text("Kanji, kana or English") },
-                    leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                )
+                LookupField("Search", "Kanji, kana or English", page.query) {
+                    go(page.copy(query = it.take(120), page = 0))
+                }
                 Spacer(Modifier.height(Space.md))
-                // Side by side only when each picker has room for "All characters"; stacked on phones.
-                PickerRow(minWidth = 220.dp) { each ->
-                    Picker(
-                        "Collection", KanjiSource.entries.filter { it != KanjiSource.SET || page.set.isNotEmpty() }.map { it to it.label }, page.source,
-                        { go(page.copy(source = it, title = "", page = 0)) }, each,
-                    )
-                    Picker(
-                        "Level", listOf("all" to "All levels") + index.levels.map { it to it }, page.level,
-                        { go(page.copy(level = it, page = 0)) }, each,
-                    )
+                val level = if (page.level == "all") "All levels" else page.level
+                Expandable("Filters", initiallyOpen = false, summary = "${page.source.label} · $level") {
+                    PickerRow(minWidth = 220.dp) { each ->
+                        Picker(
+                            "Collection", KanjiSource.entries.filter { it != KanjiSource.SET || page.set.isNotEmpty() }.map { it to it.label }, page.source,
+                            { go(page.copy(source = it, title = "", page = 0)) }, each,
+                        )
+                        Picker(
+                            "Level", listOf("all" to "All levels") + index.levels.map { it to it }, page.level,
+                            { go(page.copy(level = it, page = 0)) }, each,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(Space.md))
                 // The button moves under the count when both do not fit on one line.
@@ -322,7 +322,11 @@ private fun LazyListScope.hub(
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("${count(n)} characters · ${pool.count(bank::known)} unlocked", style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
-                    if (n > 0) PrimaryButton("Study up to 5", { act { journey.batch(page, bank, model.today(), exams) } })
+                    if (n > 0) {
+                        val study = { act { journey.batch(page, bank, model.today(), exams) } }
+                        if (home) SecondaryButton("Practise this list", study)
+                        else PrimaryButton("Study up to 5", study)
+                    }
                 }
                 Spacer(Modifier.height(Space.md))
                 if (n == 0) EmptyState(if (page.source == KanjiSource.DUE) Icons.Filled.CheckCircle else Icons.Filled.Search, journey.emptyText(page))
@@ -330,7 +334,7 @@ private fun LazyListScope.hub(
                     Tile(k, index.cue(k), "${index.info(k)?.level} · ${bank.status(k, today)}") { act { journey.choose(page, bank, k) } }
                 }
                 Spacer(Modifier.height(Space.sm))
-                Pager(p, pages, { go(page.copy(page = it)) })
+                Pager(p, pages, { go(page.copy(page = it)) }) { pool[it * KanjiJourney.PER_PAGE] }
             }
             Spacer(Modifier.height(Space.sm))
             Small("The levels organise examples in this app. They are study suggestions, not official JLPT lists. Includes the repeat mark 々.")
@@ -384,7 +388,7 @@ private fun WordMedia(model: AppModel, w: VocabWord) {
 
 private fun LazyListScope.study(
     model: AppModel, data: WordsData, page: KanjiPage, bank: KanjiBank, today: String, learner: UserState,
-    act: (() -> KanjiMove) -> Unit, go: (KanjiPage) -> Unit, onOpenIsland: ((String) -> Unit)?,
+    act: (() -> KanjiMove) -> Unit, go: (KanjiPage) -> Unit, onOpenIsland: (String, String?) -> Unit,
 ) {
     val journey = data.journey
     val index = data.kanji
@@ -483,13 +487,13 @@ private fun LazyListScope.study(
                     Spacer(Modifier.height(Space.md))
                     Kicker("${u?.level ?: s.level} · ${u?.name ?: s.islandId} · Line ${s.id.substringAfterLast('-')}")
                     LineText(model, learner, data.content.builtinSentence(s.id)?.asShown() ?: LineShown(s.ttsText, s.kana, s.english, id = s.id, level = s.level), kanji = true, mark = k)
-                    Text(s.english, style = Ri.english, color = Ri.c.textSecondary)
+                    EnglishText(s.english, s.id)
                     Spacer(Modifier.height(Space.sm))
                     Actions {
                         AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) })
                         AudioButton("English", { model.sayLine(s.id, Lang.EN) })
                         if (s.islandId in learner.retired) Small("Island set aside", Modifier.padding(vertical = Space.md))
-                        else if (onOpenIsland != null) SecondaryButton("Open island", { model.preview.stop(); onOpenIsland(s.islandId) })
+                        else SecondaryButton("Open island", { model.preview.stop(); onOpenIsland(s.islandId, s.id) })
                     }
                 }
                 if (lines.isEmpty()) Body("This character has no island sentence yet. Use the words above for practice.", muted = true)
