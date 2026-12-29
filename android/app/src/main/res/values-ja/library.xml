@@ -32,6 +32,11 @@
     <string name="lib_line">行</string>
     <string name="lib_word">単語</string>
     <string name="lib_sentence">文</string>
+    <string name="lib_backup">ライブラリのバックアップ</string>
+    <string name="lib_again">もう一度</string>
+    <string name="lib_spacing">単語の間隔</string>
+    <string name="lib_markers">単語の区切り</string>
+    <string name="lib_ruby">振り仮名</string>
     <string name="playback_channel">レッスン再生</string>
     <string name="cmd_replay_line">もう一度聞く</string>
     <string name="cmd_next_island">次の島</string>

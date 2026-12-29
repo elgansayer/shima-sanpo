@@ -32,6 +32,11 @@
     <string name="lib_line">Satır</string>
     <string name="lib_word">Kelime</string>
     <string name="lib_sentence">Cümle</string>
+    <string name="lib_backup">Kitaplık yedeği</string>
+    <string name="lib_again">Tekrar</string>
+    <string name="lib_spacing">Sözcük aralığı</string>
+    <string name="lib_markers">Sözcük sınırları</string>
+    <string name="lib_ruby">Metnin üstünde</string>
     <string name="playback_channel">Ders oynatma</string>
     <string name="cmd_replay_line">Cümleyi tekrarla</string>
     <string name="cmd_next_island">Sonraki ada</string>

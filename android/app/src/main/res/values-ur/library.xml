@@ -32,6 +32,11 @@
     <string name="lib_line">سطر</string>
     <string name="lib_word">لفظ</string>
     <string name="lib_sentence">جملہ</string>
+    <string name="lib_backup">لائبریری کا بیک اپ</string>
+    <string name="lib_again">دوبارہ</string>
+    <string name="lib_spacing">الفاظ کا فاصلہ</string>
+    <string name="lib_markers">الفاظ کی حد</string>
+    <string name="lib_ruby">متن کے اوپر</string>
     <string name="playback_channel">سبق سنیں</string>
     <string name="cmd_replay_line">جملہ دہرائیں</string>
     <string name="cmd_next_island">اگلا جزیرہ</string>

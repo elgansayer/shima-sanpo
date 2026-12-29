@@ -32,6 +32,11 @@
     <string name="lib_line">Рядок</string>
     <string name="lib_word">Слово</string>
     <string name="lib_sentence">Речення</string>
+    <string name="lib_backup">Копія бібліотеки</string>
+    <string name="lib_again">Ще раз</string>
+    <string name="lib_spacing">Інтервал між словами</string>
+    <string name="lib_markers">Межі слів</string>
+    <string name="lib_ruby">Над текстом</string>
     <string name="playback_channel">Відтворення уроку</string>
     <string name="cmd_replay_line">Повторити речення</string>
     <string name="cmd_next_island">Наступний острів</string>

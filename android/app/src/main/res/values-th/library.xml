@@ -32,6 +32,11 @@
     <string name="lib_line">บรรทัด</string>
     <string name="lib_word">คำ</string>
     <string name="lib_sentence">ประโยค</string>
+    <string name="lib_backup">สำรองคลัง</string>
+    <string name="lib_again">อีกครั้ง</string>
+    <string name="lib_spacing">ระยะห่างคำ</string>
+    <string name="lib_markers">ขอบเขตคำ</string>
+    <string name="lib_ruby">เหนือข้อความ</string>
     <string name="playback_channel">เล่นบทเรียน</string>
     <string name="cmd_replay_line">ฟังประโยคอีกครั้ง</string>
     <string name="cmd_next_island">เกาะถัดไป</string>

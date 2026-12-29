@@ -31,4 +31,18 @@ class StudyPackTest {
         assertNull(line.gloss(line.token("kana", 0), "@fr"))
         assertEquals(IslandPack.anki(IslandPack.parse(raw)), IslandPack.anki(pack.source))
     }
+
+    @Test fun archivedRecallSurvivesReorderingAndDoesNotCrossLanguages() {
+        val pack = StudyPack.create("fi", "ar", "Kiitos", "Hei|مرحبا\nKiitos|شكرا")
+        val island = pack.islands.first()
+        val schedule = StudyReviews(island, "ar")
+        val state = schedule.grade(schedule.load(emptyMap()), 0, true, "2026-12-29")
+        assertEquals(1, schedule.next(state, "2026-12-29", -1))
+        val archive = LibraryArchive(listOf(pack), mapOf(schedule.key(0) to state.record("0")))
+        val copy = LibraryArchive.parse(archive.json())
+        assertEquals(archive, copy)
+        val reversed = StudyReviews(island.copy(items = island.items.reversed()), "ar")
+        assertEquals("2026-12-30", reversed.load(copy.reviews).record("1").nextReview)
+        assertTrue(StudyReviews(island,"fr").load(copy.reviews).records.isEmpty())
+    }
 }

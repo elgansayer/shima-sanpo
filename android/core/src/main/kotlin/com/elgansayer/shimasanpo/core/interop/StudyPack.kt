@@ -82,7 +82,7 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
                         require(spans.mapNotNull { it[k] }.sortedBy { it.first }.zipWithNext().all { (a,b) -> a.last < b.first })
                     }
                     val origin = row["origin"]?.jsonObject
-                    StudyLine(row.id(), if (origin == null) "$app/${row.id()}" else "${origin.string("app")}/${origin.id()}", forms, spans, legacy.map { it.jsonObject["gloss"]?.jsonPrimitive?.content })
+                    StudyLine(row.id(), if (origin == null) "$app/${row.id()}" else "${origin.string("app").also { require(it.matches(ID)) }}/${origin.id()}", forms, spans, legacy.map { it.jsonObject["gloss"]?.jsonPrimitive?.content })
                 }
                 require(items.size in 1..5000 && items.distinctBy { it.id }.size == items.size)
                 StudyIsland("$app/${island.id()}", island.string("name"), items)

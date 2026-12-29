@@ -32,6 +32,11 @@
     <string name="lib_line">Γραμμή</string>
     <string name="lib_word">Λέξη</string>
     <string name="lib_sentence">Πρόταση</string>
+    <string name="lib_backup">Αντίγραφο βιβλιοθήκης</string>
+    <string name="lib_again">Ξανά</string>
+    <string name="lib_spacing">Διάστημα λέξεων</string>
+    <string name="lib_markers">Όρια λέξεων</string>
+    <string name="lib_ruby">Πάνω από το κείμενο</string>
     <string name="playback_channel">Αναπαραγωγή μαθήματος</string>
     <string name="cmd_replay_line">Επανάληψη πρότασης</string>
     <string name="cmd_next_island">Επόμενο νησί</string>

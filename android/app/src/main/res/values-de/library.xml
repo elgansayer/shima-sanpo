@@ -32,6 +32,11 @@
     <string name="lib_line">Zeile</string>
     <string name="lib_word">Wort</string>
     <string name="lib_sentence">Satz</string>
+    <string name="lib_backup">Bibliothek sichern</string>
+    <string name="lib_again">Noch einmal</string>
+    <string name="lib_spacing">Wortabstand</string>
+    <string name="lib_markers">Wortgrenzen</string>
+    <string name="lib_ruby">Über dem Text</string>
     <string name="playback_channel">Lektionswiedergabe</string>
     <string name="cmd_replay_line">Satz wiederholen</string>
     <string name="cmd_next_island">Nächste Insel</string>

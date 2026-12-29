@@ -32,6 +32,11 @@
     <string name="lib_line">Baris</string>
     <string name="lib_word">Kata</string>
     <string name="lib_sentence">Kalimat</string>
+    <string name="lib_backup">Cadangan pustaka</string>
+    <string name="lib_again">Ulangi lagi</string>
+    <string name="lib_spacing">Jarak kata</string>
+    <string name="lib_markers">Batas kata</string>
+    <string name="lib_ruby">Di atas teks</string>
     <string name="playback_channel">Pemutaran pelajaran</string>
     <string name="cmd_replay_line">Ulangi kalimat</string>
     <string name="cmd_next_island">Pulau berikutnya</string>

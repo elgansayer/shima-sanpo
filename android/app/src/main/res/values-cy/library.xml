@@ -32,6 +32,11 @@
     <string name="lib_line">Llinell</string>
     <string name="lib_word">Gair</string>
     <string name="lib_sentence">Brawddeg</string>
+    <string name="lib_backup">Copi o’r llyfrgell</string>
+    <string name="lib_again">Eto</string>
+    <string name="lib_spacing">Bylchau geiriau</string>
+    <string name="lib_markers">Ffiniau geiriau</string>
+    <string name="lib_ruby">Uwchben y testun</string>
     <string name="playback_channel">Chwarae gwers</string>
     <string name="cmd_replay_line">Ailchwarae’r frawddeg</string>
     <string name="cmd_next_island">Ynys nesaf</string>

@@ -32,6 +32,11 @@
     <string name="lib_line">লাইন</string>
     <string name="lib_word">শব্দ</string>
     <string name="lib_sentence">বাক্য</string>
+    <string name="lib_backup">গ্রন্থাগারের ব্যাকআপ</string>
+    <string name="lib_again">আবার</string>
+    <string name="lib_spacing">শব্দের ফাঁক</string>
+    <string name="lib_markers">শব্দের সীমানা</string>
+    <string name="lib_ruby">পাঠের উপরে</string>
     <string name="playback_channel">পাঠ শুনুন</string>
     <string name="cmd_replay_line">আবার শুনুন</string>
     <string name="cmd_next_island">পরের দ্বীপ</string>

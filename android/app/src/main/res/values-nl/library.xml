@@ -32,6 +32,11 @@
     <string name="lib_line">Regel</string>
     <string name="lib_word">Woord</string>
     <string name="lib_sentence">Zin</string>
+    <string name="lib_backup">Bibliotheekkopie</string>
+    <string name="lib_again">Opnieuw</string>
+    <string name="lib_spacing">Woordafstand</string>
+    <string name="lib_markers">Woordgrenzen</string>
+    <string name="lib_ruby">Boven de tekst</string>
     <string name="playback_channel">Les afspelen</string>
     <string name="cmd_replay_line">Zin herhalen</string>
     <string name="cmd_next_island">Volgend eiland</string>

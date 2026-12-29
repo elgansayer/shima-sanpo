@@ -32,6 +32,11 @@
     <string name="lib_line">سطر</string>
     <string name="lib_word">كلمة</string>
     <string name="lib_sentence">جملة</string>
+    <string name="lib_backup">نسخة المكتبة</string>
+    <string name="lib_again">مرة أخرى</string>
+    <string name="lib_spacing">تباعد الكلمات</string>
+    <string name="lib_markers">حدود الكلمات</string>
+    <string name="lib_ruby">فوق النص</string>
     <string name="playback_channel">تشغيل الدرس</string>
     <string name="cmd_replay_line">إعادة الجملة</string>
     <string name="cmd_next_island">الجزيرة التالية</string>

@@ -32,6 +32,11 @@
     <string name="lib_line">줄</string>
     <string name="lib_word">단어</string>
     <string name="lib_sentence">문장</string>
+    <string name="lib_backup">보관함 백업</string>
+    <string name="lib_again">다시</string>
+    <string name="lib_spacing">단어 간격</string>
+    <string name="lib_markers">단어 경계</string>
+    <string name="lib_ruby">본문 위</string>
     <string name="playback_channel">수업 재생</string>
     <string name="cmd_replay_line">문장 다시 듣기</string>
     <string name="cmd_next_island">다음 섬</string>

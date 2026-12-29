@@ -32,6 +32,11 @@
     <string name="lib_line">Linha</string>
     <string name="lib_word">Palavra</string>
     <string name="lib_sentence">Frase</string>
+    <string name="lib_backup">Backup da biblioteca</string>
+    <string name="lib_again">De novo</string>
+    <string name="lib_spacing">Espaço entre palavras</string>
+    <string name="lib_markers">Limites das palavras</string>
+    <string name="lib_ruby">Acima do texto</string>
     <string name="playback_channel">Reprodução de aulas</string>
     <string name="cmd_replay_line">Repetir frase</string>
     <string name="cmd_next_island">Próxima ilha</string>

@@ -32,6 +32,11 @@
     <string name="lib_line">Строка</string>
     <string name="lib_word">Слово</string>
     <string name="lib_sentence">Предложение</string>
+    <string name="lib_backup">Копия библиотеки</string>
+    <string name="lib_again">Ещё раз</string>
+    <string name="lib_spacing">Интервал между словами</string>
+    <string name="lib_markers">Границы слов</string>
+    <string name="lib_ruby">Над текстом</string>
     <string name="playback_channel">Воспроизведение урока</string>
     <string name="cmd_replay_line">Повторить фразу</string>
     <string name="cmd_next_island">Следующий остров</string>

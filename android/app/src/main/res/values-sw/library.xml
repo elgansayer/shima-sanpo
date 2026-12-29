@@ -32,6 +32,11 @@
     <string name="lib_line">Mstari</string>
     <string name="lib_word">Neno</string>
     <string name="lib_sentence">Sentensi</string>
+    <string name="lib_backup">Nakala ya maktaba</string>
+    <string name="lib_again">Tena</string>
+    <string name="lib_spacing">Nafasi za maneno</string>
+    <string name="lib_markers">Mipaka ya maneno</string>
+    <string name="lib_ruby">Juu ya maandishi</string>
     <string name="playback_channel">Usikilizaji wa somo</string>
     <string name="cmd_replay_line">Rudia sentensi</string>
     <string name="cmd_next_island">Kisiwa kinachofuata</string>

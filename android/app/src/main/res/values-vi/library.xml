@@ -32,6 +32,11 @@
     <string name="lib_line">Dòng</string>
     <string name="lib_word">Từ</string>
     <string name="lib_sentence">Câu</string>
+    <string name="lib_backup">Sao lưu thư viện</string>
+    <string name="lib_again">Lại lần nữa</string>
+    <string name="lib_spacing">Khoảng cách từ</string>
+    <string name="lib_markers">Ranh giới từ</string>
+    <string name="lib_ruby">Trên văn bản</string>
     <string name="playback_channel">Phát bài học</string>
     <string name="cmd_replay_line">Phát lại câu</string>
     <string name="cmd_next_island">Đảo tiếp theo</string>

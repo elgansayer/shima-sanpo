@@ -32,6 +32,11 @@
     <string name="lib_line">Wiersz</string>
     <string name="lib_word">Słowo</string>
     <string name="lib_sentence">Zdanie</string>
+    <string name="lib_backup">Kopia biblioteki</string>
+    <string name="lib_again">Ponownie</string>
+    <string name="lib_spacing">Odstępy między słowami</string>
+    <string name="lib_markers">Granice słów</string>
+    <string name="lib_ruby">Nad tekstem</string>
     <string name="playback_channel">Odtwarzanie lekcji</string>
     <string name="cmd_replay_line">Powtórz zdanie</string>
     <string name="cmd_next_island">Następna wyspa</string>

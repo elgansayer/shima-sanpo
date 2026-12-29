@@ -18,12 +18,15 @@ class LibraryTest {
         val library = Library(context) { requests += it; body.inputStream() }
         val personal = StudyPack.create("fi","ar","Terve","Kiitos!|شكرًا!")
         library.save(StudyPack.read(personal.source.toString()))
+        library.save(personal)
+        assertEquals(1, library.packs().count { it.second == personal })
         assertTrue(requests.isEmpty())
         library.install(course)
         val file = library.courses.resolve("pilot.json")
         fun failed(update: Course) {
             assertTrue(runCatching { library.install(update) }.isFailure)
             assertArrayEquals(bytes,file.readBytes())
+            assertFalse(library.archive().packs.any { it.language == "es" && it.islands.first().name == "Saludos" })
             assertFalse(library.courses.listFiles()!!.any { it.extension == "part" })
         }
         body = bytes.copyOf(12)

@@ -1,6 +1,8 @@
 package com.elgansayer.shimasanpo
 
 import android.content.Context
+import com.elgansayer.shimasanpo.core.progress.ProgressRecord
+import kotlinx.serialization.json.*
 import com.elgansayer.shimasanpo.core.interop.*
 import java.io.File
 import java.io.InputStream
@@ -32,9 +34,49 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     val courses = File(context.noBackupFilesDir, "courses").apply { mkdirs() }
     val japanese = File(context.noBackupFilesDir, "content/content.db")
     private val cache = File(courses, "catalog")
-    fun packs() = listOf(personal, courses).flatMap { dir ->
-        dir.listFiles().orEmpty().filter { it.extension == "json" }.map { it to StudyPack.read(it.readText()) }
+    private val records = context.getSharedPreferences("library-reviews", Context.MODE_PRIVATE)
+    private val restored = File(personal, "archive")
+    private fun imported() = if (restored.exists()) LibraryArchive.parse(Json.parseToJsonElement(restored.readText()).jsonObject)
+        else LibraryArchive(emptyList(), emptyMap())
+
+    private fun files(dir: File) = dir.listFiles().orEmpty().filter { it.extension == "json" }
+        .map { it to StudyPack.read(it.readText()) }
+
+    private fun personalPacks(archive: LibraryArchive) =
+        (files(personal) + archive.packs.map { restored to it }).distinctBy { it.second.source }
+
+    fun packs() = personalPacks(imported()) + files(courses)
+
+    fun grade(key: String, record: ProgressRecord) {
+        records.edit().putString(key, record.compactJson().toString()).apply()
     }
+
+    fun reviews(): Map<String, ProgressRecord> = imported().reviews + records.all.mapValues { (_, value) ->
+        LibraryArchive.record(Json.parseToJsonElement(value as String).jsonObject)
+    }
+
+    fun archive(): LibraryArchive {
+        val saved = imported()
+        return LibraryArchive(personalPacks(saved).map { it.second }, reviews())
+    }
+
+    /** A restore is additive. Existing local review records win, including after repeated imports. */
+    fun restore(archive: LibraryArchive) {
+        val previous = imported()
+        val combined = LibraryArchive((previous.packs + archive.packs).distinctBy { it.source },
+            archive.reviews + previous.reviews)
+        replace(restored) { it.writeText(combined.json().toString()) }
+    }
+
+    fun importDocument(raw: String): String? {
+        val root = Json.parseToJsonElement(raw.removePrefix("\uFEFF")).jsonObject
+        if (root["format"] == JsonPrimitive(LibraryArchive.FORMAT)) {
+            restore(LibraryArchive.parse(root))
+            return null
+        }
+        return StudyPack.read(raw).also(::save).language
+    }
+
     fun cached() = if (cache.exists()) catalog(cache.readText()) else emptyList()
     private fun stream(path: String): InputStream {
         fixture?.let { return it(path) }
@@ -52,6 +94,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         return result
     }
     fun save(pack: StudyPack) {
+        if (personalPacks(imported()).any { it.second.source == pack.source }) return
         val file = File(personal, java.util.UUID.randomUUID().toString() + ".json")
         replace(file) { it.writeText(pack.source.toString()) }
     }
