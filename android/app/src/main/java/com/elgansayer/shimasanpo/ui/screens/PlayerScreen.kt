@@ -285,28 +285,38 @@ private fun Transport(model: AppModel, v: PlayerView) {
 @Composable
 private fun SleepTimer(model: AppModel, v: PlayerView) {
     val t = Ri.c
-    val active = v.sleepEndOfIsland || v.sleepDeadlineMs > 0
-    val current = when {
-        v.sleepEndOfIsland -> -1
-        v.sleepDeadlineMs > 0 -> 1
-        else -> 0
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val summary = when {
+        v.sleepEndOfIsland -> "Stops at the end of this island"
+        v.sleepDeadlineMs > 0 -> {
+            val time = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(v.sleepDeadlineMs))
+            "Stops after the line playing at $time"
+        }
+        else -> "Off"
     }
     RiCard {
-        Text("Sleep timer", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-        Text(
-            when {
-                v.sleepEndOfIsland -> "Stops at the end of this island."
-                v.sleepDeadlineMs > 0 -> "Stops after the line playing at " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(v.sleepDeadlineMs)) + "."
-                else -> "Off. Playback continues across islands until you stop it."
-            },
-            style = MaterialTheme.typography.bodySmall, color = t.textSecondary,
-        )
-        Spacer(Modifier.height(Space.sm))
-        Choices(
-            listOf(0 to "Off", 10 to "10 min", 20 to "20 min", 30 to "30 min", 60 to "60 min", -1 to "End of island"),
-            if (active) (if (current == -1) -1 else 1000) else 0,
-            { m -> model.player.sleep(if (m > 0) m else 0, m == -1) },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Sleep timer", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+            }
+            SecondaryButton(if (expanded) "Done" else "Set timer", { expanded = !expanded })
+        }
+        if (expanded) {
+            Spacer(Modifier.height(Space.sm))
+            Choices(
+                listOf(0 to "Off", 10 to "10 min", 20 to "20 min", 30 to "30 min", 60 to "60 min", -1 to "End of island"),
+                when {
+                    v.sleepEndOfIsland -> -1
+                    v.sleepDeadlineMs > 0 -> null
+                    else -> 0
+                },
+                { minutes ->
+                    model.player.sleep(minutes.coerceAtLeast(0), minutes == -1)
+                    expanded = false
+                },
+            )
+        }
     }
 }
 
