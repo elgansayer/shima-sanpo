@@ -308,7 +308,7 @@ private fun SleepTimer(model: AppModel, v: PlayerView) {
                 listOf(0 to "Off", 10 to "10 min", 20 to "20 min", 30 to "30 min", 60 to "60 min", -1 to "End of island"),
                 when {
                     v.sleepEndOfIsland -> -1
-                    v.sleepDeadlineMs > 0 -> null
+                    v.sleepDeadlineMs > 0 -> 1
                     else -> 0
                 },
                 { minutes ->
