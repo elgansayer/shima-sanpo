@@ -1,3 +1,4 @@
+import {japanese} from "./japanese.mjs";
 import {starters} from "./starter.mjs";
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -23,6 +24,7 @@ if (process.argv[3]) {
   const db = process.argv[3];
   courses.push({id:'ja', language:'ja', meanings:['en'], title:'日本語 · ja → en',
     description:'N5 – N2', capabilities:['read','walk','review','dictionary','kanji','jlpt'], schema:2, version:1,
+    web:artifact("ja-web","json",japanese()),
     digest:readFileSync(join(db, 'content.sha256'),'utf8').trim(),
     ...artifact('ja','db',readFileSync(join(db,'content.db')))});
 }

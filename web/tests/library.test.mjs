@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {fetchCourse,forms,storage,token,validate} from '../src/library.mjs';
+import {starters} from '../../spec/courses/starter.mjs';
+
+const bytes = readFileSync(new URL('../../spec/courses/hola.json',import.meta.url));
+const course = {language:'es',schema:2,path:'hola.json',size:bytes.length,
+  sha256:createHash('sha256').update(bytes).digest('hex')};
+
+test('all starter packs have a menu locale and stable item IDs',()=>{
+  const menus = readFileSync(new URL('../locales/interface.txt',import.meta.url),'utf8').trim().split('\n');
+  const tags = menus.slice(1).map(s=>s.split('|')[0]);
+  const packs = [...starters()];
+  assert.equal(packs.length,50);
+  const ids = new Set();
+  for(const tag of tags) {
+    const pair = packs.filter(c=>c.language===tag);
+    assert.equal(pair.length,2);
+    for(const {pack} of pair) {
+      for(const item of validate(pack).islands[0].items) {
+        assert(!ids.has(item.id));
+        ids.add(item.id);
+        assert(item.translation.fr && item.translation.en);
+        if(item.id.includes('basics')) assert.deepEqual(Object.keys(item.translation).sort(),[...tags].sort());
+      }
+    }
+  }
+});
+
+test('alignment follows the voiced form, including reordered meanings and punctuation',()=>{
+  const [a,b,c] = validate(JSON.parse(bytes)).islands[0].items;
+  assert.equal(token(a,'text',5),undefined);
+  assert.deepEqual(token(b,'@fr',0).text,[7,14]);
+  assert.equal(token(c,'text',1),undefined);
+  const pack = [...starters()].find(c=>c.id==='zh-basics').pack;
+  const all = forms(pack,pack.islands[0].items[0]);
+  assert.equal(all.get('pinyin').text,'Nǐ hǎo!');
+  assert.equal(all.get('zhuyin').language,'zh');
+});
+
+test('a truncated body, wrong schema, or bad checksum never reaches installation',async()=>{
+  const good = async()=>new Response(bytes);
+  await assert.rejects(fetchCourse(course,async()=>new Response(bytes.subarray(0,20))));
+  await assert.rejects(fetchCourse({...course,schema:3},good));
+  await assert.rejects(fetchCourse({...course,sha256:'bad'},good));
+  assert.deepEqual(await fetchCourse(course,good),JSON.parse(bytes));
+});
+
+test('unavailable browser storage reports failure',async()=>{
+  await assert.rejects(storage('courses','put',{},'ja'),ReferenceError);
+});

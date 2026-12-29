@@ -1,0 +1,18 @@
+#library{max-width:44rem;margin:auto;padding:clamp(18px,5vw,44px);color:#edf9f6;line-height:1.55;overflow-wrap:anywhere}
+#library h1{font-size:1.85rem;color:#a6efd7;margin-block:1.4rem}
+#library section,#library header{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;margin-block:1rem}
+#library header{justify-content:space-between}
+#library article,#library dialog{padding:1.25rem;border:1px solid #5f7d7a;background:#192d34;color:inherit;border-radius:18px;margin-block:1rem}
+#library dialog{margin:auto;max-width:min(90vw,32rem)}
+#library dialog::backdrop{background:#06181ecc}
+#library button,#library select,#library input:not([type=checkbox]),#library textarea{font:inherit;color:inherit;background:#213b40;padding:.65rem .9rem;border:1px solid #749994;border-radius:12px;max-width:100%;min-height:46px}
+#library button{cursor:pointer}
+#library button:hover,#library button.primary{color:#102d35;background:#acf2d9}
+#library :focus-visible{outline:3px solid #ffc865;outline-offset:2px}
+#library input,#library textarea{display:block;width:100%}
+#library label{flex:1;min-width:9rem}
+#library input[type=checkbox]{display:inline;width:auto;margin-inline-end:.45rem}
+#library button.study{border:none;background:none;font:inherit;padding:0;min-height:0;color:inherit;text-align:start;white-space:pre-wrap}
+#library p{margin-block:.8rem}
+#library mark{background:#ffdf78;color:#10191e}
+#library output{color:#ffd693}

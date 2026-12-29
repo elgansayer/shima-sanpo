@@ -1,0 +1,118 @@
+export const origin = 'https://openclaw.tail4ca764.ts.net:10000/';
+function check(ok) {
+  if (!ok) throw Error('Invalid course or island pack');
+}
+export function tag(language) {
+  check(typeof language === 'string' && Intl.getCanonicalLocales(language).length === 1);
+  return language.toLowerCase();
+}
+const text = value => typeof value === 'string' && value.trim();
+const id = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
+
+export function forms(pack, item) {
+  const result = new Map([['text', {text:item.text ?? item.kana.replaceAll(' ',''), language:pack.language, system:'Original'}]]);
+  if (pack.version === 1) {
+    result.set('kana', {text:item.kana, language:pack.language, system:'Kana'});
+    if (item.romaji) result.set('romaji', {text:item.romaji, language:pack.language, system:'Rōmaji', latin:true});
+  }
+  for (const [key, form] of Object.entries(item.forms || {})) {
+    check(id(key) && key !== 'text' && text(form.system) && text(form.text));
+    tag(form.tag);
+    result.set(key, {...form, language:pack.language});
+  }
+  for (const [language, value] of Object.entries(item.translation || {})) {
+    check(text(value));
+    result.set('@'+tag(language), {text:value, language, system:language});
+  }
+  return result;
+}
+
+export function validate(pack) {
+  check(pack.format === 'island-pack' && [1,2].includes(pack.version) && id(pack.app.id));
+  tag(pack.language);
+  if (pack.version === 1) window.RIPack.check(pack);
+  function entries(list, max) {
+    check(Array.isArray(list) && list.length && list.length <= max &&
+      list.every(x=>id(x.id)) && new Set(list.map(x=>x.id)).size === list.length);
+    return list;
+  }
+  for (const island of entries(pack.islands,300)) {
+    check(text(island.name));
+    for (const item of entries(island.items,5000)) {
+      check(pack.version === 1 || text(item.text));
+      const all = forms(pack,item);
+      const grouped = new Map();
+      for (const span of item.spans || []) {
+        for (const [key, range] of Object.entries(span)) {
+          const [start,end] = range;
+          const value = all.get(key).text;
+          check(Number.isInteger(start) && Number.isInteger(end) && start >= 0 && start < end &&
+            end <= value.length && !/[\uDC00-\uDFFF]/.test(value[start]+value[end]));
+          if (!grouped.has(key)) grouped.set(key,[]);
+          grouped.get(key).push(range);
+        }
+      }
+      for (const ranges of grouped.values()) {
+        ranges.sort((a,b)=>a[0]-b[0]);
+        check(ranges.every(([start],i)=>!i || start >= ranges[i-1][1]));
+      }
+    }
+  }
+  return pack;
+}
+export function token(item, key, at) {
+  return item.spans?.find(span=>span[key] && at >= span[key][0] && at < span[key][1]);
+}
+
+export async function fetchCourse(course, request = fetch) {
+  const file = course.web || course;
+  check(course.schema === 2 && /^[a-z0-9-]+\.json$/.test(file.path) &&
+    Number.isSafeInteger(file.size) && file.size > 0 && file.size <= 64*1024*1024);
+  const response = await request(origin+file.path,{redirect:'error',credentials:'omit'});
+  check(response.ok);
+  const reader = response.body.getReader();
+  const bytes = new Uint8Array(file.size);
+  let offset = 0;
+  try {
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      bytes.set(value,offset);
+      offset += value.length;
+    }
+  } finally { await reader.cancel(); }
+  check(offset === bytes.length);
+  const hash = await crypto.subtle.digest('SHA-256',bytes);
+  check(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('') === file.sha256);
+  const payload = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  if (course.id === 'ja') {
+    check(payload.version === 2 && payload.RI_BOOK.units.length === 620 &&
+      payload.RI_BOOK.sentences.length === 9300 && payload.RI_DATA.sentences.length === 9380 &&
+      payload.RI_PAPERS && payload.RI_CHARACTERS && payload.RI_WORDS);
+  } else {
+    validate(payload);
+    check(payload.version === course.schema && tag(payload.language) === tag(course.language));
+  }
+  return payload;
+}
+
+// Each write resolves only after transaction commit. Aborts leave the previous record untouched.
+export function storage(store, operation, ...args) {
+  return new Promise((resolve,reject)=>{
+    const open = indexedDB.open('shima-library',1);
+    open.onupgradeneeded = ()=> {
+      for (const name of ['personal','courses','catalog']) open.result.createObjectStore(name);
+    };
+    open.onerror = ()=>reject(open.error);
+    open.onsuccess = ()=>{
+      const db = open.result;
+      try {
+        const tx = db.transaction(store, operation.startsWith('get')?'readonly':'readwrite');
+        const req = tx.objectStore(store)[operation](...args);
+        tx.oncomplete = ()=>resolve(req.result);
+        tx.onabort = ()=>reject(tx.error);
+      } catch(error) { reject(error); }
+      finally { db.close(); }
+    };
+  });
+}

@@ -11,9 +11,9 @@ ad8e4b93376603ca6e3e7fe280ec16223b25970e91be33392ad1410d3b6274e5  ./data/extra_w
 e18cc200b87026c7a31fe95567e75198fe4115eee0cd7f07d514f42108917eeb  ./extract.mjs
 733961d725dbb9949a0c56081b74be6b056cdca54a228e40141b6d051dd63ecb  ./web/.gitignore
 5fffe30130ccb168a3dd6398d3ab6d6641e240150fe69089db1439eba1f80836  ./web/.openai/hosting.json
-510dd8f41acca1186859775b099e8aa7e30e4efa513e70d7bd8e7bd6d350534f  ./web/build.mjs
+564947666fe0355840eee4e15a0d04d5fb6e5cbbb212f5c6699ef8e8ca9fb2bd  ./web/build.mjs
 3616abaeadc7b4146bffe93cd3038a89cfab8f37111ad475180cdc7221bc1cfe  ./web/curriculum.mjs
-8c231662d14debd0c44f40f747d87a2532fbba57bdb79c638887f007d1b665ef  ./web/dist/index.html
+196a010cb76bb77cbaba02c41bc92cb119f413f6a1dda7e2bebc096fde91b818  ./web/dist/index.html
 072b6611c6c64baed1cbc78b35e1fcbc987af7168e4df052c135d3ea8ee90e2c  ./web/docs/course-and-assessment.md
 e902b05b9871c65799744709154dbd8ef9a0fc5b20099784de0f138c42a6cc17  ./web/docs/learning-research.md
 6745a065c65d0d47fece287b0c92e0068071c667f4aedcca44c96842165a2942  ./web/docs/release-checklist.md
