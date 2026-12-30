@@ -79,8 +79,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -324,21 +322,17 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
         }
         nav.navigate(LineLink.SEARCH.route(id, lineId))
     }
-    NavHost(nav, startDestination = "islands") {
-        composable(
-            "islands",
-            enterTransition = { if (initialState.destination.route == "player") walkEnter else null },
-            exitTransition = { if (targetState.destination.route == "player") walkExit else null },
-        ) {
-            this@Routes.WalkDestination(this, islands = true) {
+    InstantNavHost(nav, "islands") {
+        instantPage("islands") {
+            this@Routes.WalkDestination(this) {
                 IslandsScreen(
                     model, list = islands, openIsland = { chooseIsland(it) }, openSearch = { nav.navigate("island-search") },
                     openPlayer = { nav.navigate("player") { launchSingleTop = true } }, openBuilder = { nav.navigate("builder") },
                 )
             }
         }
-        composable("island-search") { IslandSearchScreen(model, onBack = back, open = ::chooseIsland) }
-        composable(
+        instantPage("island-search") { IslandSearchScreen(model, onBack = back, open = ::chooseIsland) }
+        instantPage(
             "island/{id}?entry={entry}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }, navArgument("entry") { type = NavType.StringType; defaultValue = "" }),
         ) { e ->
@@ -348,11 +342,7 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
                 entry = e.arguments?.getString("entry")?.takeIf { it.isNotEmpty() }, onFocusChange = onFocusChange,
             )
         }
-        composable(
-            "player",
-            enterTransition = { if (initialState.destination.route == "islands") walkEnter else null },
-            exitTransition = { if (targetState.destination.route == "islands") walkExit else null },
-        ) {
+        instantPage("player") {
             this@Routes.WalkDestination(this) {
                 PlayerScreen(
                     model, onBack = back, openIsland = { id, line -> nav.navigate(LineLink.PLAYER.route(id, line)) },
@@ -360,24 +350,24 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
                 )
             }
         }
-        composable("review") {
+        instantPage("review") {
             ReviewScreen(
                 model, openIsland = { nav.navigate(LineLink.REVIEW.route(it.islandId, it.id)) },
                 openIslands = { nav.popBackStack("islands", inclusive = false) },
             )
         }
-        composable("progress") { ProgressScreen(model, onOpen = { r -> nav.navigate(r) }) }
-        composable("study") { StudyScreen(model, open = { nav.navigate(it) }) }
-        composable("settings") { SettingsScreen(model, open = { nav.navigate(it) }) }
-        for (g in DisplayGroup.entries) composable("settings/${g.name.lowercase()}") { DisplayScreen(model, g, onBack = back) }
-        composable("settings/practice") { PracticeSettingsScreen(model, onBack = back) }
-        composable("settings/audio") { AudioSettingsScreen(model, onBack = back) }
-        composable("settings/about") { AboutScreen(model, onBack = back) }
-        composable("voices") { VoicesScreen(model, onboarding = false, onBack = back) }
-        composable("backup") { BackupScreen(model, onBack = back) }
-        composable("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
-        composable("routine") { RoutineScreen(model, onBack = back) }
-        composable("builder") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
+        instantPage("progress") { ProgressScreen(model, onOpen = { r -> nav.navigate(r) }) }
+        instantPage("study") { StudyScreen(model, open = { nav.navigate(it) }) }
+        instantPage("settings") { SettingsScreen(model, open = { nav.navigate(it) }) }
+        for (g in DisplayGroup.entries) instantPage("settings/${g.name.lowercase()}") { DisplayScreen(model, g, onBack = back) }
+        instantPage("settings/practice") { PracticeSettingsScreen(model, onBack = back) }
+        instantPage("settings/audio") { AudioSettingsScreen(model, onBack = back) }
+        instantPage("settings/about") { AboutScreen(model, onBack = back) }
+        instantPage("voices") { VoicesScreen(model, onboarding = false, onBack = back) }
+        instantPage("backup") { BackupScreen(model, onBack = back) }
+        instantPage("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
+        instantPage("routine") { RoutineScreen(model, onBack = back) }
+        instantPage("builder") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
         extraRoutes(model, nav)
     }
 }

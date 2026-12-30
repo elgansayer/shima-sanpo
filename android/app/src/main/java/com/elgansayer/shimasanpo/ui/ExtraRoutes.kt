@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.elgansayer.shimasanpo.tts.providers.ProvidersScreen
 import com.elgansayer.shimasanpo.ui.ai.AiSettingsScreen
@@ -39,7 +38,7 @@ internal enum class LineLink(val prefix: String, val label: String?) {
 /** Feature screens reached from the main tabs and from links between screens. */
 fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
     val back: () -> Unit = { nav.popBackStack() }
-    composable("exams") {
+    instantPage("exams") {
         ExamsScreen(
             model, onBack = back,
             onStudyKanji = { chars, title, missed -> nav.navigate(kanjiRoute(chars, title, missed)) },
@@ -47,7 +46,7 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
             onOpenIsland = { id -> if (openCourseUnit(model, id)) nav.navigate("course") else nav.navigate("island/$id") },
         )
     }
-    composable("course") {
+    instantPage("course") {
         CourseScreen(
             model, onBack = back,
             onOpenIsland = { id, entry -> nav.navigate(islandRoute(id, entry)) },
@@ -57,18 +56,18 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
             onPlayFrom = { id -> model.playFrom(id); nav.navigate("player") { launchSingleTop = true } },
         )
     }
-    composable("talk") { TalkScreen(model, onBack = back, open = { nav.navigate(it) }) }
-    composable("ai") { AiSettingsScreen(model, onBack = back, open = { nav.navigate(it) }) }
-    composable("coach") { CoachScreen(model, onBack = back) }
-    composable("lab") { LabScreen(model, onBack = back) }
+    instantPage("talk") { TalkScreen(model, onBack = back, open = { nav.navigate(it) }) }
+    instantPage("ai") { AiSettingsScreen(model, onBack = back, open = { nav.navigate(it) }) }
+    instantPage("coach") { CoachScreen(model, onBack = back) }
+    instantPage("lab") { LabScreen(model, onBack = back) }
     val example: (String, String?) -> Unit = { islandId, lineId -> nav.navigate(LineLink.EXAMPLE.route(islandId, lineId)) }
-    composable("dictionary") {
+    instantPage("dictionary") {
         DictionaryScreen(
             model, onBack = back, onOpenIsland = example,
             onOpenCourse = { view -> com.elgansayer.shimasanpo.ui.course.openCourseView(model, view); nav.navigate("course") },
         )
     }
-    composable(
+    instantPage(
         "kanji?chars={chars}&title={title}&missed={missed}",
         arguments = listOf("chars", "title", "missed").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },
     ) { entry ->
@@ -79,6 +78,6 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
             missedLevel = a?.getString("missed")?.takeIf { it.isNotEmpty() },
         )
     }
-    composable("providers") { ProvidersScreen(model, onBack = back) }
-    composable("listening") { com.elgansayer.shimasanpo.ui.screens.ListeningScreen(model, onBack = back, openLab = { nav.navigate("lab") }) }
+    instantPage("providers") { ProvidersScreen(model, onBack = back) }
+    instantPage("listening") { com.elgansayer.shimasanpo.ui.screens.ListeningScreen(model, onBack = back, openLab = { nav.navigate("lab") }) }
 }

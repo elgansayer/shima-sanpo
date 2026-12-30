@@ -123,7 +123,9 @@ On a short screen, play controls should leave enough height for the sentence. On
 
 A later review of [the animation work](DESIGN-MOTION.md) found that two good screenshots could hide a bad transition. During the original dissolve the learner briefly saw two boats. A shared picture fixed that, but a timed reveal still left the start of the lesson name under the picture on some frames. The caption now uses the actual free space beside the picture.
 
-For a future project, record a round trip at a slow speed. Stop halfway through, interrupt it with Back, change the text size and remove animations. Identify the thing that should look continuous, the text that must remain readable and the action that should work immediately. Keep the evidence from the middle of the trip.
+The first revision faded one page out over 120 ms and brought the next one in over 170 ms. It separated the headings in a recording, but the owner found even that short wait frustrating. **Keep navigation instant.** Show each page at full contrast. The matched picture can finish its own 180 ms move. The user can already read the sentence and use the controls. Keep the preference in the design brief so a library default or a later polish pass doesn’t bring back the fade.
+
+For a future project, try a normal-speed round trip first. Then record it at a slow speed. Stop halfway through, interrupt it with Back, change the text size and remove animations. Identify the thing that should look continuous, the text that must remain readable and the action that should work immediately. Keep the evidence from the middle of the trip.
 
 ## What we tested and what we still do not know
 
@@ -201,6 +203,6 @@ For another app, start with the [portable method](../../skills/shima-design/SKIL
 
 To reuse the method on another machine, copy the entire `skills/shima-design` folder to an unused `~/.agents/skills/shima-design` for [Codex](https://developers.openai.com/codex/skills/) or `~/.claude/skills/shima-design` for [Claude Code](https://code.claude.com/docs/en/skills). In a fresh session start with `$shima-design` or `/shima-design` respectively. The [starter brief](../../skills/shima-design/references/templates.md#draft-a-designmd-for-another-product) also works on its own.
 
-We linted the root document with `@google/design.md` 0.5.0. From the project root, `designmd lint DESIGN.md` checks the format and `designmd export DESIGN.md --format css-vars` produces a subset for CSS. The `dtcg` export also includes typography. Both exports omit the 13 motion tokens in this version. Copy the `motion` block from the YAML at the top of `DESIGN.md` for the durations and curves. Pair those values with [when to play or skip the animation](DESIGN-MOTION.md#the-journey-and-the-exceptions). Compare the actual theme and screens again after editing the document.
+We linted the root document with `@google/design.md` 0.5.0. From the project root, `designmd lint DESIGN.md` checks the format and `designmd export DESIGN.md --format css-vars` produces a subset for CSS. The `dtcg` export also includes typography. Both exports omit the motion tokens in this version. Copy the `motion` block from the YAML at the top of `DESIGN.md` for the durations and curves. Pair those values with [when to play or skip the animation](DESIGN-MOTION.md#the-journey-and-the-exceptions). Compare the actual theme and screens again after editing the document.
 
 When a decision changes, update the current rule in `DESIGN.md` and the affected component guide. Keep this dated account intact and link a new decision with the problem, alternatives, cost, evidence, version and reason to reconsider. [The templates](../../skills/shima-design/references/templates.md) include a worked example and ready-to-use prompts.

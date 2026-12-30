@@ -188,8 +188,10 @@ bars. A shape nested in another uses the outer radius minus the inset.
   text settings. Show the scene in one place at a time.
 - The reading otter accompanies a quiet state. Reserve the star for a finished walk, a completed round or a goal.
   Always spell out the result. The illustrations are decorative and have no accessibility focus.
-- Use [the motion study](DESIGN-MOTION.md) for recordings, timings and decisions. The 380 ms
-  shared picture connects Welcome to Islands and the current island to Player. Keep it within
+- Switch routes, tabs and Back immediately. Set the navigation host and the welcome transition
+  explicitly. Keep incoming text and controls fully opaque. Avoid the default crossfade.
+- Use [the motion study](DESIGN-MOTION.md) for recordings, timings and decisions. The 180 ms
+  picture movement connects the current island to Player. Welcome switches directly. Keep the picture within
   the visible reading area. A clipped view or a thumbnail below the sentence stays local.
 - The boat arrives in 850 ms, changes line in 600 ms and leaves a short wake. The star takes
   780 ms. One glint belongs to the lantern room on arrival. Keep all illustrations quiet at rest.

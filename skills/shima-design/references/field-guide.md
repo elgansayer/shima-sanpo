@@ -56,6 +56,8 @@ Sketch the smallest state first. An illustration that competes with the work at 
 
 Choose one object the person should recognise on both sides of the interaction. In a photo editor this might be the selected shot. Give it a stable identity. When the editor opens a different shot, the original thumbnail is off screen, or the image would cover a reading task, use a simple change of view.
 
+Start with an instant page change. Try it at normal speed before slowing down a replay. Shima Sanpo’s first fix separated two headings by fading the old page out and the new one in. Its owner disliked the wait. We removed both fades and kept the small movement that helped track a bookmark. Check the navigation library’s defaults on other routes and on Back too.
+
 Record the same round trip before and after, then stop it halfway. Count copies of the object, read the labels and try the next action before anything settles. Reverse the action, restore the screen, change the text size and turn motion off. A restored selection should look selected without celebrating a second time. Let the available space determine when neighbouring text can appear.
 
 Use a controlled clock to inspect intermediate frames. Use ordinary input to assess responsiveness. Report the device, speed and interruptions separately. An attractive recording cannot establish that someone understood the change.

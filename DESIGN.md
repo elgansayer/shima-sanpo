@@ -89,10 +89,9 @@ motion:
   play-pause: {duration: 180ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   save-mark: {duration: 320ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   answer-mark: {duration: 420ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
-  panel-exit: {duration: 120ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 1, 1)"}
-  panel-enter: {duration: 170ms, delay: 120ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
-  island-inset: {duration: 380ms, delay: 0ms, timingFunction: "cubic-bezier(0.22, 0, 0.14, 1)"}
-  island-expand: {duration: 380ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
+  page-change: {duration: 0ms, delay: 0ms, timingFunction: "linear"}
+  island-inset: {duration: 180ms, delay: 0ms, timingFunction: "cubic-bezier(0.22, 0, 0.14, 1)"}
+  island-expand: {duration: 180ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   change-line: {duration: 600ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   welcome-boat: {duration: 850ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   earn-star: {duration: 780ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
@@ -169,7 +168,9 @@ Use 8dp corners for tags, 12dp for buttons and 16dp for cards and sheets. Keep t
 
 ## Motion & Micro-interaction
 
-One illustrated bay connects Welcome, Your islands and Player. Keep one boat visible through the 380ms change. Preserve the painting’s proportions and the real line position. Reveal the caption as its space clears. If the picture is clipped, missing, below the sentence or from another island, change pages without moving the picture across the text.
+Switch pages, tabs and Back immediately. **No page fades, crossfades or delayed entrances.** The next screen must be ready to read and use at full contrast. Don’t add a transition to fill a load time.
+
+One illustrated bay connects Welcome, Your islands and Player. Keep one boat visible through the 180ms change. Preserve the painting’s proportions and the real line position. Show the entire caption at full contrast once the picture clears its space. If the picture is clipped, missing, below the sentence or from another island, change pages without moving the picture across the text.
 
 The otter arrives once in 850ms. The lighthouse answers with a glint. Moving to a new line leaves a brief wake over 600ms. Keep the Japanese still. The reading pose gives the learner time to think. Save the 780ms star for a completed goal, walk or round.
 
