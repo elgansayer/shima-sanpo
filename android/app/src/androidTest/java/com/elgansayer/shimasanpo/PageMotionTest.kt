@@ -114,18 +114,19 @@ class PageMotionTest {
 
     private fun markers(rail: Boolean = false) {
         rule.setContent {
-            val marker = rememberTabMarker(selected)
-            val track = Modifier.background(Color.White)
-                .then(marker.track(Color.Green, Color.Blue, rail)).testTag("track")
-            if (rail) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Column(track) {
-                        repeat(3) { Box(Modifier.size(80.dp, 64.dp).then(marker.icon(it))) }
+            with(rememberTabMarker(selected)) {
+                val track = Modifier.background(Color.White)
+                    .tabTrack(Color.Green, Color.Blue, rail).testTag("track")
+                if (rail) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Column(track) {
+                            repeat(3) { Box(Modifier.size(80.dp, 64.dp).tabIcon(it)) }
+                        }
                     }
-                }
-            } else {
-                Row(track) {
-                    repeat(3) { Box(Modifier.size(72.dp, 64.dp).then(marker.icon(it))) }
+                } else {
+                    Row(track) {
+                        repeat(3) { Box(Modifier.size(72.dp, 64.dp).tabIcon(it)) }
+                    }
                 }
             }
         }

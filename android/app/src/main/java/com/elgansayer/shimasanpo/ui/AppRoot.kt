@@ -229,7 +229,7 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
     // A focused Compose list can consume Tab before the activity's onKeyDown.
     Row(Modifier.fillMaxSize().onPreviewKeyEvent { activity?.handleShortcut(it.nativeKeyEvent) == true }) {
         if (wide && !hideTabs) {
-            RailTabs(tab, go, marker)
+            marker.RailTabs(tab, go)
             VerticalDivider(color = Ri.c.borderSubtle)
         }
         Scaffold(
@@ -239,26 +239,7 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
             bottomBar = {
                 // A rail has no bottom bar to supply the system navigation inset.
                 Column(if (wide || hideTabs) Modifier.navigationBarsPadding() else Modifier) {
-                    if (!wide && !hideTabs) BoxWithConstraints(Modifier.background(Ri.c.surface1)) {
-                        // NavigationBar spaces its items 8dp apart; keep 4dp clear of each label's neighbours.
-                        val labelStyle = navLabelStyle((maxWidth - 8.dp * (TABS.size - 1)) / TABS.size - 4.dp)
-                        NavigationBar(
-                            modifier = marker.track(Ri.c.primaryContainer, Ri.c.primary),
-                            containerColor = Color.Transparent,
-                        ) {
-                            TABS.forEachIndexed { index, t ->
-                                NavigationBarItem(
-                                    selected = tab == t.route, onClick = { go(t.route) },
-                                    icon = { WithTooltip(t.label) { Icon(t.icon, null, marker.icon(index)) } },
-                                    label = { NavLabel(t.label, labelStyle) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Color.Transparent,
-                                        unselectedIconColor = Ri.c.textSecondary, unselectedTextColor = Ri.c.textSecondary,
-                                    ),
-                                )
-                            }
-                        }
-                    }
+                    if (!wide && !hideTabs) marker.BottomTabs(tab, go)
                 }
             },
         ) { pad ->
@@ -402,9 +383,33 @@ fun MiniPlayer(model: AppModel, open: () -> Unit) {
     }
 }
 
+@Composable
+private fun TabMarker.BottomTabs(tab: String, go: (String) -> Unit) {
+    BoxWithConstraints(Modifier.background(Ri.c.surface1)) {
+        // NavigationBar spaces its items 8dp apart; keep 4dp clear of each label's neighbours.
+        val labelStyle = navLabelStyle((maxWidth - 8.dp * (TABS.size - 1)) / TABS.size - 4.dp)
+        NavigationBar(
+            modifier = Modifier.tabTrack(Ri.c.primaryContainer, Ri.c.primary),
+            containerColor = Color.Transparent,
+        ) {
+            TABS.forEachIndexed { index, t ->
+                NavigationBarItem(
+                    selected = tab == t.route, onClick = { go(t.route) },
+                    icon = { WithTooltip(t.label) { Icon(t.icon, null, Modifier.tabIcon(index)) } },
+                    label = { NavLabel(t.label, labelStyle) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Color.Transparent,
+                        unselectedIconColor = Ri.c.textSecondary, unselectedTextColor = Ri.c.textSecondary,
+                    ),
+                )
+            }
+        }
+    }
+}
+
 /** Fit all five destinations on a short phone, allowing the rail to scroll in a smaller window. */
 @Composable
-private fun RailTabs(tab: String, go: (String) -> Unit, marker: TabMarker) {
+private fun TabMarker.RailTabs(tab: String, go: (String) -> Unit) {
     NavigationRail(containerColor = Ri.c.surface1) {
         BoxWithConstraints {
             val slot = (maxHeight / TABS.size).coerceAtLeast(48.dp)
@@ -413,14 +418,14 @@ private fun RailTabs(tab: String, go: (String) -> Unit, marker: TabMarker) {
             // Leave room for the label and the selected indicator even at a 320dp window height.
             val iconSize = (slot - 34.dp).coerceIn(18.dp, 24.dp)
             Column(
-                Modifier.verticalScroll(rememberScrollState()).then(marker.track(Ri.c.primaryContainer, Ri.c.primary, rail = true)),
+                Modifier.verticalScroll(rememberScrollState()).tabTrack(Ri.c.primaryContainer, Ri.c.primary, rail = true),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 TABS.forEachIndexed { index, t ->
                     NavigationRailItem(
                         modifier = Modifier.heightIn(max = slot),
                         selected = tab == t.route, onClick = { go(t.route) },
-                        icon = { WithTooltip(t.label) { Icon(t.icon, null, marker.icon(index).size(iconSize)) } },
+                        icon = { WithTooltip(t.label) { Icon(t.icon, null, Modifier.tabIcon(index).size(iconSize)) } },
                         label = { NavLabel(t.label, labelStyle) },
                         colors = NavigationRailItemDefaults.colors(
                             selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Color.Transparent,

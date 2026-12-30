@@ -54,19 +54,23 @@ internal class TabMarker {
     suspend fun moveTo(selected: Int) {
         // Wait for the restored back stack before choosing our first resting place.
         val end = TabPose(selected.toFloat())
-        val start = pose ?: run { pose = end; return }
+        val start = pose
+        if (start == null) {
+            pose = end
+            return
+        }
         if (start == end) return
         animate(0f, 1f, animationSpec = tween(300, easing = LinearEasing)) { fraction, _ ->
             pose = start.towards(selected, fraction)
         }
     }
 
-    fun icon(index: Int) = Modifier.onGloballyPositioned {
+    fun Modifier.tabIcon(index: Int) = onGloballyPositioned {
         centres[index] = it.localToRoot(it.size.toSize().center)
     }
 
-    fun track(pill: Color, dot: Color, rail: Boolean = false) =
-        Modifier.onGloballyPositioned { origin = it.localToRoot(Offset.Zero) }.drawBehind {
+    fun Modifier.tabTrack(pill: Color, dot: Color, rail: Boolean = false) =
+        onGloballyPositioned { origin = it.localToRoot(Offset.Zero) }.drawBehind {
             val (index, arc) = pose ?: return@drawBehind
             val i = floor(index).toInt()
             val start = centres[i] ?: return@drawBehind
