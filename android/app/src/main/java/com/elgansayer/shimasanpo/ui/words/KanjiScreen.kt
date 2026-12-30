@@ -394,7 +394,10 @@ private fun LazyListScope.study(
     val index = data.kanji
     val k = page.current ?: return
     val info = index.info(k) ?: return
-    val w = info.words.getOrNull(page.word) ?: info.words.firstOrNull() ?: return
+    val selected = page.word.takeIf { it in info.words.indices } ?: 0
+    val w = info.words.getOrNull(selected) ?: return
+    val cue = index.cue(k)
+    val sameMeaning = cue.trim().equals(w.meaning.trim(), ignoreCase = true)
     val part = journey.sessionPart(page, bank)
     val q = page.q
     if (q != null) {
@@ -410,14 +413,16 @@ private fun LazyListScope.study(
                     Jp(k, style = MaterialTheme.typography.displaySmall.copy(fontSize = MaterialTheme.typography.displaySmall.fontSize * 1.8f))
                     Spacer(Modifier.width(Space.lg))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        Heading(index.cue(k), style = MaterialTheme.typography.headlineSmall)
-                        AudioButton("Hear meaning", { model.say("cue:$k", index.cue(k), Lang.EN) })
+                        Heading(cue, style = MaterialTheme.typography.headlineSmall)
+                        if (!sameMeaning && cue.isNotBlank()) {
+                            AudioButton("Kanji meaning", { model.say("cue:$k", cue, Lang.EN) })
+                        }
                         bank.records[k]?.due?.let { Small("Next review · $it") }
                     }
                 }
                 Spacer(Modifier.height(Space.lg))
                 WordTitle(w.jp, w.k)
-                Body(w.meaning)
+                if (!sameMeaning) Body(w.meaning)
                 Spacer(Modifier.height(Space.sm))
                 Actions { WordMedia(model, w) }
                 if (others.isNotEmpty()) {
@@ -445,17 +450,16 @@ private fun LazyListScope.study(
             }
         }
     }
-    item {
-        val words = info.words
+    if (info.words.size > 1) item {
+        // Keep the original word indices for journey.choose after removing the featured word.
+        val words = info.words.indices.filter { it != selected }
         val pages = (words.size + KanjiJourney.WORDS_PER_PAGE - 1) / KanjiJourney.WORDS_PER_PAGE
         val wp = page.wordPage.coerceIn(0, maxOf(0, pages - 1))
         Column(Narrow.padding(horizontal = Space.gutter)) {
             RiCard {
-                Kicker("Where it appears")
-                Heading("${words.size} ${plural(words.size, "word", "words")} with $k", style = MaterialTheme.typography.titleMedium)
-                Body("Listen to the whole word. The same character can sound different in another word.", muted = true)
-                words.drop(wp * KanjiJourney.WORDS_PER_PAGE).take(KanjiJourney.WORDS_PER_PAGE).forEachIndexed { j, x ->
-                    val n = wp * KanjiJourney.WORDS_PER_PAGE + j
+                Heading("Other words with $k", style = MaterialTheme.typography.titleMedium)
+                words.drop(wp * KanjiJourney.WORDS_PER_PAGE).take(KanjiJourney.WORDS_PER_PAGE).forEach { n ->
+                    val x = info.words[n]
                     Spacer(Modifier.height(Space.md))
                     HorizontalDivider(color = Ri.c.borderSubtle)
                     Spacer(Modifier.height(Space.md))
@@ -464,7 +468,7 @@ private fun LazyListScope.study(
                     Spacer(Modifier.height(Space.sm))
                     Actions {
                         WordMedia(model, x)
-                        if (n != page.word) SecondaryButton("Study this word", { act { journey.choose(page, bank, k, n) } })
+                        SecondaryButton("Study this word", { act { journey.choose(page, bank, k, n) } })
                     }
                 }
                 Spacer(Modifier.height(Space.sm))
@@ -530,7 +534,7 @@ private fun Quiz(
         Spacer(Modifier.height(Space.md))
         Jp(if (read) w.jp else w.k, style = MaterialTheme.typography.displaySmall)
         Body(w.meaning)
-        if (!read) {
+        if (!read && !q.answered) {
             Spacer(Modifier.height(Space.sm))
             Actions { WordMedia(model, w) }
         }

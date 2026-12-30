@@ -229,14 +229,30 @@ class WalkUiTest {
     }
 
     @Test
-    fun kanjiExampleOpensInPlaceWithoutSeeking() {
-        val before = model.player.view.value.lineId
+    fun sharedKanjiAndWordMeaningHasOneAudioAction() {
+        openCharacter("山")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Check reading & spelling"))
+        rule.onNodeWithText("mountain").assertExists()
+        rule.onNodeWithText("Kanji meaning").assertDoesNotExist()
+        rule.onNodeWithText("Hear meaning").assertDoesNotExist()
+        rule.onAllNodesWithText("English").onFirst().assertExists()
+    }
+
+    private fun openCharacter(character: String) {
         rule.openFromStudy("Kanji journey")
         rule.waitFor("Search", 30_000)
-        rule.onNode(hasSetTextAction()).performTextInput("医")
+        rule.onNode(hasSetTextAction()).performTextInput(character)
         rule.onNode(hasSetTextAction()).performImeAction()
-        rule.onNode(hasText("医") and hasClickAction() and !hasSetTextAction()).performScrollTo().performClick()
+        rule.onNode(hasText(character) and hasClickAction() and !hasSetTextAction()).performScrollTo().performClick()
         rule.waitFor("Character study")
+    }
+
+    @Test
+    fun kanjiExampleOpensInPlaceWithoutSeeking() {
+        val before = model.player.view.value.lineId
+        openCharacter("医")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Kanji meaning"))
+        rule.onNodeWithText("Kanji meaning").assertExists()
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Open island"))
         rule.onAllNodesWithText("Open island").onFirst().performScrollTo().performClick()
         rule.waitFor("Line 13 · example")
