@@ -28,12 +28,13 @@ Keep an opaque scene and independent transparent poses. Export the production We
 
 ## Choreography
 
-[IslandScene.kt](../app/src/main/java/com/elgansayer/shimasanpo/ui/IslandScene.kt) is the reference for movement. The artwork is still. Compose animates placement and draws the glints.
+[IslandScene.kt](../app/src/main/java/com/elgansayer/shimasanpo/ui/IslandScene.kt) paints the scene. [BoatPose.kt](../app/src/main/java/com/elgansayer/shimasanpo/ui/BoatPose.kt) positions the boat and draws the wake. The original paintings stay intact. For examples, timing, controls and the research behind the transitions, see [the motion study](DESIGN-MOTION.md).
 
 | Moment | Behaviour | Reason |
 |---|---|---|
-| Scene enters | One 850ms arrival, a small bob and a tilt of up to 3 degrees | Establish the character, then let attention settle on the action. |
-| The line changes | 600ms travel to the clamped position within the island | Link distance to actual progress. Never move sentence text with it. |
+| Scene enters | An 850ms arrival with a bob. The lantern glints once, followed by the water beneath it. | Establish the character, then let attention settle on the action. |
+| Welcome to Islands, Islands to Player and back | The same picture moves for 380ms with a new crop. Keep the boat proportional. | Preserve the learner’s place and avoid sending a second boat into view. |
+| The line changes | 600ms travel to the clamped position. The wake follows the change in direction. | Link distance to actual progress. Keep the sentence still. |
 | Waiting to answer | A static book pose and a written prompt | Avoid competing with the learner’s thinking time. |
 | A goal, round or walk ends | One 780ms arc, up to 8% lift and 6% growth, 5-degree tilt, three rising glints | Give completion a distinct moment. Keep the written result after it settles. |
 | A meter advances | [Practice](../app/src/main/java/com/elgansayer/shimasanpo/ui/screens/PracticePanel.kt) uses 300ms. [Daily progress](../app/src/main/java/com/elgansayer/shimasanpo/ui/screens/ReviewProgress.kt) uses 350ms. | Local feedback should finish sooner than character movement. |

@@ -196,6 +196,12 @@ private fun TextOptions(model: AppModel) {
         SliderRow("All app text", native.textScale, NativeSettings.TEXT_SCALE, 5, percent, live = false) { v -> model.native { it.copy(textScale = v) } }
         SliderRow("English translation", d.englishScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(englishScale = v) } }
         SliderRow("Romaji", d.romajiScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(romajiScale = v) } }
+        val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("study", android.content.Context.MODE_PRIVATE)
+        var highlight by remember { mutableStateOf(prefs.getBoolean("highlight", true)) }
+        Toggle("Highlight spoken words", highlight) { on ->
+            highlight = on
+            prefs.edit().putBoolean("highlight", on).apply()
+        }
         Toggle("Bold text", d.bold) { on -> model.display { it.copy(bold = on) } }
     }
     OptionCard("Letters") {

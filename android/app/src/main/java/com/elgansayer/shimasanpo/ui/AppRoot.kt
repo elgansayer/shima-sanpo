@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -33,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
@@ -147,8 +147,10 @@ fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = nu
                         LinearProgressIndicator(Modifier.width(132.dp), color = Ri.c.primary, trackColor = Ri.c.primaryContainer)
                     }
                 }
-                !native.onboardingDone -> Box(Modifier.safeDrawingPadding()) { VoicesScreen(model, onboarding = true, onBack = {}) }
-                else -> Shell(model, openPlayer, openRoute)
+                else -> WalkStart(welcome = !native.onboardingDone) { first ->
+                    if (first) Box(Modifier.safeDrawingPadding()) { VoicesScreen(model, onboarding = true, onBack = {}) }
+                    else Shell(model, openPlayer, openRoute)
+                }
             }
             DisplaySheetHost(model)
         }
@@ -169,7 +171,7 @@ private fun SystemBarIcons(dark: Boolean) {
 }
 
 @Composable
-private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>?) {
+private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>?) {
     val nav = rememberNavController()
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { model.messages.collect { snack.showSnackbar(it) } }
@@ -256,7 +258,9 @@ private fun Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>
                 }
             },
         ) { pad ->
-            Box(Modifier.padding(pad).consumeWindowInsets(pad).trackTouches(model)) { Routes(model, nav, islands) { focus = it } }
+            Box(Modifier.padding(pad).consumeWindowInsets(pad).trackTouches(model)) {
+                Routes(model, nav, islands) { focus = it }
+            }
         }
     }
     StudyClock(model, route)
@@ -309,7 +313,7 @@ private const val STUDY_TICK_MS = 5_000L
 private const val STUDY_IDLE_MS = 120_000L
 
 @Composable
-private fun Routes(model: AppModel, nav: NavHostController, islands: LazyListState, onFocusChange: (Boolean) -> Unit) {
+private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController, islands: LazyListState, onFocusChange: (Boolean) -> Unit) {
     val back: () -> Unit = { nav.popBackStack() }
     fun chooseIsland(id: String, lineId: String? = null) {
         model.ready.value?.content?.let { c ->
@@ -318,11 +322,17 @@ private fun Routes(model: AppModel, nav: NavHostController, islands: LazyListSta
         nav.navigate(LineLink.SEARCH.route(id, lineId))
     }
     NavHost(nav, startDestination = "islands") {
-        composable("islands") {
-            IslandsScreen(
-                model, list = islands, openIsland = { chooseIsland(it) }, openSearch = { nav.navigate("island-search") },
-                openPlayer = { nav.navigate("player") { launchSingleTop = true } }, openBuilder = { nav.navigate("builder") },
-            )
+        composable(
+            "islands",
+            enterTransition = { if (initialState.destination.route == "player") walkEnter else null },
+            exitTransition = { if (targetState.destination.route == "player") walkExit else null },
+        ) {
+            this@Routes.WalkDestination(this, islands = true) {
+                IslandsScreen(
+                    model, list = islands, openIsland = { chooseIsland(it) }, openSearch = { nav.navigate("island-search") },
+                    openPlayer = { nav.navigate("player") { launchSingleTop = true } }, openBuilder = { nav.navigate("builder") },
+                )
+            }
         }
         composable("island-search") { IslandSearchScreen(model, onBack = back, open = ::chooseIsland) }
         composable(
@@ -335,11 +345,17 @@ private fun Routes(model: AppModel, nav: NavHostController, islands: LazyListSta
                 entry = e.arguments?.getString("entry")?.takeIf { it.isNotEmpty() }, onFocusChange = onFocusChange,
             )
         }
-        composable("player") {
-            PlayerScreen(
-                model, onBack = back, openIsland = { id, line -> nav.navigate(LineLink.PLAYER.route(id, line)) },
-                openVoices = { nav.navigate("voices") }, openRoutine = { nav.navigate("routine") },
-            )
+        composable(
+            "player",
+            enterTransition = { if (initialState.destination.route == "islands") walkEnter else null },
+            exitTransition = { if (targetState.destination.route == "islands") walkExit else null },
+        ) {
+            this@Routes.WalkDestination(this) {
+                PlayerScreen(
+                    model, onBack = back, openIsland = { id, line -> nav.navigate(LineLink.PLAYER.route(id, line)) },
+                    openVoices = { nav.navigate("voices") }, openRoutine = { nav.navigate("routine") },
+                )
+            }
         }
         composable("review") {
             ReviewScreen(
@@ -383,7 +399,9 @@ fun MiniPlayer(model: AppModel, open: () -> Unit) {
             style = MaterialTheme.typography.titleSmall, color = t.textPrimary,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        RiIconButton("Pause", Icons.Filled.Pause, model.player::pause, tint = t.primary)
+        RiIconButton("Pause", model.player::pause, tint = t.primary) {
+            PlayPauseMark(v.playWhenReady, 24.dp)
+        }
         RiIconButton("Next line", Icons.Filled.SkipNext, { model.player.nextLine() }, enabled = !v.done)
     }
 }

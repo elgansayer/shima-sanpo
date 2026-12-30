@@ -220,7 +220,7 @@ private fun ContinueCard(
         model.resumeAudio()
         openPlayer()
     }
-    IslandPostcard(v.islandProgress, Modifier.widthIn(max = MAX)) {
+    IslandPostcard(v.islandProgress, Modifier.widthIn(max = MAX), island.id) {
         Column(Modifier.padding(Space.card), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             val actionFirst = showActionFirst()
             if (!actionFirst) CurrentTitle(island, summary, preview, openIsland)

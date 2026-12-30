@@ -30,6 +30,16 @@ class StudyPackTest {
         }
     }
 
+    @Test fun unalignedPersonalTextUsesVoiceOffsetOnlyInItsOwnLanguage() {
+        val pack = StudyPack.create("es", "fr", "Preguntas", "¿Cómo estás?|Comment vas-tu ?")
+        val line = pack.islands.single().items.single()
+        assertEquals(6..10, line.highlight("text", 6, "text"))
+        assertEquals(0..6, line.highlight("@fr", 0, "@fr"))
+        assertNull(line.highlight("text", 6, "@fr"))
+        assertNull(line.token("text", 6))
+        assertEquals("¿Cómo estás?".indices, line.highlight("text", null, "text"))
+    }
+
     @Test fun personalRoundTrip() {
         val pack = StudyPack.create("ar-EG", "zh-Hant", "درس", "أهلاً!|你好！\né")
         val copy = StudyPack.read(pack.source.toString())

@@ -188,9 +188,17 @@ bars. A shape nested in another uses the outer radius minus the inset.
   text settings. Show the scene in one place at a time.
 - The reading otter accompanies a quiet state. Reserve the star for a finished walk, a completed round or a goal.
   Always spell out the result. The illustrations are decorative and have no accessibility focus.
-- Keep motion brief. The boat arrives in 850 ms, moves between positions in 600 ms and the star
-  celebration takes 780 ms. Use Compose animations that honour the system duration scale. At zero
-  the final frame must still make sense. Keep the sentence still and accept input immediately.
+- Use [the motion study](DESIGN-MOTION.md) for recordings, timings and decisions. The 380 ms
+  shared picture connects Welcome to Islands and the current island to Player. Keep it within
+  the visible reading area. A clipped view or a thumbnail below the sentence stays local.
+- The boat arrives in 850 ms, changes line in 600 ms and leaves a short wake. The star takes
+  780 ms. One glint belongs to the lantern room on arrival. Keep all illustrations quiet at rest.
+- The slider ring grows in place in 140 ms. Keep grip, focus and artwork independent of the
+  slider value and its commitment point. Play and Pause share a 180 ms icon. Use the content
+  slot of `RiIconButton` to retain its tooltip, name and target. Key a saved mark by the item.
+- Change the accessible action and the answer immediately. The check or hint can finish in
+  420 ms even if the next action is already available. Keep the sentence still. Respect Android's
+  animation scale and show a complete result after restoration or when motion is off.
 
 ## Navigation
 

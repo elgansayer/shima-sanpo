@@ -15,6 +15,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import com.elgansayer.shimasanpo.playback.spokenFrame
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.source.SilenceMediaSource
@@ -43,6 +44,7 @@ import com.elgansayer.shimasanpo.playback.PlaybackService
 import com.elgansayer.shimasanpo.playback.PlayerView
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -50,6 +52,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -74,6 +77,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             try { ready.value = graph.ready.await() } catch (e: Exception) { loadError.value = e.message ?: e.javaClass.simpleName }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            graph.nativeReady.first { it }
+            // Onboarding already checks both languages before the first lesson.
+            if (native.value.onboardingDone) {
+                Lang.entries.forEach { lang -> launch { graph.deviceRenderer.prepare(lang) } }
+            }
         }
     }
 
@@ -246,6 +256,7 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
     private var done: ((Boolean) -> Unit)? = null
 
     private fun finish(completed: Boolean) {
+        model.graph.previewFrame = null
         val d = done
         done = null
         d?.invoke(completed)
@@ -313,6 +324,13 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
                 return@launch
             }
             parts = list
+            model.graph.previewFrame = frame@{
+                val tag = exo.currentMediaItem?.mediaId ?: return@frame null
+                if (!tag.endsWith("/speech")) return@frame null
+                val part = parts.getOrNull(tag.substringBefore('/').toIntOrNull() ?: -1) ?: return@frame null
+                val id = part.lineId ?: key.removeSuffix("/${part.lang.tag}").takeIf { it != key }
+                exo.spokenFrame(model.graph.deviceRenderer, id, part.text, part.lang)
+            }
             exo.setMediaSources(sources)
             exo.prepare()
             exo.play()
@@ -327,7 +345,7 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
         finish(false)
     }
 
-    fun release() = exo.release()
+    fun release() { stop(); exo.release() }
 }
 
 /**

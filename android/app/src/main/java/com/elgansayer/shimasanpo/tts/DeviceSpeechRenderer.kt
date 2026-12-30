@@ -15,6 +15,7 @@ import com.elgansayer.shimasanpo.core.playback.SpeechFailure
 import com.elgansayer.shimasanpo.core.playback.SpeechRenderer
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.data.NativeSettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -26,6 +27,7 @@ import java.io.File
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import com.elgansayer.shimasanpo.core.interop.SpeechTimeline
 
 /** Voice choice rules shared by the renderer and the voice check screen. */
 object VoiceRules {
@@ -47,9 +49,11 @@ object VoiceRules {
         )
     }
 
-    fun choose(voices: Collection<Voice>, lang: Lang, preferred: String?): Voice? {
+    fun choose(voices: Collection<Voice>, lang: Lang, preferred: String?, accept: (Voice) -> Boolean = { true }): Voice? {
         val local = ranked(voices, lang)
-        return local.firstOrNull { it.name == preferred } ?: local.firstOrNull()
+        val saved = local.firstOrNull { it.name == preferred }
+        if (saved != null && accept(saved)) return saved
+        return local.firstOrNull { it != saved && accept(it) }
     }
 
     fun locale(lang: Lang): Locale = if (lang == Lang.JA) Locale.JAPAN else Locale.UK
@@ -65,8 +69,22 @@ class DeviceSpeechRenderer(
     private val settings: () -> NativeSettings,
 ) : SpeechRenderer {
 
+    private val timelines = android.util.LruCache<String, SpeechTimeline>(128)
+    internal fun boundary(file: String, ms: Long) = timelines.get(file)?.offsetAt(ms.toInt())
+
     private val synths = ConcurrentHashMap<Lang, Synth>()
-    private val initLock = Mutex()
+    private val initLocks = Lang.entries.associateWith { Mutex() }
+
+    /** Prepare device audio without blocking navigation. Playback retries a failed start. */
+    suspend fun prepare(lang: Lang) {
+        try {
+            synthFor(lang)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("DeviceSpeechRenderer", "Could not prepare ${lang.tag} voice", e)
+        }
+    }
 
     override fun pin(keys: Set<String>) = cache.pin(keys)
 
@@ -120,10 +138,11 @@ class DeviceSpeechRenderer(
             }
             val tmp = cache.newTempFile()
             try {
-                synth.synthesize(request.text, request.speed, tmp)
+                val timing = synth.synthesize(request.text, request.speed, tmp)
                 val (file, info) = try { cache.publish(key, tmp) } catch (e: Wav.Invalid) {
                     throw SpeechFailure.CorruptAudio("The voice produced unusable audio (${e.message}).")
                 }
+                timelines.put(file.name, timing)
                 RenderedClip(file.toURI().toString(), info.durationMs, key, fromCache = false)
             } finally {
                 tmp.delete()
@@ -142,11 +161,16 @@ class DeviceSpeechRenderer(
         val engine = if (lang == Lang.JA) prefs.jaEngine else prefs.enEngine
         val voiceName = if (lang == Lang.JA) prefs.jaVoice else prefs.enVoice
         synths[lang]?.let { s -> if (s.alive && s.requestedEngine == engine && s.requestedVoice == voiceName) return s }
-        return initLock.withLock {
+        return initLocks.getValue(lang).withLock {
             synths[lang]?.let { s -> if (s.alive && s.requestedEngine == engine && s.requestedVoice == voiceName) return@withLock s }
             synths.remove(lang)?.shutdown()
             val s = Synth(context, lang, engine, voiceName)
-            s.start()
+            try {
+                s.start()
+            } catch (e: Exception) {
+                s.shutdown()
+                throw e
+            }
             synths[lang] = s
             s
         }
@@ -162,6 +186,11 @@ class DeviceSpeechRenderer(
 
     private class Synth(private val context: Context, val lang: Lang, val requestedEngine: String, val requestedVoice: String) {
         private lateinit var tts: TextToSpeech
+        private class Timing {
+            @Volatile var rate = 0
+            val marks = java.util.Collections.synchronizedList(mutableListOf<Pair<Int, Int>>())
+        }
+        private val timings = ConcurrentHashMap<String, Timing>()
         private val pending = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
         private val lock = Mutex()
         @Volatile var alive = false
@@ -188,11 +217,7 @@ class DeviceSpeechRenderer(
             } catch (_: PackageManager.NameNotFoundException) { "0" }
             val available = tts.isLanguageAvailable(VoiceRules.locale(lang))
             val voices = try { tts.voices.orEmpty() } catch (_: Exception) { emptySet() }
-            voice = VoiceRules.choose(voices, lang, requestedVoice)
-            if (available < TextToSpeech.LANG_AVAILABLE && voice == null) { voice = null; alive = true; return }
-            voice?.let { v ->
-                if (tts.setVoice(v) != TextToSpeech.SUCCESS) voice = null
-            }
+            voice = VoiceRules.choose(voices, lang, requestedVoice) { tts.setVoice(it) == TextToSpeech.SUCCESS }
             if (voice == null) {
                 // Some engines expose no Voice objects; accept the language only if its data is installed.
                 if (available >= TextToSpeech.LANG_AVAILABLE && tts.setLanguage(VoiceRules.locale(lang)) >= TextToSpeech.LANG_AVAILABLE) {
@@ -201,6 +226,12 @@ class DeviceSpeechRenderer(
             }
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String) {}
+                override fun onBeginSynthesis(id: String, hz: Int, format: Int, channels: Int) {
+                    timings[id]?.rate = hz
+                }
+                override fun onRangeStart(id: String, start: Int, end: Int, frame: Int) {
+                    timings[id]?.marks?.add(frame to start)
+                }
                 override fun onDone(utteranceId: String) { pending.remove(utteranceId)?.complete(Unit) }
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String) { pending.remove(utteranceId)?.completeExceptionally(SpeechFailure.Provider("Speech failed.", true)) }
@@ -225,14 +256,20 @@ class DeviceSpeechRenderer(
             pending[id] = done
             tts.setSpeechRate(speed.coerceIn(0.5f, 2f))
             val params = Bundle().apply { putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, id) }
-            val rc = tts.synthesizeToFile(text, params, file, id)
-            if (rc != TextToSpeech.SUCCESS) { pending.remove(id); throw SpeechFailure.Provider("The voice rejected this line.", true) }
+            val timing = Timing()
+            timings[id] = timing
             try {
+                val rc = tts.synthesizeToFile(text, params, file, id)
+                if (rc != TextToSpeech.SUCCESS) throw SpeechFailure.Provider("The voice rejected this line.", true)
                 done.await()
+                SpeechTimeline(timing.rate, timing.marks.toList(), text)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 pending.remove(id)
                 runCatching { tts.stop() }
                 throw e
+            } finally {
+                timings.remove(id)
+                pending.remove(id)
             }
         }
 
