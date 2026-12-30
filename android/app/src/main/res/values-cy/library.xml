@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Dewis iaith</string>
+    <string name="lib_ui">Iaith yr ap</string>
+    <string name="lib_code">Enw neu god iaith</string>
+    <string name="lib_all">Pob iaith</string>
+    <string name="lib_previous">Llinell flaenorol</string>
+    <string name="lib_speed">Cyflymder chwarae</string>
+    <string name="lib_add_line">Ychwanegu llinell</string>
+    <string name="lib_edit_list">Golygu fel rhestr</string>
+    <string name="lib_edit_pairs">Golygu mewn parau</string>
+    <string name="lib_remove_line">Tynnu llinell</string>
+    <string name="lib_no_language">Dim iaith gyfatebol</string>
+    <string name="lib_catalog_error">Methu llwytho’r cyrsiau</string>
+    <string name="lib_retry">Rhoi cynnig arall arni</string>
+    <string name="lib_decrease">Lleihau · %1$s</string>
+    <string name="lib_increase">Cynyddu · %1$s</string>
     <string name="lib_learn">Iaith ddysgu</string>
     <string name="lib_mean">Ystyron</string>
     <string name="lib_create">Creu</string>

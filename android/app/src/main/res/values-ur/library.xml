@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">زبان منتخب کریں</string>
+    <string name="lib_ui">ایپ کی زبان</string>
+    <string name="lib_code">زبان کا نام یا کوڈ</string>
+    <string name="lib_all">تمام زبانیں</string>
+    <string name="lib_previous">پچھلی سطر</string>
+    <string name="lib_speed">پلے بیک کی رفتار</string>
+    <string name="lib_add_line">سطر شامل کریں</string>
+    <string name="lib_edit_list">فہرست میں ترمیم کریں</string>
+    <string name="lib_edit_pairs">جوڑوں میں ترمیم کریں</string>
+    <string name="lib_remove_line">سطر ہٹائیں</string>
+    <string name="lib_no_language">کوئی مماثل زبان نہیں ملی</string>
+    <string name="lib_catalog_error">کورس لوڈ نہیں ہو سکے</string>
+    <string name="lib_retry">دوبارہ کوشش کریں</string>
+    <string name="lib_decrease">%1$s کم کریں</string>
+    <string name="lib_increase">%1$s بڑھائیں</string>
     <string name="lib_learn">مطالعے کی زبان</string>
     <string name="lib_mean">معانی</string>
     <string name="lib_create">بنائیں</string>

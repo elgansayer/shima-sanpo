@@ -61,7 +61,8 @@ internal fun showActionFirst(): Boolean {
 /** Keep the first action next to the view on a landscape phone, above the fold. */
 @Composable
 internal fun IslandPostcard(
-    progress: Float?, modifier: Modifier = Modifier, islandId: String? = null, content: @Composable () -> Unit,
+    progress: Float?, modifier: Modifier = Modifier, islandId: String? = null, arrive: Boolean = true,
+    content: @Composable () -> Unit,
 ) {
     RiCard(modifier, padding = 0.dp) {
         if (progress == null) {
@@ -80,12 +81,12 @@ internal fun IslandPostcard(
                 // Measure the text first. A longer lesson name or larger font grows the view with it.
                 val picture = .36f
                 Box(Modifier.matchParentSize()) {
-                    IslandScene(progress, Modifier.fillMaxWidth(picture).fillMaxHeight(), islandId, arrive = true)
+                    IslandScene(progress, Modifier.fillMaxWidth(picture).fillMaxHeight(), islandId, arrive = arrive)
                 }
                 Box(Modifier.fillMaxWidth().padding(start = maxWidth * picture)) { content() }
             } else {
                 Column {
-                    IslandScene(progress, Modifier.fillMaxWidth().aspectRatio(3f), islandId, arrive = true)
+                    IslandScene(progress, Modifier.fillMaxWidth().aspectRatio(3f), islandId, arrive = arrive)
                     content()
                 }
             }

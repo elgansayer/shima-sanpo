@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Dil seçin</string>
+    <string name="lib_ui">Uygulama dili</string>
+    <string name="lib_code">Dil adı veya kodu</string>
+    <string name="lib_all">Tüm diller</string>
+    <string name="lib_previous">Önceki satır</string>
+    <string name="lib_speed">Oynatma hızı</string>
+    <string name="lib_add_line">Satır ekle</string>
+    <string name="lib_edit_list">Liste olarak düzenle</string>
+    <string name="lib_edit_pairs">Çiftler hâlinde düzenle</string>
+    <string name="lib_remove_line">Satırı kaldır</string>
+    <string name="lib_no_language">Eşleşen dil bulunamadı</string>
+    <string name="lib_catalog_error">Kurslar yüklenemedi</string>
+    <string name="lib_retry">Tekrar dene</string>
+    <string name="lib_decrease">Azalt · %1$s</string>
+    <string name="lib_increase">Artır · %1$s</string>
     <string name="lib_learn">Öğrenilen dil</string>
     <string name="lib_mean">Anlamlar</string>
     <string name="lib_create">Oluştur</string>

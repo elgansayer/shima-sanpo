@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Chagua lugha</string>
+    <string name="lib_ui">Lugha ya programu</string>
+    <string name="lib_code">Jina au msimbo wa lugha</string>
+    <string name="lib_all">Lugha zote</string>
+    <string name="lib_previous">Mstari uliotangulia</string>
+    <string name="lib_speed">Kasi ya uchezaji</string>
+    <string name="lib_add_line">Ongeza mstari</string>
+    <string name="lib_edit_list">Hariri kama orodha</string>
+    <string name="lib_edit_pairs">Hariri kwa jozi</string>
+    <string name="lib_remove_line">Ondoa mstari</string>
+    <string name="lib_no_language">Hakuna lugha inayolingana</string>
+    <string name="lib_catalog_error">Imeshindikana kupakia kozi</string>
+    <string name="lib_retry">Jaribu tena</string>
+    <string name="lib_decrease">Punguza · %1$s</string>
+    <string name="lib_increase">Ongeza · %1$s</string>
     <string name="lib_learn">Lugha ya kujifunza</string>
     <string name="lib_mean">Maana</string>
     <string name="lib_create">Unda</string>

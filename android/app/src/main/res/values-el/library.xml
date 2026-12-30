@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Επιλέξτε γλώσσα</string>
+    <string name="lib_ui">Γλώσσα εφαρμογής</string>
+    <string name="lib_code">Όνομα ή κωδικός γλώσσας</string>
+    <string name="lib_all">Όλες οι γλώσσες</string>
+    <string name="lib_previous">Προηγούμενη γραμμή</string>
+    <string name="lib_speed">Ταχύτητα αναπαραγωγής</string>
+    <string name="lib_add_line">Προσθήκη γραμμής</string>
+    <string name="lib_edit_list">Επεξεργασία ως λίστα</string>
+    <string name="lib_edit_pairs">Επεξεργασία σε ζεύγη</string>
+    <string name="lib_remove_line">Αφαίρεση γραμμής</string>
+    <string name="lib_no_language">Δεν βρέθηκε γλώσσα</string>
+    <string name="lib_catalog_error">Δεν ήταν δυνατή η φόρτωση των μαθημάτων</string>
+    <string name="lib_retry">Δοκιμάστε ξανά</string>
+    <string name="lib_decrease">Μείωση · %1$s</string>
+    <string name="lib_increase">Αύξηση · %1$s</string>
     <string name="lib_learn">Γλώσσα εκμάθησης</string>
     <string name="lib_mean">Σημασίες</string>
     <string name="lib_create">Δημιουργία</string>

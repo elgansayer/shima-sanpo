@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Scegli una lingua</string>
+    <string name="lib_ui">Lingua dell’app</string>
+    <string name="lib_code">Nome o codice della lingua</string>
+    <string name="lib_all">Tutte le lingue</string>
+    <string name="lib_previous">Riga precedente</string>
+    <string name="lib_speed">Velocità di riproduzione</string>
+    <string name="lib_add_line">Aggiungi riga</string>
+    <string name="lib_edit_list">Modifica come elenco</string>
+    <string name="lib_edit_pairs">Modifica a coppie</string>
+    <string name="lib_remove_line">Rimuovi riga</string>
+    <string name="lib_no_language">Nessuna lingua corrispondente</string>
+    <string name="lib_catalog_error">Impossibile caricare i corsi</string>
+    <string name="lib_retry">Riprova</string>
+    <string name="lib_decrease">Riduci · %1$s</string>
+    <string name="lib_increase">Aumenta · %1$s</string>
     <string name="lib_learn">Lingua di studio</string>
     <string name="lib_mean">Significati</string>
     <string name="lib_create">Crea</string>

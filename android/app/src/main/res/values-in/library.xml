@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Pilih bahasa</string>
+    <string name="lib_ui">Bahasa aplikasi</string>
+    <string name="lib_code">Nama atau kode bahasa</string>
+    <string name="lib_all">Semua bahasa</string>
+    <string name="lib_previous">Baris sebelumnya</string>
+    <string name="lib_speed">Kecepatan pemutaran</string>
+    <string name="lib_add_line">Tambah baris</string>
+    <string name="lib_edit_list">Edit sebagai daftar</string>
+    <string name="lib_edit_pairs">Edit per pasangan</string>
+    <string name="lib_remove_line">Hapus baris</string>
+    <string name="lib_no_language">Tidak ada bahasa yang cocok</string>
+    <string name="lib_catalog_error">Kursus gagal dimuat</string>
+    <string name="lib_retry">Coba lagi</string>
+    <string name="lib_decrease">Kurangi %1$s</string>
+    <string name="lib_increase">Tambah %1$s</string>
     <string name="lib_learn">Bahasa yang dipelajari</string>
     <string name="lib_mean">Arti</string>
     <string name="lib_create">Buat</string>

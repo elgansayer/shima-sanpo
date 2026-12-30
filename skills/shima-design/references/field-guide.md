@@ -19,6 +19,8 @@ Capture the current experience before drawing a replacement. Use the same starti
 | Completion | A success screen that vanishes, a queue that shrinks or unsaved work | Finish the last item, rotate or resize, then repeat the final action. |
 | Expert use | An everyday tool moved behind several menus | Repeat the frequent adjustment. Count the taps, precision and context lost. |
 
+Run the installation you intend to ship once with **no sample data**. A demonstration account may skip the hardest choice. Load the longest real catalogue entry next. Decide how to show one relevant result, the cost of choosing it and where to inspect the alternatives. Check that a failed request and an empty result lead somewhere useful.
+
 ## Decide what deserves the first screen
 
 Draw the smallest complete path on paper. Name the current object, the primary action and any consequence that somebody must understand before committing. Put the next decision near its object. Keep urgent status, safety information and essential alternatives visible even if used rarely.

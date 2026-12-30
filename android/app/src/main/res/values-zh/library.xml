@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">选择语言</string>
+    <string name="lib_ui">应用语言</string>
+    <string name="lib_code">语言名称或代码</string>
+    <string name="lib_all">所有语言</string>
+    <string name="lib_previous">上一行</string>
+    <string name="lib_speed">播放速度</string>
+    <string name="lib_add_line">添加一行</string>
+    <string name="lib_edit_list">编辑列表</string>
+    <string name="lib_edit_pairs">成对编辑</string>
+    <string name="lib_remove_line">移除行</string>
+    <string name="lib_no_language">没有匹配的语言</string>
+    <string name="lib_catalog_error">无法加载课程</string>
+    <string name="lib_retry">重试</string>
+    <string name="lib_decrease">减小%1$s</string>
+    <string name="lib_increase">增大%1$s</string>
     <string name="lib_learn">学习语言</string>
     <string name="lib_mean">释义</string>
     <string name="lib_create">创建</string>

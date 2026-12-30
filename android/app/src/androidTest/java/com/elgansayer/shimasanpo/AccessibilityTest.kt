@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -59,6 +60,42 @@ class AccessibilityTest {
     @Before fun start() { runBlocking { graph.prefs.update { it.copy(onboardingDone = false, themeMode = "", textScale = 100) } } }
 
     @After fun restore() { runBlocking { graph.prefs.update { it.copy(themeMode = "", textScale = 100) } } }
+
+    @Test fun libraryAndPersonalLessonPass() {
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitFor("Shima Sanpo")
+        check("Library")
+        rule.onNodeWithText(if (rule.shows("Choose a language")) "Choose a language" else "Learning language").performClick()
+        rule.waitFor("Language name or code")
+        check("Language picker")
+        rule.onNode(hasSetTextAction()).performTextReplacement("es")
+        rule.onNodeWithText("Spanish").performClick()
+        rule.onNodeWithText("Create").performScrollTo().performClick()
+        rule.waitFor("Save")
+        check("Personal island editor")
+        val name = "En ruta " + System.nanoTime().toString().takeLast(6)
+        rule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(name)
+        rule.onNodeWithText("Edit as list").performScrollTo().performClick()
+        rule.onAllNodes(hasSetTextAction())[1].performTextReplacement("Hola|Hello\nAdiós|Goodbye")
+        rule.onNodeWithText("Save").performClick()
+        rule.waitFor("Shima Sanpo")
+        rule.waitFor(name)
+        rule.onNodeWithText(name).performClick()
+        rule.waitFor("Review")
+        check("Personal island reader")
+        rule.onNodeWithText("Hola").performClick()
+        rule.waitFor("Listen · Spanish")
+        check("Sentence details")
+        rule.onNodeWithText("Close").performClick()
+        rule.waitUntil(15_000) { !rule.shows("Listen · Spanish") }
+        rule.onNodeWithText("Review").performScrollTo().performClick()
+        rule.waitFor("Reveal")
+        check("Personal island question")
+        rule.onNodeWithText("Reveal").performScrollTo().performClick()
+        rule.waitFor("Remembered")
+        check("Personal island answer")
+        done()
+    }
 
     @Test fun everyScreenPasses() {
         rule.waitFor("Make it comfortable to read")

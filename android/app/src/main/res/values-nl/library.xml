@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Kies een taal</string>
+    <string name="lib_ui">App-taal</string>
+    <string name="lib_code">Naam of taalcode</string>
+    <string name="lib_all">Alle talen</string>
+    <string name="lib_previous">Vorige regel</string>
+    <string name="lib_speed">Afspeelsnelheid</string>
+    <string name="lib_add_line">Regel toevoegen</string>
+    <string name="lib_edit_list">Als lijst bewerken</string>
+    <string name="lib_edit_pairs">Per paar bewerken</string>
+    <string name="lib_remove_line">Regel verwijderen</string>
+    <string name="lib_no_language">Geen overeenkomende taal</string>
+    <string name="lib_catalog_error">Cursussen laden is mislukt</string>
+    <string name="lib_retry">Opnieuw proberen</string>
+    <string name="lib_decrease">%1$s verlagen</string>
+    <string name="lib_increase">%1$s verhogen</string>
     <string name="lib_learn">Leertaal</string>
     <string name="lib_mean">Betekenissen</string>
     <string name="lib_create">Maken</string>

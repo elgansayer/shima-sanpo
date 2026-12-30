@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Sprache auswählen</string>
+    <string name="lib_ui">App-Sprache</string>
+    <string name="lib_code">Sprachname oder Sprachcode</string>
+    <string name="lib_all">Alle Sprachen</string>
+    <string name="lib_previous">Vorherige Zeile</string>
+    <string name="lib_speed">Wiedergabegeschwindigkeit</string>
+    <string name="lib_add_line">Zeile hinzufügen</string>
+    <string name="lib_edit_list">Als Liste bearbeiten</string>
+    <string name="lib_edit_pairs">Paarweise bearbeiten</string>
+    <string name="lib_remove_line">Zeile entfernen</string>
+    <string name="lib_no_language">Keine passende Sprache gefunden</string>
+    <string name="lib_catalog_error">Kurse konnten nicht geladen werden</string>
+    <string name="lib_retry">Erneut versuchen</string>
+    <string name="lib_decrease">%1$s verringern</string>
+    <string name="lib_increase">%1$s erhöhen</string>
     <string name="lib_learn">Lernsprache</string>
     <string name="lib_mean">Bedeutungen</string>
     <string name="lib_create">Erstellen</string>

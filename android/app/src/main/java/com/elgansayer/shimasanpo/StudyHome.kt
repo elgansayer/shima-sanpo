@@ -1,7 +1,6 @@
 package com.elgansayer.shimasanpo
 
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,24 +9,33 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.interop.*
+import com.elgansayer.shimasanpo.ui.*
+import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
+import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.theme.ThemeMode
 import kotlinx.coroutines.*
 import java.io.File
 import java.util.Locale
 
 @Composable
-internal fun Action(label: String, run: () -> Unit) {
-    OutlinedButton(onClick = run) { Text(label) }
-}
-
-@Composable
 fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit) {
     val native by LocalContext.current.graph.native.collectAsState()
-    ShimaSanpoTheme(display = native.display, textScale = native.textScale / 100f) {
+    val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme())
+    SystemBarIcons(colors.dark)
+    ShimaSanpoTheme(colors, display = native.display, textScale = native.textScale / 100f) {
         LibraryScreen(incoming, clear, japanese)
     }
 }
@@ -38,40 +46,75 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
     val store = remember { Library(context) }
     val prefs = remember { context.getSharedPreferences("library", Context.MODE_PRIVATE) }
     fun get(key: String, fallback: String) = prefs.getString(key, fallback)!!
-    fun put(key: String, value: String) = prefs.edit().putString(key, value).apply()
-    var ui by remember { mutableStateOf(get("ui", "en")) }
-    var learn by remember { mutableStateOf(get("learn", "")) }
-    var meaning by remember { mutableStateOf(get("meaning", "")) }
-    val config = androidx.compose.ui.platform.LocalConfiguration.current
-    val strings = remember(ui, config) {
-        context.createConfigurationContext(Configuration(config).apply { setLocale(Locale.forLanguageTag(ui)) })
+    fun put(key: String, value: String) = prefs.edit { putString(key, value) }
+    val config = LocalConfiguration.current
+    val deviceLanguage = config.locales[0].toLanguageTag().substringBefore('-').takeUnless { it == "und" } ?: "en"
+    val resources = LocalResources.current
+    var ui by remember {
+        val menus = resources.getStringArray(R.array.library_languages)
+        mutableStateOf(get("ui", deviceLanguage).takeIf { it in menus } ?: "en")
     }
+    var learn by remember { mutableStateOf(get("learn", "")) }
+    val locale = remember(ui) { Locale.forLanguageTag(ui) }
+    val strings = remember(locale, config) {
+        context.createConfigurationContext(Configuration(config).apply { setLocale(locale) })
+    }
+    // Initialise the meaning once, independently of future menu or device language changes.
+    var meaning by remember { mutableStateOf(get("meaning", "").ifBlank { deviceLanguage }) }
+    LaunchedEffect(Unit) { if (get("meaning", "").isBlank()) put("meaning", meaning) }
     fun label(id: Int) = strings.getString(id)
     val scope = rememberCoroutineScope()
-    var error by remember { mutableStateOf("") }
+    var failure by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
+    var ready by remember { mutableStateOf(false) }
     var packs by remember { mutableStateOf(emptyList<Pair<File, StudyPack>>()) }
     var courses by remember { mutableStateOf(emptyList<Course>()) }
-    var browsed by remember { mutableStateOf(false) }
+    var browsed by rememberSaveable { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Course?>(null) }
-    var selected by remember { mutableStateOf<Pair<StudyPack, StudyIsland>?>(null) }
-    var creating by remember { mutableStateOf(false) }
+    // Save an identifier, never an entire pack (which can include audio) in the activity Bundle.
+    var selectedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val selected = remember(packs, selectedKey) {
+        selectedKey?.let { key ->
+            packs.firstNotNullOfOrNull { (file, pack) ->
+                pack.islands.firstOrNull { "${file.name}/${it.key}" == key }?.let { pack to it }
+            }
+        }
+    }
+    LaunchedEffect(ready, selected) {
+        if (ready && selected == null) selectedKey = null
+    }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf<LanguageTarget?>(null) }
+    var removal by remember { mutableStateOf<Pair<File, String>?>(null) }
+    var recent by remember { mutableStateOf(get("recent", "")) }
     var hasJapanese by remember { mutableStateOf(store.japanese.exists()) }
-    fun work(block: suspend () -> Unit) {
+    fun work(onFailure: Int = R.string.lib_error, refreshPacks: Boolean = true, block: suspend () -> Unit) {
         if (busy) return
         busy = true
-        error = ""
+        failure = 0
         scope.launch {
             try {
                 block()
-                packs = withContext(Dispatchers.IO) { store.packs() }
-                hasJapanese = store.japanese.exists()
-            } catch (e: Exception) {
-                error = label(R.string.lib_error) + " · " + e.javaClass.simpleName
-            } finally { busy = false }
+                if (refreshPacks) {
+                    packs = withContext(Dispatchers.IO) { store.packs() }
+                    hasJapanese = store.japanese.exists()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (onFailure != R.string.lib_catalog_error || browsed) failure = onFailure
+            } finally {
+                ready = true
+                busy = false
+            }
         }
     }
-    LaunchedEffect(Unit) { work { courses = withContext(Dispatchers.IO) { store.cached() } } }
+    LaunchedEffect(Unit) {
+        work {
+            // Local lessons remain usable even when a cached catalogue is unreadable.
+            courses = withContext(Dispatchers.IO) { runCatching { store.cached() }.getOrDefault(emptyList()) }
+        }
+    }
     fun importPack(uri: android.net.Uri?) {
         if (uri != null) work {
             val language = withContext(Dispatchers.IO) {
@@ -84,12 +127,8 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
         }
     }
     val importer = rememberLauncherForActivityResult(OpenDocument()) { importPack(it) }
-    if (incoming != null && !busy) com.elgansayer.shimasanpo.ui.RiDialog(clear, label(R.string.lib_load),
-        text = { Text(label(R.string.import_pack)) },
-        confirmButton = { Action(label(R.string.lib_load)) { clear(); importPack(incoming) } },
-        dismissButton = { Action(label(R.string.lib_cancel), clear) })
     val backup = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
-        if (uri != null) work {
+        if (uri != null) work(refreshPacks = false) {
             withContext(Dispatchers.IO) {
                 val bytes = store.archive().json().toString().toByteArray()
                 require(bytes.size <= 96 * 1024 * 1024)
@@ -99,101 +138,180 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
     }
     val exporter = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
         val pack = selected?.first
-        if (uri != null && pack != null) work {
+        if (uri != null && pack != null) work(refreshPacks = false) {
             withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)!!.bufferedWriter().use { it.write(pack.source.toString()) } }
         }
     }
+    val pages = rememberSaveableStateHolder()
+    val draft: IslandDraft = androidx.lifecycle.viewmodel.compose.viewModel()
     fun close() {
-        StudySpeech.current?.finish()
-        selected = null
-        creating = false
+        failure = 0
+        when {
+            choosing != null -> choosing = null
+            selectedKey != null -> {
+                StudySpeech.current?.finish()
+                pages.removeState("reader")
+                selectedKey = null
+            }
+            creating -> { pages.removeState("editor"); draft.clear(); creating = false }
+            else -> browsed = false
+        }
     }
-    BackHandler(selected != null || creating) { close() }
-    var choosing by remember { mutableStateOf(false) }
-    val tags = remember { context.resources.getStringArray(R.array.library_languages).toList() }
-    if (choosing) com.elgansayer.shimasanpo.ui.RiDialog({ choosing = false }, "🌐", text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            tags.forEach { tag ->
-                val locale = Locale.forLanguageTag(tag)
-                Action(locale.getDisplayName(locale)) { ui = tag; put("ui", tag); choosing = false }
+    fun find() {
+        if (learn.isBlank()) choosing = LanguageTarget.FindCourses
+        else {
+            browsed = true
+            work(onFailure = R.string.lib_catalog_error, refreshPacks = false) {
+                courses = withContext(Dispatchers.IO) { store.refresh() }
             }
         }
-    }, confirmButton = { Action(label(R.string.lib_close)) { choosing = false } })
-    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides
-        if (ui in setOf("ar", "ur")) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr) {
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row {
-                Text("Shima Sanpo", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                Action("🌐") { choosing = true }
-                Action(if (ui == "en") "Français" else "English") {
-                    ui = if (ui == "en") "fr" else "en"
-                    put("ui", ui)
+    }
+    fun choose(target: LanguageTarget, tag: String) {
+        choosing = null
+        when (target) {
+            LanguageTarget.Interface -> { ui = tag; put("ui", tag) }
+            LanguageTarget.Meanings -> { meaning = tag; put("meaning", tag) }
+            else -> {
+                learn = tag
+                put("learn", tag)
+                if (target == LanguageTarget.FindCourses) find()
+                if (target == LanguageTarget.Create) creating = true
+            }
+        }
+    }
+    fun rememberIsland(id: String) {
+        recent = id
+        put("recent", id)
+    }
+    val jp = label(R.string.lib_japan)
+    val entries = remember(packs, hasJapanese, learn, jp, recent) {
+        buildList {
+            if (hasJapanese && (learn.isEmpty() || learn.equals("ja", true))) {
+                add(LibraryEntry("ja", jp, "ja", { rememberIsland("ja"); japanese() }, { removal = store.japanese to jp }))
+            }
+            for ((file, pack) in packs) {
+                if (learn.isNotEmpty() && !pack.language.equals(learn, true)) continue
+                for ((i, island) in pack.islands.withIndex()) {
+                    val remove = if (i == 0 && file.parentFile == store.courses) {
+                        { removal = file to pack.islands.joinToString { it.name } }
+                    } else null
+                    add(LibraryEntry(island.key, island.name, pack.language, {
+                        rememberIsland(island.key)
+                        selectedKey = "${file.name}/${island.key}"
+                    }, remove, island.items.size))
                 }
             }
-            if (busy) LinearProgressIndicator()
-            if (error.isNotEmpty()) Text(error)
+        }.sortedByDescending { it.key == recent }
+    }
 
-            val open = selected
-            if (open != null) {
-                Row {
-                    Action(label(R.string.lib_close), ::close)
-                    Action(label(R.string.lib_export)) { exporter.launch("island-pack.json") }
-                }
-                Text("${open.second.name} · ${open.first.language} → $meaning")
-                Reader(open.second, meaning, strings, open.first.activities)
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(learn, { learn = it; put("learn", it); browsed = false }, Modifier.weight(1f),
-                        label = { Text(label(R.string.lib_learn)) }, placeholder = { Text("es") }, singleLine = true)
-                    OutlinedTextField(meaning, { meaning = it; put("meaning", it) }, Modifier.weight(1f),
-                        label = { Text(label(R.string.lib_mean)) }, placeholder = { Text("fr") }, singleLine = true)
-                }
-                if (creating) {
-                    var name by remember { mutableStateOf("") }
-                    var lines by remember { mutableStateOf("") }
-                    OutlinedTextField(name, { name = it }, label = { Text(label(R.string.lib_title)) })
-                    OutlinedTextField(lines, { lines = it }, minLines = 4, label = { Text(label(R.string.lib_lines)) })
-                    Button(onClick = { work {
-                        withContext(Dispatchers.IO) { store.save(StudyPack.create(learn, meaning, name, lines)) }
-                        creating = false
-                    } }) { Text(label(R.string.lib_save)) }
-                    Action(label(R.string.lib_cancel), ::close)
-                } else {
-                    Row {
-                        Button(onClick = { creating = true }) { Text(label(R.string.lib_create)) }
-                        Action(label(R.string.lib_load)) { importer.launch(arrayOf("*/*")) }
+    val picker = choosing
+    val open = selected
+    val nested = selectedKey != null || creating || browsed
+    BackHandler(picker != null || nested, ::close)
+    val direction = if (strings.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
+        LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction, LocalResources provides strings.resources) {
+        Surface(Modifier.fillMaxSize()) {
+            Box(Modifier.safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 680.dp).fillMaxSize().padding(horizontal = Space.gutter)) {
+                    if (picker != null) {
+                        val value = when (picker) {
+                            LanguageTarget.Interface -> ui
+                            LanguageTarget.Meanings -> meaning
+                            else -> learn
+                        }
+                        LanguagePicker(picker, locale, value, packs.map { it.second.language }, ::close) { choose(picker, it) }
+                        return@Column
                     }
-                    Action(label(R.string.lib_backup)) { backup.launch("island-library.json") }
-                    for ((file, pack) in packs) if (pack.language.equals(learn, true) || learn.isEmpty()) {
-                        for (island in pack.islands) Action("${island.name} · ${pack.language}") { selected = pack to island }
-                        if (file.parentFile == store.courses) Action(label(R.string.lib_delete)) { work { check(file.delete()) } }
+                    if (selectedKey != null && !ready) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        return@Column
                     }
-                    if (hasJapanese) {
-                        Action(label(R.string.lib_japan), japanese)
-                        Action(label(R.string.lib_delete) + " · ja") { work { check(store.japanese.delete()) } }
+                    val title = when {
+                        open != null -> open.second.name
+                        creating -> label(R.string.lib_create)
+                        browsed -> languageName(learn, locale)
+                        else -> label(R.string.app_name)
                     }
-                    if (learn.isNotBlank()) Action(label(R.string.lib_courses)) {
-                        browsed = true
-                        work { courses = withContext(Dispatchers.IO) { store.refresh() } }
+                    ScreenHeader(
+                        title, onBack = if (nested) ::close else null, backLabel = label(R.string.lib_close),
+                        context = if (browsed) label(R.string.lib_courses) else null,
+                    ) {
+                        InterfaceLanguage(locale) { choosing = LanguageTarget.Interface }
+                        if (open != null) OverflowMenu(
+                            listOf(MenuItem(label(R.string.lib_export)) { exporter.launch("island-pack.json") }),
+                            label(R.string.lib_export),
+                        )
                     }
-                    if (browsed) {
-                        val matches = courses.filter { it.language.equals(learn, true) }
-                        if (!busy && matches.isEmpty()) Text(label(R.string.lib_empty))
-                        matches.forEach { course -> Action(course.title) { confirm = course } }
+                    Box(Modifier.fillMaxWidth().height(Space.xs)) {
+                        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    if (failure != 0 && failure != R.string.lib_catalog_error) {
+                        Text(label(failure), color = Ri.c.danger)
+                    }
+                    val language: (LanguageTarget) -> Unit = {
+                        choosing = if (creating && it == LanguageTarget.Learning) LanguageTarget.Create else it
+                    }
+                    when {
+                        open != null -> pages.SaveableStateProvider("reader") {
+                            Column(
+                                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
+                                verticalArrangement = Arrangement.spacedBy(Space.md),
+                            ) {
+                                Reader(open.second, meaning, strings, open.first.activities)
+                            }
+                        }
+                        creating -> pages.SaveableStateProvider("editor") {
+                            IslandEditor(draft, learn, meaning, busy, language, ::close) { name, lines ->
+                                val source = learn
+                                val target = meaning
+                                work {
+                                    withContext(Dispatchers.IO) { store.save(StudyPack.create(source, target, name, lines)) }
+                                    pages.removeState("editor")
+                                    draft.clear()
+                                    creating = false
+                                }
+                            }
+                        }
+                        browsed -> CourseList(
+                            locale, meaning, courses.filter { it.language.equals(learn, true) },
+                            busy || !ready, failure == R.string.lib_catalog_error, ::find,
+                            create = { close(); creating = true },
+                        ) { confirm = it }
+                        else -> pages.SaveableStateProvider("home") {
+                            LibraryLanding(
+                                locale, entries, busy, { LanguagePair(learn, meaning, locale, language) }, ::find,
+                                create = { if (learn.isBlank()) choosing = LanguageTarget.Create else creating = true },
+                                load = { importer.launch(arrayOf("*/*")) }, backup = { backup.launch("island-library.json") },
+                            )
+                        }
                     }
                 }
             }
         }
-    }
-    }
-    confirm?.let { course ->
-        com.elgansayer.shimasanpo.ui.RiDialog({ confirm = null }, course.title,
-            text = { Text(label(R.string.lib_mean) + " · " + course.meanings.joinToString() + "\n" + java.text.NumberFormat.getInstance(Locale.forLanguageTag(ui)).format(course.size) + " B") },
-            confirmButton = { Action(label(R.string.lib_download)) {
+
+        val cancel = label(R.string.lib_cancel)
+        if (incoming != null && !busy) RiDialog(clear, label(R.string.lib_load),
+            text = { Text(label(R.string.import_pack)) },
+            confirmButton = { PrimaryButton(label(R.string.lib_load), { clear(); importPack(incoming) }) },
+            dismissButton = { QuietButton(cancel, clear) })
+        confirm?.let { course ->
+            DownloadDialog(course, locale, meaning, dismiss = { confirm = null }) {
                 confirm = null
-                work { withContext(Dispatchers.IO) { store.install(course) } }
-            } }, dismissButton = { Action(label(R.string.lib_cancel)) { confirm = null } })
+                work {
+                    withContext(Dispatchers.IO) { store.install(course) }
+                    browsed = false
+                }
+            }
+        }
+        removal?.let { (file, name) ->
+            val title = label(R.string.lib_delete)
+            RiDialog({ removal = null }, title, text = { Text(name) }, confirmButton = {
+                DangerButton(title, {
+                    removal = null
+                    work { withContext(Dispatchers.IO) { check(file.delete()) } }
+                })
+            }, dismissButton = { QuietButton(cancel, { removal = null }) })
+        }
     }
 }

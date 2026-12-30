@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Вибрати мову</string>
+    <string name="lib_ui">Мова застосунку</string>
+    <string name="lib_code">Назва або код мови</string>
+    <string name="lib_all">Усі мови</string>
+    <string name="lib_previous">Попередній рядок</string>
+    <string name="lib_speed">Швидкість відтворення</string>
+    <string name="lib_add_line">Додати рядок</string>
+    <string name="lib_edit_list">Редагувати списком</string>
+    <string name="lib_edit_pairs">Редагувати парами</string>
+    <string name="lib_remove_line">Вилучити рядок</string>
+    <string name="lib_no_language">Відповідну мову не знайдено</string>
+    <string name="lib_catalog_error">Не вдалося завантажити курси</string>
+    <string name="lib_retry">Спробувати ще раз</string>
+    <string name="lib_decrease">Зменшити · %1$s</string>
+    <string name="lib_increase">Збільшити · %1$s</string>
     <string name="lib_learn">Мова вивчення</string>
     <string name="lib_mean">Значення</string>
     <string name="lib_create">Створити</string>

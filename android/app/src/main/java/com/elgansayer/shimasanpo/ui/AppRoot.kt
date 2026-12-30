@@ -157,7 +157,7 @@ fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = nu
 
 /** Status and navigation bar icons follow the app's theme, not the system's. */
 @Composable
-private fun SystemBarIcons(dark: Boolean) {
+internal fun SystemBarIcons(dark: Boolean) {
     val activity = LocalActivity.current as? ComponentActivity ?: return
     LaunchedEffect(activity, dark) {
         activity.enableEdgeToEdge(

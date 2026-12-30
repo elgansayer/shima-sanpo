@@ -1,6 +1,11 @@
 package com.elgansayer.shimasanpo.ui.words
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.ui.res.stringResource
+import com.elgansayer.shimasanpo.R
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -320,11 +325,18 @@ internal fun LineText(
     val current by rememberUpdatedState(inspect)
     val annotated = remember(text, ranges, active, markers, spaced, ink) {
         buildAnnotatedString {
-            fun part(from: Int, until: Int) {
+            fun part(from: Int, until: Int, word: Boolean = false) {
                 if (from >= until) return
                 val start = length
-                withLink(LinkAnnotation.Clickable("study-$from") { current(from) }) {
+                if (word) {
+                    withLink(LinkAnnotation.Clickable("study-$from") { current(from) }) {
+                        append(text.substring(from, until))
+                    }
+                } else {
                     append(text.substring(from, until))
+                    if (ranges.isEmpty()) addStyle(
+                        SpanStyle(color = ink.primary, textDecoration = TextDecoration.Underline), start, length,
+                    )
                 }
                 if (active != null && active.first < until && active.last >= from) addStyle(
                     SpanStyle(color = ink.onPrimary, background = ink.primary),
@@ -337,13 +349,23 @@ internal fun LineText(
                     if (markers) append("·")
                     if (spaced) append("\u2002")
                 }
-                part(range.first, range.last+1)
+                part(range.first, range.last + 1, word = true)
                 pos = range.last+1
             }
             part(pos, text.length)
         }
     }
-    Text(annotated, style = style)
+    // Inline links keep direct touch and keyboard lookup. Announce one intact sentence, with
+    // a full-size action to open it and step through every aligned word in the sheet.
+    val spoken = remember(text, form.language) { AnnotatedString(text, SpanStyle(localeList = style.localeList)) }
+    Box(
+        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(onClickLabel = stringResource(R.string.lib_sentence)) { current(-1) }
+            .clearAndSetSemantics { this.text = spoken },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(annotated, style = style)
+    }
 }
 
 @Composable

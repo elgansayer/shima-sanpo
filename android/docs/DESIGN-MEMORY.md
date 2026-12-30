@@ -4,6 +4,8 @@
 
 The [follow-up motion study](DESIGN-MOTION.md) builds on that design, starting from [478e46e](https://github.com/elgansayer/shima-sanpo/commit/478e46e322b7c0b08cdd83b12322dfe8408031f2). It includes Android recordings, the animation references and a separate test record.
 
+The [library study](DESIGN-LIBRARY.md) covers a change to the front door. The extended Japanese course used in the first comparison is now one path through a multilingual app. Test the empty installation too.
+
 A person leaves home with one hand free. They want to hear the next Japanese sentence, check a word they missed and get back to the same walk. If a change makes that sequence harder, the new screen needs another look.
 
 <img src="images/walk-before.png" width="180" alt="Earlier home with the current lesson in three places"> <img src="images/walk-home.png" width="180" alt="Revised home with a single illustrated conversation and Start listening"> <img src="images/walk-night.png" width="180" alt="The same action in the night palette"> <img src="images/walk-player.png" width="180" alt="The player gives the sentence room above the transport controls">
@@ -16,6 +18,7 @@ A person leaves home with one hand free. They want to hear the next Japanese sen
 | Understand why a choice changed | Read the decisions below and the [original code review](DESIGN-REVIEW.md#what-was-getting-in-the-way) with links to the implementation. |
 | Revisit the evidence behind an idea | [All 22 app observations and sources](DESIGN-REVIEW.md#what-the-comparison-covered), [the first screen measurements](DESIGN-REVIEW.md#what-changed-on-one-phone) and [the final checks](#what-we-tested-and-what-we-still-do-not-know). |
 | Build on the animation work | [The motion study](DESIGN-MOTION.md) follows the same boat from Welcome into Player, with sources, intermediate frames, failed attempts and checks. |
+| Improve the first five minutes | [Library before and after](DESIGN-LIBRARY.md), including course selection, writing a lesson, recovery and the cost of each choice. |
 | Create another illustration | [Art direction, exact prompts, crop sizes and motion](DESIGN-ART.md). |
 | Adapt the approach to a different product | [Field guide](../../skills/shima-design/references/field-guide.md), [case notes](../../skills/shima-design/references/case-notes.md) and [copyable briefs and templates](../../skills/shima-design/references/templates.md). |
 
@@ -127,6 +130,12 @@ The first revision faded one page out over 120 ms and brought the next one in ov
 
 For a future project, try a normal-speed round trip first. Then record it at a slow speed. Stop halfway through, interrupt it with Back, change the text size and remove animations. Identify the thing that should look continuous, the text that must remain readable and the action that should work immediately. Keep the evidence from the middle of the trip.
 
+### 8. Start once with nothing installed
+
+An installed Japanese course let us measure real bookmarks and listening. It also skipped the library a new learner would see. The first clean run after the library landed asked for language codes. The first live download exposed a second problem. A course with 25 translations filled a card with names, while a small test fixture looked fine.
+
+Keep two routes through verification. Start with no data, choose a real language, check the size and open one line. Start again from a real bookmark, make a detour and come back. Include a keyboard and one change of window size in both. The [library study](DESIGN-LIBRARY.md) records the resulting choices.
+
 ## What we tested and what we still do not know
 
 ### Compare equivalent states
@@ -151,6 +160,8 @@ These are layout measurements. We have no measured reduction in time to first li
 | Earlier playback build | [An hour offline](../evidence/soak-final-design-api37/soak.log) produced 13 distinct prompt samples with the display asleep. [Seven media checks](../evidence/media-keys-design-api37.txt) passed. The five-minute timer first appeared paused at 306.83 seconds. | The timer finishes a sentence. Sampled playback cannot attest to every second of sound. |
 | [#41](https://github.com/elgansayer/shima-sanpo/pull/41) | Main redesign, keyboard fixes and transfer tests. Updating an Android 8 debug install preserved Mina’s favourite and Ken’s paused line. An optional island colour had been lost in website pack export. The [Android round trip](../evidence/web-roundtrip-design-api37/android-roundtrip.txt) passed 37 checks and the website passed eight comparisons. | Test meaningful user data across boundaries. A successful import alone can conceal a changed colour or missing bookmark. |
 | [#42](https://github.com/elgansayer/shima-sanpo/pull/42) | Final Study label. 361 core and 43 app tests, Android lint, 124 web and 17 server tests passed. [Android 8](../evidence/design-session-2026-12-29/Android-8.txt) ran 53 tests. [Android 17](../evidence/design-session-2026-12-29/Android-17.xml) ran 57, including four automated accessibility tests. | Both full device suites include 21 walk tests and the extended course test. Use these dated reports when asking about the final revision. |
+
+The [motion study](DESIGN-MOTION.md) and [first-use study](DESIGN-LIBRARY.md) cover later Android changes. The table above describes the original redesign.
 
 **Keep the failure in the record.** One earlier Android 8 emulator showed a Google Text-to-speech crash. Five subsequent first starts reached playback. On the #41 Android 17 preview the player was active at each offline sample, then Android reported a focus timeout on wake. The main thread was waiting for rendering and the render thread was in the emulator’s buffer swap. The process stopped. Two pause checks failed.
 

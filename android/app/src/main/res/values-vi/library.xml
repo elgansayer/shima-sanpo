@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Chọn ngôn ngữ</string>
+    <string name="lib_ui">Ngôn ngữ ứng dụng</string>
+    <string name="lib_code">Tên hoặc mã ngôn ngữ</string>
+    <string name="lib_all">Tất cả ngôn ngữ</string>
+    <string name="lib_previous">Dòng trước</string>
+    <string name="lib_speed">Tốc độ phát</string>
+    <string name="lib_add_line">Thêm dòng</string>
+    <string name="lib_edit_list">Sửa dạng danh sách</string>
+    <string name="lib_edit_pairs">Sửa theo cặp</string>
+    <string name="lib_remove_line">Xóa dòng</string>
+    <string name="lib_no_language">Không tìm thấy ngôn ngữ phù hợp</string>
+    <string name="lib_catalog_error">Không tải được khóa học</string>
+    <string name="lib_retry">Thử lại</string>
+    <string name="lib_decrease">Giảm · %1$s</string>
+    <string name="lib_increase">Tăng · %1$s</string>
     <string name="lib_learn">Ngôn ngữ học</string>
     <string name="lib_mean">Nghĩa</string>
     <string name="lib_create">Tạo</string>

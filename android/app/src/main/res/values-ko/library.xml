@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">언어 선택</string>
+    <string name="lib_ui">앱 언어</string>
+    <string name="lib_code">언어 이름 또는 코드</string>
+    <string name="lib_all">모든 언어</string>
+    <string name="lib_previous">이전 줄</string>
+    <string name="lib_speed">재생 속도</string>
+    <string name="lib_add_line">줄 추가</string>
+    <string name="lib_edit_list">목록으로 편집</string>
+    <string name="lib_edit_pairs">쌍으로 편집</string>
+    <string name="lib_remove_line">줄 삭제</string>
+    <string name="lib_no_language">일치하는 언어가 없습니다</string>
+    <string name="lib_catalog_error">강좌를 불러올 수 없어요</string>
+    <string name="lib_retry">다시 시도</string>
+    <string name="lib_decrease">%1$s 줄이기</string>
+    <string name="lib_increase">%1$s 늘리기</string>
     <string name="lib_learn">학습 언어</string>
     <string name="lib_mean">뜻</string>
     <string name="lib_create">만들기</string>

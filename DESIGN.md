@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Shima Sanpo
-description: Japanese listening practice for a walk, with generous type, a single next action and a boat that marks the current line.
+description: Language practice for a walk, with generous type, a single next action and a boat that marks the current line.
 colors:
   light:
     bg: "#F2FBF7"
@@ -136,9 +136,9 @@ components:
 
 ## Overview
 
-Shima Sanpo is a Japanese listening app for a walk. A learner with one hand free should recognise their conversation, start it and find their place again after an interruption. Give the next sentence the most space. Let a bright island postcard welcome them and a small otter mark their progress.
+Shima Sanpo is a language learning app for a walk. It opens into a multilingual library, with an extended Japanese course for listening, study and review. A learner with one hand free should recognise their conversation, start it and find their place again after an interruption. Give the next sentence the most space. Let a bright island postcard welcome them and a small otter mark their progress.
 
-Start with [Islands](android/docs/images/walk-home.png), [the player](android/docs/images/walk-player.png) and [a completed review](android/docs/images/review-finish.png). These rules describe the native Android app. The version 8 website remains a reference.
+Start with [the library](android/docs/DESIGN-LIBRARY.md), [Islands](android/docs/images/walk-home.png), [the player](android/docs/images/walk-player.png) and [a completed review](android/docs/images/review-finish.png). These rules describe the native Android app. The version 8 website remains a reference.
 
 ## Colors
 
@@ -170,7 +170,9 @@ Use 8dp corners for tags, 12dp for buttons and 16dp for cards and sheets. Keep t
 
 Switch pages, tabs and Back immediately. **No page fades, crossfades or delayed entrances.** The next screen must be ready to read and use at full contrast. Don’t add a transition to fill a load time.
 
-One illustrated bay connects Welcome, Your islands and Player. Keep one boat visible through the 180ms change. Preserve the painting’s proportions and the real line position. Show the entire caption at full contrast once the picture clears its space. If the picture is clipped, missing, below the sentence or from another island, change pages without moving the picture across the text.
+The library and its reader share a horizon. Keep the boat at the real line when an island opens. Keep the prompt still during recall.
+
+In the Japanese course, one illustrated bay connects Welcome, Your islands and Player. Keep one boat visible through the 180ms change. Preserve the painting’s proportions and the real line position. Show the entire caption at full contrast once the picture clears its space. If the picture is clipped, missing, below the sentence or from another island, change pages without moving the picture across the text.
 
 The otter arrives once in 850ms. The lighthouse answers with a glint. Moving to a new line leaves a brief wake over 600ms. Keep the Japanese still. The reading pose gives the learner time to think. Save the 780ms star for a completed goal, walk or round.
 
@@ -178,10 +180,13 @@ Change the action, accessible name and written answer immediately. Let the icon 
 
 ## Voice & Content Strategy
 
-Use sentence case and the learner’s next verb. Start with **Start listening**. Use **Resume audio** only for a paused lesson. An unavailable voice needs **Read island** and **Audio help**. Say **N5 · Lines 3–4** when those lines will open. Prefer a specific next step to praise or a technical status.
+Use sentence case and the learner’s next verb. A new library offers **Choose a language** and **Find courses**. A returning learner sees the name of an island they can open. Name languages in the interface language and include their own names in search. Keep menu language, study language and meanings independent.
+
+In the Japanese course, start with **Start listening**. Use **Resume audio** only for a paused lesson. An unavailable voice needs **Read island** and **Audio help**. Say **N5 · Lines 3–4** when those lines will open. Prefer a specific next step to praise or a technical status.
 
 ## Components
 
+- **Start with one pair.** Show the original and its meaning in separate fields. Keep Save visible with the keyboard up. Accept a pasted list too. Show the selected translation and download size before offering the full language list.
 - **Choose a control.** Use `SliderRow` for ordered quantities and `PresetSlider` for uneven stops. Show the value and unit. Offer step buttons or Previous and Next. Keep named alternatives visible and use a switch for a binary preference.
 - **Choose a commitment point.** Preview size changes live. Seek or switch sections once on release. A timer or dictionary jump needs explicit confirmation. Back discards an unconfirmed change.
 - **Keep the learner’s place.** Search, favourites, vocabulary, kanji and course practice open the requested item independently of the audio bookmark. Manual line changes reveal the top of the sentence. Automatic playback respects reading scroll.
@@ -191,6 +196,6 @@ Use sentence case and the learner’s next verb. Start with **Start listening**.
 
 Show the current conversation once. Avoid duplicate destinations, setup checklists above the welcome actions, gesture-only controls and looping rewards. Put occasional tools beside the item they affect. Give people a route back with their work intact.
 
-Check a fresh start, return, unavailable voice, enlarged text, reduced motion, a narrow landscape window and a keyboard shortcut immediately after touch. Test legibility with people separately from label fit.
+Check the empty library and an installed course separately. Try returning, an unavailable voice, enlarged text, right-to-left menus, reduced motion, a narrow landscape window and a keyboard shortcut immediately after touch. Test legibility with people separately from label fit.
 
 For implementation, use the [component guide](android/docs/DESIGN-SYSTEM.md). For the brief, evidence, rejected approaches and next experiments, open the [design memory](android/docs/DESIGN-MEMORY.md). When a token or interaction changes, reconcile this file with the running app and record why.
