@@ -163,6 +163,19 @@ data class StudyLine(val id: String, val key: String, val forms: Map<String, Stu
     fun token(form: String, offset: Int) = spans.singleOrNull { it[form]?.contains(offset) == true }
     fun highlight(spoken: String, offset: Int?, visible: String): IntRange? {
         val token = offset?.let { token(spoken, it) }
+        // Speech providers can time unannotated personal text. Never infer a
+        // cross-language alignment or change what a tap means from timing alone.
+        if (spoken == visible && offset != null && spans.none { spoken in it }) {
+            val form = forms[spoken] ?: return null
+            if (offset in form.text.indices) {
+                val words = java.text.BreakIterator.getWordInstance(Locale.forLanguageTag(form.language))
+                words.setText(form.text)
+                val start = words.preceding(offset + 1)
+                val end = words.following(offset)
+                if (start >= 0 && end > start && form.text.substring(start, end).any(Char::isLetterOrDigit))
+                    return start until end
+            }
+        }
         return token?.get(visible) ?: if (visible == spoken || (!spoken.startsWith("@") && !visible.startsWith("@")))
             forms[visible]?.text?.indices else null
     }

@@ -26,6 +26,7 @@ import java.io.File
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import com.elgansayer.shimasanpo.core.interop.SpeechTimeline
 
 /** Voice choice rules shared by the renderer and the voice check screen. */
 object VoiceRules {
@@ -64,6 +65,9 @@ class DeviceSpeechRenderer(
     private val cache: ClipCache,
     private val settings: () -> NativeSettings,
 ) : SpeechRenderer {
+
+    private val timelines = android.util.LruCache<String, SpeechTimeline>(128)
+    internal fun boundary(file: String, ms: Long) = timelines.get(file)?.offsetAt(ms.toInt())
 
     private val synths = ConcurrentHashMap<Lang, Synth>()
     private val initLock = Mutex()
@@ -120,10 +124,11 @@ class DeviceSpeechRenderer(
             }
             val tmp = cache.newTempFile()
             try {
-                synth.synthesize(request.text, request.speed, tmp)
+                val timing = synth.synthesize(request.text, request.speed, tmp)
                 val (file, info) = try { cache.publish(key, tmp) } catch (e: Wav.Invalid) {
                     throw SpeechFailure.CorruptAudio("The voice produced unusable audio (${e.message}).")
                 }
+                timelines.put(file.name, timing)
                 RenderedClip(file.toURI().toString(), info.durationMs, key, fromCache = false)
             } finally {
                 tmp.delete()
@@ -162,6 +167,11 @@ class DeviceSpeechRenderer(
 
     private class Synth(private val context: Context, val lang: Lang, val requestedEngine: String, val requestedVoice: String) {
         private lateinit var tts: TextToSpeech
+        private class Timing {
+            @Volatile var rate = 0
+            val marks = java.util.Collections.synchronizedList(mutableListOf<Pair<Int, Int>>())
+        }
+        private val timings = ConcurrentHashMap<String, Timing>()
         private val pending = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
         private val lock = Mutex()
         @Volatile var alive = false
@@ -201,6 +211,12 @@ class DeviceSpeechRenderer(
             }
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String) {}
+                override fun onBeginSynthesis(id: String, hz: Int, format: Int, channels: Int) {
+                    timings[id]?.rate = hz
+                }
+                override fun onRangeStart(id: String, start: Int, end: Int, frame: Int) {
+                    timings[id]?.marks?.add(frame to start)
+                }
                 override fun onDone(utteranceId: String) { pending.remove(utteranceId)?.complete(Unit) }
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String) { pending.remove(utteranceId)?.completeExceptionally(SpeechFailure.Provider("Speech failed.", true)) }
@@ -225,14 +241,20 @@ class DeviceSpeechRenderer(
             pending[id] = done
             tts.setSpeechRate(speed.coerceIn(0.5f, 2f))
             val params = Bundle().apply { putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, id) }
-            val rc = tts.synthesizeToFile(text, params, file, id)
-            if (rc != TextToSpeech.SUCCESS) { pending.remove(id); throw SpeechFailure.Provider("The voice rejected this line.", true) }
+            val timing = Timing()
+            timings[id] = timing
             try {
+                val rc = tts.synthesizeToFile(text, params, file, id)
+                if (rc != TextToSpeech.SUCCESS) throw SpeechFailure.Provider("The voice rejected this line.", true)
                 done.await()
+                SpeechTimeline(timing.rate, timing.marks.toList(), text)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 pending.remove(id)
                 runCatching { tts.stop() }
                 throw e
+            } finally {
+                timings.remove(id)
+                pending.remove(id)
             }
         }
 
