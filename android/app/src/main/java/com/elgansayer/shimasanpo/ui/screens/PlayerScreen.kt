@@ -417,6 +417,7 @@ private fun TransportButtons(model: AppModel, v: PlayerView, showSentence: () ->
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = Space.xs), contentAlignment = Alignment.Center) {
         val compact = maxWidth < 320.dp || Ri.fontScale > 1.3f
         val side = if (compact) 48.dp else 56.dp
+        val playSize = if (maxWidth < 256.dp) 48.dp else if (compact) 64.dp else 76.dp
         val islands = v.islandCount > 1
         Row(
             Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
@@ -427,7 +428,7 @@ private fun TransportButtons(model: AppModel, v: PlayerView, showSentence: () ->
             RiIconButton(
                 when { v.done -> "Play again from the start"; v.playWhenReady -> "Pause"; else -> "Play" },
                 if (v.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                { model.player.playPause() }, size = if (maxWidth < 256.dp) 48.dp else if (compact) 64.dp else 76.dp, iconSize = 40.dp, filled = true,
+                { model.player.playPause() }, size = playSize, iconSize = 40.dp, filled = true,
             )
             RiIconButton("Next line", Icons.Filled.SkipNext, { model.player.nextLine(); showSentence() }, enabled = !v.done, size = side, iconSize = 32.dp)
             if (islands) RiIconButton("Next island", Icons.Filled.FastForward, { model.player.send(Cmd.NEXT_ISLAND); showSentence() }, size = side, iconSize = 28.dp)
