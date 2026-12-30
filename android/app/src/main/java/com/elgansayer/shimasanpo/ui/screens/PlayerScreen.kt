@@ -94,7 +94,6 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.walkCaption
 import com.elgansayer.shimasanpo.ui.withSetting
 import com.elgansayer.shimasanpo.ui.words.EnglishText
-import com.elgansayer.shimasanpo.ui.words.Expandable
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.words.Picker
 import com.elgansayer.shimasanpo.ui.words.asShown
@@ -162,6 +161,7 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
         })
         BoxWithConstraints(Modifier.widthIn(max = playerWidth).fillMaxWidth().weight(1f)) {
             val sideBySide = maxWidth >= 512.dp && maxWidth > maxHeight
+            val compact = maxHeight < 500.dp || Ri.fontScale > 1.3f
             val reading = rememberScrollState()
             val scope = rememberCoroutineScope()
             // Moving the line is a request to read it. Automatic playback should never
@@ -201,17 +201,18 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
                         CurrentIsland(v, openIsland, thumbnail = !showScene, aboveLine = false)
                     }
                     Column(Modifier.width(side)) {
-                        RiCard(padding = 0.dp) { Transport(model, v, ::showSentence) }
+                        RiCard(padding = 0.dp) { Transport(model, v, compact, ::showSentence) }
                         Column(
                             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = Space.md),
                             verticalArrangement = Arrangement.spacedBy(Space.md),
                         ) {
+                            if (compact) LineSlider(model, v, ::showSentence)
                             ListeningTools(model, v, s.walk, openRoutine) { showTimer = true }
                         }
                     }
                 }
             } else {
-                val lineFirst = maxHeight < 400.dp || (maxHeight < 540.dp && Ri.fontScale > 1.3f)
+                val lineFirst = compact
                 Column(body, horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(
                         Modifier.widthIn(max = readingWidth).weight(1f).verticalScroll(reading)
@@ -221,10 +222,11 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
                         if (!lineFirst) CurrentIsland(v, openIsland, thumbnail = !showScene)
                         CurrentLine(model, s, v, line, native.announcePhases, openVoices)
                         if (lineFirst) CurrentIsland(v, openIsland, thumbnail = !showScene, aboveLine = false)
+                        if (compact) LineSlider(model, v, ::showSentence)
                         ListeningTools(model, v, s.walk, openRoutine) { showTimer = true }
                     }
                     HorizontalDivider(color = Ri.c.borderSubtle)
-                    Transport(model, v, ::showSentence)
+                    Transport(model, v, compact, ::showSentence)
                 }
             }
         }
@@ -387,31 +389,38 @@ private fun PhaseLine(v: PlayerView, announce: Boolean) {
 }
 
 @Composable
-private fun Transport(model: AppModel, v: PlayerView, showSentence: () -> Unit) {
-    Box(Modifier.fillMaxWidth().background(Ri.c.surface1), contentAlignment = Alignment.Center) {
-        val id = v.islandId
-        val count = v.islandLineCount
-        if (id != null && count > 1 && !v.done && v.error == null) {
-            androidx.compose.runtime.key(id, count) {
-                SliderRow(
-                    "Line", v.lineInIsland, 1..count, 1, { "$it of $count" },
-                    Modifier.widthIn(max = 560.dp).padding(horizontal = Space.gutter), live = false,
-                    stepControls = { TransportButtons(model, v, showSentence) },
-                    compactValue = if (Ri.fontScale > 1.3f) { n -> "$n / $count" } else null,
-                ) {
-                    model.player.seekInIsland(id, it)
-                    showSentence()
-                }
+private fun Transport(model: AppModel, v: PlayerView, compact: Boolean, showSentence: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Ri.c.surface1), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (!compact) LineSlider(model, v, showSentence)
+        TransportButtons(model, v, showSentence)
+    }
+}
+
+@Composable
+private fun LineSlider(model: AppModel, v: PlayerView, showSentence: () -> Unit) {
+    val id = v.islandId
+    val count = v.islandLineCount
+    if (id != null && count > 1 && !v.done && v.error == null) {
+        androidx.compose.runtime.key(id, count) {
+            SliderRow(
+                "Line", v.lineInIsland, 1..count, 1, { "$it of $count" },
+                Modifier.widthIn(max = 560.dp).padding(horizontal = Space.gutter), live = false,
+                stepControls = {},
+                compactValue = if (Ri.fontScale > 1.3f) { n -> "$n / $count" } else null,
+            ) {
+                model.player.seekInIsland(id, it)
+                showSentence()
             }
-        } else TransportButtons(model, v, showSentence)
+        }
     }
 }
 
 @Composable
 private fun TransportButtons(model: AppModel, v: PlayerView, showSentence: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = Space.xs), contentAlignment = Alignment.Center) {
-        val compact = maxWidth < 320.dp
+        val compact = maxWidth < 320.dp || Ri.fontScale > 1.3f
         val side = if (compact) 48.dp else 56.dp
+        val playSize = if (maxWidth < 256.dp) 48.dp else if (compact) 64.dp else 76.dp
         val islands = v.islandCount > 1
         Row(
             Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
@@ -421,7 +430,7 @@ private fun TransportButtons(model: AppModel, v: PlayerView, showSentence: () ->
             RiIconButton("Previous line", Icons.Filled.SkipPrevious, { model.player.previousLine(); showSentence() }, size = side, iconSize = 32.dp)
             RiIconButton(
                 when { v.done -> "Play again from the start"; v.playWhenReady -> "Pause"; else -> "Play" },
-                { model.player.playPause() }, size = if (compact) 64.dp else 76.dp, filled = true,
+                { model.player.playPause() }, size = playSize, filled = true,
             ) { PlayPauseMark(v.playWhenReady, 40.dp) }
             RiIconButton("Next line", Icons.Filled.SkipNext, { model.player.nextLine(); showSentence() }, enabled = !v.done, size = side, iconSize = 32.dp)
             if (islands) RiIconButton("Next island", Icons.Filled.FastForward, { model.player.send(Cmd.NEXT_ISLAND); showSentence() }, size = side, iconSize = 28.dp)
@@ -430,9 +439,8 @@ private fun TransportButtons(model: AppModel, v: PlayerView, showSentence: () ->
 }
 
 @Composable
-fun RoutineEditor(model: AppModel) {
+private fun RoutineEditor(model: AppModel, openExtras: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
-    val native by model.native.collectAsStateWithLifecycle()
     val w = s.walk
     val routine = Routine.of(w)
     val t = Ri.c
@@ -473,23 +481,31 @@ fun RoutineEditor(model: AppModel) {
         }
 
         Picker("Route", WalkScope.entries.map { it to scopeLabel(it) }, w.scope, { v -> walk { it.copy(scope = v) } })
-        Expandable("Speaking breaks and extras", initiallyOpen = false) {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        LinkRow("Breaks and extras", null, Icons.Filled.Tune, t.blue, openExtras)
+    }
+}
+
+@Composable
+fun RoutineExtrasScreen(model: AppModel, onBack: () -> Unit) {
+    val s by model.learner.collectAsStateWithLifecycle()
+    val native by model.native.collectAsStateWithLifecycle()
+    val w = s.walk
+    fun walk(f: (WalkSettings) -> WalkSettings) = model.update { it.copy(walk = f(it.walk)) }
+    Page("Breaks and extras", onBack) {
+        RiCard {
+            PresetSlider(
+                "Speaking breaks", w.talkEvery, WalkSettings.TALK_EVERY_CHOICES,
+                { if (it == 0) "Off" else "Every $it lines" },
+            ) { v -> walk { it.copy(talkEvery = v) } }
+            if (w.talkEvery > 0) {
                 PresetSlider(
-                    "Speaking breaks", w.talkEvery, WalkSettings.TALK_EVERY_CHOICES,
-                    { if (it == 0) "Off" else "Every $it lines" },
-                ) { v -> walk { it.copy(talkEvery = v) } }
-                if (w.talkEvery > 0) {
-                    PresetSlider(
-                        "Break length", w.talkSeconds, WalkSettings.TALK_SECONDS_CHOICES,
-                        { if (it < 60) "$it s" else "${it / 60} min" },
-                    ) { v -> walk { it.copy(talkSeconds = v) } }
-                    Text("In the break, retell what you heard in Japanese.", style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
-                }
-                Toggle("More speaking time for long sentences", native.longSentenceTime) { on -> model.native { it.copy(longSentenceTime = on) } }
-                Toggle("Mix my personal islands into the course", w.mix) { on -> walk { it.copy(mix = on) } }
-                Toggle("Announce each island's name in English", w.announce) { on -> walk { it.copy(announce = on) } }
+                    "Break length", w.talkSeconds, WalkSettings.TALK_SECONDS_CHOICES,
+                    { if (it < 60) "$it s" else "${it / 60} min" },
+                ) { v -> walk { it.copy(talkSeconds = v) } }
             }
+            Toggle("Extra time for long lines", native.longSentenceTime) { on -> model.native { it.copy(longSentenceTime = on) } }
+            Toggle("Include personal islands", w.mix) { on -> walk { it.copy(mix = on) } }
+            Toggle("Say island names in English", w.announce) { on -> walk { it.copy(announce = on) } }
         }
     }
 }
@@ -500,22 +516,21 @@ private fun TimingSlider(label: String, values: List<Int>, millis: Int, onChange
 
 /** Settings, Playback routine: the Player's routine options, reachable without starting playback. */
 @Composable
-fun RoutineScreen(model: AppModel, onBack: () -> Unit) {
+fun RoutineScreen(model: AppModel, onBack: () -> Unit, openExtras: () -> Unit) {
     Page("Playback routine", onBack) {
-        RiCard { RoutineEditor(model) }
-        Text("Changes apply as you make them.", style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
+        RiCard { RoutineEditor(model, openExtras) }
     }
 }
 
 private fun routineHelp(r: Routine) = when (r) {
-    Routine.GUIDED -> "Japanese, a short pause, the English meaning, time for you to say it, then the Japanese answer."
-    Routine.JA_EN -> "Each line in Japanese, then its English meaning."
-    Routine.EN_JA -> "The English meaning first, then the Japanese."
-    Routine.JA -> "Japanese only. Good once you know the meanings."
-    Routine.EN -> "English meanings only, to preview a route. Not counted as Japanese listening."
+    Routine.GUIDED -> "Japanese → English → Your turn → Japanese"
+    Routine.JA_EN -> "Japanese → English"
+    Routine.EN_JA -> "English → Japanese"
+    Routine.JA -> "Japanese only"
+    Routine.EN -> "Excluded from Japanese listening time."
     Routine.REPEAT -> "Hear the Japanese, then repeat it in the pause."
     Routine.SHADOW -> "Speak along with the Japanese several times."
-    Routine.RECALL -> "Hear the English, say the Japanese, then hear the answer."
+    Routine.RECALL -> "English → Your turn → Japanese"
 }
 
 @Composable

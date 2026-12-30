@@ -155,7 +155,9 @@ Use `Ri.jp` for Japanese and tag the language for screen readers. Keep Japanese,
 
 ## Layout
 
-Use 16dp outer and card padding, 8dp between neighbours, 12dp between cards and 24dp between sections. Place one filled action in each decision area. A tap starts the current walk with working voices. The title opens the lines. The clock sets a limit. Hide the mini player while the current postcard is visible.
+Use 16dp outer and card padding, 8dp between neighbours, 12dp between cards and 24dp between sections. Place one filled action in each decision area. A tap starts the current walk with working voices. The title opens the lines. The clock sets a limit. Only show the mini player on Islands during active playback, once the current postcard has scrolled away. Keep Cards, Quiz and other activities free of walk controls.
+
+On short screens or at large type sizes, keep the play buttons fixed and scroll the line slider with the reading. Give related settings their own pages. Use short switch labels and reserve subtitles for current values or consequences.
 
 Stack actions when labels grow. Let artwork shrink, move beside the content or disappear before it pushes the first action off screen. Pin transport below the text or beside it in a short window. Switch the main tabs to a rail at 600dp wide or 480dp in landscape. Centre the reading area beside it.
 

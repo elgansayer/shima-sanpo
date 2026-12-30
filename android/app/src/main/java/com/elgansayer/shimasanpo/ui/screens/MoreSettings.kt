@@ -91,7 +91,6 @@ import com.elgansayer.shimasanpo.ui.Page
 private fun ReminderCard(model: AppModel) {
     val native by model.native.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    val t = Ri.c
     fun change(f: (com.elgansayer.shimasanpo.data.NativeSettings) -> com.elgansayer.shimasanpo.data.NativeSettings) {
         // The app scope, so leaving the screen cannot drop the save between it and the alarm.
         model.graph.scope.launch {
@@ -115,7 +114,6 @@ private fun ReminderCard(model: AppModel) {
                 change { it.copy(reminderMinute = m) }
             }
         }
-        Text("One notification a day. It may arrive a few minutes late.", style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
     }
 }
 
@@ -161,29 +159,29 @@ fun SettingsScreen(model: AppModel, open: (String) -> Unit) {
                     Icons.Filled.School, t.amber,
                 ) { open("settings/practice") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Playback routine", "Repeats, pauses, answer time and route", Icons.Filled.Tune, t.green) { open("routine") }
+                LinkRow("Playback routine", null, Icons.Filled.Tune, t.green) { open("routine") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("AI and translation", "Translator, Coach, Lab and microphone", Icons.Filled.AutoAwesome, t.pink) { open("ai") }
+                LinkRow("AI and translation", null, Icons.Filled.AutoAwesome, t.pink) { open("ai") }
             }
         }
         Section("Sound") {
             LinkCard {
-                LinkRow("Speed and playback", "Japanese at ${(s.settingNumber("speed") * 100).roundToInt()}%, lock screen, storage", Icons.Filled.Speed, t.blue) { open("settings/audio") }
+                LinkRow("Speed and playback", "Japanese at ${(s.settingNumber("speed") * 100).roundToInt()}%", Icons.Filled.Speed, t.blue) { open("settings/audio") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Offline voices", "Japanese and English voices on this phone", Icons.Filled.RecordVoiceOver, t.violet) { open("voices") }
+                LinkRow("Offline voices", null, Icons.Filled.RecordVoiceOver, t.violet) { open("voices") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Online voices (optional)", "Only with your consent and your own key", Icons.Filled.Cloud, t.amber) { open("providers") }
+                LinkRow("Online voices (optional)", null, Icons.Filled.Cloud, t.amber) { open("providers") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Offline downloads", "Audio for whole levels, without the internet", Icons.Filled.DownloadForOffline, t.green) { open("offline") }
+                LinkRow("Offline downloads", null, Icons.Filled.DownloadForOffline, t.green) { open("offline") }
             }
         }
         Section("Your data") {
             LinkCard {
-                LinkRow("Backup & restore", "Backups, islands in and out, reset", Icons.Filled.Backup, t.blue) { open("backup") }
+                LinkRow("Backup & restore", null, Icons.Filled.Backup, t.blue) { open("backup") }
                 HorizontalDivider(color = t.borderSubtle)
                 PrivacyRow(model)
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("About", "Version ${BuildConfig.VERSION_NAME}, course and licences", Icons.Filled.Info, t.amber) { open("settings/about") }
+                LinkRow("About", "Version ${BuildConfig.VERSION_NAME}", Icons.Filled.Info, t.amber) { open("settings/about") }
             }
         }
     }
@@ -192,27 +190,27 @@ fun SettingsScreen(model: AppModel, open: (String) -> Unit) {
 @Composable
 private fun PrivacyRow(model: AppModel) {
     val context = LocalContext.current
-    LinkRow("Privacy policy", "What stays on this phone and what is sent", Icons.Filled.PrivacyTip, Ri.c.violet) {
+    LinkRow("Privacy policy", null, Icons.Filled.PrivacyTip, Ri.c.violet) {
         if (!WebPages.open(context, WebPages.PRIVACY)) model.toast("No browser was found. The privacy policy is at ${WebPages.PRIVACY}")
     }
 }
 
 /** Settings, Practice and reminders. */
 @Composable
-fun PracticeSettingsScreen(model: AppModel, onBack: () -> Unit) {
+fun PracticeSettingsScreen(model: AppModel, onBack: () -> Unit, openLessons: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     Page("Practice and reminders", onBack) {
         ReminderCard(model)
         OptionCard("Practice rounds") {
-            Toggle("Play the Japanese after answering", s.settingBool("autoAudio")) { on -> model.update { it.withSetting("autoAudio", on) } }
+            Toggle("Play Japanese after answers", s.settingBool("autoAudio")) { on -> model.update { it.withSetting("autoAudio", on) } }
             PresetSlider(
-                "Questions in a round", s.settingString("practiceRound").ifEmpty { "2" },
+                "Questions per round", s.settingString("practiceRound").ifEmpty { "2" },
                 listOf("2", "5", "10", "continuous"), { if (it == "continuous") "Continuous" else it },
             ) { v ->
                 model.update { it.withSetting("practiceRound", v) }
             }
         }
-        com.elgansayer.shimasanpo.ui.lesson.LessonSettingsSection(model)
+        LinkCard { LinkRow("Island lessons", "Sentence set and session size", Icons.Filled.School, Ri.c.blue, openLessons) }
     }
 }
 
@@ -228,13 +226,13 @@ fun AudioSettingsScreen(model: AppModel, onBack: () -> Unit) {
         OptionCard("Speech") {
             SpeedSlider(s.settingNumber("speed")) { v -> model.update { it.withSetting("speed", v) } }
         }
-        OptionCard("Playback", "Playback continues with the screen off. The app never keeps the screen awake.") {
+        OptionCard("Playback") {
             OptionChoice("Lock screen and notification", listOf("full" to "Show sentences", "private" to "Island and line only"), native.lockScreenText) { v -> model.native { it.copy(lockScreenText = v) } }
-            Toggle("Announce each phase to TalkBack", native.announcePhases, help = "Reads “Japanese”, “Your turn” and so on in the Player.") { on -> model.native { it.copy(announcePhases = on) } }
+            Toggle("TalkBack phase cues", native.announcePhases) { on -> model.native { it.copy(announcePhases = on) } }
         }
         OptionCard(
             "Storage",
-            "Spoken audio is kept so lines replay instantly: " + (if (cacheBytes < 0) "…" else "%.1f MB".format(cacheBytes / 1_048_576.0)) + " used. Offline downloads are separate.",
+            "Audio cache · " + (if (cacheBytes < 0) "…" else "%.1f MB".format(cacheBytes / 1_048_576.0)) + " used",
         ) {
             PresetSlider("Cache limit", native.cacheCapMb, listOf(100, 300, 1000), { if (it == 1000) "1 GB" else "$it MB" }) { v ->
                 scope.launch { model.graph.prefs.update { it.copy(cacheCapMb = v) }; withContext(Dispatchers.IO) { model.graph.cache.trim() } }

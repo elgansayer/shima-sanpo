@@ -189,7 +189,7 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
         if (onboarding) {
             // Keep the way in steady while Android checks the voices in the background.
             if (!startFirst) start()
-            Text("Lessons use offline voices on this phone. No account needed.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+            Text("Offline voices · No account needed", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
             RiCard(padding = 0.dp) {
                 LinkRow("Text and display", "Make it comfortable to read", Icons.Filled.FormatSize, t.blue) { model.displayOpen.value = true }
             }
@@ -225,7 +225,7 @@ private fun VoiceDetails(model: AppModel, ja: VoiceStatus?, en: VoiceStatus?, ch
             if (check != null) SecondaryButton("Check again", check)
             SecondaryButton("Text-to-speech settings", { open(context, Intent("com.android.settings.TTS_SETTINGS")) })
         }
-        Text("At startup, the app picks the highest-rated offline voice unless you’ve saved a choice. Choose a voice to hear it before saving.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+        Text("At startup, the app picks the highest-rated offline voice unless you’ve saved a choice. Tap a voice to preview it.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
         ja?.let { LanguageCard(model, "Japanese", Lang.JA, it) }
         en?.let { LanguageCard(model, "English", Lang.EN, it) }
     }
