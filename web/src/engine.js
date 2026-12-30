@@ -327,7 +327,7 @@
       check(signal);
       return { blob: blob, cached: false, stored: saved, provider: c.provider, lang: lang };
     }
-    async playBlob(blob, speed, signal) {
+    async playBlob(blob, speed, signal, position) {
       check(signal);
       return new Promise(function (resolve, reject) {
         let audio, url, settled = false, clearWatchdog = function () {};
@@ -335,13 +335,16 @@
           if (settled) return;
           settled = true; clearWatchdog();
           signal.removeEventListener('abort', cancel);
-          if (audio) { audio.onended = audio.onerror = null; try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (_) {} }
+          if (audio) { audio.onended = audio.onerror = audio.onplaying = audio.ontimeupdate = audio.onseeked = null; try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (_) {} }
           if (url) URL.revokeObjectURL(url);
           error ? reject(error) : resolve();
         }
         function cancel() { finish(abortError()); }
         try {
           url = URL.createObjectURL(blob); audio = new Audio(url);
+          if (position) audio.onplaying = audio.ontimeupdate = audio.onseeked = () => {
+            if (!settled) position(null, audio.currentTime / audio.duration);
+          };
           audio.playbackRate = speed;
           audio.preservesPitch = true;
           audio.onended = function () { finish(); };
@@ -354,7 +357,7 @@
         } catch (_) { finish(new Error('Audio playback is unavailable in this browser.')); }
       });
     }
-    async browserSpeak(text, lang, speed, signal, settings) {
+    async browserSpeak(text, lang, speed, signal, settings, position) {
       if (!g.speechSynthesis || !g.SpeechSynthesisUtterance) throw new Error('Device speech is unavailable here. Choose a neural voice in Settings.');
       let voices = this.voices();
       const matching = function (v) { return (v.lang || '').toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()); };
@@ -378,10 +381,16 @@
         function finish(error) {
           if (settled) return; settled = true; clearWatchdog();
           signal.removeEventListener('abort', cancel);
-          utterance.onend = utterance.onerror = null;
+          utterance.onend = utterance.onerror = utterance.onboundary = utterance.onstart = null;
           error ? reject(error) : resolve();
         }
         function cancel() { finish(abortError()); try { g.speechSynthesis.cancel(); } catch (_) {} }
+        if (position) {
+          utterance.onstart = () => { if (!settled) position(null); };
+          utterance.onboundary = event => {
+            if (!settled && event.name === 'word') position(event.charIndex);
+          };
+        }
         utterance.onend = function () { finish(); };
         utterance.onerror = function (e) {
           if (signal.aborted || e.error === 'canceled' || e.error === 'interrupted') finish(abortError());
@@ -407,16 +416,16 @@
           try {
             const clip = await this.audioBlob(String(text), settings, signal);
             cached = clip.cached;
-            await this.playBlob(clip.blob, speed, signal);
+            await this.playBlob(clip.blob, speed, signal, options.position);
           } catch (error) {
             check(signal);
             this.status(error.message + ' Trying the device voice.');
             provider = 'browser'; cached = false;
-            await this.browserSpeak(String(text), lang, speed, signal, settings);
+            await this.browserSpeak(String(text), lang, speed, signal, settings, options.position);
           }
         } else {
           provider = 'browser';
-          await this.browserSpeak(String(text), lang, speed, signal, settings);
+          await this.browserSpeak(String(text), lang, speed, signal, settings, options.position);
         }
         check(signal);
         this.status(names[provider] + (cached ? ' · saved audio' : ''));

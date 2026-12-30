@@ -229,7 +229,11 @@
           }
           if(mode==='recall'&&!english&&!ui.walkReveal){ui.walkReveal=true;render();}
           playerStatus(english?(clip.phase==='title'?'Next island':clip.phase==='translation'?'Listen in English':'English prompt'):mode==='shadow'&&!clip.rep?'Listen first':mode==='shadow'?`Speak along · ${clip.rep+1} of ${S.settings.shadowReps}`:'Listen in Japanese');
-          const result=await play(clip.text,{signal,lang:clip.lang});
+          const paint=walkHighlight(s,clip,signal);
+          let result;
+          try{result=await play(clip.text,{signal,lang:clip.lang,position:paint});}
+          finally{paint?.clear();}
+
           if(signal.aborted)return;
           if(!result?.completed){ui.walkFailed=true;return;}
           if(!english)walkCredit(s,clip.phase==='finish',mode);
@@ -347,6 +351,55 @@
     if(wasPlaying&&!w.done)return walkPlay();
   }
 
+  // Character offsets belong to the spoken form. Resolve them before mapping
+  // to the learner's spelling and Latin reading. Never search by word value.
+  function walkHighlight(s,clip,signal){
+    if(clip.phase==='title'||typeof document.querySelectorAll!=='function')return;
+    try{if(localStorage.getItem('islands:highlight')==='off')return;}catch{}
+    const en=clip.lang.startsWith('en'), text=clip.text;
+    const spans=en?[...text.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)].map(m=>[m.index,m[0].length]):[];
+    if(!en){
+      let cursor=0;
+      for(const [i,word] of s.tokens.entries()){
+        const part=ui.kanjiToken(s,i,true);
+        while(cursor<text.length&&/\s/.test(text[cursor]))cursor++;
+        if(!part||!text.startsWith(part,cursor)){spans.length=0;break;}
+        spans.push([cursor,word.kana.length]);
+        cursor+=part.length;
+      }
+    }
+    const total=spans.reduce((sum,p)=>sum+p[1],0);
+    let marked=[];
+    function clear(){for(const node of marked)node.classList.remove('reading-now');marked=[];}
+    function paint(offset,fraction){
+      clear();
+      if(signal.aborted)return;
+      let i=-1;
+      if(offset!=null)i=spans.findLastIndex(p=>p[0]<=offset);
+      else if(Number.isFinite(fraction)){
+        let remaining=Math.min(.999999,fraction)*total;
+        i=spans.findIndex(p=>(remaining-=p[1])<0);
+      }
+      const attr=en?'data-english-at':'data-japanese-at';
+      const selector=i<0?'['+attr+']':'['+attr+'="'+i+'"]';
+      marked=Array.from(document.querySelectorAll('.walk-script '+selector));
+      for(const node of marked)node.classList.add('reading-now');
+    }
+    paint.clear=clear;
+    return paint;
+  }
+  function walkText(s){
+    const mark=(i,value)=>'<span data-japanese-at="'+i+'">'+value+'</span>';
+    const jp=s.tokens.map((_,i)=>mark(i,ui.kanjiToken(s,i))).join(S.settings.spacing?' ':'')+
+      esc(s.end||s.ttsText?.match(/[？！!?]$/)?.[0]||'。');
+    const latin=s.tokens.map((t,i)=>mark(i,esc(t.romaji||''))).join(' ');
+    let en='',at=0,i=0;
+    for(const m of s.english.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)){
+      en+=esc(s.english.slice(at,m.index))+'<span data-english-at="'+i+++'">'+esc(m[0])+'</span>';
+      at=m.index+m[0].length;
+    }
+    return {jp,latin,en:en+esc(s.english.slice(at))};
+  }
   function walkView(){
     if(!trail)walkLoad(S.walk.id||firstFor(course.next()));
     const w=S.walk, {ids,at,meta,islands}=trail,s=ids[at];
@@ -355,6 +408,7 @@
     const undo=ui.walkUndo?button('undo','',icon('undo',16)+' Undo skip'):'';
     const back=`<div class="route-flex route-top"><button class="btn" data-action="course-map">${icon('waves')} Island map</button>${undo}</div>`;
     if(!s)return `<div class="journey route-narrow">${back}<section class="card route-intro"><h1>No lines left in this playlist</h1><p>Bring back an island or a line, or choose a different starting point on the map.</p>${w.scope!=='all'?button('scope','all','All islands'):''}</section></div>`;
+    const script=walkText(s);
     const {u,number,lines,first}=meta.get(s.islandId),next=islands[number+1],n=lines.indexOf(s)+1;
     const guided=!!course.lesson(u.id),playing=runKind==='walk'||backgroundKind==='walk'&&background.state.status==='playing';
     const recall=w.mode==='recall',shadow=w.mode==='shadow',repeat=w.mode==='repeat',hidden=(playing&&w.mode==='listen'&&w.order==='guided'&&ui.hideModel)||recall&&(!playing||!ui.walkReveal);
@@ -385,8 +439,8 @@
         ${ui.walkFailed?'<button class="btn" data-action="settings">Choose an audio voice</button>':''}
         <div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>
         <div class="walk-script">
-        ${hidden?'':`<div class="kana" lang="ja">${kanji.sentence(s)}</div>${S.settings.romaji?`<p class="romaji">${esc(romaji(s))}</p>`:''}`}
-        <p class="english">${esc(s.english)}</p>${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
+        ${hidden?'':`<div class="kana" lang="ja">${script.jp}</div>${S.settings.romaji?`<p class="romaji">${script.latin}</p>`:''}`}
+        <p class="english">${script.en}</p>${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
         <div class="route-actions walk-actions">${favButton(s)}${button('park','','I know this line')}${button('skip','','I know this island')}</div>
       </section>
       <div class="route-flex walk-next"><span>${next?'Next island · '+esc(next.name):'Final island in this playlist'}</span>

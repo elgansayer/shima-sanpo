@@ -298,3 +298,18 @@ test('Stop while hidden cancels existing device speech and cleans up without rep
   assert.equal(r.document.count(), 0);
   assert.equal(r.clock.tasks.size, 0);
 });
+
+test('Japanese walk reports spoken offsets and ignores late events after cancellation', async () => {
+  const r = runtime({provider:'browser'});
+  const seen = [];
+  const pending = r.engine.speak('私はケンです。', {position:at=>seen.push(at)});
+  const u = r.utterances[0];
+  u.onstart();
+  const boundary = u.onboundary;
+  boundary({name:'word',charIndex:0});
+  boundary({name:'word',charIndex:2});
+  r.engine.stop();
+  boundary({name:'word',charIndex:4});
+  assert.equal((await pending).canceled,true);
+  assert.deepEqual(seen,[null,0,2]);
+});

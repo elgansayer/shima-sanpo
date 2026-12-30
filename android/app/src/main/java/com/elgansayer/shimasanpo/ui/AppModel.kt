@@ -15,6 +15,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import com.elgansayer.shimasanpo.playback.spokenFrame
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.source.SilenceMediaSource
@@ -246,6 +247,7 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
     private var done: ((Boolean) -> Unit)? = null
 
     private fun finish(completed: Boolean) {
+        model.graph.previewFrame = null
         val d = done
         done = null
         d?.invoke(completed)
@@ -313,6 +315,13 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
                 return@launch
             }
             parts = list
+            model.graph.previewFrame = frame@{
+                val tag = exo.currentMediaItem?.mediaId ?: return@frame null
+                if (!tag.endsWith("/speech")) return@frame null
+                val part = parts.getOrNull(tag.substringBefore('/').toIntOrNull() ?: -1) ?: return@frame null
+                val id = part.lineId ?: key.removeSuffix("/${part.lang.tag}").takeIf { it != key }
+                exo.spokenFrame(model.graph.deviceRenderer, id, part.text, part.lang)
+            }
             exo.setMediaSources(sources)
             exo.prepare()
             exo.play()
@@ -327,7 +336,7 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
         finish(false)
     }
 
-    fun release() = exo.release()
+    fun release() { stop(); exo.release() }
 }
 
 /**

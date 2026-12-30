@@ -1,3 +1,4 @@
+import {segments} from "./segments.mjs";
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const rows = readFileSync(new URL('lessons.txt',import.meta.url),'utf8').trim().split('\n').map(row=>row.split('|'));
@@ -29,6 +30,7 @@ export function* starters() {
         translation:basics?Object.fromEntries(rows.map(other=>[other[0],other[field]])):{en:row[field+1],fr:row[field+2]},
         forms:forms(language,basics?i:i+5)
       }));
+      for(const item of items) item.spans=segments(item,language);
       yield {id,language,title:name,meanings:Object.keys(items[0].translation),
         pack:{format:'island-pack',version:2,language,app:{id:'renshuu-islands',name:'Shima Sanpo'},islands:[{id,name,items}]}};
     }

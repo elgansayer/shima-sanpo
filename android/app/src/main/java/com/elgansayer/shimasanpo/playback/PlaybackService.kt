@@ -48,6 +48,13 @@ class PlaybackService : MediaSessionService() {
         coordinator = LessonCoordinator(scope, g.ready, g.prefs, g.native, g.renderer, sink, g.clock)
         player = LessonPlayer(mainLooper, coordinator) { g.native.value.lockScreenText == "private" }
 
+        g.lessonFrame = frame@{
+            val state = coordinator.engine.state.value
+            val clip = state.clip ?: return@frame null
+            if (state.inGap || state.done || state.error != null || clip.phase.web == "title") return@frame null
+            sink.player.spokenFrame(g.deviceRenderer, state.line?.id, clip.text, clip.lang)
+        }
+
         val open = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(MainActivity.EXTRA_OPEN_PLAYER, true),
@@ -157,6 +164,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        graph.lessonFrame = null
         coordinator.engine.pause()
         session?.run { release() }
         session = null

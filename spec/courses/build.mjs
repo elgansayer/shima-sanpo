@@ -18,7 +18,7 @@ courses.push({id:'saludos', language:'es', meanings:['fr'], title:'Saludos · es
   description:'Saludos cotidianos', capabilities:['read','walk','review'], audio:'espeak-ng', schema:2, version:2,
   ...artifact('saludos','json',narrated(JSON.parse(readFileSync(new URL('hola.json',import.meta.url)))))});
 for (const {pack,...info} of starters()) {
-  courses.push({...info,description:info.title,capabilities:["read","walk","review"],schema:2,version:2,audio:'espeak-ng',
+  courses.push({...info,description:info.title,capabilities:["read","walk","review"],schema:2,version:3,audio:'espeak-ng',
     ...artifact(info.id,"json",narrated(pack))});
 }
 if (process.argv[3]) {

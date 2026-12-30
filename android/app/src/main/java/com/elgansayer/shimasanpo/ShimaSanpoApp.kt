@@ -1,5 +1,7 @@
 package com.elgansayer.shimasanpo
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 import android.app.Application
 import android.content.Context
 import com.elgansayer.shimasanpo.ai.AiHelper
@@ -81,6 +83,15 @@ class AppGraph(private val app: Application) {
     /** Recorded voices. The bundled list is empty until packs are published; then nothing about them is shown. */
     val packs = VoicePacks(File(app.noBackupFilesDir, "voice-packs"), VoicePack.catalog(app.assets.open("voice-packs.json").use { it.readBytes().decodeToString() }), cache)
     /** Device voices unless the learner chose a recorded voice or a consented provider; never falls back silently. */
+    internal var lessonFrame: (() -> com.elgansayer.shimasanpo.playback.SpokenFrame?)? = null
+    internal var previewFrame: (() -> com.elgansayer.shimasanpo.playback.SpokenFrame?)? = null
+    internal val spoken = kotlinx.coroutines.flow.flow {
+        while (true) {
+            emit((previewFrame ?: lessonFrame)?.invoke())
+            kotlinx.coroutines.delay(45)
+        }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Main.immediate)
+        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(0, 0), null)
     val renderer = RoutedSpeechRenderer(deviceRenderer, providerRenderer, packs, { providerPrefs.current().packVoice })
     /** Audio downloaded ahead for offline use (Settings, Offline downloads). */
     val offline by lazy { com.elgansayer.shimasanpo.offline.OfflineDownloads(this) }

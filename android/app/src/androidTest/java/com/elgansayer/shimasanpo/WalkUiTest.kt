@@ -338,6 +338,25 @@ class WalkUiTest {
     }
 
     @Test
+    fun spokenWordAdvancesInVisiblePlayer() {
+        tap("Resume audio")
+        rule.waitFor("Sleep timer")
+        val offsets = mutableMapOf<String, MutableSet<String>>()
+        val active = SemanticsMatcher("spoken Japanese") {
+            it.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith("speech-offset-") == true
+        }
+        rule.waitUntil(40_000) {
+            for (node in rule.onAllNodes(active, useUnmergedTree = true).fetchSemanticsNodes()) {
+                val text = node.config[SemanticsProperties.Text].first().text
+                offsets.getOrPut(text) { mutableSetOf() }.add(node.config[SemanticsProperties.TestTag])
+            }
+            offsets.values.any { it.size >= 2 }
+        }
+        rule.runOnUiThread { model.player.stop() }
+        rule.waitUntil(10_000) { rule.onAllNodes(active, useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
     fun resumeKeepsScopeAndSeekingKeepsPausedPlaybackPaused() {
         tap("Resume audio")
         rule.waitFor("Sleep timer")

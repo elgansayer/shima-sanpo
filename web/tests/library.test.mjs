@@ -73,3 +73,16 @@ test('narration is scoped to a form and uses authored word offsets',()=>{
     assert.throws(()=>validate(pack));
   }
 });
+
+test('starter timing spans keep translations independent and align Japanese readings',()=>{
+  const packs=[...starters()];
+  const item=packs.find(p=>p.id==='ja-idioms').pack.islands[0].items[0];
+  assert.deepEqual(token(item,'text',2).kana,[3,4]);
+  assert.deepEqual(token(item,'text',2).romaji,[8,10]);
+  assert.equal(token(item,'@en',0).text,undefined);
+  for(const {pack} of packs)
+    for(const line of pack.islands[0].items) {
+      assert(line.spans.some(s=>s.text));
+      for(const tag of Object.keys(line.translation)) assert(line.spans.some(s=>s['@'+tag]));
+    }
+});
