@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Выбрать язык</string>
+    <string name="lib_ui">Язык приложения</string>
+    <string name="lib_code">Название или код языка</string>
+    <string name="lib_all">Все языки</string>
+    <string name="lib_previous">Предыдущая строка</string>
+    <string name="lib_speed">Скорость воспроизведения</string>
+    <string name="lib_add_line">Добавить строку</string>
+    <string name="lib_edit_list">Изменить списком</string>
+    <string name="lib_edit_pairs">Изменить по парам</string>
+    <string name="lib_remove_line">Удалить строку</string>
+    <string name="lib_no_language">Подходящий язык не найден</string>
+    <string name="lib_catalog_error">Не удалось загрузить курсы</string>
+    <string name="lib_retry">Повторить</string>
+    <string name="lib_decrease">Уменьшить · %1$s</string>
+    <string name="lib_increase">Увеличить · %1$s</string>
     <string name="lib_learn">Язык изучения</string>
     <string name="lib_mean">Значения</string>
     <string name="lib_create">Создать</string>

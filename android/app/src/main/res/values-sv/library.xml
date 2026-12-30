@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">Välj ett språk</string>
+    <string name="lib_ui">Appspråk</string>
+    <string name="lib_code">Språknamn eller språkkod</string>
+    <string name="lib_all">Alla språk</string>
+    <string name="lib_previous">Föregående rad</string>
+    <string name="lib_speed">Uppspelningshastighet</string>
+    <string name="lib_add_line">Lägg till rad</string>
+    <string name="lib_edit_list">Redigera som lista</string>
+    <string name="lib_edit_pairs">Redigera parvis</string>
+    <string name="lib_remove_line">Ta bort rad</string>
+    <string name="lib_no_language">Inget matchande språk</string>
+    <string name="lib_catalog_error">Det gick inte att ladda kurserna</string>
+    <string name="lib_retry">Försök igen</string>
+    <string name="lib_decrease">Minska · %1$s</string>
+    <string name="lib_increase">Öka · %1$s</string>
     <string name="lib_learn">Studiespråk</string>
     <string name="lib_mean">Betydelser</string>
     <string name="lib_create">Skapa</string>

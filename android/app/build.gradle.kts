@@ -42,6 +42,9 @@ android {
         keyPassword = providers.gradleProperty("riKeyPassword").orNull
     }
 
+    // The library can switch its menus offline, independently of the system locale.
+    bundle { language { enableSplit = false } }
+
     buildTypes {
         debug {
             applicationIdSuffix = ""

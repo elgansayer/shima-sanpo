@@ -89,6 +89,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -103,6 +105,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.theme.Accent
 import com.elgansayer.shimasanpo.ui.theme.Radius
+import com.elgansayer.shimasanpo.R
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.tagged
@@ -441,9 +444,14 @@ fun SliderRow(
         }
         if (help != null) Text(help, style = MaterialTheme.typography.bodySmall)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            val name = label.replaceFirstChar { it.lowercase() }
+            val name = if (LocalResources.current.configuration.locales[0].language == "en") {
+                label.replaceFirstChar { it.lowercase() }
+            } else label
             if (stepControls == null) {
-                RiIconButton("Decrease $name", Icons.Filled.Remove, { spoken = true; set(draft - buttonStep, true) }, enabled = draft > range.first, outlined = true)
+                RiIconButton(
+                    stringResource(R.string.lib_decrease, name), Icons.Filled.Remove,
+                    { spoken = true; set(draft - buttonStep, true) }, enabled = draft > range.first, outlined = true,
+                )
             } else {
                 Text(
                     compactValue?.invoke(draft) ?: "$label ${show(draft)}",
@@ -464,7 +472,10 @@ fun SliderRow(
                 track = { SliderTrack(it.coercedValueAsFraction, intervals) },
             )
             if (stepControls == null) {
-                RiIconButton("Increase $name", Icons.Filled.Add, { spoken = true; set(draft + buttonStep, true) }, enabled = draft < range.last, outlined = true)
+                RiIconButton(
+                    stringResource(R.string.lib_increase, name), Icons.Filled.Add,
+                    { spoken = true; set(draft + buttonStep, true) }, enabled = draft < range.last, outlined = true,
+                )
             }
         }
         stepControls?.invoke()

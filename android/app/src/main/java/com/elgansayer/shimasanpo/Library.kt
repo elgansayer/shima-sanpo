@@ -1,6 +1,7 @@
 package com.elgansayer.shimasanpo
 
 import android.content.Context
+import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.progress.ProgressRecord
 import kotlinx.serialization.json.*
 import com.elgansayer.shimasanpo.core.interop.*
@@ -48,7 +49,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     fun packs() = personalPacks(imported()) + files(courses)
 
     fun grade(key: String, record: ProgressRecord) {
-        records.edit().putString(key, record.compactJson().toString()).apply()
+        records.edit { putString(key, record.compactJson().toString()) }
     }
 
     fun reviews(): Map<String, ProgressRecord> = imported().reviews + records.all.mapValues { (_, value) ->

@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.R
 import com.elgansayer.shimasanpo.ui.theme.Ri
@@ -60,7 +61,8 @@ internal fun showActionFirst(): Boolean {
 /** Keep the first action next to the view on a landscape phone, above the fold. */
 @Composable
 internal fun IslandPostcard(
-    progress: Float?, modifier: Modifier = Modifier, islandId: String? = null, content: @Composable () -> Unit,
+    progress: Float?, modifier: Modifier = Modifier, islandId: String? = null, arrive: Boolean = true,
+    content: @Composable () -> Unit,
 ) {
     RiCard(modifier, padding = 0.dp) {
         if (progress == null) {
@@ -79,12 +81,12 @@ internal fun IslandPostcard(
                 // Measure the text first. A longer lesson name or larger font grows the view with it.
                 val picture = .36f
                 Box(Modifier.matchParentSize()) {
-                    IslandScene(progress, Modifier.fillMaxWidth(picture).fillMaxHeight(), islandId, arrive = true)
+                    IslandScene(progress, Modifier.fillMaxWidth(picture).fillMaxHeight(), islandId, arrive = arrive)
                 }
                 Box(Modifier.fillMaxWidth().padding(start = maxWidth * picture)) { content() }
             } else {
                 Column {
-                    IslandScene(progress, Modifier.fillMaxWidth().aspectRatio(3f), islandId, arrive = true)
+                    IslandScene(progress, Modifier.fillMaxWidth().aspectRatio(3f), islandId, arrive = arrive)
                     content()
                 }
             }
@@ -98,7 +100,9 @@ internal fun IslandPostcard(
  * All motion is finite and follows Android's animator duration scale.
  */
 @Composable
-internal fun IslandScene(progress: Float, modifier: Modifier, islandId: String?, arrive: Boolean = false) {
+internal fun IslandScene(
+    progress: Float, modifier: Modifier, islandId: String?, arrive: Boolean = false, insetHeight: Dp? = null,
+) {
     val route = progress.coerceIn(0f, 1f)
     val boat = remember(islandId) { Animatable(route) }
     LaunchedEffect(boat, route) {
@@ -108,7 +112,7 @@ internal fun IslandScene(progress: Float, modifier: Modifier, islandId: String?,
     val otter = painterResource(R.drawable.otter_boat)
     val foam = if (Ri.c.dark) Ri.c.blue.fg else Ri.c.onPrimary
     val light = if (Ri.c.dark) Ri.c.amber.fg else Ri.c.amber.container
-    Box(modifier.sharedIsland(islandId).clipToBounds()) {
+    Box(modifier.sharedIsland(islandId, insetHeight).clipToBounds()) {
         Image(
             painterResource(if (Ri.c.dark) R.drawable.island_night else R.drawable.island_day),
             contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,

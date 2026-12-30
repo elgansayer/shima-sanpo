@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">भाषा चुनें</string>
+    <string name="lib_ui">ऐप की भाषा</string>
+    <string name="lib_code">भाषा का नाम या कोड</string>
+    <string name="lib_all">सभी भाषाएँ</string>
+    <string name="lib_previous">पिछली पंक्ति</string>
+    <string name="lib_speed">प्लेबैक की गति</string>
+    <string name="lib_add_line">पंक्ति जोड़ें</string>
+    <string name="lib_edit_list">सूची में बदलाव करें</string>
+    <string name="lib_edit_pairs">जोड़ियों में बदलाव करें</string>
+    <string name="lib_remove_line">पंक्ति हटाएँ</string>
+    <string name="lib_no_language">कोई मेल खाती भाषा नहीं मिली</string>
+    <string name="lib_catalog_error">कोर्स लोड नहीं हो सके</string>
+    <string name="lib_retry">फिर से कोशिश करें</string>
+    <string name="lib_decrease">%1$s घटाएँ</string>
+    <string name="lib_increase">%1$s बढ़ाएँ</string>
     <string name="lib_learn">अध्ययन भाषा</string>
     <string name="lib_mean">अर्थ</string>
     <string name="lib_create">बनाएँ</string>

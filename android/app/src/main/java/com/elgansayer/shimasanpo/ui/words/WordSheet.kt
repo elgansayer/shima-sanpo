@@ -320,7 +320,10 @@ private fun IslandPicker(model: AppModel, s: UserState, word: WordToSave, close:
 @Composable
 internal fun WordSheet(close: () -> Unit, body: @Composable () -> Unit) {
     RiSheet(close, Ri.c.surface1) {
-        Column(Modifier.fillMaxWidth().padding(Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Space.gutter),
+            verticalArrangement = Arrangement.spacedBy(Space.xs),
+        ) {
             body()
         }
     }

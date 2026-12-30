@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">言語を選ぶ</string>
+    <string name="lib_ui">アプリの言語</string>
+    <string name="lib_code">言語名または言語コード</string>
+    <string name="lib_all">すべての言語</string>
+    <string name="lib_previous">前の行</string>
+    <string name="lib_speed">再生速度</string>
+    <string name="lib_add_line">行を追加</string>
+    <string name="lib_edit_list">リストで編集</string>
+    <string name="lib_edit_pairs">ペアで編集</string>
+    <string name="lib_remove_line">行を削除</string>
+    <string name="lib_no_language">一致する言語がありません</string>
+    <string name="lib_catalog_error">コースを読み込めませんでした</string>
+    <string name="lib_retry">もう一度試す</string>
+    <string name="lib_decrease">%1$sを減らす</string>
+    <string name="lib_increase">%1$sを増やす</string>
     <string name="lib_learn">学習言語</string>
     <string name="lib_mean">意味</string>
     <string name="lib_create">作成</string>

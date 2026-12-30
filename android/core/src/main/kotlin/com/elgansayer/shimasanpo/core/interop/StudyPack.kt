@@ -8,6 +8,8 @@ import java.util.UUID
 data class StudyPack(val source: JsonObject, val language: String, val islands: List<StudyIsland>) {
     val activities = source["capabilities"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet() ?: setOf("read", "walk", "review")
     companion object {
+        const val MAX_LINES = 5000
+
         fun tag(value: String): String {
             require(value.isNotBlank())
             Locale.Builder().setLanguageTag(value)
@@ -112,7 +114,7 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
                     val origin = row["origin"]?.jsonObject
                     StudyLine(row.id(), if (origin == null) "$app/${row.id()}" else "${origin.string("app").also { require(it.matches(ID)) }}/${origin.id()}", forms, spans, legacy.map { it.jsonObject["gloss"]?.jsonPrimitive?.content })
                 }
-                require(items.size in 1..5000 && items.distinctBy { it.id }.size == items.size)
+                require(items.size in 1..MAX_LINES && items.distinctBy { it.id }.size == items.size)
                 StudyIsland("$app/${island.id()}", island.string("name"), items)
             }
             require(islands.size in 1..300 && islands.distinctBy { it.key }.size == islands.size)

@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">เลือกภาษา</string>
+    <string name="lib_ui">ภาษาของแอป</string>
+    <string name="lib_code">ชื่อหรือรหัสภาษา</string>
+    <string name="lib_all">ทุกภาษา</string>
+    <string name="lib_previous">บรรทัดก่อนหน้า</string>
+    <string name="lib_speed">ความเร็วในการเล่น</string>
+    <string name="lib_add_line">เพิ่มบรรทัด</string>
+    <string name="lib_edit_list">แก้ไขเป็นรายการ</string>
+    <string name="lib_edit_pairs">แก้ไขเป็นคู่</string>
+    <string name="lib_remove_line">ลบบรรทัด</string>
+    <string name="lib_no_language">ไม่พบภาษาที่ตรงกัน</string>
+    <string name="lib_catalog_error">โหลดหลักสูตรไม่ได้</string>
+    <string name="lib_retry">ลองอีกครั้ง</string>
+    <string name="lib_decrease">ลด%1$s</string>
+    <string name="lib_increase">เพิ่ม%1$s</string>
     <string name="lib_learn">ภาษาที่เรียน</string>
     <string name="lib_mean">ความหมาย</string>
     <string name="lib_create">สร้าง</string>

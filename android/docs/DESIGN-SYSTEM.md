@@ -188,8 +188,10 @@ bars. A shape nested in another uses the outer radius minus the inset.
   text settings. Show the scene in one place at a time.
 - The reading otter accompanies a quiet state. Reserve the star for a finished walk, a completed round or a goal.
   Always spell out the result. The illustrations are decorative and have no accessibility focus.
-- Use [the motion study](DESIGN-MOTION.md) for recordings, timings and decisions. The 380 ms
-  shared picture connects Welcome to Islands and the current island to Player. Keep it within
+- Switch routes, tabs and Back immediately. Set the navigation host and the welcome transition
+  explicitly. Keep incoming text and controls fully opaque. Avoid the default crossfade.
+- Use [the motion study](DESIGN-MOTION.md) for recordings, timings and decisions. The 180 ms
+  picture movement connects the current island to Player. Welcome switches directly. Keep the picture within
   the visible reading area. A clipped view or a thumbnail below the sentence stays local.
 - The boat arrives in 850 ms, changes line in 600 ms and leaves a short wake. The star takes
   780 ms. One glint belongs to the lantern room on arrival. Keep all illustrations quiet at rest.
@@ -201,6 +203,22 @@ bars. A shape nested in another uses the outer radius minus the inset.
   animation scale and show a complete result after restoration or when motion is off.
 
 ## Navigation
+
+### Multilingual library
+
+- On an empty installation, show one `IslandPostcard` with a language pair and Find courses.
+  With a matching island, the primary button opens it. The search action moves below the island list.
+  The menu language controls labels and layout direction. It leaves both study languages alone.
+- Keep language names searchable with and without accents. Show a translation matching the learner
+  first, with the remaining count and size. Explain missing translations before Download.
+- Use one original and one optional meaning to start a personal island. Hold large drafts in the
+  view model through rotation. Keep Save above the keyboard and offer a list for bulk input.
+- Share the real bookmark between library and reader. A line slider needs two or more lines.
+  Keep arrows for precision. A single line gets the action by itself. During recall, keep the
+  answer out of accessibility focus until revealed. Keep the current answer through a resize.
+- Use native navigation without page animations. See [the library study](DESIGN-LIBRARY.md).
+
+### Extended Japanese course
 
 - Tabs: Islands, Study, Review, Progress, Settings. Study gathers the learning tools in titled groups;
   Settings is a tab root. Screens opened from a tab keep that tab highlighted.

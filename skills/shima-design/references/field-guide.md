@@ -19,6 +19,8 @@ Capture the current experience before drawing a replacement. Use the same starti
 | Completion | A success screen that vanishes, a queue that shrinks or unsaved work | Finish the last item, rotate or resize, then repeat the final action. |
 | Expert use | An everyday tool moved behind several menus | Repeat the frequent adjustment. Count the taps, precision and context lost. |
 
+Run the installation you intend to ship once with **no sample data**. A demonstration account may skip the hardest choice. Load the longest real catalogue entry next. Decide how to show one relevant result, the cost of choosing it and where to inspect the alternatives. Check that a failed request and an empty result lead somewhere useful.
+
 ## Decide what deserves the first screen
 
 Draw the smallest complete path on paper. Name the current object, the primary action and any consequence that somebody must understand before committing. Put the next decision near its object. Keep urgent status, safety information and essential alternatives visible even if used rarely.
@@ -55,6 +57,8 @@ Sketch the smallest state first. An illustration that competes with the work at 
 ## Check what happens between the screens
 
 Choose one object the person should recognise on both sides of the interaction. In a photo editor this might be the selected shot. Give it a stable identity. When the editor opens a different shot, the original thumbnail is off screen, or the image would cover a reading task, use a simple change of view.
+
+Start with an instant page change. Try it at normal speed before slowing down a replay. Shima Sanpo’s first fix separated two headings by fading the old page out and the new one in. Its owner disliked the wait. We removed both fades and kept the small movement that helped track a bookmark. Check the navigation library’s defaults on other routes and on Back too.
 
 Record the same round trip before and after, then stop it halfway. Count copies of the object, read the labels and try the next action before anything settles. Reverse the action, restore the screen, change the text size and turn motion off. A restored selection should look selected without celebrating a second time. Let the available space determine when neighbouring text can appear.
 

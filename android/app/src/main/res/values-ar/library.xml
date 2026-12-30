@@ -1,4 +1,19 @@
 <resources>
+    <string name="lib_choose">اختر لغة</string>
+    <string name="lib_ui">لغة التطبيق</string>
+    <string name="lib_code">اسم اللغة أو رمزها</string>
+    <string name="lib_all">كل اللغات</string>
+    <string name="lib_previous">السطر السابق</string>
+    <string name="lib_speed">سرعة التشغيل</string>
+    <string name="lib_add_line">إضافة سطر</string>
+    <string name="lib_edit_list">تحرير كقائمة</string>
+    <string name="lib_edit_pairs">تحرير كأزواج</string>
+    <string name="lib_remove_line">إزالة السطر</string>
+    <string name="lib_no_language">لا توجد لغة مطابقة</string>
+    <string name="lib_catalog_error">تعذّر تحميل الدورات</string>
+    <string name="lib_retry">حاول مرة أخرى</string>
+    <string name="lib_decrease">تقليل %1$s</string>
+    <string name="lib_increase">زيادة %1$s</string>
     <string name="lib_learn">لغة الدراسة</string>
     <string name="lib_mean">المعاني</string>
     <string name="lib_create">إنشاء</string>

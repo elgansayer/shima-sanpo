@@ -5,6 +5,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.core.content.edit
 import java.util.Locale
 
 internal fun TextToSpeech.localVoices(language: String): List<Voice> {
@@ -32,14 +33,15 @@ internal fun StudyVoices(strings: Context, languages: Set<String>, tracks: Set<S
         val key = "voice/$language"
         val options = voices[language].orEmpty()
         val names = (if (language in tracks) listOf("") else emptyList()) + options.map { it.name }
-        if (options.isEmpty()) Text(strings.getString(R.string.lib_voice) + " · " + language)
+        val label = languageName(language, strings.resources.configuration.locales[0])
+        if (options.isEmpty() && language !in tracks) Text(strings.getString(R.string.lib_voice) + " · " + label)
         if (names.isNotEmpty()) {
             var selected by remember(language) { mutableStateOf(prefs.getString(key, null)) }
             val current = names.firstOrNull { it == selected } ?: names.first()
             OutlinedButton(onClick = {
                 selected = names[(names.indexOf(current) + 1) % names.size]
-                prefs.edit().putString(key, selected).apply()
-            }) { Text("$language · " + current.ifBlank { strings.getString(R.string.lib_download) + " ✓" }) }
+                prefs.edit { putString(key, selected) }
+            }) { Text("$label · " + current.ifBlank { strings.getString(R.string.lib_download) + " ✓" }) }
         }
     }
 }

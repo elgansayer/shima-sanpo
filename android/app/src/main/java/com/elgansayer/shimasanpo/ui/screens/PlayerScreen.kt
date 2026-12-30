@@ -244,11 +244,12 @@ private fun CurrentIsland(v: PlayerView, openIsland: (String, String?) -> Unit, 
     ) {
         val width = if (Ri.fontScale > 1.3f) 64.dp else 96.dp
         if (thumbnail) {
+            val height = 60.dp
             IslandScene(
                 v.islandProgress,
-                Modifier.size(width, 60.dp).clip(Radius.md),
+                Modifier.size(width, height).clip(Radius.md),
                 // In a short window the picture sits below the sentence. Never cross it.
-                islandId = v.islandId.takeIf { aboveLine },
+                islandId = v.islandId.takeIf { aboveLine }, insetHeight = height,
             )
         }
         val caption = if (thumbnail && aboveLine) Modifier.walkCaption(width) else Modifier

@@ -33,7 +33,8 @@ Keep an opaque scene and independent transparent poses. Export the production We
 | Moment | Behaviour | Reason |
 |---|---|---|
 | Scene enters | An 850ms arrival with a bob. The lantern glints once, followed by the water beneath it. | Establish the character, then let attention settle on the action. |
-| Welcome to Islands, Islands to Player and back | The same picture moves for 380ms with a new crop. Keep the boat proportional. | Preserve the learner’s place and avoid sending a second boat into view. |
+| Welcome to Islands | Switch directly to the same bay and settled boat. | Avoid a second greeting and make Start listening available. |
+| Islands to Player and back | The page switches at once. Only the picture moves for 180ms with a new crop. Keep the boat proportional. | Preserve the learner’s place and avoid sending a second boat into view. |
 | The line changes | 600ms travel to the clamped position. The wake follows the change in direction. | Link distance to actual progress. Keep the sentence still. |
 | Waiting to answer | A static book pose and a written prompt | Avoid competing with the learner’s thinking time. |
 | A goal, round or walk ends | One 780ms arc, up to 8% lift and 6% growth, 5-degree tilt, three rising glints | Give completion a distinct moment. Keep the written result after it settles. |
