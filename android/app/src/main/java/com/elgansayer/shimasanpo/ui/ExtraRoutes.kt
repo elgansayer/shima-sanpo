@@ -38,7 +38,7 @@ internal enum class LineLink(val prefix: String, val label: String?) {
 /** Feature screens reached from the main tabs and from links between screens. */
 fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
     val back: () -> Unit = { nav.popBackStack() }
-    instantPage("exams") {
+    walkPage("exams") {
         ExamsScreen(
             model, onBack = back,
             onStudyKanji = { chars, title, missed -> nav.navigate(kanjiRoute(chars, title, missed)) },
@@ -46,7 +46,7 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
             onOpenIsland = { id -> if (openCourseUnit(model, id)) nav.navigate("course") else nav.navigate("island/$id") },
         )
     }
-    instantPage("course") {
+    walkPage("course") {
         CourseScreen(
             model, onBack = back,
             onOpenIsland = { id, entry -> nav.navigate(islandRoute(id, entry)) },
@@ -56,18 +56,18 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
             onPlayFrom = { id -> model.playFrom(id); nav.navigate("player") { launchSingleTop = true } },
         )
     }
-    instantPage("talk") { TalkScreen(model, onBack = back, open = { nav.navigate(it) }) }
-    instantPage("ai") { AiSettingsScreen(model, onBack = back, open = { nav.navigate(it) }) }
-    instantPage("coach") { CoachScreen(model, onBack = back) }
-    instantPage("lab") { LabScreen(model, onBack = back) }
+    walkPage("talk") { TalkScreen(model, onBack = back, open = { nav.navigate(it) }) }
+    walkPage("ai") { AiSettingsScreen(model, onBack = back, open = { nav.navigate(it) }) }
+    walkPage("coach") { CoachScreen(model, onBack = back) }
+    walkPage("lab") { LabScreen(model, onBack = back) }
     val example: (String, String?) -> Unit = { islandId, lineId -> nav.navigate(LineLink.EXAMPLE.route(islandId, lineId)) }
-    instantPage("dictionary") {
+    walkPage("dictionary") {
         DictionaryScreen(
             model, onBack = back, onOpenIsland = example,
             onOpenCourse = { view -> com.elgansayer.shimasanpo.ui.course.openCourseView(model, view); nav.navigate("course") },
         )
     }
-    instantPage(
+    walkPage(
         "kanji?chars={chars}&title={title}&missed={missed}",
         arguments = listOf("chars", "title", "missed").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },
     ) { entry ->
@@ -78,6 +78,6 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
             missedLevel = a?.getString("missed")?.takeIf { it.isNotEmpty() },
         )
     }
-    instantPage("providers") { ProvidersScreen(model, onBack = back) }
-    instantPage("listening") { com.elgansayer.shimasanpo.ui.screens.ListeningScreen(model, onBack = back, openLab = { nav.navigate("lab") }) }
+    walkPage("providers") { ProvidersScreen(model, onBack = back) }
+    walkPage("listening") { com.elgansayer.shimasanpo.ui.screens.ListeningScreen(model, onBack = back, openLab = { nav.navigate("lab") }) }
 }

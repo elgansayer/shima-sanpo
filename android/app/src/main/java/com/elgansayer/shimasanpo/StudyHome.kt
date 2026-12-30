@@ -207,13 +207,15 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
     val picker = choosing
     val open = selected
     val nested = selectedKey != null || creating || browsed
+    // An installed island opens in the same postcard. Only move into and out of tools.
+    val depth = (if (creating || browsed) 1 else 0) + (if (picker != null) 1 else 0)
     BackHandler(picker != null || nested, ::close)
     val direction = if (strings.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
         LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides direction, LocalResources provides strings.resources) {
         Surface(Modifier.fillMaxSize()) {
             Box(Modifier.safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = 680.dp).fillMaxSize().padding(horizontal = Space.gutter)) {
+                Column(Modifier.widthIn(max = 680.dp).fillMaxSize().libraryTurn(depth).padding(horizontal = Space.gutter)) {
                     if (picker != null) {
                         val value = when (picker) {
                             LanguageTarget.Interface -> ui

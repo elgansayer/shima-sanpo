@@ -590,10 +590,13 @@ class WalkUiTest {
     fun openingDetailsAtTheBottomRevealsTheFirstResult() {
         rule.openTab("Progress")
         rule.waitFor("Last 7 days")
+        val firstMeter = hasContentDescription("N5:", substring = true) and
+            hasContentDescription("lines heard", substring = true)
+        rule.onNode(firstMeter).assertDoesNotExist()
         tap("Course coverage")
         rule.onNodeWithText("Course coverage").assertIsDisplayed()
-        rule.onNodeWithText("Levels show the difficulty of your practice.").assertIsDisplayed()
         rule.onNodeWithText("N5").assertIsDisplayed()
+        rule.onNode(firstMeter).assertIsDisplayed()
     }
 
     @Test

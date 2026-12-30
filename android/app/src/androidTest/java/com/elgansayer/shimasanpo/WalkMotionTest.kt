@@ -3,10 +3,12 @@ package com.elgansayer.shimasanpo
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,15 +31,15 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.elgansayer.shimasanpo.ui.InstantNavHost
 import com.elgansayer.shimasanpo.ui.IslandScene
 import com.elgansayer.shimasanpo.ui.PlayPauseMark
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import com.elgansayer.shimasanpo.ui.WalkDestination
+import com.elgansayer.shimasanpo.ui.WalkNavHost
 import com.elgansayer.shimasanpo.ui.WalkStart
-import com.elgansayer.shimasanpo.ui.instantPage
 import com.elgansayer.shimasanpo.ui.rememberEntrance
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
+import com.elgansayer.shimasanpo.ui.walkPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -55,7 +57,10 @@ class WalkMotionTest {
     private lateinit var transition: SharedTransitionScope
     private lateinit var nav: NavHostController
 
-    private fun openPlayer(island: String = "one", clipped: Boolean = false, fromWelcome: Boolean = false) {
+    private fun openPlayer(
+        island: String = "one", clipped: Boolean = false, fromWelcome: Boolean = false,
+        fixedFrame: Boolean = false,
+    ) {
         var welcome by mutableStateOf(fromWelcome)
         rule.setContent {
             ShimaSanpoTheme {
@@ -66,8 +71,8 @@ class WalkMotionTest {
                     } else {
                         nav = rememberNavController()
                         Box(Modifier.fillMaxSize().background(Color.Blue).testTag("pages")) {
-                            InstantNavHost(nav, "islands") {
-                                instantPage("islands") {
+                            WalkNavHost(nav, "islands") {
+                                walkPage("islands") {
                                     this@WalkStart.WalkDestination(this) {
                                         Box(Modifier.fillMaxSize().background(Color.Red)) {
                                             // The home art sits lower than the Player thumbnail on a phone.
@@ -78,10 +83,12 @@ class WalkMotionTest {
                                         }
                                     }
                                 }
-                                instantPage("player") {
+                                walkPage("player") {
                                     this@WalkStart.WalkDestination(this) {
-                                        Box(Modifier.fillMaxSize()) {
-                                            IslandScene(.5f, Modifier.size(96.dp, 60.dp), island, insetHeight = 60.dp)
+                                        Column(Modifier.fillMaxSize()) {
+                                            val slot = if (fixedFrame) Modifier.size(96.dp, 60.dp) else Modifier.width(96.dp)
+                                            IslandScene(.5f, slot, island, frameHeight = 60.dp)
+                                            Box(Modifier.size(216.dp, 32.dp).background(Color.Yellow).testTag("reading"))
                                         }
                                     }
                                 }
@@ -136,13 +143,32 @@ class WalkMotionTest {
         assertEquals(Color.Blue, pixels[pixels.width / 2, pixels.height * 3 / 4])
     }
 
-    @Test fun thePictureCannotCoverTheSentenceDuringTheSwitch() {
+    @Test fun thePictureReservesRoomAboveTheSentenceWhileItShrinks() {
         openPlayer()
+        fun checkBoundary(): Int {
+            val top = rule.onNodeWithTag("reading").fetchSemanticsNode().boundsInRoot.top.toInt()
+            val pixels = rule.onNodeWithTag("pages").captureToImage().toPixelMap()
+            val x = with(rule.density) { 48.dp.roundToPx() }
+            assertNotEquals(Color.Blue, pixels[x, top / 2])
+            assertEquals(Color.Yellow, pixels[x, top + 1])
+            return top
+        }
+        val first = checkBoundary()
+        rule.mainClock.advanceTimeBy(112)
+        val middle = checkBoundary()
+        rule.mainClock.advanceTimeBy(480)
+        val last = checkBoundary()
+        assertEquals(with(rule.density) { 60.dp.roundToPx() }, last)
+        assertTrue("Image heights $first, $middle, $last", first > middle && middle > last)
+    }
+
+    @Test fun aFixedHeightAlsoKeepsTheSentenceClear() {
+        openPlayer(fixedFrame = true)
         val pixels = rule.onNodeWithTag("pages").captureToImage().toPixelMap()
         with(rule.density) {
             val x = 48.dp.roundToPx()
             assertNotEquals(Color.Blue, pixels[x, 30.dp.roundToPx()])
-            assertEquals(Color.Blue, pixels[x, 64.dp.roundToPx()])
+            assertEquals(Color.Yellow, pixels[x, 64.dp.roundToPx()])
         }
     }
 
@@ -153,6 +179,13 @@ class WalkMotionTest {
             assertTrue(nav.popBackStack())
         }
         rule.mainClock.advanceTimeBy(800)
+        rule.runOnIdle { assertFalse(transition.isTransitionActive) }
+        rule.onNodeWithTag("reading").assertDoesNotExist()
+        val home = rule.onNodeWithTag("viewport").captureToImage().toPixelMap()
+        assertNotEquals(Color.Red, home[home.width / 2, home.height / 2])
+        rule.runOnIdle { nav.navigate("player") }
+        rule.mainClock.advanceTimeBy(512)
+        rule.onNodeWithTag("reading").assertExists()
         rule.runOnIdle { assertFalse(transition.isTransitionActive) }
     }
 
