@@ -51,6 +51,12 @@ Use a slider for position and real speed presets. Keep Previous and Next beside 
 3. **Interrupt an answer.** A density change originally returned to the library, even though the line was bookmarked. Now save an island identifier and the reader’s view state. Load content from disk. Recreate the activity while editing and after Reveal. Unsaved drafts survive configuration changes in memory. A killed process can still lose a draft.
 4. **Try the other direction.** Switch to Arabic at 180% system text and then check night mode. Keep the reading order, arrows and controls aligned to the interface. Keep the painting intact. Check that changing menus preserves the translation language.
 
+### The last field can still be lost
+
+An Android 8 run saved *¡Hola!* with no French translation. The draft object survived recreation. A temporary test recorded the typed value before recreation and compared the same draft and the visible field afterwards. With a French menu and a fresh form each time, **2 of 24** attempts lost the last edit on Android 8. A simpler English-language loop had passed all 24. The next import test expected English and saw French because the first test had stopped halfway through.
+
+Keep [Compose’s editing state](https://developer.android.com/develop/ui/compose/text/migrate-state-based) in the draft for the title, each phrase and the list. The editor and Save now read the same buffer. Repeating the French exercise after the change preserved all 24 edits on Android 8 and all 24 on Android 17. The permanent test recreates immediately after the last edit, checks both fields before saving, then reopens the saved island. It restores the previous library preferences even when an assertion fails. This exercise covers activity recreation. Process death is a separate case.
+
 ## How to build on it
 
 - [StudyHome](../app/src/main/java/com/elgansayer/shimasanpo/StudyHome.kt) owns the selected island and Back. [LibraryLanding](../app/src/main/java/com/elgansayer/shimasanpo/LibraryLanding.kt) and [LibraryLanguages](../app/src/main/java/com/elgansayer/shimasanpo/LibraryLanguages.kt) decide what to offer.

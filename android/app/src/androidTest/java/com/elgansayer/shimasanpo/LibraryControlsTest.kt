@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -120,9 +121,26 @@ class LibraryControlsTest {
         rule.runOnIdle { assertTrue(created) }
     }
 
+    @Test fun aPastedBilingualListIsVisibleBeforeItCanBeSaved() {
+        val draft = IslandDraft()
+        val raw = "Hola|Bonjour\nGracias|Merci"
+        var saved = ""
+        rule.setContent {
+            ShimaSanpoTheme {
+                IslandEditor(draft, "es", "fr", false, {}, {}) { _, value -> saved = value }
+            }
+        }
+        rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Viaje")
+        rule.onAllNodes(hasSetTextAction())[1].performTextReplacement(raw)
+        rule.waitFor("Edit as pairs")
+        rule.onNodeWithText(raw).assertExists()
+        rule.onNodeWithText("Save").performClick()
+        rule.runOnIdle { assertEquals(raw, saved) }
+    }
+
     @Test fun saveStaysReachableInAShortViewport() {
         val draft = IslandDraft().apply {
-            title = "En voyage"
+            title.setTextAndPlaceCursorAtEnd("En voyage")
             repeat(5) { phrases.add(Phrase("Hola", "Bonjour")) }
         }
         var submitted = ""

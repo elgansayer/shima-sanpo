@@ -5,6 +5,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -31,35 +33,42 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import kotlinx.coroutines.launch
 
 internal class Phrase(source: String = "", translation: String = "") {
-    var source by mutableStateOf(source)
-    var translation by mutableStateOf(translation)
-    fun line() = if (translation.isEmpty()) source else "$source|$translation"
+    val source = TextFieldState(source)
+    val translation = TextFieldState(translation)
+
+    fun line() = if (translation.text.isEmpty()) source.text.toString() else "${source.text}|${translation.text}"
+
+    fun containsList() = source.text.any { it == '|' || it == '\n' || it == '\r' } ||
+        translation.text.any { it == '\n' || it == '\r' }
 }
 
-/** Preserve a pasted list across rotation and language selection without putting it in a saved-state Bundle. */
+/**
+ * Keep the actual editing buffers across rotation and language selection. An outgoing field's
+ * final callback used to overwrite a just-entered translation with its previous value.
+ * A large pasted list stays out of the activity's saved-state Bundle.
+ */
 internal class IslandDraft : ViewModel() {
-    var title by mutableStateOf("")
+    var title by mutableStateOf(TextFieldState())
+        private set
     val phrases = mutableStateListOf(Phrase())
-    var list by mutableStateOf<String?>(null)
+    var list by mutableStateOf<TextFieldState?>(null)
+        private set
 
-    fun text() = list ?: phrases.joinToString("\n") { it.line() }
+    fun text() = list?.text?.toString() ?: phrases.joinToString("\n") { it.line() }
 
-    // A list pasted into a field must be visible as a list before Save parses its delimiters.
-    fun update(phrase: Phrase, original: Boolean, value: String) {
-        if (original) phrase.source = value else phrase.translation = value
-        if (original && '|' in value || '\n' in value || '\r' in value) list = text()
-    }
+    val pastedList: Boolean
+        get() = list == null && phrases.any { it.containsList() }
 
     val lineCount: Int
-        get() = list?.lineSequence()?.count { it.isNotBlank() } ?: phrases.count { it.source.isNotBlank() }
+        get() = list?.text?.lineSequence()?.count { it.isNotBlank() } ?: phrases.count { it.source.text.isNotBlank() }
 
     fun toggleList() {
         val raw = list
         if (raw == null) {
-            list = text()
+            list = TextFieldState(text())
         } else {
             if (lineCount > StudyPack.MAX_LINES) return
-            val pairs = raw.lineSequence().filter { it.isNotBlank() }
+            val pairs = raw.text.lineSequence().filter { it.isNotBlank() }
                 .map { Phrase(it.substringBefore('|'), it.substringAfter('|', "")) }.toList()
             phrases.clear()
             phrases.addAll(pairs.ifEmpty { listOf(Phrase()) })
@@ -68,17 +77,17 @@ internal class IslandDraft : ViewModel() {
     }
 
     fun clear() {
-        title = ""
+        title = TextFieldState()
         phrases.clear()
         phrases.add(Phrase())
         list = null
     }
 
     fun canSave(): Boolean {
-        if (title.isBlank() || lineCount !in 1..StudyPack.MAX_LINES) return false
+        if (title.text.isBlank() || lineCount !in 1..StudyPack.MAX_LINES || pastedList) return false
         val raw = list
-        if (raw != null) return raw.lineSequence().all { it.isBlank() || it.substringBefore('|').isNotBlank() }
-        return phrases.none { it.source.isBlank() && it.translation.isNotBlank() }
+        if (raw != null) return raw.text.lineSequence().all { it.isBlank() || it.substringBefore('|').isNotBlank() }
+        return phrases.none { it.source.text.isBlank() && it.translation.text.isNotBlank() }
     }
 }
 
@@ -93,7 +102,12 @@ internal fun IslandEditor(
     val next = input.copy(imeAction = ImeAction.Next)
     val raw = draft.list
     val focus = LocalFocusManager.current
-    val tooMany = raw != null && draft.lineCount > StudyPack.MAX_LINES
+    val tooMany by remember(draft) { derivedStateOf { draft.list != null && draft.lineCount > StudyPack.MAX_LINES } }
+    val ready by remember(draft) { derivedStateOf { draft.canSave() } }
+    // Expose delimiters before saving a bilingual list pasted into a single field.
+    LaunchedEffect(draft) {
+        snapshotFlow { draft.pastedList }.collect { if (it && draft.pastedList) draft.toggleList() }
+    }
     Column(Modifier.fillMaxWidth()) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false), state = scroll,
@@ -101,8 +115,8 @@ internal fun IslandEditor(
         ) {
             item("title") {
                 OutlinedTextField(
-                    draft.title, { draft.title = it }, Modifier.fillMaxWidth(),
-                    singleLine = true, label = { Text(stringResource(R.string.lib_title)) }, keyboardOptions = next, shape = Radius.md,
+                    draft.title, Modifier.fillMaxWidth(), lineLimits = TextFieldLineLimits.SingleLine,
+                    label = { Text(stringResource(R.string.lib_title)) }, keyboardOptions = next, shape = Radius.md,
                 )
             }
             if (raw != null) {
@@ -113,7 +127,7 @@ internal fun IslandEditor(
                 }
                 item("list") {
                     OutlinedTextField(
-                        raw, { draft.list = it }, Modifier.fillMaxWidth(), minLines = 4, maxLines = 12,
+                        raw, Modifier.fillMaxWidth(), lineLimits = TextFieldLineLimits.MultiLine(4, 12),
                         label = { Text(stringResource(R.string.lib_lines)) }, keyboardOptions = input, shape = Radius.md,
                         isError = tooMany,
                         supportingText = if (tooMany) {
@@ -131,8 +145,8 @@ internal fun IslandEditor(
                                 draft.phrases.remove(phrase)
                             })
                         }
-                        PhraseField(phrase.source, learn, original = true, change) { draft.update(phrase, true, it) }
-                        PhraseField(phrase.translation, meaning, original = false, change) { draft.update(phrase, false, it) }
+                        PhraseField(phrase.source, learn, original = true, change)
+                        PhraseField(phrase.translation, meaning, original = false, change)
                     }
                 }
             }
@@ -160,15 +174,17 @@ internal fun IslandEditor(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             QuietButton(stringResource(R.string.lib_cancel), close, Modifier.weight(1f))
-            PrimaryButton(stringResource(R.string.lib_save), { save(draft.title, draft.text()) }, Modifier.weight(1.65f),
-                enabled = !busy && draft.canSave())
+            PrimaryButton(
+                stringResource(R.string.lib_save), { save(draft.title.text.toString(), draft.text()) },
+                Modifier.weight(1.65f), enabled = !busy && ready,
+            )
         }
     }
 }
 
 @Composable
 private fun PhraseField(
-    text: String, tag: String, original: Boolean, change: (LanguageTarget) -> Unit, update: (String) -> Unit,
+    state: TextFieldState, tag: String, original: Boolean, change: (LanguageTarget) -> Unit,
 ) {
     val kind = if (original) LanguageTarget.Learning else LanguageTarget.Meanings
     val language = languageName(tag, LocalResources.current.configuration.locales[0])
@@ -176,7 +192,7 @@ private fun PhraseField(
     val accent = if (original) Ri.c.blue else Ri.c.violet
     val icon = if (original) Icons.AutoMirrored.Filled.MenuBook else Icons.Filled.Translate
     OutlinedTextField(
-        text, update, Modifier.fillMaxWidth(), shape = Radius.md, singleLine = true,
+        state, Modifier.fillMaxWidth(), shape = Radius.md, lineLimits = TextFieldLineLimits.SingleLine,
         label = { Text("$label · $language") },
         leadingIcon = { Icon(icon, null, tint = accent.fg) },
         trailingIcon = {

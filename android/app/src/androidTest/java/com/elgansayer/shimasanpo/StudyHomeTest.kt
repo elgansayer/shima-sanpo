@@ -1,14 +1,27 @@
 package com.elgansayer.shimasanpo
 
+import android.content.Context
+import androidx.core.content.edit
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
 class StudyHomeTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
+    private val library = InstrumentationRegistry.getInstrumentation().targetContext
+        .getSharedPreferences("library", Context.MODE_PRIVATE)
+    private val previous = listOf("ui", "learn", "meaning", "recent").associateWith { library.getString(it, null) }
+
+    @After fun restoreLibraryChoices() {
+        library.edit { previous.forEach { (key, value) -> putString(key, value) } }
+    }
+
     @Test fun personalIslandKeepsStudyPairAcrossMenuChange() {
+        library.edit { putString("ui", "en") }
         with(rule) {
             runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
             waitFor("Shima Sanpo")
@@ -25,9 +38,12 @@ class StudyHomeTest {
             onAllNodes(hasSetTextAction())[0].performTextReplacement("Prueba")
             onAllNodes(hasSetTextAction())[1].performTextReplacement("¡Hola!")
             onAllNodes(hasSetTextAction())[2].performTextReplacement("Bonjour !")
+            // Recreate immediately after typing, before waiting for a frame or clearing the keyboard.
             activityRule.scenario.recreate()
             waitFor("Enregistrer")
             onNodeWithText("Prueba").assertExists()
+            onNodeWithText("¡Hola!").assertExists()
+            onNodeWithText("Bonjour !").assertExists()
             onNodeWithText("Enregistrer").performClick()
             waitFor("Shima Sanpo")
             waitFor("Prueba")
