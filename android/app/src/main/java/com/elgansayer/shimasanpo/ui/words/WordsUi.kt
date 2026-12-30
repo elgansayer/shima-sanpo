@@ -210,7 +210,7 @@ internal fun Small(text: String, modifier: Modifier = Modifier) {
     Text(tagged(text), modifier, style = MaterialTheme.typography.bodySmall, color = Ri.c.textSecondary)
 }
 
-/** A button with the speaker icon ("Japanese", "English", "Hear meaning"). */
+/** A button with the speaker icon for an audio preview. */
 @Composable
 internal fun AudioButton(label: String, onClick: () -> Unit, primary: Boolean = false) {
     if (primary) com.elgansayer.shimasanpo.ui.PrimaryButton(label, onClick, icon = Icons.AutoMirrored.Filled.VolumeUp)

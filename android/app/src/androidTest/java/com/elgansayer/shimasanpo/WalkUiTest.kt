@@ -229,14 +229,30 @@ class WalkUiTest {
     }
 
     @Test
-    fun kanjiExampleOpensInPlaceWithoutSeeking() {
-        val before = model.player.view.value.lineId
+    fun sharedKanjiAndWordMeaningHasOneAudioAction() {
+        openCharacter("山")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Check reading & spelling"))
+        rule.onNodeWithText("mountain").assertExists()
+        rule.onNodeWithText("Kanji meaning").assertDoesNotExist()
+        rule.onNodeWithText("Hear meaning").assertDoesNotExist()
+        rule.onAllNodesWithText("English").onFirst().assertExists()
+    }
+
+    private fun openCharacter(character: String) {
         rule.openFromStudy("Kanji journey")
         rule.waitFor("Search", 30_000)
-        rule.onNode(hasSetTextAction()).performTextInput("医")
+        rule.onNode(hasSetTextAction()).performTextInput(character)
         rule.onNode(hasSetTextAction()).performImeAction()
-        rule.onNode(hasText("医") and hasClickAction() and !hasSetTextAction()).performScrollTo().performClick()
+        rule.onNode(hasText(character) and hasClickAction() and !hasSetTextAction()).performScrollTo().performClick()
         rule.waitFor("Character study")
+    }
+
+    @Test
+    fun kanjiExampleOpensInPlaceWithoutSeeking() {
+        val before = model.player.view.value.lineId
+        openCharacter("医")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Kanji meaning"))
+        rule.onNodeWithText("Kanji meaning").assertExists()
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Open island"))
         rule.onAllNodesWithText("Open island").onFirst().performScrollTo().performClick()
         rule.waitFor("Line 13 · example")
@@ -277,9 +293,31 @@ class WalkUiTest {
     }
 
     @Test
+    fun pausedWalkStaysOffSettingsAndItsSubpages() {
+        rule.openFromSettings("Practice and reminders")
+        rule.waitFor("Island lessons")
+        tap("Island lessons")
+        rule.waitFor("Just listen")
+        rule.onNodeWithContentDescription("Next line").assertDoesNotExist()
+        byName("Back")
+        rule.waitFor("Practice rounds")
+        byName("Back")
+        rule.waitFor(SETTINGS_ROOT)
+        tap("Playback routine")
+        rule.waitFor("Breaks and extras")
+        tap("Breaks and extras")
+        rule.waitFor("Include personal islands")
+        rule.onNodeWithContentDescription("Next line").assertDoesNotExist()
+        byName("Back")
+        rule.waitFor("How each line plays")
+    }
+
+    @Test
     fun tappingIslandsAgainReturnsToTheWalk() {
+        rule.onNodeWithContentDescription("Next line").assertDoesNotExist()
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Island 70"))
         rule.onNodeWithText("Island 70").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Next line").assertDoesNotExist()
         rule.openTab("Islands")
         rule.waitFor("Resume audio")
         rule.onNodeWithText("Resume audio").assertIsDisplayed()
@@ -493,6 +531,7 @@ class WalkUiTest {
             rule.onNodeWithText(action).performClick()
             rule.waitFor(target)
             rule.onNodeWithText(tab).assertIsSelected()
+            rule.onNodeWithContentDescription("Next line").assertDoesNotExist()
             // Line 3 is the first sentence in the section we chose. The quiz offers it as an answer.
             rule.waitFor("Ken, are you a student?")
             assertEquals(before, model.player.view.value.lineId)

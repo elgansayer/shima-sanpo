@@ -21,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selectableGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -55,26 +54,18 @@ import kotlin.math.roundToInt
 @Composable
 fun LessonSettingsSection(model: AppModel) {
     val s by model.learner.collectAsStateWithLifecycle()
-    val t = Ri.c
     RiCard {
-        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Text("Island lessons", style = MaterialTheme.typography.titleSmall, color = t.textPrimary, modifier = Modifier.semantics { heading() })
-            Text("Sentence set", color = t.textPrimary)
-            Choices(LessonRules.DECK_FOCUS, LessonRules.deckFocus(s), { v -> model.update { LessonRules.withDeckSetting(it, "deckFocus", v) } }, Modifier.semantics { selectableGroup() })
-            SessionSize(model, s)
-            Text(
-                "Session size sets how many sentences you repeat or answer on cards. " +
-                    "Parked lines are still available in Known only and All.",
-                style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
-            )
-            JustListen(model, s)
-        }
+        Picker("Sentence set", LessonRules.DECK_FOCUS, LessonRules.deckFocus(s), { v ->
+            model.update { LessonRules.withDeckSetting(it, "deckFocus", v) }
+        }, Modifier.fillMaxWidth())
+        SessionSize(model, s)
+        JustListen(model, s)
     }
 }
 
 @Composable
 private fun JustListen(model: AppModel, s: UserState, onStop: () -> Unit = {}) {
-    Toggle("Just listen", s.settingBool("inputOnly"), help = "Hear each sentence once and hide the recorder.") { on ->
+    Toggle("Just listen", s.settingBool("inputOnly"), help = "One play, no recorder") { on ->
         onStop()
         model.update { LessonRules.withSetting(it, "inputOnly", on) }
     }

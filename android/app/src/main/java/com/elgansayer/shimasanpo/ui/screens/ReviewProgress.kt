@@ -313,7 +313,6 @@ fun ProgressScreen(model: AppModel, onOpen: (route: String) -> Unit = {}) {
                     Triple(lv, heard, lines.size)
                 }
             }
-            Text("Levels show the difficulty of your practice.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
             Spacer(Modifier.height(Space.sm))
             RiCard {
                 levels.forEachIndexed { i, (lv, heard, total) ->

@@ -76,17 +76,17 @@ fun StudyScreen(model: AppModel, open: (String) -> Unit) {
                     Text(caption, style = MaterialTheme.typography.labelLarge, color = t.blue.fg)
                     if (title != null) Text(title, style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
                 }
-                ReadingOtter(Modifier.size(if (Ri.fontScale > 1.3f) 64.dp else 100.dp))
+                if (Ri.fontScale <= 1.3f) ReadingOtter(Modifier.size(100.dp))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.blue.fg)
             }
         }
         Section("Words and exams") {
             LinkCard {
-                LinkRow("Vocabulary", "Search and practise words", Icons.AutoMirrored.Filled.LibraryBooks, t.blue) { open("dictionary") }
+                LinkRow("Vocabulary", null, Icons.AutoMirrored.Filled.LibraryBooks, t.blue) { open("dictionary") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Kanji journey", "Read and review characters", Icons.Filled.Translate, t.violet) { open("kanji") }
+                LinkRow("Kanji journey", null, Icons.Filled.Translate, t.violet) { open("kanji") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Exam centre", "Timed practice papers", Icons.Filled.School, t.amber) { open("exams") }
+                LinkRow("Exam centre", null, Icons.Filled.School, t.amber) { open("exams") }
             }
         }
         Section("Listen and speak") {
@@ -95,12 +95,12 @@ fun StudyScreen(model: AppModel, open: (String) -> Unit) {
                 HorizontalDivider(color = t.borderSubtle)
                 LinkRow("Native listening", "Time a video or podcast", Icons.Filled.Headphones, t.blue) { open("listening") }
                 HorizontalDivider(color = t.borderSubtle)
-                LinkRow("Coach (optional AI)", "Practise a conversation", Icons.Filled.Forum, t.pink) { open("coach") }
+                LinkRow("Coach (optional AI)", null, Icons.Filled.Forum, t.pink) { open("coach") }
             }
         }
         Section("Make your own") {
             LinkCard {
-                LinkRow("New personal island", "Use your own phrases", Icons.Filled.AddCircleOutline, t.green) { open("builder") }
+                LinkRow("New personal island", null, Icons.Filled.AddCircleOutline, t.green) { open("builder") }
                 HorizontalDivider(color = t.borderSubtle)
                 LinkRow("Lab (optional AI)", "Build from a transcript or topic", Icons.Filled.Science, t.violet) { open("lab") }
             }

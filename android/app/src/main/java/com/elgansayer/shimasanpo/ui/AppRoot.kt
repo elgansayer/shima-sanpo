@@ -183,15 +183,13 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
     // Island focus mode (app.js:604) hides the app's own navigation while the island is open.
     var focus by remember { mutableStateOf(false) }
     LaunchedEffect(route) { if (!route.startsWith("island/")) focus = false }
-    // A wide window has room at its side and, on a phone in landscape, none to spare at its bottom:
-    // there the bar and the mini player together covered more than half of a line at large text.
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val width = with(density) { window.width.toDp() }
     val landscape = window.width > window.height
     val wide = width >= 600.dp || (landscape && width >= 480.dp)
-    // On a small landscape phone, give the two player columns the width of the rail.
-    // The player's Back action always returns to the previous screen.
-    val hideTabs = focus || (route == "player" && landscape && width < 600.dp)
+    // Leave room for the sentence. Back returns to the screen that opened the player.
+    val hideTabs = focus || (route == "player" &&
+        (width < 600.dp && landscape || with(density) { window.height.toDp() } < 640.dp || Ri.fontScale > 1.3f))
     // Switching tabs restores the other tab's saved screens. Tapping the tab that is already open
     // (for example Islands while an island page is showing) returns to that tab's first screen.
     val islands = rememberLazyListState()
@@ -239,7 +237,6 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
             bottomBar = {
                 // A rail has no bottom bar to supply the system navigation inset.
                 Column(if (wide || hideTabs) Modifier.navigationBarsPadding() else Modifier) {
-                    if (route != "player" && route != "islands" && route != "island-search" && !focus) MiniPlayer(model) { nav.navigate("player") { launchSingleTop = true } }
                     if (!wide && !hideTabs) BoxWithConstraints {
                         // NavigationBar spaces its items 8dp apart; keep 4dp clear of each label's neighbours.
                         val labelStyle = navLabelStyle((maxWidth - 8.dp * (TABS.size - 1)) / TABS.size - 4.dp)
@@ -360,13 +357,17 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
         instantPage("study") { StudyScreen(model, open = { nav.navigate(it) }) }
         instantPage("settings") { SettingsScreen(model, open = { nav.navigate(it) }) }
         for (g in DisplayGroup.entries) instantPage("settings/${g.name.lowercase()}") { DisplayScreen(model, g, onBack = back) }
-        instantPage("settings/practice") { PracticeSettingsScreen(model, onBack = back) }
+        instantPage("settings/practice") { PracticeSettingsScreen(model, onBack = back, openLessons = { nav.navigate("settings/lessons") }) }
+        instantPage("settings/lessons") {
+            Page("Island lessons", onBack = back) { com.elgansayer.shimasanpo.ui.lesson.LessonSettingsSection(model) }
+        }
         instantPage("settings/audio") { AudioSettingsScreen(model, onBack = back) }
         instantPage("settings/about") { AboutScreen(model, onBack = back) }
         instantPage("voices") { VoicesScreen(model, onboarding = false, onBack = back) }
         instantPage("backup") { BackupScreen(model, onBack = back) }
         instantPage("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
-        instantPage("routine") { RoutineScreen(model, onBack = back) }
+        instantPage("routine") { RoutineScreen(model, onBack = back, openExtras = { nav.navigate("routine/extras") }) }
+        instantPage("routine/extras") { com.elgansayer.shimasanpo.ui.screens.RoutineExtrasScreen(model, back) }
         instantPage("builder") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
         extraRoutes(model, nav)
     }
@@ -375,32 +376,20 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
 @Composable
 fun MiniPlayer(model: AppModel, open: () -> Unit) {
     val v by model.player.view.collectAsStateWithLifecycle()
-    if (!v.ready || v.lineId == null || (v.status == "IDLE" && !v.playWhenReady)) return
-    val s by model.learner.collectAsStateWithLifecycle()
-    if (v.beforeFirstListen(s)) return
+    if (!v.playWhenReady || !v.ready || v.lineId == null) return
     val t = Ri.c
     HorizontalDivider(color = t.borderSubtle)
     Row(
         Modifier.fillMaxWidth().background(t.surface1).clickable(role = Role.Button, onClickLabel = "Open the player", onClick = open)
-            .padding(start = Space.lg, end = Space.xs, top = Space.sm, bottom = Space.sm),
+            .padding(start = Space.lg, end = Space.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IslandArtwork(islandColor(null, v.level), v.level, Modifier.size(48.dp))
-        Spacer(Modifier.width(Space.md))
-        Column(Modifier.weight(1f)) {
-            Text(v.islandName.ifEmpty { "Island player" }, style = MaterialTheme.typography.titleSmall, color = t.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                when {
-                    v.done -> "End of playlist"
-                    v.error != null -> "Audio stopped"
-                    v.pauseReason == "SLEEP_TIMER" -> "Walk complete"
-                    v.playWhenReady && v.inGap -> v.clipLabel ?: "Pause"
-                    else -> "Line ${v.lineInIsland} of ${v.islandLineCount}"
-                },
-                style = MaterialTheme.typography.bodyMedium, color = t.textSecondary, maxLines = 1,
-            )
-        }
-        RiIconButton(if (v.playWhenReady) "Pause" else "Play", { model.player.playPause() }, tint = t.primary) {
+        Text(
+            v.islandName.ifEmpty { "Player" }, Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall, color = t.textPrimary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        RiIconButton("Pause", model.player::pause, tint = t.primary) {
             PlayPauseMark(v.playWhenReady, 24.dp)
         }
         RiIconButton("Next line", Icons.Filled.SkipNext, { model.player.nextLine() }, enabled = !v.done)
