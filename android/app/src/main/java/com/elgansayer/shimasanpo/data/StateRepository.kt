@@ -6,6 +6,7 @@ import com.elgansayer.shimasanpo.core.backup.ContentIds
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.backup.WebNormaliser
 import com.elgansayer.shimasanpo.core.content.RiJson
+import com.elgansayer.shimasanpo.core.lesson.LessonRules
 import com.elgansayer.shimasanpo.core.playback.Clock
 import com.elgansayer.shimasanpo.core.progress.DayActivity
 import com.elgansayer.shimasanpo.core.progress.ProgressRecord
@@ -60,7 +61,8 @@ class StateRepository(
         val sections = dao.sections().associate { it.name to it.json }
         val fresh = sections.isEmpty()
         val raw: JsonObject = if (fresh) JsonObject(emptyMap()) else assemble(sections)
-        val result = if (fresh) UserState() else try {
+        // Start at the voice’s native rate. Existing and restored learners keep their speed.
+        val result = if (fresh) LessonRules.withSetting(UserState(), "speed", 1.0) else try {
             WebNormaliser.normalise(raw, ids()).state
         } catch (e: BackupException) {
             Log.w(TAG, "stored state failed validation; entering recovery mode")

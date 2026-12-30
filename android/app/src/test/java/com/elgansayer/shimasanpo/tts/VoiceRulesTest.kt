@@ -37,4 +37,17 @@ class VoiceRulesTest {
         assertEquals(listOf(local), VoiceRules.ranked(all, Lang.JA))
         all.forEach { assertEquals(local, VoiceRules.choose(all, Lang.JA, it.name)) }
     }
+
+    @Test fun rejectedVoicesAreSkippedOnceInPreferenceOrder() {
+        val saved = voice("saved", Locale.UK, Voice.QUALITY_LOW)
+        val best = voice("best", Locale.US, Voice.QUALITY_HIGH)
+        val usable = voice("usable", Locale.UK, Voice.QUALITY_NORMAL)
+        val tried = mutableListOf<Voice>()
+        val selected = VoiceRules.choose(listOf(usable, saved, best), Lang.EN, saved.name) {
+            tried.add(it)
+            it == usable
+        }
+        assertEquals(listOf(saved, best, usable), tried)
+        assertEquals(usable, selected)
+    }
 }

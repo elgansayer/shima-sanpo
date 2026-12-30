@@ -64,13 +64,16 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.Expandable
 import com.elgansayer.shimasanpo.ui.words.Jp
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the device offers for one language. */
 data class VoiceStatus(val engine: String, val engineLabel: String, val voices: List<Voice>, val chosen: Voice?)
 
 /** Lists offline voices per language on the default (or chosen) engine. */
-suspend fun checkVoices(context: Context, engine: String): Pair<VoiceStatus?, String?> {
+suspend fun checkVoices(context: Context, engine: String, lang: Lang, preferred: String): Pair<VoiceStatus?, String?> {
     val done = CompletableDeferred<Int>()
     val tts = if (engine.isNotEmpty()) TextToSpeech(context, { done.complete(it) }, engine) else TextToSpeech(context) { done.complete(it) }
     try {
@@ -79,7 +82,10 @@ suspend fun checkVoices(context: Context, engine: String): Pair<VoiceStatus?, St
         val voices = runCatching { tts.voices?.toList() }.getOrNull().orEmpty()
         val name = engine.ifEmpty { tts.defaultEngine.orEmpty() }
         val label = tts.engines.firstOrNull { it.name == name }?.label ?: name
-        return VoiceStatus(name, label, voices, null) to null
+        val chosen = withContext(Dispatchers.IO) {
+            VoiceRules.choose(voices, lang, preferred) { tts.setVoice(it) == TextToSpeech.SUCCESS }
+        }
+        return VoiceStatus(name, label, voices, chosen) to null
     } finally {
         tts.shutdown()
     }
@@ -103,18 +109,19 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
         lifecycle.addObserver(obs)
         onDispose { lifecycle.removeObserver(obs) }
     }
-    LaunchedEffect(tick, native.jaEngine, native.enEngine) {
+    LaunchedEffect(tick, native.jaEngine, native.enEngine, native.jaVoice, native.enVoice) {
         checking = true
-        val (st, err) = checkVoices(context, native.jaEngine)
-        val (enStatus, enError) = if (native.enEngine == native.jaEngine) st to err else checkVoices(context, native.enEngine)
+        val japanese = async { checkVoices(context, native.jaEngine, Lang.JA, native.jaVoice) }
+        val (enStatus, enError) = checkVoices(context, native.enEngine, Lang.EN, native.enVoice)
+        val (st, err) = japanese.await()
         status = st
         english = enStatus
         error = err ?: enError
         checking = false
         model.graph.renderer.reset()
     }
-    val ja = status?.let { VoiceRules.choose(it.voices, Lang.JA, native.jaVoice) }
-    val en = english?.let { VoiceRules.choose(it.voices, Lang.EN, native.enVoice) }
+    val ja = status?.chosen
+    val en = english?.chosen
     val bothReady = ja != null && en != null
     val needsVoices = !checking && !bothReady
     val samplePlaying = preview == "sample"
@@ -187,7 +194,7 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
                 LinkRow("Text and display", "Make it comfortable to read", Icons.Filled.FormatSize, t.blue) { model.displayOpen.value = true }
             }
             Expandable("Check your voices", initiallyOpen = false) {
-                VoiceDetails(model, status?.copy(chosen = ja), english?.copy(chosen = en), check.takeUnless { needsVoices && error != null })
+                VoiceDetails(model, status, english, check.takeUnless { needsVoices && error != null })
             }
         } else {
             val player by model.player.view.collectAsStateWithLifecycle()
@@ -198,7 +205,7 @@ fun VoicesScreen(model: AppModel, onboarding: Boolean, onBack: () -> Unit) {
                     onBack()
                 }, Modifier.fillMaxWidth())
             }
-            VoiceDetails(model, status?.copy(chosen = ja), english?.copy(chosen = en), check)
+            VoiceDetails(model, status, english, check)
         }
     }
 }
@@ -218,7 +225,7 @@ private fun VoiceDetails(model: AppModel, ja: VoiceStatus?, en: VoiceStatus?, ch
             if (check != null) SecondaryButton("Check again", check)
             SecondaryButton("Text-to-speech settings", { open(context, Intent("com.android.settings.TTS_SETTINGS")) })
         }
-        Text("Voices are listed by the quality rating from your speech engine. Choose one to hear a sample before saving.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+        Text("At startup, the app picks the highest-rated offline voice unless you’ve saved a choice. Choose a voice to hear it before saving.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
         ja?.let { LanguageCard(model, "Japanese", Lang.JA, it) }
         en?.let { LanguageCard(model, "English", Lang.EN, it) }
     }
@@ -240,7 +247,9 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
     val t = Ri.c
     var menu by remember { mutableStateOf(false) }
     val options = VoiceRules.ranked(st.voices, lang)
-    var candidate by remember(st) { mutableStateOf(st.chosen) }
+    val prefs by model.native.collectAsStateWithLifecycle()
+    val automatic = if (lang == Lang.JA) prefs.jaVoice.isEmpty() else prefs.enVoice.isEmpty()
+    var candidate by remember(st, automatic) { mutableStateOf(st.chosen) }
     val voice = candidate
     val key = "voice-${lang.tag}"
     val playing by model.preview.playing.collectAsStateWithLifecycle()
@@ -266,6 +275,13 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
                 )
             }
         }
+        if (!automatic) QuietButton("Use automatic selection", {
+            model.preview.stop()
+            model.native {
+                if (lang == Lang.JA) it.copy(jaVoice = "", jaEngine = "")
+                else it.copy(enVoice = "", enEngine = "")
+            }
+        })
         if (voice != null) {
             Spacer(Modifier.height(Space.md))
             FlowRow(
