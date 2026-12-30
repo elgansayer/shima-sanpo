@@ -85,6 +85,14 @@ rounded:
   md: 12px
   lg: 16px
 motion:
+  slider-grip: {duration: 140ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
+  play-pause: {duration: 180ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
+  save-mark: {duration: 320ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
+  answer-mark: {duration: 420ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
+  panel-exit: {duration: 120ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 1, 1)"}
+  panel-enter: {duration: 170ms, delay: 120ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
+  island-inset: {duration: 380ms, delay: 0ms, timingFunction: "cubic-bezier(0.22, 0, 0.14, 1)"}
+  island-expand: {duration: 380ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   change-line: {duration: 600ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   welcome-boat: {duration: 850ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   earn-star: {duration: 780ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
@@ -161,7 +169,11 @@ Use 8dp corners for tags, 12dp for buttons and 16dp for cards and sheets. Keep t
 
 ## Motion & Micro-interaction
 
-The boat enters once in 850ms, then travels to the real line position in 600ms. The reading otter keeps company during a pause to answer. A 780ms star bounce marks a completed goal, walk or round. Keep a written result and accept input immediately. At zero animation scale show the final state. Haptic ticks belong to deliberate adjustments. Playback and restoration stay quiet.
+One illustrated bay connects Welcome, Your islands and Player. Keep one boat visible through the 380ms change. Preserve the painting’s proportions and the real line position. Reveal the caption as its space clears. If the picture is clipped, missing, below the sentence or from another island, change pages without moving the picture across the text.
+
+The otter arrives once in 850ms. The lighthouse answers with a glint. Moving to a new line leaves a brief wake over 600ms. Keep the Japanese still. The reading pose gives the learner time to think. Save the 780ms star for a completed goal, walk or round.
+
+Change the action, accessible name and written answer immediately. Let the icon finish afterwards. A slider responds under the finger without moving its stops. A saved mark lifts once. Go straight to rest on restoration or with system animations off. Haptic ticks belong to deliberate adjustments. See [motion examples and decisions](android/docs/DESIGN-MOTION.md).
 
 ## Voice & Content Strategy
 

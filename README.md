@@ -24,7 +24,8 @@ change to them, so `sha256sum -c SHA256SUMS` catches accidental edits.
 
 Start with [DESIGN.md](DESIGN.md) when making a screen. The [design memory](android/docs/DESIGN-MEMORY.md)
 records why it works this way, the alternatives and what to test next. It links the
-[illustrated review of 22 language apps](android/docs/DESIGN-REVIEW.md), [art prompts](android/docs/DESIGN-ART.md)
+[illustrated review of 22 language apps](android/docs/DESIGN-REVIEW.md),
+[motion study and native examples](android/docs/DESIGN-MOTION.md), [art prompts](android/docs/DESIGN-ART.md)
 and [field guide for another app](skills/shima-design/references/field-guide.md).
 The [Shima design skill](skills/shima-design/SKILL.md) packages the method for reuse.
 

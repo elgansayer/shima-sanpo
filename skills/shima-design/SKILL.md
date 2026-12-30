@@ -9,7 +9,7 @@ Start with the task the person is trying to finish. In Shima Sanpo it was hearin
 
 ## Choose the context
 
-- **Continuing Shima Sanpo.** In that repository, start with `DESIGN.md` and `android/docs/DESIGN-MEMORY.md`. Use `android/docs/DESIGN-REVIEW.md` for the dated app comparisons and `android/docs/DESIGN-SYSTEM.md` for native details. Check current code before treating a past choice as current. The [case notes](references/case-notes.md) also work away from the repository.
+- **Continuing Shima Sanpo.** In that repository, start with `DESIGN.md` and `android/docs/DESIGN-MEMORY.md`. Use `android/docs/DESIGN-REVIEW.md` for the dated app comparisons, `android/docs/DESIGN-MOTION.md` for transitions and `android/docs/DESIGN-SYSTEM.md` for native details. Check current code before treating a past choice as current. The [case notes](references/case-notes.md) also work away from the repository.
 - **Another app.** Use [the field guide](references/field-guide.md) to translate a task, a state transition and a failure into a design. Keep the host product’s vocabulary, audience, visual language and accessibility constraints. Leave the otter, Japanese lesson structure and teal palette with Shima Sanpo unless asked to carry them over.
 - **A new session or handoff.** Use [the briefs and record forms](references/templates.md) to pick up a thread, compare two ideas or record why something changed. Update persistent records when that is part of the assignment.
 

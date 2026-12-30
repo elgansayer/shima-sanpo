@@ -52,6 +52,14 @@ Look for something already present in the task that can carry progress, recognit
 
 Sketch the smallest state first. An illustration that competes with the work at that size can move to a larger view, a starting point or a genuine finish. Keep text on predictable backgrounds. Check the frame with no motion, no colour distinction and no illustration. Keep the result understandable in words. A calm product can use no character at all.
 
+## Check what happens between the screens
+
+Choose one object the person should recognise on both sides of the interaction. In a photo editor this might be the selected shot. Give it a stable identity. When the editor opens a different shot, the original thumbnail is off screen, or the image would cover a reading task, use a simple change of view.
+
+Record the same round trip before and after, then stop it halfway. Count copies of the object, read the labels and try the next action before anything settles. Reverse the action, restore the screen, change the text size and turn motion off. A restored selection should look selected without celebrating a second time. Let the available space determine when neighbouring text can appear.
+
+Use a controlled clock to inspect intermediate frames. Use ordinary input to assess responsiveness. Report the device, speed and interruptions separately. An attractive recording cannot establish that someone understood the change.
+
 ## Compare ideas with the same evidence
 
 Choose competitors for a specific question. Include close peers and at least one adjacent product if it teaches something the peers miss. Record dates, platform, locale and source type when known. Keep a screenshot observation separate from the designer’s stated intent and your own inference. Check an actual task in the app before making a claim about effort. Keep source links and original notes. Avoid copying production artwork.

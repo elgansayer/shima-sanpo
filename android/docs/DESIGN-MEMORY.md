@@ -1,6 +1,8 @@
 # Shima Sanpo design memory
 
-**29 December 2026 · Android · From [73f99fb](https://github.com/elgansayer/shima-sanpo/commit/73f99fb) to [6186f9e](https://github.com/elgansayer/shima-sanpo/commit/6186f9eb8fa9cb0e7cec0199f69aecbe4e1159f0)**
+**29 December 2026 · Android · Initial redesign from [73f99fb](https://github.com/elgansayer/shima-sanpo/commit/73f99fb) to [6186f9e](https://github.com/elgansayer/shima-sanpo/commit/6186f9eb8fa9cb0e7cec0199f69aecbe4e1159f0)**
+
+The [follow-up motion study](DESIGN-MOTION.md) builds on that design, starting from [478e46e](https://github.com/elgansayer/shima-sanpo/commit/478e46e322b7c0b08cdd83b12322dfe8408031f2). It includes Android recordings, the animation references and a separate test record.
 
 A person leaves home with one hand free. They want to hear the next Japanese sentence, check a word they missed and get back to the same walk. If a change makes that sequence harder, the new screen needs another look.
 
@@ -13,6 +15,7 @@ A person leaves home with one hand free. They want to hear the next Japanese sen
 | Design a new Shima Sanpo screen | [DESIGN.md](../../DESIGN.md) has the current tokens, behaviours and voice. [The component guide](DESIGN-SYSTEM.md) explains the Compose conventions. |
 | Understand why a choice changed | Read the decisions below and the [original code review](DESIGN-REVIEW.md#what-was-getting-in-the-way) with links to the implementation. |
 | Revisit the evidence behind an idea | [All 22 app observations and sources](DESIGN-REVIEW.md#what-the-comparison-covered), [the first screen measurements](DESIGN-REVIEW.md#what-changed-on-one-phone) and [the final checks](#what-we-tested-and-what-we-still-do-not-know). |
+| Build on the animation work | [The motion study](DESIGN-MOTION.md) follows the same boat from Welcome into Player, with sources, intermediate frames, failed attempts and checks. |
 | Create another illustration | [Art direction, exact prompts, crop sizes and motion](DESIGN-ART.md). |
 | Adapt the approach to a different product | [Field guide](../../skills/shima-design/references/field-guide.md), [case notes](../../skills/shima-design/references/case-notes.md) and [copyable briefs and templates](../../skills/shima-design/references/templates.md). |
 
@@ -116,6 +119,12 @@ Separate artwork layers let the boat follow progress without moving a word of Ja
 
 On a short screen, play controls should leave enough height for the sentence. On tablets, centre the reading column beside the rail and keep Back and related actions close. Try touch and then the first Ctrl+Tab without a preparatory keystroke. A passing test initially missed this transition on Android 8.
 
+### 7. Check the frames between the screens
+
+A later review of [the animation work](DESIGN-MOTION.md) found that two good screenshots could hide a bad transition. During the original dissolve the learner briefly saw two boats. A shared picture fixed that, but a timed reveal still left the start of the lesson name under the picture on some frames. The caption now uses the actual free space beside the picture.
+
+For a future project, record a round trip at a slow speed. Stop halfway through, interrupt it with Back, change the text size and remove animations. Identify the thing that should look continuous, the text that must remain readable and the action that should work immediately. Keep the evidence from the middle of the trip.
+
 ## What we tested and what we still do not know
 
 ### Compare equivalent states
@@ -192,6 +201,6 @@ For another app, start with the [portable method](../../skills/shima-design/SKIL
 
 To reuse the method on another machine, copy the entire `skills/shima-design` folder to an unused `~/.agents/skills/shima-design` for [Codex](https://developers.openai.com/codex/skills/) or `~/.claude/skills/shima-design` for [Claude Code](https://code.claude.com/docs/en/skills). In a fresh session start with `$shima-design` or `/shima-design` respectively. The [starter brief](../../skills/shima-design/references/templates.md#draft-a-designmd-for-another-product) also works on its own.
 
-We linted the root document with `@google/design.md` 0.5.0. From the project root, `designmd lint DESIGN.md` checks the format and `designmd export DESIGN.md --format css-vars` produces a subset for CSS. The `dtcg` export also includes typography. Neither export captures the interaction rules. Compare the actual theme and screens again after editing the document.
+We linted the root document with `@google/design.md` 0.5.0. From the project root, `designmd lint DESIGN.md` checks the format and `designmd export DESIGN.md --format css-vars` produces a subset for CSS. The `dtcg` export also includes typography. Both exports omit the 13 motion tokens in this version. Copy the `motion` block from the YAML at the top of `DESIGN.md` for the durations and curves. Pair those values with [when to play or skip the animation](DESIGN-MOTION.md#the-journey-and-the-exceptions). Compare the actual theme and screens again after editing the document.
 
 When a decision changes, update the current rule in `DESIGN.md` and the affected component guide. Keep this dated account intact and link a new decision with the problem, alternatives, cost, evidence, version and reason to reconsider. [The templates](../../skills/shima-design/references/templates.md) include a worked example and ready-to-use prompts.

@@ -27,8 +27,6 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +68,7 @@ import com.elgansayer.shimasanpo.ui.Meter
 import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
+import com.elgansayer.shimasanpo.ui.FavouriteButton
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.SliderRow
@@ -293,10 +292,7 @@ private fun StudyLineDetails(model: AppModel, s: UserState, line: Sentence, runn
                 Text(if (listens == 1) "1 listen" else "$listens listens", style = MaterialTheme.typography.labelMedium, color = Ri.c.textSecondary)
             }
         }
-        RiIconButton(
-            if (fav) "Remove from favourites" else "Add to favourites", if (fav) Icons.Filled.Star else Icons.Filled.StarBorder,
-            { model.update { it.toggleFavourite(line.id) } }, tint = Ri.c.warning,
-        )
+        FavouriteButton(line.id, fav) { model.update { it.toggleFavourite(line.id) } }
     }
 }
 
