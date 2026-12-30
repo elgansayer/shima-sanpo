@@ -263,7 +263,7 @@ function walk(key='text',offset=0,time) {
     else { stop(); render(); }
   },at=>{
     const place = active || paused;
-    if (place) { place.offset=at??0; place.span=token(current(),key,at); paint(); }
+    if (place) { place.offset=at??0; place.boundary=at; place.span=token(current(),key,at); paint(); }
   },time);
 }
 function move(delta) {
@@ -274,10 +274,16 @@ function move(delta) {
   render();
 }
 function paint() {
+  const playing=active||paused;
+  const seek=root.querySelector('select[data-seek]');
+  if(seek && playing?.span?.[playing.key] && document.activeElement!==seek)
+    seek.value=String(playing.span[playing.key][0]);
   for (const node of root.querySelectorAll('.study')) {
     const key = node.dataset.key;
     const place=active||paused;
-    const hit = place && (place.span?.[key]?place.span[key][0]===Number(node.dataset.start):
+    const ownWord=place?.key===key && place.boundary!=null && node.dataset.end;
+    const hit = ownWord ? Number(node.dataset.start)<=place.boundary && place.boundary<Number(node.dataset.end)
+      : place && (place.span?.[key]?place.span[key][0]===Number(node.dataset.start):
       key===place.key || (!key.startsWith('@')&&!place.key.startsWith('@')));
     node.style.background = hit && get('highlight')!=='off'?'#ffdf78':'';
     node.style.color = node.style.background?'#10191e':'';
@@ -310,6 +316,14 @@ function display(parent,area,span,reveal=false) {
       continue;
     }
     const ranges=(current().spans||[]).map(s=>s[key]).filter(Boolean).sort((a,b)=>a[0]-b[0]);
+    // Device boundaries are enough to follow the spoken form on personal
+    // islands. They do not establish translations or enable word lookup.
+    const inferred=!ranges.length && typeof Intl.Segmenter==='function';
+    if(inferred) {
+      const segmenter=new Intl.Segmenter(form.language,{granularity:'word'});
+      for(const part of segmenter.segment(form.text))
+        if(part.isWordLike) ranges.push([part.index,part.index+part.segment.length]);
+    }
     let pos=0;
     function part(start,end,linked) {
       if(end<=start) return;
@@ -327,12 +341,13 @@ function display(parent,area,span,reveal=false) {
       }
       button.dataset.key=key;
       button.dataset.start=start;
+      if(inferred) button.dataset.end=end;
     }
     for(const [start,end] of ranges) {
       part(pos,start,false);
       if(pos && get('markers')==='on') row.append('·');
       if(pos && get('spacing')==='on') row.append('\u2002');
-      part(start,end,true);
+      part(start,end,!inferred);
       pos=end;
     }
     part(pos,form.text.length,false);
@@ -438,7 +453,8 @@ function reader() {
       if (playing) {
         const key = playing.key;
         const spans = (current().spans||[]).map(t=>t[key]).filter(Boolean).sort((a,b)=>a[0]-b[0]);
-        if(spans.length) select(player,spans.map(([start,end])=>[start,all.get(key).text.slice(start,end)]),
+        if(spans.length) {
+          const seek=select(player,spans.map(([start,end])=>[start,all.get(key).text.slice(start,end)]),
           playing.offset,offset=>{
             const mark=all.get(key).audio?.marks?.find(([,at])=>at===Number(offset));
             if(media && mark) media.currentTime=mark[0]/1000;
@@ -447,7 +463,10 @@ function reader() {
               paused={key,offset:Number(offset),span:token(current(),key,Number(offset))};
               render();
             } else walk(key,Number(offset));
-          }).ariaLabel=m.word;
+          });
+          seek.ariaLabel=m.word;
+          seek.dataset.seek=key;
+        }
       }
     }
   }

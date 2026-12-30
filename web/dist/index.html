@@ -94,6 +94,7 @@ body.focus .topbar,body.focus #topbar,body.focus .page-header,body.focus .sideba
 #background-dock .background-actions{display:flex;gap:7px;flex-wrap:wrap}
 @media(max-width:850px){.progress-layout{grid-template-columns:1fr}.explanation-grid{grid-template-columns:1fr;gap:17px}.explanation-grid p{margin-top:5px}.sentence-history{grid-template-columns:1fr}.history-actions{max-width:none;flex-direction:row}.history-actions .btn{width:auto;flex:1}.sidebar .daily-card{grid-column:1/-1}}
 @media(max-width:600px){.learning-controls,.daily-card,.difficulty-card,.background-panel,.save-card,.known-explainer,.progress-sentences,.learning-note,.progress-summary{padding:19px 17px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.learning-controls .control-settings{gap:12px}.learning-controls .field{min-width:110px}.difficulty-actions .btn,.prepared-actions .btn{flex:1 1 125px}.story-passage{padding:18px 12px}.story-passage .story-line{padding-left:9px}.story-steps .btn{flex:1;font-size:12px}.progress-sentences .history-actions{gap:7px}.history-actions .btn{flex-basis:110px}.tabs{overflow-x:auto;scrollbar-width:none}.tab{flex-shrink:0}.week-chart{gap:8px}}
+.walk-script .reading-now, .walk-script .reading-now rt { background: #ffdf78; color: #10191e; border-radius: .14em; }
 
 .island-builder {
   overscroll-behavior: contain;
@@ -2923,7 +2924,7 @@ island(color='#a5cda0',variant=0){const c=/^#[0-9a-f]{3,8}$/i.test(color)?color:
       check(signal);
       return { blob: blob, cached: false, stored: saved, provider: c.provider, lang: lang };
     }
-    async playBlob(blob, speed, signal) {
+    async playBlob(blob, speed, signal, position) {
       check(signal);
       return new Promise(function (resolve, reject) {
         let audio, url, settled = false, clearWatchdog = function () {};
@@ -2931,13 +2932,16 @@ island(color='#a5cda0',variant=0){const c=/^#[0-9a-f]{3,8}$/i.test(color)?color:
           if (settled) return;
           settled = true; clearWatchdog();
           signal.removeEventListener('abort', cancel);
-          if (audio) { audio.onended = audio.onerror = null; try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (_) {} }
+          if (audio) { audio.onended = audio.onerror = audio.onplaying = audio.ontimeupdate = audio.onseeked = null; try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (_) {} }
           if (url) URL.revokeObjectURL(url);
           error ? reject(error) : resolve();
         }
         function cancel() { finish(abortError()); }
         try {
           url = URL.createObjectURL(blob); audio = new Audio(url);
+          if (position) audio.onplaying = audio.ontimeupdate = audio.onseeked = () => {
+            if (!settled) position(null, audio.currentTime / audio.duration);
+          };
           audio.playbackRate = speed;
           audio.preservesPitch = true;
           audio.onended = function () { finish(); };
@@ -2950,7 +2954,7 @@ island(color='#a5cda0',variant=0){const c=/^#[0-9a-f]{3,8}$/i.test(color)?color:
         } catch (_) { finish(new Error('Audio playback is unavailable in this browser.')); }
       });
     }
-    async browserSpeak(text, lang, speed, signal, settings) {
+    async browserSpeak(text, lang, speed, signal, settings, position) {
       if (!g.speechSynthesis || !g.SpeechSynthesisUtterance) throw new Error('Device speech is unavailable here. Choose a neural voice in Settings.');
       let voices = this.voices();
       const matching = function (v) { return (v.lang || '').toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()); };
@@ -2974,10 +2978,16 @@ island(color='#a5cda0',variant=0){const c=/^#[0-9a-f]{3,8}$/i.test(color)?color:
         function finish(error) {
           if (settled) return; settled = true; clearWatchdog();
           signal.removeEventListener('abort', cancel);
-          utterance.onend = utterance.onerror = null;
+          utterance.onend = utterance.onerror = utterance.onboundary = utterance.onstart = null;
           error ? reject(error) : resolve();
         }
         function cancel() { finish(abortError()); try { g.speechSynthesis.cancel(); } catch (_) {} }
+        if (position) {
+          utterance.onstart = () => { if (!settled) position(null); };
+          utterance.onboundary = event => {
+            if (!settled && event.name === 'word') position(event.charIndex);
+          };
+        }
         utterance.onend = function () { finish(); };
         utterance.onerror = function (e) {
           if (signal.aborted || e.error === 'canceled' || e.error === 'interrupted') finish(abortError());
@@ -3003,16 +3013,16 @@ island(color='#a5cda0',variant=0){const c=/^#[0-9a-f]{3,8}$/i.test(color)?color:
           try {
             const clip = await this.audioBlob(String(text), settings, signal);
             cached = clip.cached;
-            await this.playBlob(clip.blob, speed, signal);
+            await this.playBlob(clip.blob, speed, signal, options.position);
           } catch (error) {
             check(signal);
             this.status(error.message + ' Trying the device voice.');
             provider = 'browser'; cached = false;
-            await this.browserSpeak(String(text), lang, speed, signal, settings);
+            await this.browserSpeak(String(text), lang, speed, signal, settings, options.position);
           }
         } else {
           provider = 'browser';
-          await this.browserSpeak(String(text), lang, speed, signal, settings);
+          await this.browserSpeak(String(text), lang, speed, signal, settings, options.position);
         }
         check(signal);
         this.status(names[provider] + (cached ? ' · saved audio' : ''));
@@ -4406,7 +4416,11 @@ window.RIWalk = (() => {
           }
           if(mode==='recall'&&!english&&!ui.walkReveal){ui.walkReveal=true;render();}
           playerStatus(english?(clip.phase==='title'?'Next island':clip.phase==='translation'?'Listen in English':'English prompt'):mode==='shadow'&&!clip.rep?'Listen first':mode==='shadow'?`Speak along · ${clip.rep+1} of ${S.settings.shadowReps}`:'Listen in Japanese');
-          const result=await play(clip.text,{signal,lang:clip.lang});
+          const paint=walkHighlight(s,clip,signal);
+          let result;
+          try{result=await play(clip.text,{signal,lang:clip.lang,position:paint});}
+          finally{paint?.clear();}
+
           if(signal.aborted)return;
           if(!result?.completed){ui.walkFailed=true;return;}
           if(!english)walkCredit(s,clip.phase==='finish',mode);
@@ -4524,6 +4538,55 @@ window.RIWalk = (() => {
     if(wasPlaying&&!w.done)return walkPlay();
   }
 
+  // Character offsets belong to the spoken form. Resolve them before mapping
+  // to the learner's spelling and Latin reading. Never search by word value.
+  function walkHighlight(s,clip,signal){
+    if(clip.phase==='title'||typeof document.querySelectorAll!=='function')return;
+    try{if(localStorage.getItem('islands:highlight')==='off')return;}catch{}
+    const en=clip.lang.startsWith('en'), text=clip.text;
+    const spans=en?[...text.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)].map(m=>[m.index,m[0].length]):[];
+    if(!en){
+      let cursor=0;
+      for(const [i,word] of s.tokens.entries()){
+        const part=ui.kanjiToken(s,i,true);
+        while(cursor<text.length&&/\s/.test(text[cursor]))cursor++;
+        if(!part||!text.startsWith(part,cursor)){spans.length=0;break;}
+        spans.push([cursor,word.kana.length]);
+        cursor+=part.length;
+      }
+    }
+    const total=spans.reduce((sum,p)=>sum+p[1],0);
+    let marked=[];
+    function clear(){for(const node of marked)node.classList.remove('reading-now');marked=[];}
+    function paint(offset,fraction){
+      clear();
+      if(signal.aborted)return;
+      let i=-1;
+      if(offset!=null)i=spans.findLastIndex(p=>p[0]<=offset);
+      else if(Number.isFinite(fraction)){
+        let remaining=Math.min(.999999,fraction)*total;
+        i=spans.findIndex(p=>(remaining-=p[1])<0);
+      }
+      const attr=en?'data-english-at':'data-japanese-at';
+      const selector=i<0?'['+attr+']':'['+attr+'="'+i+'"]';
+      marked=Array.from(document.querySelectorAll('.walk-script '+selector));
+      for(const node of marked)node.classList.add('reading-now');
+    }
+    paint.clear=clear;
+    return paint;
+  }
+  function walkText(s){
+    const mark=(i,value)=>'<span data-japanese-at="'+i+'">'+value+'</span>';
+    const jp=s.tokens.map((_,i)=>mark(i,ui.kanjiToken(s,i))).join(S.settings.spacing?' ':'')+
+      esc(s.end||s.ttsText?.match(/[？！!?]$/)?.[0]||'。');
+    const latin=s.tokens.map((t,i)=>mark(i,esc(t.romaji||''))).join(' ');
+    let en='',at=0,i=0;
+    for(const m of s.english.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)){
+      en+=esc(s.english.slice(at,m.index))+'<span data-english-at="'+i+++'">'+esc(m[0])+'</span>';
+      at=m.index+m[0].length;
+    }
+    return {jp,latin,en:en+esc(s.english.slice(at))};
+  }
   function walkView(){
     if(!trail)walkLoad(S.walk.id||firstFor(course.next()));
     const w=S.walk, {ids,at,meta,islands}=trail,s=ids[at];
@@ -4532,6 +4595,7 @@ window.RIWalk = (() => {
     const undo=ui.walkUndo?button('undo','',icon('undo',16)+' Undo skip'):'';
     const back=`<div class="route-flex route-top"><button class="btn" data-action="course-map">${icon('waves')} Island map</button>${undo}</div>`;
     if(!s)return `<div class="journey route-narrow">${back}<section class="card route-intro"><h1>No lines left in this playlist</h1><p>Bring back an island or a line, or choose a different starting point on the map.</p>${w.scope!=='all'?button('scope','all','All islands'):''}</section></div>`;
+    const script=walkText(s);
     const {u,number,lines,first}=meta.get(s.islandId),next=islands[number+1],n=lines.indexOf(s)+1;
     const guided=!!course.lesson(u.id),playing=runKind==='walk'||backgroundKind==='walk'&&background.state.status==='playing';
     const recall=w.mode==='recall',shadow=w.mode==='shadow',repeat=w.mode==='repeat',hidden=(playing&&w.mode==='listen'&&w.order==='guided'&&ui.hideModel)||recall&&(!playing||!ui.walkReveal);
@@ -4562,8 +4626,8 @@ window.RIWalk = (() => {
         ${ui.walkFailed?'<button class="btn" data-action="settings">Choose an audio voice</button>':''}
         <div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>
         <div class="walk-script">
-        ${hidden?'':`<div class="kana" lang="ja">${kanji.sentence(s)}</div>${S.settings.romaji?`<p class="romaji">${esc(romaji(s))}</p>`:''}`}
-        <p class="english">${esc(s.english)}</p>${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
+        ${hidden?'':`<div class="kana" lang="ja">${script.jp}</div>${S.settings.romaji?`<p class="romaji">${script.latin}</p>`:''}`}
+        <p class="english">${script.en}</p>${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
         <div class="route-actions walk-actions">${favButton(s)}${button('park','','I know this line')}${button('skip','','I know this island')}</div>
       </section>
       <div class="route-flex walk-next"><span>${next?'Next island · '+esc(next.name):'Final island in this playlist'}</span>
@@ -5555,7 +5619,7 @@ function walk(key='text',offset=0,time) {
     else { stop(); render(); }
   },at=>{
     const place = active || paused;
-    if (place) { place.offset=at??0; place.span=token(current(),key,at); paint(); }
+    if (place) { place.offset=at??0; place.boundary=at; place.span=token(current(),key,at); paint(); }
   },time);
 }
 function move(delta) {
@@ -5566,10 +5630,16 @@ function move(delta) {
   render();
 }
 function paint() {
+  const playing=active||paused;
+  const seek=root.querySelector('select[data-seek]');
+  if(seek && playing?.span?.[playing.key] && document.activeElement!==seek)
+    seek.value=String(playing.span[playing.key][0]);
   for (const node of root.querySelectorAll('.study')) {
     const key = node.dataset.key;
     const place=active||paused;
-    const hit = place && (place.span?.[key]?place.span[key][0]===Number(node.dataset.start):
+    const ownWord=place?.key===key && place.boundary!=null && node.dataset.end;
+    const hit = ownWord ? Number(node.dataset.start)<=place.boundary && place.boundary<Number(node.dataset.end)
+      : place && (place.span?.[key]?place.span[key][0]===Number(node.dataset.start):
       key===place.key || (!key.startsWith('@')&&!place.key.startsWith('@')));
     node.style.background = hit && get('highlight')!=='off'?'#ffdf78':'';
     node.style.color = node.style.background?'#10191e':'';
@@ -5602,6 +5672,14 @@ function display(parent,area,span,reveal=false) {
       continue;
     }
     const ranges=(current().spans||[]).map(s=>s[key]).filter(Boolean).sort((a,b)=>a[0]-b[0]);
+    // Device boundaries are enough to follow the spoken form on personal
+    // islands. They do not establish translations or enable word lookup.
+    const inferred=!ranges.length && typeof Intl.Segmenter==='function';
+    if(inferred) {
+      const segmenter=new Intl.Segmenter(form.language,{granularity:'word'});
+      for(const part of segmenter.segment(form.text))
+        if(part.isWordLike) ranges.push([part.index,part.index+part.segment.length]);
+    }
     let pos=0;
     function part(start,end,linked) {
       if(end<=start) return;
@@ -5619,12 +5697,13 @@ function display(parent,area,span,reveal=false) {
       }
       button.dataset.key=key;
       button.dataset.start=start;
+      if(inferred) button.dataset.end=end;
     }
     for(const [start,end] of ranges) {
       part(pos,start,false);
       if(pos && get('markers')==='on') row.append('·');
       if(pos && get('spacing')==='on') row.append('\u2002');
-      part(start,end,true);
+      part(start,end,!inferred);
       pos=end;
     }
     part(pos,form.text.length,false);
@@ -5730,7 +5809,8 @@ function reader() {
       if (playing) {
         const key = playing.key;
         const spans = (current().spans||[]).map(t=>t[key]).filter(Boolean).sort((a,b)=>a[0]-b[0]);
-        if(spans.length) select(player,spans.map(([start,end])=>[start,all.get(key).text.slice(start,end)]),
+        if(spans.length) {
+          const seek=select(player,spans.map(([start,end])=>[start,all.get(key).text.slice(start,end)]),
           playing.offset,offset=>{
             const mark=all.get(key).audio?.marks?.find(([,at])=>at===Number(offset));
             if(media && mark) media.currentTime=mark[0]/1000;
@@ -5739,7 +5819,10 @@ function reader() {
               paused={key,offset:Number(offset),span:token(current(),key,Number(offset))};
               render();
             } else walk(key,Number(offset));
-          }).ariaLabel=m.word;
+          });
+          seek.ariaLabel=m.word;
+          seek.dataset.seek=key;
+        }
       }
     }
   }
