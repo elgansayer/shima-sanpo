@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,8 +84,9 @@ internal fun IslandPostcard(
                 }
                 Box(Modifier.fillMaxWidth().padding(start = maxWidth * picture)) { content() }
             } else {
+                val pictureHeight = maxWidth / 3
                 Column {
-                    IslandScene(progress, Modifier.fillMaxWidth().aspectRatio(3f), islandId, arrive = arrive)
+                    IslandScene(progress, Modifier.fillMaxWidth(), islandId, arrive = arrive, frameHeight = pictureHeight)
                     content()
                 }
             }
@@ -101,7 +101,7 @@ internal fun IslandPostcard(
  */
 @Composable
 internal fun IslandScene(
-    progress: Float, modifier: Modifier, islandId: String?, arrive: Boolean = false, insetHeight: Dp? = null,
+    progress: Float, modifier: Modifier, islandId: String?, arrive: Boolean = false, frameHeight: Dp? = null,
 ) {
     val route = progress.coerceIn(0f, 1f)
     val boat = remember(islandId) { Animatable(route) }
@@ -112,7 +112,7 @@ internal fun IslandScene(
     val otter = painterResource(R.drawable.otter_boat)
     val foam = if (Ri.c.dark) Ri.c.blue.fg else Ri.c.onPrimary
     val light = if (Ri.c.dark) Ri.c.amber.fg else Ri.c.amber.container
-    Box(modifier.sharedIsland(islandId, insetHeight).clipToBounds()) {
+    Box(modifier.sharedIsland(islandId, frameHeight).clipToBounds()) {
         Image(
             painterResource(if (Ri.c.dark) R.drawable.island_night else R.drawable.island_day),
             contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,

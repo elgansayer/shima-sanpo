@@ -2,15 +2,31 @@
 
 **Shima Sanpo for Android · 29–30 December 2026**
 
-Open Player. The sentence and playback controls should be ready on the first frame. The picture has 180 ms to settle.
+Open Player. Watch the top of the postcard, then the space above the sentence. The bay takes 288 ms to tuck into the corner. The reading area stays clear and Play is available during the move.
 
 This walkthrough uses a device with the Japanese course installed. A fresh install starts in the course library. The recording test supplies the Japanese course locally.
+
+## Keep the horizon in view
+
+<img src="images/postcard-frame.webp" width="760" alt="Two Android recordings four frames into opening Player. On the left the picture has already jumped to a strip. On the right the full postcard is starting to shrink and the Japanese is visible below it.">
+
+[Watch the round trip at normal speed](images/postcard-trip.webp) · [Watch the tab marker](images/tab-hop.webp) · [Read the design memory](DESIGN-MEMORY.md)
+
+On the left, [the previous version](https://github.com/elgansayer/shima-sanpo/commit/0c0f165d786bddacce6d567175f7cf83f7a6e211) snapped the painting down to thumbnail height, then animated the remaining distance for 180 ms. On the right, the illustration starts at the size the learner last saw. Its height changes with its width. The caption follows its edge into view, the reading card fits below and the transport stays put. Back opens the picture out again. Both versions start with fully opaque text.
+
+The owner’s clarification changed our brief. The slow fade was the problem. A visible transition is welcome when it helps someone keep their place. We tried three ways to fit the picture into Player. Reserving its final height too early cut off the lighthouse. Reserving all the space at the start of Back left a white gap under the thumbnail. Following the picture’s actual height solved both. On tall portrait phones the two titles also share a centre line, keeping the top of the picture steady. Small windows and large type keep their space for reading.
+
+The two recordings use a 1080 × 2400 Android 17 emulator, default text, daylight and a paused first line of *Meeting your neighbours*. The still uses frame 4, counting from zero. The Compose test clock advanced in 16 ms steps. We cropped the system bars and lower screen, sampled every 32 ms for the replays and held the resting poses. The tap targets and motion can be inspected separately. These captures cannot establish frame rate on a phone.
+
+## Where the fade went wrong
+
+The older study below shows the original problem and the first fix. Keep it for comparison when a navigation library or theme changes.
 
 <img src="images/motion-frame.webp" width="680" alt="At the same instant the earlier design on the left shows two boats, overlapping headings and competing buttons. On the right a single boat sits in the Player header above the unobscured Japanese.">
 
 [Play the comparison at normal speed](images/motion-crossing.webp) · [Watch the day and night scenes](images/motion-bay.webp) · [See the controls at half speed](images/motion-details.webp) · [Open the design memory](DESIGN-MEMORY.md)
 
-On the left is [the earlier build](https://github.com/elgansayer/shima-sanpo/commit/478e46e322b7c0b08cdd83b12322dfe8408031f2). Its two complete screens dissolve over each other. The name of the conversation crosses the Japanese and a second boat arrives. On the right the painting itself changes size. The name appears beside it once the picture has cleared the gutter.
+On the left is [the original build](https://github.com/elgansayer/shima-sanpo/commit/478e46e322b7c0b08cdd83b12322dfe8408031f2). Its two complete screens dissolve over each other. The name of the conversation crosses the Japanese and a second boat arrives. On the right is the first fix. The name appears beside the picture once it has cleared the gutter.
 
 The side-by-side captures use the same Android 17 emulator at 1080 × 2400, the light theme, default text and line 1 of *Meeting your neighbours*. The recording opens the paused player through the activity’s existing player intent. That keeps the audio phase fixed. The newer build also highlights the current Japanese phrase. The stills are sample 16, counting from zero, with the Compose clock advanced in 16 ms steps. The replay runs at normal speed with a short hold on the first and last frame. It shows what the frames contain. It cannot measure frame rate on a physical phone.
 
@@ -24,6 +40,7 @@ The original [22-app review](DESIGN-REVIEW.md#what-the-comparison-covered) helpe
 |---|---|---|
 | [Joe Schettini · List to detail](https://dribbble.com/shots/11035402-Card-transition-animation-List-View-Detail-View) | A turquoise list item grows into the detail page. Its colour carries through the move. | Match the actual island by identity. A partially scrolled or unrelated image gets no flight. |
 | [James Littler · Music Player](https://dribbble.com/shots/4600830-Music-Player) | Album art changes size and angle while it takes on a different role. | Let the panoramic bay become the compact player picture. Keep the horizon level. |
+| [Farhad Ahmed · Animated tab bar](https://dribbble.com/shots/27706094-Animated-Tab-Bar-UI-Modern-Mobile-Navigation) | The designer describes expanding the selected icon to include its label. | Keep all five names visible for a learner. Change the shape behind the selected icon and leave each touch target in place. |
 | [Nixtio · Animated quiz cards](https://dribbble.com/shots/27445267-Mobile-Learning-App-UI-with-Animated-Quiz-Cards) | The pictured subject changes while the surrounding controls remain recognisable. | Anchor transport below the reading area. Remove answered choices immediately. Never slide Japanese across a moving deck. |
 | [Emote · Smart Home Control](https://dribbble.com/shots/27295104-Smart-Home-Control-App) | The effect of a slider change is visible inside the control. | Open the ring under the fingertip. Give keyboard focus a visible outline. Keep the track and its stops fixed. |
 | [Aaron Iker · Play and Pause](https://dribbble.com/shots/8826937-Play-Pause-Button) | The symbol changes in the same action area. | Split one triangle into two bars. A second tap works while the shape is changing. |
@@ -42,8 +59,12 @@ The artwork is original to this app. The study borrows interaction ideas. The pa
 4. **Change lines.** Move to the real committed position and leave a brief wake in the direction of travel. A paused walk stays paused. The text remains in its reading area. The written count still works without art.
 5. **Come back.** Expand toward the saved position. A partly hidden postcard stays in its scroll container. If the thumbnail is below the sentence, skip the shared move. On a small phone at large type the action can take the whole space.
 6. **Review a sentence.** Mark a correct answer with a drawn tick. A missed answer lights the hint bulb and keeps the correction readable. The live region and Next action are available immediately. Reopening a saved screen restores the settled pose.
+7. **Switch tabs.** The mint selection folds into a bead and hops above the intervening icons. A second tap redirects it from its current position. The rail takes the outside edge, clear of the words. Restore the selected tab directly after recreation.
+8. **Open a tool.** The library picker and settings details take one short step in from the trailing side. Back reverses it. The direction follows the interface language. The library keeps a single editor and draft. When a page has no useful object or direction to follow, a direct change works.
 
 These decisions live in [WalkMotion.kt](../app/src/main/java/com/elgansayer/shimasanpo/ui/WalkMotion.kt), [IslandScene.kt](../app/src/main/java/com/elgansayer/shimasanpo/ui/IslandScene.kt), [BoatPose.kt](../app/src/main/java/com/elgansayer/shimasanpo/ui/BoatPose.kt) and [MotionIcons.kt](../app/src/main/java/com/elgansayer/shimasanpo/ui/MotionIcons.kt). The [shared control layer](../app/src/main/java/com/elgansayer/shimasanpo/ui/Components.kt) owns the targets, names, tooltips and slider commitments.
+
+[TabMarker.kt](../app/src/main/java/com/elgansayer/shimasanpo/ui/TabMarker.kt) draws behind Material’s real icons. [PageMotion.kt](../app/src/main/java/com/elgansayer/shimasanpo/ui/PageMotion.kt) owns the directional step and which page receives touches.
 
 ## Timing sheet
 
@@ -52,8 +73,9 @@ These decisions live in [WalkMotion.kt](../app/src/main/java/com/elgansayer/shim
 | Slider grip | 140 ms | Keep a 26 dp measured thumb. Expand only the drawing. |
 | Play or Pause | 180 ms | Update the accessible name and action with the player state. Retarget from the current shape. |
 | Save a word or sentence | 320 ms | Fill at once. Lift the new mark once. Key by item so an already saved item stays still. |
-| Change page, tab or go back | 0 ms | Show the destination at full contrast immediately. Remove the navigation library’s default fade too. |
-| Connect two pictures | 180 ms | Move the matched picture independently. Draw the entire caption when the measured gutter clears. |
+| Open or close a settings or library tool | 216 ms | Step 12 dp within the gutter at full contrast. Reverse on Back, mirror for right-to-left menus. |
+| Connect two pictures | 288 ms | Follow the measured height above the reading card. Carry the caption in beside the picture. |
+| Change main tab | 300 ms | Ease the position between icon centres. Use a separate arc for the height of the hop. |
 | Answer a question | 420 ms | Use a check or a lit bulb with a written answer. Avoid shaking an incorrect choice. |
 | Change line | 600 ms | Tie the destination to the line and the wake to velocity. A reversal changes the side of the wake. |
 | Complete a goal, walk or round | 780 ms | One arc and three glints. Keep the result visible and actionable. |
@@ -64,17 +86,18 @@ The [machine-readable tokens](../../DESIGN.md) include the easing curves. All du
 ## What changed during review
 
 - **A clean start and finish hid an unreadable middle.** The first slow recording showed the duplicate greeting and stacked headings. Moving one picture fixed the duplicate. Clipping the overlay kept the corners round.
-- **A fixed delay lost a race.** The title still appeared behind the picture on slower frames. The current version checks the measured picture width against its slot and allows at most 4 dp of the 12 dp gutter to be occupied. As soon as it fits, draw the whole caption at full contrast.
+- **A fixed delay lost a race.** The title still appeared behind the picture on slower frames. An early fix waited until the picture cleared the gutter. Today the measured width positions the caption at every frame. The text enters with its own edge clear of the picture.
 - **The first fix still felt slow.** [The intermediate design](https://github.com/elgansayer/shima-sanpo/commit/208a98319905fa57ad7ee1a6fb270582e4b0a842) separated the headings with a 120 ms fade out and a 170 ms fade in. It looked tidy in a frame comparison. The owner disliked the wait. We removed both fades, including the separate caption fade, switched off default navigation fades across the app and shortened the picture move from 380 to 180 ms. Test at full speed first. Slow motion is a diagnostic tool.
 - **A quick second tap showed why the welcome screen should leave immediately.** Keeping Welcome around while Player opened gave the picture three possible locations. A controlled clock caught the stall. Switching directly from Welcome to Your islands removes the third participant.
-- **Zero duration alone left two pages visible.** The navigation host kept the old destination around for a couple of frames even after the fades were gone. Its title and some sentence text showed through the gaps in the incoming layout. The page wrapper draws only the destination and removes the old labels from the accessibility tree.
+- **Hiding the old page only fixed the picture.** Navigation kept the old entry above the new one on Back. Hiding its drawing and labels removed the double text. A real tap in a clock-controlled test still reached the departing detail. The page wrapper keeps that entry measured but skips placement, so only the visible page receives input.
+- **The gutter matters.** A 24 dp return cut off the first letter of Settings. A 12 dp step leaves 4 dp of the usual margin. The first rail animation crossed the word Study. Moving the bead into the outer gutter kept every label clear.
 - **The picture crossed the card edge.** The top of the postcard was 63 pixels lower than the Player inset on the test phone. Even a keyframe at time zero left the picture at that old position for two frames. We now measure the destination and place the picture against its top edge immediately. A test with an exaggerated difference in height checks that the pixels below the inset stay clear.
 - **One of the tests was measuring the wrong thing.** A parent forced the whole image to fit the test container. The clipping test now asserts the viewport is actually 36 dp high around a 72 dp image. A separate recording scrolled the real Islands list and checked the trip back.
 - **Tiny details need both themes.** On night water the first wake looked like two straight bars. Short tapered curves read more like the existing painted ripples.
 
 ## What we checked on Android
 
-The instant version passed 11 focused device tests on Android 17. Two compare pixels across the screen change and another checks the space below the picture. The recording uses the activity’s actual navigation graph. For the full runs, see the checks on the pull request for the revision under review.
+The postcard and navigation changes passed 17 focused tests on Android 8 and 17. They check the picture boundary, opacity, active touch target during Back, an interrupted hop, right-to-left placement and motion disabled. Separate recordings use the activity’s actual navigation graph. For full results, see the checks on the pull request for the revision under review.
 
 The build before the speed adjustment passed 407 JVM tests, 61 tests on the Android 8 emulator (API 26) and 65 on the Android 17 emulator (API 37). Eight device cases exercised motion. Lint reported no issues. The temporary recording screen was absent from these runs.
 
@@ -82,7 +105,7 @@ On Android 8 and 17, removing the system animations left Start listening, Pause,
 
 ## Repeat the review
 
-Use the [motion tests](../app/src/androidTest/java/com/elgansayer/shimasanpo/WalkMotionTest.kt) for matching, clipping, interruption, restoration, zero duration and an immediate reverse tap. The [geometry tests](../app/src/test/java/com/elgansayer/shimasanpo/ui/BoatPoseTest.kt) sweep the crop and journey. [Slider tests](../app/src/androidTest/java/com/elgansayer/shimasanpo/SliderInteractionTest.kt) cover draft, keyboard and commitment behaviour.
+Use the [motion tests](../app/src/androidTest/java/com/elgansayer/shimasanpo/WalkMotionTest.kt) for matching, clipping, interruption, restoration, zero duration and an immediate reverse tap. [Page tests](../app/src/androidTest/java/com/elgansayer/shimasanpo/PageMotionTest.kt) cover the step, tap routing and tab marker. The [geometry tests](../app/src/test/java/com/elgansayer/shimasanpo/ui/BoatPoseTest.kt) sweep the crop and journey. [Slider tests](../app/src/androidTest/java/com/elgansayer/shimasanpo/SliderInteractionTest.kt) cover draft, keyboard and commitment behaviour.
 
 For a new screen or another product, start with two stills and identify the one object worth carrying. Try a round trip at normal speed before recording it. Compare identical content and display settings. Check a fresh start, a restored screen, a clipped source, a different destination, enlarged type and motion disabled. Try the next action during the first move. Inspect the midpoint at slow speed, then repeat with real input at normal speed. Keep a static alternative to any replay.
 

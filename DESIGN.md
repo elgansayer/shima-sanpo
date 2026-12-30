@@ -89,9 +89,10 @@ motion:
   play-pause: {duration: 180ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   save-mark: {duration: 320ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   answer-mark: {duration: 420ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
-  page-change: {duration: 0ms, delay: 0ms, timingFunction: "linear"}
-  island-inset: {duration: 180ms, delay: 0ms, timingFunction: "cubic-bezier(0.22, 0, 0.14, 1)"}
-  island-expand: {duration: 180ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
+  detail-step: {duration: 216ms, delay: 0ms, timingFunction: "cubic-bezier(0.2, 0, 0.1, 1)"}
+  tab-hop: {duration: 300ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
+  island-inset: {duration: 288ms, delay: 0ms, timingFunction: "cubic-bezier(0.28, 0, 0.12, 1)"}
+  island-expand: {duration: 288ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   change-line: {duration: 600ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   welcome-boat: {duration: 850ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
   earn-star: {duration: 780ms, delay: 0ms, timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)"}
@@ -150,7 +151,7 @@ Use `Ri.c` tokens. In the portable palette `green` means the green ink and `gree
 
 The front matter uses portable px values at the base size. Read type numbers as sp and layout numbers as dp in Android. Use the theme slots and honour both app and system scaling. Body text is 16/24, supporting text 14/20 and button labels 16/22. Offer Atkinson Hyperlegible Next and BIZ UDPGothic alongside system fonts.
 
-Use `Ri.jp` for Japanese and tag the language for screen readers. Keep Japanese, readings, romaji and English independently adjustable. Give a long line room to wrap and scroll. Never animate the sentence. Respect hidden English in previews as well as in lessons.
+Use `Ri.jp` for Japanese and tag the language for screen readers. Keep Japanese, readings, romaji and English independently adjustable. Give a long line room to wrap and scroll. Keep words still during reading, playback and recall. Respect hidden English in previews as well as in lessons.
 
 ## Layout
 
@@ -170,11 +171,11 @@ Use 8dp corners for tags, 12dp for buttons and 16dp for cards and sheets. Keep t
 
 ## Motion & Micro-interaction
 
-Switch pages, tabs and Back immediately. **No page fades, crossfades or delayed entrances.** The next screen must be ready to read and use at full contrast. Don’t add a transition to fill a load time.
+**Avoid slow page fades.** The owner welcomes visible transitions, including hero animations. Show the new page at full contrast, keep input live and let one movement explain what changed. Check a round trip at normal speed. Avoid dissolving one set of words over another or delaying a control until an animation finishes.
 
-The library and its reader share a horizon. Keep the boat at the real line when an island opens. Keep the prompt still during recall.
+Give settings and library tools a 12dp step over 216ms. Reverse it on Back and mirror it for right-to-left menus. The library and its reader share a horizon. Keep the boat at the real line when an island opens. On the main tabs the mint selection folds into a bead, hops over the icons in 300ms and opens around the destination. On a rail, take the outside edge past the labels. Keep every target still.
 
-In the Japanese course, one illustrated bay connects Welcome, Your islands and Player. Keep one boat visible through the 180ms change. Preserve the painting’s proportions and the real line position. Show the entire caption at full contrast once the picture clears its space. If the picture is clipped, missing, below the sentence or from another island, change pages without moving the picture across the text.
+In the Japanese course, one illustrated bay connects Welcome, Your islands and Player. Greet once. Let the postcard tuck into Player and expand on return over 288ms. Keep one boat, preserve the painting’s proportions and carry the real line position. Move the caption beside the edge of the picture and reserve the picture’s changing height above the sentence. If the picture is clipped, missing, below the sentence or from another island, skip that move.
 
 The otter arrives once in 850ms. The lighthouse answers with a glint. Moving to a new line leaves a brief wake over 600ms. Keep the Japanese still. The reading pose gives the learner time to think. Save the 780ms star for a completed goal, walk or round.
 

@@ -62,6 +62,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -224,10 +225,11 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
         }
         onDispose { activity?.shortcuts = emptyMap() }
     }
+    val marker = rememberTabMarker(entry?.let { TABS.indexOfFirst { it.route == tab } })
     // A focused Compose list can consume Tab before the activity's onKeyDown.
     Row(Modifier.fillMaxSize().onPreviewKeyEvent { activity?.handleShortcut(it.nativeKeyEvent) == true }) {
         if (wide && !hideTabs) {
-            RailTabs(tab, go)
+            RailTabs(tab, go, marker)
             VerticalDivider(color = Ri.c.borderSubtle)
         }
         Scaffold(
@@ -237,16 +239,20 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
             bottomBar = {
                 // A rail has no bottom bar to supply the system navigation inset.
                 Column(if (wide || hideTabs) Modifier.navigationBarsPadding() else Modifier) {
-                    if (!wide && !hideTabs) BoxWithConstraints {
+                    if (!wide && !hideTabs) BoxWithConstraints(Modifier.background(Ri.c.surface1)) {
                         // NavigationBar spaces its items 8dp apart; keep 4dp clear of each label's neighbours.
                         val labelStyle = navLabelStyle((maxWidth - 8.dp * (TABS.size - 1)) / TABS.size - 4.dp)
-                        NavigationBar(containerColor = Ri.c.surface1) {
-                            TABS.forEach { t ->
+                        NavigationBar(
+                            modifier = marker.track(Ri.c.primaryContainer, Ri.c.primary),
+                            containerColor = Color.Transparent,
+                        ) {
+                            TABS.forEachIndexed { index, t ->
                                 NavigationBarItem(
                                     selected = tab == t.route, onClick = { go(t.route) },
-                                    icon = { WithTooltip(t.label) { Icon(t.icon, null) } }, label = { NavLabel(t.label, labelStyle) },
+                                    icon = { WithTooltip(t.label) { Icon(t.icon, null, marker.icon(index)) } },
+                                    label = { NavLabel(t.label, labelStyle) },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Ri.c.primaryContainer,
+                                        selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Color.Transparent,
                                         unselectedIconColor = Ri.c.textSecondary, unselectedTextColor = Ri.c.textSecondary,
                                     ),
                                 )
@@ -319,8 +325,8 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
         }
         nav.navigate(LineLink.SEARCH.route(id, lineId))
     }
-    InstantNavHost(nav, "islands") {
-        instantPage("islands") {
+    WalkNavHost(nav, "islands") {
+        walkPage("islands") {
             this@Routes.WalkDestination(this) {
                 IslandsScreen(
                     model, list = islands, openIsland = { chooseIsland(it) }, openSearch = { nav.navigate("island-search") },
@@ -328,8 +334,8 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
                 )
             }
         }
-        instantPage("island-search") { IslandSearchScreen(model, onBack = back, open = ::chooseIsland) }
-        instantPage(
+        walkPage("island-search") { IslandSearchScreen(model, onBack = back, open = ::chooseIsland) }
+        walkPage(
             "island/{id}?entry={entry}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }, navArgument("entry") { type = NavType.StringType; defaultValue = "" }),
         ) { e ->
@@ -339,7 +345,7 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
                 entry = e.arguments?.getString("entry")?.takeIf { it.isNotEmpty() }, onFocusChange = onFocusChange,
             )
         }
-        instantPage("player") {
+        walkPage("player") {
             this@Routes.WalkDestination(this) {
                 PlayerScreen(
                     model, onBack = back, openIsland = { id, line -> nav.navigate(LineLink.PLAYER.route(id, line)) },
@@ -347,28 +353,28 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
                 )
             }
         }
-        instantPage("review") {
+        walkPage("review") {
             ReviewScreen(
                 model, openIsland = { nav.navigate(LineLink.REVIEW.route(it.islandId, it.id)) },
                 openIslands = { nav.popBackStack("islands", inclusive = false) },
             )
         }
-        instantPage("progress") { ProgressScreen(model, onOpen = { r -> nav.navigate(r) }) }
-        instantPage("study") { StudyScreen(model, open = { nav.navigate(it) }) }
-        instantPage("settings") { SettingsScreen(model, open = { nav.navigate(it) }) }
-        for (g in DisplayGroup.entries) instantPage("settings/${g.name.lowercase()}") { DisplayScreen(model, g, onBack = back) }
-        instantPage("settings/practice") { PracticeSettingsScreen(model, onBack = back, openLessons = { nav.navigate("settings/lessons") }) }
-        instantPage("settings/lessons") {
+        walkPage("progress") { ProgressScreen(model, onOpen = { r -> nav.navigate(r) }) }
+        walkPage("study") { StudyScreen(model, open = { nav.navigate(it) }) }
+        walkPage("settings") { SettingsScreen(model, open = { nav.navigate(it) }) }
+        for (g in DisplayGroup.entries) walkPage("settings/${g.name.lowercase()}") { DisplayScreen(model, g, onBack = back) }
+        walkPage("settings/practice") { PracticeSettingsScreen(model, onBack = back, openLessons = { nav.navigate("settings/lessons") }) }
+        walkPage("settings/lessons") {
             Page("Island lessons", onBack = back) { com.elgansayer.shimasanpo.ui.lesson.LessonSettingsSection(model) }
         }
-        instantPage("settings/audio") { AudioSettingsScreen(model, onBack = back) }
-        instantPage("settings/about") { AboutScreen(model, onBack = back) }
-        instantPage("voices") { VoicesScreen(model, onboarding = false, onBack = back) }
-        instantPage("backup") { BackupScreen(model, onBack = back) }
-        instantPage("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
-        instantPage("routine") { RoutineScreen(model, onBack = back, openExtras = { nav.navigate("routine/extras") }) }
-        instantPage("routine/extras") { com.elgansayer.shimasanpo.ui.screens.RoutineExtrasScreen(model, back) }
-        instantPage("builder") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
+        walkPage("settings/audio") { AudioSettingsScreen(model, onBack = back) }
+        walkPage("settings/about") { AboutScreen(model, onBack = back) }
+        walkPage("voices") { VoicesScreen(model, onboarding = false, onBack = back) }
+        walkPage("backup") { BackupScreen(model, onBack = back) }
+        walkPage("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
+        walkPage("routine") { RoutineScreen(model, onBack = back, openExtras = { nav.navigate("routine/extras") }) }
+        walkPage("routine/extras") { com.elgansayer.shimasanpo.ui.screens.RoutineExtrasScreen(model, back) }
+        walkPage("builder") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
         extraRoutes(model, nav)
     }
 }
@@ -398,7 +404,7 @@ fun MiniPlayer(model: AppModel, open: () -> Unit) {
 
 /** Fit all five destinations on a short phone, allowing the rail to scroll in a smaller window. */
 @Composable
-private fun RailTabs(tab: String, go: (String) -> Unit) {
+private fun RailTabs(tab: String, go: (String) -> Unit, marker: TabMarker) {
     NavigationRail(containerColor = Ri.c.surface1) {
         BoxWithConstraints {
             val slot = (maxHeight / TABS.size).coerceAtLeast(48.dp)
@@ -406,15 +412,18 @@ private fun RailTabs(tab: String, go: (String) -> Unit) {
             val labelStyle = navLabelStyle(if (compact) 54.dp else 72.dp)
             // Leave room for the label and the selected indicator even at a 320dp window height.
             val iconSize = (slot - 34.dp).coerceIn(18.dp, 24.dp)
-            Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                TABS.forEach { t ->
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).then(marker.track(Ri.c.primaryContainer, Ri.c.primary, rail = true)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                TABS.forEachIndexed { index, t ->
                     NavigationRailItem(
                         modifier = Modifier.heightIn(max = slot),
                         selected = tab == t.route, onClick = { go(t.route) },
-                        icon = { WithTooltip(t.label) { Icon(t.icon, null, Modifier.size(iconSize)) } },
+                        icon = { WithTooltip(t.label) { Icon(t.icon, null, marker.icon(index).size(iconSize)) } },
                         label = { NavLabel(t.label, labelStyle) },
                         colors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Ri.c.primaryContainer,
+                            selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Color.Transparent,
                             unselectedIconColor = Ri.c.textSecondary, unselectedTextColor = Ri.c.textSecondary,
                         ),
                     )

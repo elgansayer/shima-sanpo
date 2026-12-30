@@ -48,6 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -155,7 +157,12 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
 
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         val playerWidth = 1120.dp
-        ScreenHeader("Player", onBack = onBack, maxWidth = playerWidth, actions = {
+        // Align the title and the top of the picture with Your islands on tall phones.
+        // Leave shorter windows and large type all their space for the sentence.
+        val window = LocalWindowInfo.current.containerSize
+        val roomy = window.height > window.width && with(LocalDensity.current) { window.height.toDp() >= 840.dp }
+        val inset = if (roomy && Ri.fontScale <= 1.3f) Space.md else 0.dp
+        ScreenHeader("Player", Modifier.padding(vertical = inset), onBack = onBack, maxWidth = playerWidth, actions = {
             DisplayButton(model)
             RiIconButton("Stop", Icons.Filled.Stop, { model.player.stop() })
         })
@@ -247,9 +254,9 @@ private fun CurrentIsland(v: PlayerView, openIsland: (String, String?) -> Unit, 
             val height = 60.dp
             IslandScene(
                 v.islandProgress,
-                Modifier.size(width, height).clip(Radius.md),
+                Modifier.width(width).clip(Radius.md),
                 // In a short window the picture sits below the sentence. Never cross it.
-                islandId = v.islandId.takeIf { aboveLine }, insetHeight = height,
+                islandId = v.islandId.takeIf { aboveLine }, frameHeight = height,
             )
         }
         val caption = if (thumbnail && aboveLine) Modifier.walkCaption(width) else Modifier

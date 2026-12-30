@@ -126,7 +126,11 @@ On a short screen, play controls should leave enough height for the sentence. On
 
 A later review of [the animation work](DESIGN-MOTION.md) found that two good screenshots could hide a bad transition. During the original dissolve the learner briefly saw two boats. A shared picture fixed that, but a timed reveal still left the start of the lesson name under the picture on some frames. The caption now uses the actual free space beside the picture.
 
-The first revision faded one page out over 120 ms and brought the next one in over 170 ms. It separated the headings in a recording, but the owner found even that short wait frustrating. **Keep navigation instant.** Show each page at full contrast. The matched picture can finish its own 180 ms move. The user can already read the sentence and use the controls. Keep the preference in the design brief so a library default or a later polish pass doesn’t bring back the fade.
+The first revision faded one page out over 120 ms and brought the next one in over 170 ms. It separated the headings. The owner disliked the slow fade. We went too far in turning that reaction into a rule that every page must switch instantly.
+
+**30 December clarification.** The owner welcomes other transitions and hero animations. Keep the page at reading contrast and the next action available. Give the learner something recognisable to follow. The postcard changes shape over 288 ms, the selected tab makes a 300 ms hop and a settings detail steps in over 216 ms. A direct switch still works when the same bay and boat are already in place. These are examples to learn from. Other products need their own timing and their own reason for moving.
+
+Ask what felt slow before shortening everything. Was it waiting to read, waiting to tap, seeing two layers of words or losing sight of an object? Here a longer picture move helped keep the horizon in view while a shorter dissolve made the learner wait for the next heading. The [side-by-side recordings](DESIGN-MOTION.md) preserve both decisions.
 
 For a future project, try a normal-speed round trip first. Then record it at a slow speed. Stop halfway through, interrupt it with Back, change the text size and remove animations. Identify the thing that should look continuous, the text that must remain readable and the action that should work immediately. Keep the evidence from the middle of the trip.
 

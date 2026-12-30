@@ -188,11 +188,16 @@ bars. A shape nested in another uses the outer radius minus the inset.
   text settings. Show the scene in one place at a time.
 - The reading otter accompanies a quiet state. Reserve the star for a finished walk, a completed round or a goal.
   Always spell out the result. The illustrations are decorative and have no accessibility focus.
-- Switch routes, tabs and Back immediately. Set the navigation host and the welcome transition
-  explicitly. Keep incoming text and controls fully opaque. Avoid the default crossfade.
-- Use [the motion study](DESIGN-MOTION.md) for recordings, timings and decisions. The 180 ms
-  picture movement connects the current island to Player. Welcome switches directly. Keep the picture within
-  the visible reading area. A clipped view or a thumbnail below the sentence stays local.
+- Keep incoming text and controls fully opaque. Avoid a slow page fade. `WalkNavHost` gives
+  settings details a 12 dp step over 216 ms. `libraryTurn` mirrors the step in the language
+  picker and editor without creating another page or keyboard. Reverse the step on Back.
+- `TabMarker` follows the positions of the real icons. The mint indicator shrinks into a
+  bead, hops to the new tab and opens over 300 ms. Its path runs above the bottom bar icons
+  or along the outside of the rail. Keep Material’s targets, labels and selection semantics.
+- The [motion study](DESIGN-MOTION.md) shows the 288 ms change from postcard to Player.
+  Reserve the picture’s moving height and place the caption beside its trailing edge. Skip
+  the move if the picture is clipped or below the sentence. Welcome switches directly to
+  the same bay. Keep input available throughout.
 - The boat arrives in 850 ms, changes line in 600 ms and leaves a short wake. The star takes
   780 ms. One glint belongs to the lantern room on arrival. Keep all illustrations quiet at rest.
 - The slider ring grows in place in 140 ms. Keep grip, focus and artwork independent of the

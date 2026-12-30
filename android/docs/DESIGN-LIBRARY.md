@@ -40,7 +40,9 @@ In *Saludos*, set meanings to French. The second Spanish line reads *Muchas grac
 
 The first accessibility run reported four unnamed controls in a one-line example. The underlying text was present. The clickable overlays lacked names in the test tree. The reader now exposes one named action with the unmodified sentence and a minimum 48dp target. Direct word links still work by touch and keyboard. The selector inside the sheet makes every aligned pair available without tapping a small word. See [Compose semantics](https://developer.android.com/develop/ui/compose/accessibility/semantics) and [merging and clearing](https://developer.android.com/develop/ui/compose/accessibility/merging-clearing).
 
-Use a slider for position and real speed presets. Keep Previous and Next beside Listen. Commit a seek on release. A paused reader stays quiet. A single line needs no position slider. Keep the speed control compact until requested. The text and the button actions change immediately. The boat can finish its movement afterwards. **No page fades.**
+Use a slider for position and real speed presets. Keep Previous and Next beside Listen. Commit a seek on release. A paused reader stays quiet. A single line needs no position slider. Keep the speed control compact until requested. The text and the button actions change immediately. The boat can finish its movement afterwards.
+
+Keep one draft and one keyboard when a tool opens. A 12dp step over 216ms distinguishes the picker, course list or editor from its parent. Mirror the direction in right-to-left layouts and reverse it on Back. Keep the new view at reading contrast throughout. The library and reader already share the bay, so opening a lesson can keep that picture in place.
 
 ## Four checks worth repeating
 
