@@ -101,10 +101,10 @@ fun DisplayButton(model: AppModel) = RiIconButton("Text and display options", Ic
 @Composable
 private fun DisplayPreview(model: AppModel, s: UserState, group: DisplayGroup) {
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    val share = if (Ri.fontScale > 1.3f) 0.34f else 0.26f
+    val share = if (Ri.fontScale > 1.3f || window < 640.dp) 0.20f else 0.26f
     val t = Ri.c
     Box(
-        Modifier.fillMaxWidth().height((window * share).coerceIn(112.dp, 340.dp)).clip(Radius.lg).background(t.surface1).border(1.dp, t.borderStrong, Radius.lg)
+        Modifier.fillMaxWidth().height((window * share).coerceIn(80.dp, 340.dp)).clip(Radius.lg).background(t.surface1).border(1.dp, t.borderStrong, Radius.lg)
             .verticalScroll(rememberScrollState()).padding(Space.card),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -191,19 +191,18 @@ private val percent: (Int) -> String = { "$it%" }
 private fun TextOptions(model: AppModel) {
     val native by model.native.collectAsStateWithLifecycle()
     val d = native.display
-    OptionCard("Size", "Android’s own font size applies on top.") {
+    OptionCard("Size") {
         // Applied when the finger lifts: this slider changes the size of its own row.
         SliderRow("All app text", native.textScale, NativeSettings.TEXT_SCALE, 5, percent, live = false) { v -> model.native { it.copy(textScale = v) } }
-        SliderRow("English of a line", d.englishScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(englishScale = v) } }
-        SliderRow("Romaji", d.romajiScale, DisplaySettings.PART_SCALE, 10, percent, help = "Seen when romaji is on, under Japanese.") { v -> model.display { it.copy(romajiScale = v) } }
+        SliderRow("English translation", d.englishScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(englishScale = v) } }
+        SliderRow("Romaji", d.romajiScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(romajiScale = v) } }
         Toggle("Bold text", d.bold) { on -> model.display { it.copy(bold = on) } }
     }
     OptionCard("Letters") {
         OptionChoice("Font for English", AppFont.entries.map { it to it.label }, d.appFont) { v -> model.display { it.copy(appFont = v) } }
-        Text("Atkinson Hyperlegible is made for low vision by the Braille Institute: letters that look alike, such as I, l and 1, have different shapes.", style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
     }
     OptionCard("English under lines") {
-        Toggle("Show English", d.englishShown, help = "When this is off, a button shows the English of each line.") { on -> model.display { it.copy(englishShown = on) } }
+        Toggle("Show English", d.englishShown) { on -> model.display { it.copy(englishShown = on) } }
     }
     Presets(model)
 }
@@ -220,7 +219,6 @@ private fun JapaneseOptions(model: AppModel, s: UserState) {
         }
         SliderRow("Kana reading and furigana", d.readingScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(readingScale = v) } }
         OptionChoice("Japanese font", JapaneseFont.entries.map { it to it.label }, d.japaneseFont) { v -> model.display { it.copy(japaneseFont = v) } }
-        Text("BIZ UDPGothic is a universal design font: open shapes that stay clear at any size.", style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
     }
     OptionCard("Spacing") {
         PresetSlider("Between kana", d.letterGap, LetterGap.entries, { it.label }) { v -> model.display { it.copy(letterGap = v) } }
@@ -232,18 +230,18 @@ private fun JapaneseOptions(model: AppModel, s: UserState) {
         PresetSlider("Between lines", d.lineGap, LineGap.entries, { it.label }) { v -> model.display { it.copy(lineGap = v) } }
     }
     OptionCard("Kanji and kana") {
-        Toggle("Show kanji", kanji, help = "When this is off, every line is in kana.") { on -> model.update { it.withCourse("kanji", JsonPrimitive(on)) } }
+        Toggle("Show kanji", kanji) { on -> model.update { it.withCourse("kanji", JsonPrimitive(on)) } }
         if (kanji) OptionChoice("Kana reading", KanaReading.entries.map { it to it.label }, d.kanaReading) { v -> model.display { it.copy(kanaReading = v) } }
     }
     OptionCard("Romaji") {
         val lines = s.settingBool("romaji")
         Toggle("Under lines", lines) { on -> model.update { it.withSetting("romaji", on) } }
         Toggle("In the Player", d.playerRomaji ?: lines) { on -> model.display { it.copy(playerRomaji = on) } }
-        Toggle("In the word window", d.wordRomaji) { on -> model.display { it.copy(wordRomaji = on) } }
+        Toggle("Word details", d.wordRomaji) { on -> model.display { it.copy(wordRomaji = on) } }
     }
-    OptionCard("Words", "Tap any word in a line to see what it means, hear it or save it.") {
-        Toggle("Colour every other word", d.colourWords) { on -> model.display { it.copy(colourWords = on) } }
-        Toggle("Underline words", d.underlineWords, help = "Shows which words can be tapped.") { on -> model.display { it.copy(underlineWords = on) } }
+    OptionCard("Words") {
+        Toggle("Alternate word colours", d.colourWords) { on -> model.display { it.copy(colourWords = on) } }
+        Toggle("Underline words", d.underlineWords) { on -> model.display { it.copy(underlineWords = on) } }
     }
     Presets(model)
 }
@@ -312,11 +310,10 @@ private fun Presets(model: AppModel) {
 internal fun displaySummary(group: DisplayGroup, s: UserState, native: NativeSettings): String {
     val d = native.display
     return when (group) {
-        DisplayGroup.TEXT -> listOfNotNull("App text ${native.textScale}%", if (d.bold) "bold" else null, if (d.appFont != AppFont.PHONE) d.appFont.label else null, if (!d.englishShown) "English hidden" else null)
+        DisplayGroup.TEXT -> listOfNotNull("App text ${native.textScale}%", if (d.bold) "bold" else null, if (!d.englishShown) "English hidden" else null)
         DisplayGroup.JAPANESE -> listOfNotNull(
             "Size ${if (d.japaneseSp > 0) d.japaneseSp else jaSize(s.settingNumber("fontSize")).roundToInt()}",
             if (s.kanaOnly()) "kana only" else "kanji", if (s.settingBool("romaji")) "romaji" else null,
-            "word gaps ${wordGap(s, d).label.lowercase()}",
         )
         DisplayGroup.COLOURS -> listOf(ThemeMode.of(native.themeMode, s.setting("dark")?.booleanOrNull).label)
     }.joinToString(" · ")

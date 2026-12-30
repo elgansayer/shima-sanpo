@@ -277,9 +277,31 @@ class WalkUiTest {
     }
 
     @Test
+    fun pausedWalkStaysOffSettingsAndItsSubpages() {
+        rule.openFromSettings("Practice and reminders")
+        rule.waitFor("Island lessons")
+        tap("Island lessons")
+        rule.waitFor("Just listen")
+        rule.onNodeWithContentDescription("Next line").assertDoesNotExist()
+        byName("Back")
+        rule.waitFor("Practice rounds")
+        byName("Back")
+        rule.waitFor(SETTINGS_ROOT)
+        tap("Playback routine")
+        rule.waitFor("Breaks and extras")
+        tap("Breaks and extras")
+        rule.waitFor("Include personal islands")
+        rule.onNodeWithContentDescription("Next line").assertDoesNotExist()
+        byName("Back")
+        rule.waitFor("How each line plays")
+    }
+
+    @Test
     fun tappingIslandsAgainReturnsToTheWalk() {
+        rule.onNodeWithContentDescription("Next line").assertDoesNotExist()
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Island 70"))
         rule.onNodeWithText("Island 70").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Next line").assertDoesNotExist()
         rule.openTab("Islands")
         rule.waitFor("Resume audio")
         rule.onNodeWithText("Resume audio").assertIsDisplayed()
@@ -474,6 +496,7 @@ class WalkUiTest {
             rule.onNodeWithText(action).performClick()
             rule.waitFor(target)
             rule.onNodeWithText(tab).assertIsSelected()
+            rule.onNodeWithContentDescription("Next line").assertDoesNotExist()
             // Line 3 is the first sentence in the section we chose. The quiz offers it as an answer.
             rule.waitFor("Ken, are you a student?")
             assertEquals(before, model.player.view.value.lineId)

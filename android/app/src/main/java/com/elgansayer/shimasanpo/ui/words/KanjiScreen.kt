@@ -232,7 +232,7 @@ private fun Preferences(bank: KanjiBank, onMode: (String) -> Unit, onRuby: () ->
     Spacer(Modifier.height(Space.sm))
     Choices(listOf(KanjiBank.KANA to "Kana only", KanjiBank.LEARNED to "Learned kanji", KanjiBank.ALL to "All kanji"), bank.mode, onMode)
     Spacer(Modifier.height(Space.sm))
-    com.elgansayer.shimasanpo.ui.Toggle("Show kana above kanji (furigana)", bank.ruby) { onRuby() }
+    com.elgansayer.shimasanpo.ui.Toggle("Show furigana", bank.ruby) { onRuby() }
 }
 
 private fun LazyListScope.hub(

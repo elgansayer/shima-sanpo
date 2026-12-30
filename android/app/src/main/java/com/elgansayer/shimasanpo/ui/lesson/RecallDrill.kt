@@ -80,7 +80,7 @@ fun RecallTab(model: AppModel, s: UserState, lines: List<Sentence>, studyDeck: L
             if (pairs.isNotEmpty()) {
                 Choices(listOf(false to "Say it in Japanese", true to "Answer the questions"), questions, { answerMode = it })
             }
-            Toggle("Repeat until every card is clean", untilClean) { untilClean = it }
+            Toggle("Repeat until easy", untilClean) { untilClean = it }
             key(questions, untilClean) { RecallCards(model, s, lines, studyDeck, if (questions) pairs else null, untilClean, firstId) }
             Spacer(Modifier.height(Space.xl))
         }
