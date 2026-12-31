@@ -99,6 +99,21 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         val file = File(personal, java.util.UUID.randomUUID().toString() + ".json")
         replace(file) { it.writeText(pack.source.toString()) }
     }
+
+    /** The file name is the local receipt, so a retry after a process death cannot write twice. */
+    fun saveCreated(pack: StudyPack, operationId: String) {
+        require(operationId.matches(Regex("[a-f0-9]{64}")))
+        val file = File(personal, "created-$operationId.json")
+        if (!file.exists()) replace(file) { it.writeText(pack.source.toString()) }
+    }
+
+    /** Append one stable operation to an editable personal Island Pack island. */
+    fun appendCreated(file: File, islandId: String, meaning: String, addition: StudyPack) {
+        require(file.parentFile?.canonicalFile == personal.canonicalFile && file.isFile)
+        val current = StudyPack.read(file.readText())
+        val updated = StudyPack.append(current, islandId, meaning, addition)
+        replace(file) { it.writeText(updated.source.toString()) }
+    }
     fun install(course: Course) {
         require(course.schema == 2)
         val db = course.id == "ja"

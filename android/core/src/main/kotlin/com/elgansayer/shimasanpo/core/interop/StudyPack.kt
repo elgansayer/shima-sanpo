@@ -16,12 +16,12 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
             return value.lowercase(Locale.ROOT)
         }
 
-        fun create(language: String, meaning: String, title: String, lines: String): StudyPack {
+        fun create(language: String, meaning: String, title: String, lines: String, operationId: String? = null): StudyPack {
             tag(meaning)
-            fun id() = UUID.randomUUID().toString()
-            val items = lines.lineSequence().filter { it.isNotBlank() }.map { line ->
+            fun id(seed: String) = operationId?.let { UUID.nameUUIDFromBytes("$it:$seed".toByteArray()).toString() } ?: UUID.randomUUID().toString()
+            val items = lines.lineSequence().filter { it.isNotBlank() }.mapIndexed { index, line ->
                 buildJsonObject {
-                    put("id", id())
+                    put("id", id("line:$index"))
                     put("kind", "sentence")
                     put("text", line.substringBefore('|'))
                     putJsonObject("translation") {
@@ -35,9 +35,31 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
                 put("language", language)
                 putJsonObject("app") { put("id", IslandPack.APP_ID); put("name", IslandPack.APP_NAME) }
                 putJsonArray("islands") {
-                    addJsonObject { put("id", id()); put("name", title); put("items", JsonArray(items)) }
+                    addJsonObject { put("id", id("island")); put("name", title); put("items", JsonArray(items)) }
                 }
             }.toString())
+        }
+
+        /** Merge a stable creation operation into one island, making a retried append idempotent. */
+        fun append(current: StudyPack, islandId: String, meaning: String, addition: StudyPack): StudyPack {
+            require(current.language == addition.language)
+            require(meaning.isNotBlank())
+            val original = current.source.getValue("islands").jsonArray
+            val incoming = addition.source.getValue("islands").jsonArray.single().jsonObject.getValue("items").jsonArray
+            var found = false
+            val merged = original.map { element ->
+                val island = element.jsonObject
+                if (island["id"]?.jsonPrimitive?.content != islandId) element else {
+                    found = true
+                    val lines = current.islands.first { it.key.substringAfter('/') == islandId }.items
+                    require(lines.all { "@${meaning.lowercase(Locale.ROOT)}" in it.forms })
+                    val items = island.getValue("items").jsonArray
+                    val ids = items.map { it.jsonObject.getValue("id").jsonPrimitive.content }.toSet()
+                    JsonObject(island + ("items" to JsonArray(items + incoming.filterNot { it.jsonObject.getValue("id").jsonPrimitive.content in ids })))
+                }
+            }
+            require(found)
+            return read(JsonObject(current.source + ("islands" to JsonArray(merged))).toString())
         }
 
         fun read(raw: String): StudyPack {

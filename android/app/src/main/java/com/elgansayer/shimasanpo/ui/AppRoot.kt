@@ -85,6 +85,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.elgansayer.shimasanpo.MainActivity
+import com.elgansayer.shimasanpo.StudyHome
 import com.elgansayer.shimasanpo.ui.screens.AboutScreen
 import com.elgansayer.shimasanpo.ui.screens.AudioSettingsScreen
 import com.elgansayer.shimasanpo.ui.screens.BackupScreen
@@ -357,7 +358,7 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
         walkPage("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
         walkPage("routine") { RoutineScreen(model, onBack = back, openExtras = { nav.navigate("routine/extras") }) }
         walkPage("routine/extras") { com.elgansayer.shimasanpo.ui.screens.RoutineExtrasScreen(model, back) }
-        walkPage("create") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
+        walkPage("create") { StudyHome(null, clear = {}, japanese = { }, startCreate = true) }
         walkPage("builder") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
         extraRoutes(model, nav)
     }

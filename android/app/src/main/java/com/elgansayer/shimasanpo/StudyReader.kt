@@ -36,7 +36,7 @@ import kotlinx.coroutines.*
 private fun Action(label: String, run: () -> Unit) = SecondaryButton(label, run)
 
 @Composable
-internal fun Reader(island: StudyIsland, meaning: String, strings: Context, activities: Set<String>) {
+internal fun Reader(island: StudyIsland, meaning: String, strings: Context, activities: Set<String>, startListeningOffered: Boolean = false, onStartListening: () -> Unit = {}) {
     val context = LocalContext.current
     fun label(id: Int) = strings.getString(id)
     val prefs = remember { context.getSharedPreferences("study", Context.MODE_PRIVATE) }
@@ -160,6 +160,10 @@ internal fun Reader(island: StudyIsland, meaning: String, strings: Context, acti
         window.height > window.width && Ri.fontScale <= 1.3f
     val progressInIsland = if (showBay) index.toFloat() / (total - 1).coerceAtLeast(1) else null
     val hidden = review && !answer
+    if (startListeningOffered && "walk" in activities) PrimaryButton("Start listening", {
+        walk(index)
+        onStartListening()
+    }, Modifier.fillMaxWidth())
     IslandPostcard(progressInIsland, arrive = false) {
         Column(
             Modifier.fillMaxWidth().heightIn(min = 136.dp).padding(Space.card),

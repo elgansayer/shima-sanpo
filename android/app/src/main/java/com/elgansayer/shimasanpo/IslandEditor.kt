@@ -83,8 +83,15 @@ internal class IslandDraft : ViewModel() {
         list = null
     }
 
-    fun canSave(): Boolean {
-        if (title.text.isBlank() || lineCount !in 1..StudyPack.MAX_LINES || pastedList) return false
+    fun restore(savedTitle: String, savedText: String) {
+        title = TextFieldState(savedTitle)
+        phrases.clear()
+        phrases.add(Phrase())
+        list = TextFieldState(savedText)
+    }
+
+    fun canSave(requireTitle: Boolean = true): Boolean {
+        if ((requireTitle && title.text.isBlank()) || lineCount !in 1..StudyPack.MAX_LINES || pastedList) return false
         val raw = list
         if (raw != null) return raw.text.lineSequence().all { it.isBlank() || it.substringBefore('|').isNotBlank() }
         return phrases.none { it.source.text.isBlank() && it.translation.text.isNotBlank() }
@@ -94,7 +101,7 @@ internal class IslandDraft : ViewModel() {
 @Composable
 internal fun IslandEditor(
     draft: IslandDraft, learn: String, meaning: String, busy: Boolean, change: (LanguageTarget) -> Unit,
-    close: () -> Unit, save: (String, String) -> Unit,
+    close: () -> Unit, requiresTitle: Boolean = true, save: (String, String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val scroll = rememberLazyListState()
@@ -103,7 +110,7 @@ internal fun IslandEditor(
     val raw = draft.list
     val focus = LocalFocusManager.current
     val tooMany by remember(draft) { derivedStateOf { draft.list != null && draft.lineCount > StudyPack.MAX_LINES } }
-    val ready by remember(draft) { derivedStateOf { draft.canSave() } }
+    val ready by remember(draft, requiresTitle) { derivedStateOf { draft.canSave(requiresTitle) } }
     // Expose delimiters before saving a bilingual list pasted into a single field.
     LaunchedEffect(draft) {
         snapshotFlow { draft.pastedList }.collect { if (it && draft.pastedList) draft.toggleList() }
@@ -113,7 +120,7 @@ internal fun IslandEditor(
             Modifier.fillMaxWidth().weight(1f, fill = false), state = scroll,
             verticalArrangement = Arrangement.spacedBy(Space.md), contentPadding = PaddingValues(bottom = Space.sm),
         ) {
-            item("title") {
+            if (requiresTitle) item("title") {
                 OutlinedTextField(
                     draft.title, Modifier.fillMaxWidth(), lineLimits = TextFieldLineLimits.SingleLine,
                     label = { Text(stringResource(R.string.lib_title)) }, keyboardOptions = next, shape = Radius.md,
