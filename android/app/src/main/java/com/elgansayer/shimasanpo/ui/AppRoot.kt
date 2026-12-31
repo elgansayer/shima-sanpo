@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
@@ -116,6 +117,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val TABS = listOf(
     Tab("islands", "Islands", Icons.Filled.Map),
+    Tab("create", "Create", Icons.Filled.Edit),
     Tab("study", "Study", Icons.Filled.School),
     Tab("review", "Review", Icons.AutoMirrored.Filled.MenuBook),
     Tab("progress", "Progress", Icons.Filled.Insights),
@@ -355,6 +357,7 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
         walkPage("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
         walkPage("routine") { RoutineScreen(model, onBack = back, openExtras = { nav.navigate("routine/extras") }) }
         walkPage("routine/extras") { com.elgansayer.shimasanpo.ui.screens.RoutineExtrasScreen(model, back) }
+        walkPage("create") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
         walkPage("builder") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
         extraRoutes(model, nav)
     }
