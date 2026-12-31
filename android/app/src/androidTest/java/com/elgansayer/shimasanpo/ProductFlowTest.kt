@@ -2,6 +2,7 @@ package com.elgansayer.shimasanpo
 
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -175,18 +176,17 @@ class ProductFlowTest {
         fields[1].performTextInput("Call when you are back")
         rule.onNodeWithText("Preview").performScrollTo()
         rule.waitFor("Tap a word or grammar phrase for details.")
-        rule.onNodeWithText("たら · grammar").performClick()
+        rule.onNodeWithText("たら · grammar").performScrollTo().assertIsDisplayed().performClick()
         rule.waitFor("Word details")
-        rule.waitFor("Close")
-        rule.onNodeWithText("Close").performClick()
+        rule.onNodeWithText("Close").assertIsDisplayed().performClick()
         val preservedQueue = listOf(Cue(4, "text", StudyForm("Test", "ja", "bookmark audio")))
         val preservedSpeaking = Speaking(Cue(4, "text", StudyForm("Test", "ja", "bookmark audio")), paused = true)
         StudySpeech.pending = preservedQueue
         StudySpeech.state.value = preservedSpeaking
-        rule.onNodeWithText("Preview voice").performClick()
+        rule.onNodeWithText("Preview voice").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(preservedQueue, StudySpeech.pending)
         assertEquals(preservedSpeaking, StudySpeech.state.value)
-        rule.onNodeWithText("Save").performClick()
+        rule.onNodeWithText("Save").assertIsDisplayed().performClick()
         rule.waitFor("Call when you are back")
         rule.waitFor("Start listening")
         assertEquals(bookmarkedLine, model.learner.value.walk.id)
