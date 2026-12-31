@@ -71,6 +71,7 @@ import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.Island
 import com.elgansayer.shimasanpo.core.content.Sentence
+import com.elgansayer.shimasanpo.core.interop.StudyPack
 import com.elgansayer.shimasanpo.core.lesson.LessonRules
 import com.elgansayer.shimasanpo.core.playback.RenderRequest
 import com.elgansayer.shimasanpo.core.progress.Progress
@@ -112,6 +113,11 @@ import com.elgansayer.shimasanpo.ui.retire
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.Library
+import com.elgansayer.shimasanpo.CreateSentencePreview
+import com.elgansayer.shimasanpo.explain.JapaneseAnalysisRuntime
+import com.elgansayer.shimasanpo.SentenceDetailsDialog
+import com.elgansayer.shimasanpo.explain.SentenceExplanationCache
 import com.elgansayer.shimasanpo.ui.toggleFavourite
 import com.elgansayer.shimasanpo.ui.words.EnglishText
 import com.elgansayer.shimasanpo.ui.words.Expandable
@@ -139,6 +145,7 @@ fun IslandScreen(
     entry: String? = null,
     /** Focus mode changed (app.js:604): the app shell can hide its own navigation bar. */
     onFocusChange: (Boolean) -> Unit = {},
+    onSearchWord: (String) -> Unit = {},
 ) {
     val ready by model.ready.collectAsStateWithLifecycle()
     val s by model.learner.collectAsStateWithLifecycle()
@@ -298,7 +305,7 @@ fun IslandScreen(
         when (tab) {
             LINES -> LinesTab(
                 model, s, island, lines, openPlayer, onStudy = ::jumpTo, onParkChange = { study.index = 0; deckGen++ },
-                entry = entry, showTitle = titleShortened || focus,
+                entry = entry, showTitle = titleShortened || focus, onSearchWord = onSearchWord,
             )
             STUDY -> StudyTab(model, s, island, deck, study, runner, focus, onDeckChange = { deckGen++ }, onExploreIslands = onBack)
             RECALL -> key(deckKey) {
@@ -355,11 +362,14 @@ private val WEB_TABS = listOf(null, "shadow", "recall", "practice", "patterns")
 @Composable
 private fun LinesTab(
     model: AppModel, s: UserState, island: Island, lines: List<Sentence>, openPlayer: () -> Unit,
-    onStudy: (String) -> Unit, onParkChange: () -> Unit, entry: String?, showTitle: Boolean,
+    onStudy: (String) -> Unit, onParkChange: () -> Unit, entry: String?, showTitle: Boolean, onSearchWord: (String) -> Unit,
 ) {
     val t = Ri.c
     val playing by model.preview.playing.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     var removing by remember { mutableStateOf<Sentence?>(null) }
+    var explaining by remember { mutableStateOf<Sentence?>(null) }
+    var pausedForDetails by remember { mutableStateOf<String?>(null) }
     val link = entry?.let { value -> LineLink.entries.find { value.startsWith("${it.prefix}:") } }
     val target = entry?.takeIf { link != null }?.substringAfter(':')
     // Index zero is the island introduction. A missing or deleted line opens there too.
@@ -430,6 +440,14 @@ private fun LinesTab(
                             MenuItem("Play from here") { model.playFrom(l.id); openPlayer() },
                             // app.js:726 `jump`: open this line in the Study tab.
                             MenuItem("Study this line") { onStudy(l.id) },
+                            MenuItem("Explain sentence") {
+                                val player = model.player.view.value
+                                if (player.lineId == l.id && player.playWhenReady) {
+                                    pausedForDetails = listOf(player.lineId, player.clipIndex.toString(), player.clipPhase, player.clipText).joinToString("\u0000")
+                                    model.player.pause()
+                                }
+                                explaining = l
+                            },
                             MenuItem(if (parked) "Bring back" else "I know this") {
                                 model.update { st ->
                                     val p = Progress.mark(st.progress, l.id, if (parked) "restore" else "easy", model.today())
@@ -469,6 +487,66 @@ private fun LinesTab(
         ConfirmDialog(
             "Remove this line?", "“${l.english}” is removed from ${island.name}, with its progress.", "Remove line",
             onConfirm = { model.update { WordIslands.removeLine(it, l.id) }; onParkChange() }, onDismiss = { removing = null },
+        )
+    }
+    explaining?.let { line ->
+        val source = line.raw["sourceText"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+            ?.takeIf(String::isNotBlank) ?: line.ttsText
+        val context = LocalContext.current
+        val spans by produceState(emptyList(), source) {
+            value = runCatching { JapaneseAnalysisRuntime.analyze(context, source, "ja", "en") }.getOrDefault(emptyList())
+        }
+        val notes by produceState(emptyList(), Unit) {
+            value = runCatching { JapaneseAnalysisRuntime.teachingNotes(context) }.getOrDefault(emptyList())
+        }
+        val cache = remember(context) { SentenceExplanationCache(File(context.noBackupFilesDir, "analysis/explanations.json")) }
+        val saveExample: (String, String) -> Unit = { example, exampleMeaning ->
+            scope.launch {
+                val outcome = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val library = Library(context)
+                        val destinationMeaning = "en"
+                        val op = java.security.MessageDigest.getInstance("SHA-256")
+                            .digest("example\u0000ja\u0000$destinationMeaning\u0000$example\u0000$exampleMeaning".toByteArray())
+                            .joinToString("") { "%02x".format(it) }
+                        val addition = StudyPack.createLines("ja", destinationMeaning, "Examples", listOf(example to exampleMeaning.takeIf(String::isNotBlank)), op)
+                        val target = library.packs().firstOrNull { (file, pack) ->
+                            file.parentFile?.canonicalFile == library.personal.canonicalFile && pack.language.equals("ja", true) &&
+                                pack.islands.any { island -> island.name == "Examples" && island.items.isNotEmpty() && island.items.all { row ->
+                                    val available = row.forms.keys.filter { it.startsWith('@') }
+                                    available.isEmpty() || "@$destinationMeaning" in available
+                                } }
+                        }
+                        if (target == null) library.saveCreated(addition, op)
+                        else {
+                            val island = target.second.islands.first { item -> item.name == "Examples" && item.items.isNotEmpty() && item.items.all { row ->
+                                val available = row.forms.keys.filter { it.startsWith('@') }
+                                available.isEmpty() || "@$destinationMeaning" in available
+                            } }
+                            library.appendCreated(target.first, island.key.substringAfterLast('/'), destinationMeaning, addition)
+                        }
+                    }
+                }
+                model.toast(if (outcome.isSuccess) "Added the example to your Examples island." else "Could not save this example: ${outcome.exceptionOrNull()?.message ?: "try again"}")
+            }
+        }
+        SentenceDetailsDialog(
+            model = model, sentence = source, studyLanguage = "ja", meaningLanguage = "en",
+            suppliedMeaning = line.english, spans = spans, notes = notes, cache = cache,
+            onMeaningEdited = {}, onDismiss = {
+                explaining = null
+                val expected = pausedForDetails
+                pausedForDetails = null
+                if (expected != null) {
+                    val current = model.player.view.value
+                    val stillSame = listOf(current.lineId, current.clipIndex.toString(), current.clipPhase, current.clipText).joinToString("\u0000") == expected
+                    if (stillSame && current.status == "PAUSED" && !current.playWhenReady) model.player.resume()
+                }
+            },
+            editableMeaning = false,
+            onAddExample = saveExample,
+            onAddWordExample = { _, example, exampleMeaning -> saveExample(example, exampleMeaning) },
+            onFindOccurrences = { span -> onSearchWord(span.base) },
         )
     }
 }

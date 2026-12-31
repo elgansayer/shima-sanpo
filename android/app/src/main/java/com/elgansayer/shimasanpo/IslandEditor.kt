@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import com.elgansayer.shimasanpo.core.interop.StudyPack
+import kotlinx.serialization.json.*
 import com.elgansayer.shimasanpo.ui.*
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
@@ -90,18 +91,59 @@ internal class IslandDraft : ViewModel() {
         list = TextFieldState(savedText)
     }
 
+    fun snapshot(): JsonObject = buildJsonObject {
+        put("title", title.text.toString())
+        list?.let { put("raw", it.text.toString()) } ?: putJsonArray("phrases") {
+            phrases.forEach { phrase -> addJsonObject {
+                put("source", phrase.source.text.toString())
+                put("meaning", phrase.translation.text.toString())
+            } }
+        }
+    }
+
+    fun restore(snapshot: JsonObject) {
+        title = TextFieldState(snapshot["title"]?.jsonPrimitive?.contentOrNull.orEmpty())
+        phrases.clear()
+        val raw = snapshot["raw"]?.jsonPrimitive?.contentOrNull
+        if (raw != null) {
+            list = TextFieldState(raw)
+        } else {
+            list = null
+            phrases.addAll(snapshot["phrases"]?.jsonArray.orEmpty().map { item ->
+                val row = item.jsonObject
+                Phrase(row["source"]?.jsonPrimitive?.contentOrNull.orEmpty(), row["meaning"]?.jsonPrimitive?.contentOrNull.orEmpty())
+            }.ifEmpty { listOf(Phrase()) })
+        }
+    }
+
+    fun setMeaningAt(index: Int, value: String) {
+        if (list != null) {
+            val rows = list!!.text.toString().lineSequence().toMutableList()
+            val target = rows.indices.filter { rows[it].isNotBlank() }.getOrNull(index) ?: return
+            rows[target] = rows[target].substringBefore('|') + "|" + value
+            list!!.edit { replace(0, length, rows.joinToString("\n")) }
+        } else {
+            val phrase = phrases.getOrNull(index) ?: return
+            phrase.translation.edit { replace(0, length, value) }
+        }
+    }
+
     fun canSave(requireTitle: Boolean = true): Boolean {
         if ((requireTitle && title.text.isBlank()) || lineCount !in 1..StudyPack.MAX_LINES || pastedList) return false
         val raw = list
         if (raw != null) return raw.text.lineSequence().all { it.isBlank() || it.substringBefore('|').isNotBlank() }
         return phrases.none { it.source.text.isBlank() && it.translation.text.isNotBlank() }
     }
+
+    fun hasContent(): Boolean = title.text.isNotBlank() || list?.text?.isNotBlank() == true ||
+        phrases.any { it.source.text.isNotBlank() || it.translation.text.isNotBlank() }
 }
 
 @Composable
 internal fun IslandEditor(
     draft: IslandDraft, learn: String, meaning: String, busy: Boolean, change: (LanguageTarget) -> Unit,
-    close: () -> Unit, requiresTitle: Boolean = true, save: (String, String) -> Unit,
+    close: () -> Unit, discard: () -> Unit = close, requiresTitle: Boolean = true, preview: @Composable () -> Unit = {},
+    save: (String, String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val scroll = rememberLazyListState()
@@ -109,6 +151,7 @@ internal fun IslandEditor(
     val next = input.copy(imeAction = ImeAction.Next)
     val raw = draft.list
     val focus = LocalFocusManager.current
+    var confirmDiscard by remember { mutableStateOf(false) }
     val tooMany by remember(draft) { derivedStateOf { draft.list != null && draft.lineCount > StudyPack.MAX_LINES } }
     val ready by remember(draft, requiresTitle) { derivedStateOf { draft.canSave(requiresTitle) } }
     // Expose delimiters before saving a bilingual list pasted into a single field.
@@ -120,18 +163,7 @@ internal fun IslandEditor(
             Modifier.fillMaxWidth().weight(1f, fill = false), state = scroll,
             verticalArrangement = Arrangement.spacedBy(Space.md), contentPadding = PaddingValues(bottom = Space.sm),
         ) {
-            if (requiresTitle) item("title") {
-                OutlinedTextField(
-                    draft.title, Modifier.fillMaxWidth(), lineLimits = TextFieldLineLimits.SingleLine,
-                    label = { Text(stringResource(R.string.lib_title)) }, keyboardOptions = next, shape = Radius.md,
-                )
-            }
             if (raw != null) {
-                item("languages") {
-                    RiCard(padding = 0.dp) {
-                        LanguagePair(learn, meaning, LocalResources.current.configuration.locales[0], change)
-                    }
-                }
                 item("list") {
                     OutlinedTextField(
                         raw, Modifier.fillMaxWidth(), lineLimits = TextFieldLineLimits.MultiLine(4, 12),
@@ -142,8 +174,13 @@ internal fun IslandEditor(
                         } else null,
                     )
                 }
+                item("languages") {
+                    RiCard(padding = 0.dp) {
+                        LanguagePair(learn, meaning, LocalResources.current.configuration.locales[0], change)
+                    }
+                }
             } else {
-                itemsIndexed(draft.phrases) { i, phrase ->
+                itemsIndexed(draft.phrases.ifEmpty { listOf(Phrase()) }) { i, phrase ->
                     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                         if (draft.phrases.size > 1) Row(verticalAlignment = Alignment.CenterVertically) {
                             val label = stringResource(R.string.lib_line) + " " + (i + 1)
@@ -157,6 +194,13 @@ internal fun IslandEditor(
                     }
                 }
             }
+            if (requiresTitle) item("title") {
+                OutlinedTextField(
+                    draft.title, Modifier.fillMaxWidth(), lineLimits = TextFieldLineLimits.SingleLine,
+                    label = { Text(stringResource(R.string.lib_title)) }, keyboardOptions = next, shape = Radius.md,
+                )
+            }
+            item("preview") { preview() }
             item("format") {
                 FlowRow(
                     Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
@@ -171,6 +215,7 @@ internal fun IslandEditor(
                         stringResource(if (raw == null) R.string.lib_edit_list else R.string.lib_edit_pairs),
                         { focus.clearFocus(); draft.toggleList() }, icon = Icons.AutoMirrored.Filled.FormatListBulleted,
                     )
+                    if (draft.hasContent()) QuietButton("Discard draft", { focus.clearFocus(); confirmDiscard = true })
                 }
             }
         }
@@ -180,12 +225,18 @@ internal fun IslandEditor(
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            QuietButton(stringResource(R.string.lib_cancel), close, Modifier.weight(1f))
+            QuietButton("Back", close, Modifier.weight(1f))
             PrimaryButton(
                 stringResource(R.string.lib_save), { save(draft.title.text.toString(), draft.text()) },
                 Modifier.weight(1.65f), enabled = !busy && ready,
             )
         }
+    if (confirmDiscard) RiDialog(
+        onDismiss = { confirmDiscard = false }, title = "Discard this draft?",
+        text = { Text("The sentence and meaning you entered will be removed from this device.") },
+        confirmButton = { QuietButton("Keep editing", { confirmDiscard = false }) },
+        dismissButton = { PrimaryButton("Discard draft", { confirmDiscard = false; discard() }) },
+    )
     }
 }
 

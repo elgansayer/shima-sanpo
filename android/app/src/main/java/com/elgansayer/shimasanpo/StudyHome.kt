@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.interop.*
 import com.elgansayer.shimasanpo.ui.*
@@ -28,21 +29,22 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.util.Locale
 
 @Composable
-fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false) {
+fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false, model: com.elgansayer.shimasanpo.ui.AppModel? = null) {
     val native by LocalContext.current.graph.native.collectAsState()
     val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme())
     SystemBarIcons(colors.dark)
     ShimaSanpoTheme(colors, display = native.display, textScale = native.textScale / 100f) {
-        LibraryScreen(incoming, clear, japanese, startCreate)
+        LibraryScreen(incoming, clear, japanese, startCreate, model)
     }
 }
 
 @Composable
-private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean) {
+private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean, model: com.elgansayer.shimasanpo.ui.AppModel?) {
     val context = LocalContext.current
     val store = remember { Library(context) }
     val prefs = remember { context.getSharedPreferences("library", Context.MODE_PRIVATE) }
@@ -143,6 +145,12 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
             withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)!!.bufferedWriter().use { it.write(pack.source.toString()) } }
         }
     }
+    val ankiExporter = rememberLauncherForActivityResult(CreateDocument("text/plain")) { uri ->
+        val pack = selected?.first
+        if (uri != null && pack != null) work(refreshPacks = false) {
+            withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)!!.bufferedWriter().use { it.write(IslandPack.anki(pack)) } }
+        }
+    }
     val pages = rememberSaveableStateHolder()
     val draft: IslandDraft = androidx.lifecycle.viewmodel.compose.viewModel()
     val draftPrefs = remember { context.getSharedPreferences("create-draft", Context.MODE_PRIVATE) }
@@ -153,21 +161,75 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
     }
     var appendTarget by rememberSaveable { mutableStateOf(draftPrefs.getString("target", "new").orEmpty()) }
     var offerStartListening by rememberSaveable { mutableStateOf(false) }
+    var findWord by remember { mutableStateOf<List<String>?>(null) }
+    var previewLine by rememberSaveable { mutableIntStateOf(0) }
+    var analysisRevision by remember(learn, meaning) { mutableIntStateOf(0) }
+    val previewRows = draft.text().lineSequence().filter { it.isNotBlank() }.toList()
+    if (previewLine !in previewRows.indices) previewLine = 0
+    val previewRaw = previewRows.getOrNull(previewLine).orEmpty()
+    val previewSource = previewRaw.substringBefore('|').trim()
+    val previewMeaning = previewRaw.substringAfter('|', "").trim()
+    var localAnalysis by remember(creating, previewSource, learn, meaning, analysisRevision) {
+        mutableStateOf(CreateLocalAnalysisState(ready = false, spans = emptyList(), failed = false))
+    }
+    var previewDetailsOpen by rememberSaveable { mutableStateOf(false) }
+    var previewDetailSpan by remember { mutableStateOf<com.elgansayer.shimasanpo.core.analysis.AnalysisSpan?>(null) }
+    LaunchedEffect(creating, previewSource, learn, meaning) {
+        previewDetailsOpen = false
+        previewDetailSpan = null
+    }
+    LaunchedEffect(creating, previewSource, learn, meaning, analysisRevision) {
+        if (!creating || previewSource.isBlank()) {
+            localAnalysis = CreateLocalAnalysisState(ready = true, spans = emptyList(), failed = false)
+            return@LaunchedEffect
+        }
+        localAnalysis = CreateLocalAnalysisState(ready = false, spans = emptyList(), failed = false)
+        try {
+            localAnalysis = CreateLocalAnalysisState(
+                ready = true,
+                spans = com.elgansayer.shimasanpo.explain.JapaneseAnalysisRuntime.analyze(context, previewSource, learn, meaning),
+                failed = false,
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            android.util.Log.e("CreateSentencePreview", "Local sentence analysis failed", failure)
+            localAnalysis = CreateLocalAnalysisState(ready = true, spans = emptyList(), failed = true)
+        }
+    }
     LaunchedEffect(draft) {
         if (draft.title.text.isBlank()) {
-            val savedTitle = draftPrefs.getString("title", "").orEmpty()
-            val savedText = draftPrefs.getString("text", "").orEmpty()
-            if (savedTitle.isNotBlank() || savedText.isNotBlank()) draft.restore(savedTitle, savedText)
+            draftPrefs.getString("snapshot", null)?.let { saved ->
+                runCatching { kotlinx.serialization.json.Json.parseToJsonElement(saved).jsonObject }
+                    .getOrNull()?.let(draft::restore)
+            }
         }
-        snapshotFlow { draft.title.text.toString() to draft.text() }
+        snapshotFlow { draft.snapshot().toString() }
             .distinctUntilChanged()
-            .collect { (title, text) -> draftPrefs.edit { putString("title", title); putString("text", text) } }
+            .collect { snapshot -> draftPrefs.edit { putString("snapshot", snapshot) } }
+    }
+    LaunchedEffect(startCreate) {
+        if (startCreate) {
+            pages.removeState("reader")
+            selectedKey = null
+            browsed = false
+            creating = true
+        }
     }
     val appendCandidates = remember(packs, learn, meaning) {
         packs.filter { (file, pack) -> file.parentFile?.canonicalFile == store.personal.canonicalFile && pack.language.equals(learn, true) }
             .flatMap { (file, pack) -> pack.islands.filter { island ->
-                island.items.isNotEmpty() && island.items.all { "@${meaning.lowercase(Locale.ROOT)}" in it.forms }
+                island.items.isNotEmpty() && island.items.all { row ->
+                    val translations = row.forms.keys.filter { it.startsWith('@') }
+                    translations.isEmpty() || "@${meaning.lowercase(Locale.ROOT)}" in translations
+                }
             }.map { island -> Triple("${file.name}/${island.key}", island.name, file) } }
+    }
+    LaunchedEffect(appendCandidates, appendTarget) {
+        if (appendTarget != "new" && appendCandidates.none { it.first == appendTarget }) {
+            appendTarget = "new"
+            draftPrefs.edit { putString("target", "new") }
+        }
     }
     fun close() {
         failure = 0
@@ -178,7 +240,9 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                 pages.removeState("reader")
                 selectedKey = null
             }
-            creating -> { pages.removeState("editor"); draft.clear(); creating = false }
+            // Leaving the destination is a navigation action. Keep the durable paired-line draft;
+            // only a successful save or an explicit discard should clear it.
+            creating -> { pages.removeState("editor"); creating = false }
             else -> browsed = false
         }
     }
@@ -266,7 +330,10 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                     ) {
                         InterfaceLanguage(locale) { choosing = LanguageTarget.Interface }
                         if (open != null) OverflowMenu(
-                            listOf(MenuItem(label(R.string.lib_export)) { exporter.launch("island-pack.json") }),
+                            listOf(
+                                MenuItem(label(R.string.lib_export)) { exporter.launch("island-pack.json") },
+                                MenuItem("Export Anki cards") { ankiExporter.launch("island-pack-anki.txt") },
+                            ),
                             label(R.string.lib_export),
                         )
                     }
@@ -285,20 +352,76 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
                                 verticalArrangement = Arrangement.spacedBy(Space.md),
                             ) {
-                                Reader(open.second, meaning, strings, open.first.activities, offerStartListening) { offerStartListening = false }
+                                Reader(
+                                    open.second, meaning, strings, open.first.activities,
+                                    startListeningOffered = offerStartListening,
+                                    onStartListening = { offerStartListening = false },
+                                    model = model,
+                                    onFindWord = { findWord = it },
+                                    onAddExample = { example, exampleMeaning ->
+                                        val study = open.first.language
+                                        val target = meaning
+                                        val key = java.security.MessageDigest.getInstance("SHA-256")
+                                            .digest("example\u0000$study\u0000$target\u0000$example\u0000$exampleMeaning".toByteArray())
+                                            .joinToString("") { "%02x".format(it) }
+                                        work {
+                                            val pack = StudyPack.createLines(study, target, "Examples", listOf(example to exampleMeaning), operationId = key)
+                                            val personal = packs.firstOrNull { (file, existing) ->
+                                                file.parentFile?.canonicalFile == store.personal.canonicalFile && existing.language.equals(study, true) &&
+                                                    existing.islands.any { island -> island.name == "Examples" && island.items.isNotEmpty() && island.items.all { "@${target.lowercase(Locale.ROOT)}" in it.forms } }
+                                            }
+                                            withContext(Dispatchers.IO) {
+                                                if (personal != null) {
+                                                    val island = personal.second.islands.first { it.name == "Examples" && it.items.isNotEmpty() && it.items.all { row -> "@${target.lowercase(Locale.ROOT)}" in row.forms } }
+                                                    store.appendCreated(personal.first, island.key.substringAfterLast('/'), target, pack)
+                                                } else store.saveCreated(pack, key)
+                                            }
+                                            model?.toast(if (personal == null) "Added to the Examples island." else "Added to ${personal.second.islands.first { it.name == "Examples" }.name}.")
+                                        }
+                                    },
+                                )
                             }
                         }
                         creating -> pages.SaveableStateProvider("editor") {
-                            Column(Modifier.fillMaxWidth().padding(bottom = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                                Text("Save as a new island or append to a matching personal island.", color = Ri.c.textSecondary)
-                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                                    SecondaryButton("New island", { appendTarget = "new"; draftPrefs.edit { putString("target", "new") } }, selected = appendTarget == "new")
-                                    appendCandidates.forEach { (key, name, _) ->
-                                        SecondaryButton(name, { appendTarget = key; draftPrefs.edit { putString("target", key) } }, selected = appendTarget == key)
+                            if (appendCandidates.isNotEmpty()) {
+                                Column(Modifier.fillMaxWidth().padding(bottom = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                                    Text("Save as a new island or append to a matching personal island.", color = Ri.c.textSecondary)
+                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                                        SecondaryButton("New island", { appendTarget = "new"; draftPrefs.edit { putString("target", "new") } }, selected = appendTarget == "new")
+                                        appendCandidates.forEach { (key, name, _) ->
+                                            SecondaryButton(name, { appendTarget = key; draftPrefs.edit { putString("target", key) } }, selected = appendTarget == key)
+                                        }
                                     }
                                 }
                             }
-                            IslandEditor(draft, learn, meaning, busy, language, ::close, requiresTitle = appendTarget == "new") { name, lines ->
+                            IslandEditor(
+                                draft, learn, meaning, busy, language, ::close,
+                                discard = {
+                                    draft.clear()
+                                    draftPrefs.edit { remove("snapshot"); putString("target", "new") }
+                                    operationId = java.util.UUID.randomUUID().toString().replace("-", "").also { draftPrefs.edit { putString("operation", it) } }
+                                    appendTarget = "new"
+                                    pages.removeState("editor")
+                                    creating = false
+                                },
+                                requiresTitle = appendTarget == "new", preview = {
+                                CreateSentencePreview(
+                                    model = model, studyLanguage = learn, meaningLanguage = meaning,
+                                    sentence = previewSource, suppliedMeaning = previewMeaning, lineCount = previewRows.size,
+                                    localAnalysis = localAnalysis, refreshAnalysis = { analysisRevision++ },
+                                    detailsOpen = previewDetailsOpen, selectedSpan = previewDetailSpan,
+                                    onOpenDetails = { span -> previewDetailSpan = span; previewDetailsOpen = true },
+                                    onCloseDetails = { previewDetailsOpen = false; previewDetailSpan = null },
+                                    onMeaningEdited = { draft.setMeaningAt(previewLine, it) },
+                                    lineIndex = previewLine, onSelectLine = { previewLine = it },
+                                    allSentences = previewRows.map { raw -> raw.substringBefore('|').trim() to raw.substringAfter('|', "").trim().ifBlank { null } }.filter { it.first.isNotBlank() },
+                                    onAddExample = { example, meaningText ->
+                                        if (draft.list == null && draft.phrases.size < StudyPack.MAX_LINES) draft.phrases.add(Phrase(example, meaningText))
+                                        else if (draft.list != null && draft.lineCount < StudyPack.MAX_LINES) draft.list!!.edit { append("\n$example|$meaningText") }
+                                    },
+                                    onFindWord = { findWord = it },
+                                )
+                            }) { name, lines ->
                                 val source = learn
                                 val target = meaning
                                 val destinationKey = appendTarget
@@ -312,7 +435,7 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                                         if (destinationKey == "new") store.saveCreated(pack, key) else {
                                             val selectedTarget = appendCandidates.firstOrNull { it.first == destinationKey }
                                                 ?: error("That personal island is no longer available. Choose another destination.")
-                                            store.appendCreated(selectedTarget.third, destinationKey.substringAfter('/'), target, pack)
+                                            store.appendCreated(selectedTarget.third, destinationKey.substringAfterLast('/'), target, pack)
                                         }
                                         store.packs().firstNotNullOfOrNull { (file, saved) ->
                                             when {
@@ -322,9 +445,10 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                                             }
                                         }
                                     }
+                                    requireNotNull(destination) { "The island was not saved. Your draft is still here, so retry or choose another destination." }
                                     pages.removeState("editor")
                                     draft.clear()
-                                    draftPrefs.edit { remove("title"); remove("text"); remove("operation"); putString("target", "new") }
+                                    draftPrefs.edit { remove("snapshot"); remove("operation"); putString("target", "new") }
                                     operationId = java.util.UUID.randomUUID().toString().replace("-", "").also { next -> draftPrefs.edit { putString("operation", next) } }
                                     appendTarget = "new"
                                     selectedKey = destination
@@ -372,6 +496,33 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                     work { withContext(Dispatchers.IO) { check(file.delete()) } }
                 })
             }, dismissButton = { QuietButton(cancel, { removal = null }) })
+        }
+        findWord?.let { terms ->
+            val matches = remember(packs, terms) {
+                packs.flatMap { (file, pack) -> pack.islands.flatMap { island ->
+                    island.items.mapIndexedNotNull { index, line ->
+                        line.forms["text"]?.text?.takeIf { text -> terms.any { term -> term.isNotBlank() && text.contains(term, ignoreCase = true) } }
+                            ?.let { Triple("${file.name}/${island.key}", island.name, index) }
+                    }
+                } }
+            }
+            Dialog(onDismissRequest = { findWord = null }) {
+                RiCard(Modifier.fillMaxWidth().padding(8.dp)) {
+                    Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        Heading("Occurrences of ${terms.joinToString(" / ")}")
+                        if (matches.isEmpty()) Text("No matching lines were found in your island library.")
+                        matches.forEach { (key, name, lineIndex) ->
+                            SecondaryButton("$name · line ${lineIndex + 1}", {
+                                val islandKey = key.substringAfter('/')
+                                context.getSharedPreferences("study", Context.MODE_PRIVATE).edit { putInt(islandKey, lineIndex) }
+                                selectedKey = key
+                                findWord = null
+                            }, Modifier.fillMaxWidth())
+                        }
+                        QuietButton("Close", { findWord = null }, Modifier.fillMaxWidth())
+                    }
+                }
+            }
         }
     }
 }

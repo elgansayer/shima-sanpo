@@ -41,4 +41,25 @@ class LibraryTest {
         assertTrue(file.delete())
         assertTrue(offline.packs().any { it.second == personal })
     }
+
+    @Test fun createdPackSaveAndAppendAreRetrySafe() {
+        val library = Library(context)
+        val op = "a".repeat(64)
+        val created = StudyPack.create("es", "fr", "Voyage", "Hola|Bonjour", operationId = op)
+        library.saveCreated(created, op)
+        library.saveCreated(created, op)
+        val file = library.personal.resolve("created-$op.json")
+        val original = StudyPack.read(file.readText())
+        assertEquals(1, original.islands.single().items.size)
+
+        val appendId = "b".repeat(64)
+        val addition = StudyPack.createLines("es", "fr", "Voyage", listOf("Gracias" to "Merci"), operationId = appendId)
+        val initialBytes = file.readBytes()
+        assertTrue(runCatching { library.appendCreated(file, "missing-island", "fr", addition) }.isFailure)
+        assertArrayEquals(initialBytes, file.readBytes())
+        repeat(2) { library.appendCreated(file, original.islands.single().key.substringAfter('/'), "fr", addition) }
+        val merged = StudyPack.read(file.readText())
+        assertEquals(listOf("Hola", "Gracias"), merged.islands.single().items.map { it.forms.getValue("text").text })
+        file.delete()
+    }
 }

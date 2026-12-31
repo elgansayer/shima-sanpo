@@ -26,6 +26,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import com.elgansayer.shimasanpo.core.interop.*
+import com.elgansayer.shimasanpo.core.analysis.AnalysisSpan
+import com.elgansayer.shimasanpo.core.words.WordToSave
+import com.elgansayer.shimasanpo.core.walk.Lang
+import com.elgansayer.shimasanpo.explain.JapaneseAnalysisRuntime
+import com.elgansayer.shimasanpo.explain.SentenceExplanationCache
+import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.core.display.KanaReading
 import com.elgansayer.shimasanpo.ui.words.LineText
@@ -36,7 +42,11 @@ import kotlinx.coroutines.*
 private fun Action(label: String, run: () -> Unit) = SecondaryButton(label, run)
 
 @Composable
-internal fun Reader(island: StudyIsland, meaning: String, strings: Context, activities: Set<String>, startListeningOffered: Boolean = false, onStartListening: () -> Unit = {}) {
+internal fun Reader(
+    island: StudyIsland, meaning: String, strings: Context, activities: Set<String>,
+    startListeningOffered: Boolean = false, onStartListening: () -> Unit = {},
+    model: AppModel? = null, onFindWord: (List<String>) -> Unit = {}, onAddExample: (String, String) -> Unit = { _, _ -> },
+) {
     val context = LocalContext.current
     fun label(id: Int) = strings.getString(id)
     val prefs = remember { context.getSharedPreferences("study", Context.MODE_PRIVATE) }
@@ -61,6 +71,9 @@ internal fun Reader(island: StudyIsland, meaning: String, strings: Context, acti
     var aidSize by remember { mutableIntStateOf(prefs.getInt("aidSize", 21)) }
     var options by rememberSaveable { mutableStateOf(false) }
     var inspect by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var detailsOpen by remember { mutableStateOf(false) }
+    var resumeCue by remember { mutableStateOf<String?>(null) }
+    val explanationCache = remember(context) { SentenceExplanationCache(java.io.File(context.noBackupFilesDir, "analysis/explanations.json")) }
     var primary by remember { mutableStateOf(prefs.getString(primaryKey, prefs.getString("main", "text"))!!) }
     var speed by remember { mutableFloatStateOf(StudySpeech.speed) }
     val flags = remember { mutableStateMapOf<String, Boolean>() }
@@ -222,7 +235,24 @@ internal fun Reader(island: StudyIsland, meaning: String, strings: Context, acti
                 review = !review
             }, Modifier.weight(1f),
         )
+        SecondaryButton("Explore sentence", {
+            val activeCue = StudySpeech.state.value.cue
+            resumeCue = activeCue?.takeIf { it.line == index && !StudySpeech.state.value.paused }?.let { "${it.line}|${it.form}|${it.speech.text}" }
+            if (resumeCue != null) StudySpeech.current?.pause()
+            detailsOpen = true
+        }, Modifier.weight(1f))
         SecondaryButton(label(R.string.lib_display), { options = !options }, Modifier.weight(1f), selected = options)
+    }
+    if (detailsOpen) ReaderSentenceDetails(
+        model, line, language, meaning, explanationCache, translationVisible = Ri.display.englishShown && !hidden && enabled("linemeaning"),
+        onAddExample = onAddExample, onFindWord = onFindWord,
+    ) {
+        detailsOpen = false
+        val saved = resumeCue
+        val current = StudySpeech.state.value
+        val cue = current.cue?.let { "${it.line}|${it.form}|${it.speech.text}" }
+        if (saved != null && current.paused && cue == saved) StudySpeech.current?.play()
+        resumeCue = null
     }
     if (options) {
         val tracks = listOfNotNull(line.forms["text"], line.forms[translation]).filter { it.audio != null }.map { it.language }.toSet()
@@ -302,4 +332,34 @@ internal fun Reader(island: StudyIsland, meaning: String, strings: Context, acti
             }
         }
     }
+}
+
+@Composable
+private fun ReaderSentenceDetails(
+    model: AppModel?, line: StudyLine, studyLanguage: String, meaningLanguage: String,
+    cache: SentenceExplanationCache, translationVisible: Boolean,
+    onAddExample: (String, String) -> Unit, onFindWord: (List<String>) -> Unit, onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val source = line.forms["text"]?.text.orEmpty()
+    val spans by produceState(emptyList<AnalysisSpan>(), source, studyLanguage) {
+        value = emptyList()
+        if (studyLanguage.equals("ja", true)) try {
+            value = JapaneseAnalysisRuntime.analyze(context, source, studyLanguage, meaningLanguage)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            android.util.Log.e("ReaderSentenceDetails", "Local sentence analysis failed", failure)
+        }
+    }
+    val notes by produceState(emptyList<com.elgansayer.shimasanpo.explain.JapaneseTeachingNote>(), studyLanguage) {
+        value = if (studyLanguage.equals("ja", true)) runCatching { JapaneseAnalysisRuntime.teachingNotes(context) }.getOrDefault(emptyList()) else emptyList()
+    }
+    SentenceDetailsDialog(
+        model = model, sentence = source, studyLanguage = studyLanguage, meaningLanguage = meaningLanguage,
+        suppliedMeaning = line.forms["@${meaningLanguage.lowercase()}"]?.text,
+        spans = spans, notes = notes, cache = cache, translationVisible = translationVisible,
+        onMeaningEdited = {}, onAddExample = onAddExample,
+        onFindOccurrences = { span -> onFindWord(listOf(span.base, span.text).distinct()) }, onDismiss = onDismiss,
+    )
 }
