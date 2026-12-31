@@ -8,6 +8,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IslandDraftTest {
+    @Test fun durableSnapshotRestoresEveryPastedPairForEditing() {
+        val original = IslandDraft().apply { restore("Viaje", "Hola|Bonjour\nGracias|") }
+        assertEquals("Viaje", original.title.text.toString())
+        assertEquals("Hola|Bonjour\nGracias|", original.text())
+        assertTrue(original.canSave())
+        original.toggleList()
+        assertEquals("Bonjour", original.phrases[0].translation.text.toString())
+        assertEquals("", original.phrases[1].translation.text.toString())
+    }
+
     @Test fun pairsRoundTripThroughTheExistingMultilineFormat() {
         val draft = IslandDraft()
         draft.title.setTextAndPlaceCursorAtEnd("En voyage")

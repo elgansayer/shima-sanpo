@@ -48,6 +48,18 @@ class StudyPackTest {
         assertFalse(copy.islands.single().items.last().forms.containsKey("@zh-hant"))
     }
 
+    @Test fun createdOperationIdsAreStableAndAppendRetriesDoNotDuplicateLines() {
+        val original = StudyPack.create("es", "fr", "Voyage", "Hola|Bonjour", operationId = "operation-one")
+        val first = StudyPack.create("es", "fr", "Ignored title", "Gracias|Merci", operationId = "operation-two")
+        val retry = StudyPack.create("es", "fr", "Ignored title", "Gracias|Merci", operationId = "operation-two")
+        assertEquals(first.islands.single().items.single().id, retry.islands.single().items.single().id)
+        val islandId = original.islands.single().key.substringAfter('/')
+        val once = StudyPack.append(original, islandId, "fr", first)
+        val twice = StudyPack.append(once, islandId, "fr", retry)
+        assertEquals(listOf("Hola", "Gracias"), twice.islands.single().items.map { it.forms.getValue("text").text })
+        assertEquals(once, twice)
+    }
+
     @Test fun alignedV1TokensKeepTheirGlossAndOriginalDocument() {
         val raw = File(System.getProperty("ri.specDir"), "island-pack/examples/renshuu-islands.json").readText()
         val pack = StudyPack.read(raw)

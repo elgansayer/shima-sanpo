@@ -27,21 +27,22 @@ import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.io.File
 import java.util.Locale
 
 @Composable
-fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit) {
+fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false) {
     val native by LocalContext.current.graph.native.collectAsState()
     val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme())
     SystemBarIcons(colors.dark)
     ShimaSanpoTheme(colors, display = native.display, textScale = native.textScale / 100f) {
-        LibraryScreen(incoming, clear, japanese)
+        LibraryScreen(incoming, clear, japanese, startCreate)
     }
 }
 
 @Composable
-private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit) {
+private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean) {
     val context = LocalContext.current
     val store = remember { Library(context) }
     val prefs = remember { context.getSharedPreferences("library", Context.MODE_PRIVATE) }
@@ -83,7 +84,7 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
     LaunchedEffect(ready, selected) {
         if (ready && selected == null) selectedKey = null
     }
-    var creating by rememberSaveable { mutableStateOf(false) }
+    var creating by rememberSaveable { mutableStateOf(startCreate) }
     var choosing by rememberSaveable { mutableStateOf<LanguageTarget?>(null) }
     var removal by remember { mutableStateOf<Pair<File, String>?>(null) }
     var recent by remember { mutableStateOf(get("recent", "")) }
@@ -144,6 +145,30 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
     }
     val pages = rememberSaveableStateHolder()
     val draft: IslandDraft = androidx.lifecycle.viewmodel.compose.viewModel()
+    val draftPrefs = remember { context.getSharedPreferences("create-draft", Context.MODE_PRIVATE) }
+    var operationId by remember {
+        mutableStateOf(draftPrefs.getString("operation", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").also {
+            draftPrefs.edit { putString("operation", it) }
+        })
+    }
+    var appendTarget by rememberSaveable { mutableStateOf(draftPrefs.getString("target", "new").orEmpty()) }
+    var offerStartListening by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(draft) {
+        if (draft.title.text.isBlank()) {
+            val savedTitle = draftPrefs.getString("title", "").orEmpty()
+            val savedText = draftPrefs.getString("text", "").orEmpty()
+            if (savedTitle.isNotBlank() || savedText.isNotBlank()) draft.restore(savedTitle, savedText)
+        }
+        snapshotFlow { draft.title.text.toString() to draft.text() }
+            .distinctUntilChanged()
+            .collect { (title, text) -> draftPrefs.edit { putString("title", title); putString("text", text) } }
+    }
+    val appendCandidates = remember(packs, learn, meaning) {
+        packs.filter { (file, pack) -> file.parentFile?.canonicalFile == store.personal.canonicalFile && pack.language.equals(learn, true) }
+            .flatMap { (file, pack) -> pack.islands.filter { island ->
+                island.items.isNotEmpty() && island.items.all { "@${meaning.lowercase(Locale.ROOT)}" in it.forms }
+            }.map { island -> Triple("${file.name}/${island.key}", island.name, file) } }
+    }
     fun close() {
         failure = 0
         when {
@@ -260,17 +285,50 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
                                 verticalArrangement = Arrangement.spacedBy(Space.md),
                             ) {
-                                Reader(open.second, meaning, strings, open.first.activities)
+                                Reader(open.second, meaning, strings, open.first.activities, offerStartListening) { offerStartListening = false }
                             }
                         }
                         creating -> pages.SaveableStateProvider("editor") {
-                            IslandEditor(draft, learn, meaning, busy, language, ::close) { name, lines ->
+                            Column(Modifier.fillMaxWidth().padding(bottom = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                                Text("Save as a new island or append to a matching personal island.", color = Ri.c.textSecondary)
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                                    SecondaryButton("New island", { appendTarget = "new"; draftPrefs.edit { putString("target", "new") } }, selected = appendTarget == "new")
+                                    appendCandidates.forEach { (key, name, _) ->
+                                        SecondaryButton(name, { appendTarget = key; draftPrefs.edit { putString("target", key) } }, selected = appendTarget == key)
+                                    }
+                                }
+                            }
+                            IslandEditor(draft, learn, meaning, busy, language, ::close, requiresTitle = appendTarget == "new") { name, lines ->
                                 val source = learn
                                 val target = meaning
+                                val destinationKey = appendTarget
                                 work {
-                                    withContext(Dispatchers.IO) { store.save(StudyPack.create(source, target, name, lines)) }
+                                    val key = java.security.MessageDigest.getInstance("SHA-256")
+                                        .digest("$operationId\u0000$source\u0000$target\u0000$name\u0000$lines\u0000$destinationKey".toByteArray())
+                                        .joinToString("") { "%02x".format(it) }
+                                    val title = name.ifBlank { appendCandidates.first { it.first == destinationKey }.second }
+                                    val pack = StudyPack.create(source, target, title, lines, operationId = key)
+                                    val destination = withContext(Dispatchers.IO) {
+                                        if (destinationKey == "new") store.saveCreated(pack, key) else {
+                                            val selectedTarget = appendCandidates.firstOrNull { it.first == destinationKey }
+                                                ?: error("That personal island is no longer available. Choose another destination.")
+                                            store.appendCreated(selectedTarget.third, destinationKey.substringAfter('/'), target, pack)
+                                        }
+                                        store.packs().firstNotNullOfOrNull { (file, saved) ->
+                                            when {
+                                                destinationKey == "new" && file.name == "created-$key.json" -> saved.islands.firstOrNull()?.let { "${file.name}/${it.key}" }
+                                                destinationKey != "new" && "${file.name}/${destinationKey.substringAfter('/')}" == destinationKey -> destinationKey
+                                                else -> null
+                                            }
+                                        }
+                                    }
                                     pages.removeState("editor")
                                     draft.clear()
+                                    draftPrefs.edit { remove("title"); remove("text"); remove("operation"); putString("target", "new") }
+                                    operationId = java.util.UUID.randomUUID().toString().replace("-", "").also { next -> draftPrefs.edit { putString("operation", next) } }
+                                    appendTarget = "new"
+                                    selectedKey = destination
+                                    offerStartListening = true
                                     creating = false
                                 }
                             }

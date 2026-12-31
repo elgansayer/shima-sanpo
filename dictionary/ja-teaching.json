@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "studyLanguage": "ja",
+  "meaningLanguage": "en",
+  "source": "Original Shima Sanpo teaching material",
+  "license": "CC0-1.0",
+  "entries": [
+    {
+      "id": "ja-grammar-te-kara",
+      "kind": "grammar",
+      "pattern": "〜てから",
+      "title": "After doing something",
+      "explanation": "Attach から to the て-form of a verb. It marks the first action as completed before the next action. The order is explicit.",
+      "formation": "verb て-form + から",
+      "contrast": "〜たら can also mean 'after/when', but its meaning depends more on context and it can also express a condition. 〜てから clearly places the next action after the first one.",
+      "examples": [
+        { "ja": "家に帰ってから、電話します。", "en": "After I get home, I'll call." },
+        { "ja": "ご飯を食べてから、勉強しました。", "en": "I studied after eating." }
+      ]
+    },
+    {
+      "id": "ja-grammar-tara",
+      "kind": "grammar",
+      "pattern": "〜たら",
+      "title": "When or if something happens",
+      "explanation": "The past-form stem plus ら can set a time or condition. In 帰ったら電話してね, it means 'when you get home'. In another context it can mean 'if you get home'. The rest of the sentence and the situation decide the reading.",
+      "formation": "verb past form + ら",
+      "contrast": "Compared with 〜てから, 〜たら leaves more room for a conditional reading. For a clear sequence of completed actions, 〜てから is more explicit.",
+      "examples": [
+        { "ja": "駅に着いたら、連絡してください。", "en": "Please contact me when you get to the station." },
+        { "ja": "時間があったら、一緒に行きましょう。", "en": "If you have time, let's go together." }
+      ]
+    },
+    {
+      "id": "ja-grammar-te-request",
+      "kind": "grammar",
+      "pattern": "〜て",
+      "title": "Requests with the て-form",
+      "explanation": "A sentence-final verb in the て-form can make a casual request. It is direct and relies on relationship and tone. Add ください for a more polite request.",
+      "formation": "verb て-form (casual) / verb て-form + ください (polite)",
+      "contrast": "電話してね sounds friendly and casual. 電話してください is more explicitly polite. The bare て-form can be abrupt with people who expect polite speech.",
+      "examples": [
+        { "ja": "ここで待って。", "en": "Wait here, please." },
+        { "ja": "あとで電話してください。", "en": "Please call me later." }
+      ]
+    },
+    {
+      "id": "ja-particle-ne",
+      "kind": "grammar",
+      "pattern": "ね",
+      "title": "Seeking shared understanding",
+      "explanation": "At the end of a sentence, ね invites agreement or presents the statement as something shared. In a request it can make the request sound warmer or softer. It does not make every request polite by itself.",
+      "formation": "sentence + ね",
+      "contrast": "電話して is a direct casual request. 電話してね often sounds warmer. 電話してください is explicitly polite.",
+      "examples": [
+        { "ja": "今日は寒いね。", "en": "It's cold today, isn't it?" },
+        { "ja": "帰ったら電話してね。", "en": "Call me when you get home, okay?" }
+      ]
+    },
+    {
+      "id": "ja-grammar-te-iru",
+      "kind": "grammar",
+      "pattern": "〜ている",
+      "title": "An ongoing state or action",
+      "explanation": "The て-form plus いる often describes an action in progress. With some verbs it describes a resulting state or a continuing situation. Context and the verb matter.",
+      "formation": "verb て-form + いる (polite: います)",
+      "contrast": "読んでいる usually means 'is reading'. 結婚している usually describes the state 'is married', rather than the act of marrying right now.",
+      "examples": [
+        { "ja": "今、本を読んでいます。", "en": "I'm reading a book now." },
+        { "ja": "東京に住んでいます。", "en": "I live in Tokyo." }
+      ]
+    },
+    {
+      "id": "ja-particle-ni",
+      "kind": "grammar",
+      "pattern": "に",
+      "title": "Destination, time, or recipient",
+      "explanation": "に marks several relationships. Common uses include a destination, a point in time, or a recipient. The verb and sentence determine the role.",
+      "formation": "noun + に",
+      "contrast": "With a movement verb, に often marks a destination. で often marks where an action takes place.",
+      "examples": [
+        { "ja": "家に帰ります。", "en": "I'm going home." },
+        { "ja": "七時に出ます。", "en": "I'll leave at seven." },
+        { "ja": "友だちに電話します。", "en": "I'll call my friend." }
+      ]
+    },
+    {
+      "id": "ja-particle-de",
+      "kind": "grammar",
+      "pattern": "で",
+      "title": "Place of an action or means",
+      "explanation": "で often marks where an action happens or the means used to do it.",
+      "formation": "noun + で",
+      "contrast": "駅で待つ says the waiting happens at the station. 駅に行く marks the station as the destination.",
+      "examples": [
+        { "ja": "駅で友だちに会いました。", "en": "I met my friend at the station." },
+        { "ja": "電車で帰ります。", "en": "I'll go home by train." }
+      ]
+    },
+    {
+      "id": "ja-particle-wa",
+      "kind": "grammar",
+      "pattern": "は",
+      "title": "Topic and contrast",
+      "explanation": "は marks what the sentence is about. It can also create contrast, especially when another option is understood. It does not always mark the grammatical subject.",
+      "formation": "topic + は",
+      "contrast": "が often marks the subject or highlights what is new or identified. The choice depends on information structure, not a simple subject-versus-topic rule.",
+      "examples": [
+        { "ja": "私は学生です。", "en": "I'm a student." },
+        { "ja": "今日は行きますが、明日は行きません。", "en": "I'll go today, but not tomorrow." }
+      ]
+    },
+    {
+      "id": "ja-particle-ga",
+      "kind": "grammar",
+      "pattern": "が",
+      "title": "Subject or focused information",
+      "explanation": "が commonly marks the subject, and it often presents or identifies the information in focus. Its role varies with sentence structure.",
+      "formation": "noun + が",
+      "contrast": "は sets a topic or contrast. Compare 猫がいます ('there is a cat') with 猫はいます ('there is a cat, at least / as for the cat').",
+      "examples": [
+        { "ja": "猫がいます。", "en": "There is a cat." },
+        { "ja": "雨が降っています。", "en": "It's raining." }
+      ]
+    },
+    {
+      "id": "ja-word-kaeru",
+      "kind": "word",
+      "headword": "帰る",
+      "reading": "かえる",
+      "pos": "verb, godan ending in る, intransitive",
+      "explanation": "帰る means to return or go home. It is a godan verb despite ending in る. Its past form is 帰った and its て-form is 帰って.",
+      "contrast": "帰る describes returning. 行く describes going toward a destination. 戻る often emphasizes returning to a previous place or state.",
+      "examples": [
+        { "ja": "今日は早く帰ります。", "en": "I'll go home early today." },
+        { "ja": "家に帰ったら、休みます。", "en": "When I get home, I'll rest." }
+      ]
+    },
+    {
+      "id": "ja-word-denwa-suru",
+      "kind": "word",
+      "headword": "電話する",
+      "reading": "でんわする",
+      "pos": "noun + suru verb, transitive or intransitive by construction",
+      "explanation": "電話する means to make a phone call or call someone. 電話して is its て-form and can be a casual request. The person called is commonly marked with に.",
+      "contrast": "電話をかける also means to make a phone call and makes the act of placing the call explicit.",
+      "examples": [
+        { "ja": "あとで母に電話します。", "en": "I'll call my mother later." },
+        { "ja": "帰ったら電話してね。", "en": "Call me when you get home, okay?" }
+      ]
+    }
+  ]
+}
