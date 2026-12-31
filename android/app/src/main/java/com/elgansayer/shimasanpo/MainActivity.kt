@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
                 model.preview.stop()
             }
             if (course || openPlayer > 0 || openRoute != null) AppRoot(model, openPlayer, openRoute)
-            else StudyHome(sharedPack, { sharedPack = null }, japanese = { course = true; model.player.connect() })
+            else StudyHome(sharedPack, { sharedPack = null }, japanese = { course = true; model.player.connect() }, model = model)
         }
     }
 

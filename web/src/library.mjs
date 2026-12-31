@@ -121,9 +121,9 @@ export async function fetchCourse(course, request = fetch) {
 // Each write resolves only after transaction commit. Aborts leave the previous record untouched.
 function transaction(stores, mode, run) {
   return new Promise((resolve,reject)=>{
-    const open = indexedDB.open('shima-library',2);
+    const open = indexedDB.open('shima-library',3);
     open.onupgradeneeded = ()=> {
-      for (const name of ['personal','courses','catalog','reviews'])
+      for (const name of ['personal','courses','catalog','reviews','analysis','starred'])
         if(!open.result.objectStoreNames.contains(name)) open.result.createObjectStore(name);
     };
     open.onerror = ()=>reject(open.error);
@@ -133,7 +133,7 @@ function transaction(stores, mode, run) {
       try {
         tx = db.transaction(stores,mode);
         const req = run(tx);
-        tx.oncomplete = ()=>resolve(req?.result);
+        tx.oncomplete = ()=>resolve(Array.isArray(req)?req[0].result.map((key,index)=>[key,req[1].result[index]]):req?.result);
         tx.onabort = ()=>reject(tx.error || new Error('Transaction aborted'));
       } catch(error) { tx?.abort(); reject(error); }
       finally { db.close(); }
@@ -142,8 +142,8 @@ function transaction(stores, mode, run) {
 }
 
 export function storage(store, operation, ...args) {
-  return transaction(store,operation.startsWith('get')?'readonly':'readwrite',
-    tx=>tx.objectStore(store)[operation](...args));
+  return transaction(store,operation==='entries'||operation.startsWith('get')?'readonly':'readwrite',
+    tx=>operation==='entries'?[tx.objectStore(store).getAllKeys(),tx.objectStore(store).getAll()]:tx.objectStore(store)[operation](...args));
 }
 
 export function restoreArchive(document,existing,local) {

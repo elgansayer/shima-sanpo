@@ -1,0 +1,23 @@
+{
+  "id": "fr-kaikki-en",
+  "studyLanguage": "fr",
+  "meaningLanguage": "en",
+  "schemaVersion": 1,
+  "source": "Kaikki English-Wiktionary extract",
+  "sourceDate": "2026-10-30",
+  "sourceUrl": "https://kaikki.org/dictionary/French/index.html",
+  "dataUrl": "https://kaikki.org/dictionary/French/kaikki.org-dictionary-French.jsonl",
+  "sourceSha256": "9053b1845fb3e045fa1fbe3f749122fa43e21b49bfa741cadd50255ae6ca0126",
+  "sourceBytes": 592920809,
+  "license": "CC-BY-SA-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "wiktionaryTerms": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+  "entryCount": 103458,
+  "compressedBytes": 2576692,
+  "uncompressedBytes": 10002568,
+  "sha256": "61878a39325a1353ad841fd254a532c656ee0e1ff43e5d40d736d0580027113c",
+  "path": "packs/fr-kaikki-en.jsonl.gz",
+  "selection": "Target-language entries with English lexical glosses after form-of senses are removed. Retained at most 2 senses, 2 glosses per sense, 8 distinct single-token surface forms, and part of speech. Omitted source-page URLs and derive them from the headword and section name.",
+  "sectionName": "French",
+  "sourceUrlTemplate": "https://en.wiktionary.org/wiki/{encodedHeadword}#French"
+}

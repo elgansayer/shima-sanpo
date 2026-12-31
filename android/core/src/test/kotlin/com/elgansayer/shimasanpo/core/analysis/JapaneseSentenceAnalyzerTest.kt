@@ -73,4 +73,19 @@ class JapaneseSentenceAnalyzerTest {
         assertTrue(analyzer.analyze("ミナト駅").any { it.text == "ミナト" })
         println("JMdict gzip=${pack.length()} bytes load=${loadMs}ms; analysis spans=${spans.size}")
     }
+
+    @Test fun realKaikkiPackKeepsFormsGlossLanguageAndSourcePages() {
+        val packFile = File("../../dictionary/packs/fr-kaikki-en.jsonl.gz")
+        assertTrue("French Kaikki pack must be available for this test", packFile.isFile)
+        val pack = packFile.inputStream().use { KaikkiPackReader.readGzip(it, "fr", "French") }
+        assertEquals("fr", pack.studyLanguage)
+        assertEquals("en", pack.meaningLanguage)
+        assertTrue(pack.entries.size > 100_000)
+        val grat = pack.lookup("gratuit")
+        assertNotNull(grat)
+        assertTrue(grat!!.senses.first().contains("free"))
+        assertTrue(grat.forms.contains("gratuite"))
+        assertTrue(grat.sourceUrl!!.startsWith("https://en.wiktionary.org/wiki/gratuit#French"))
+        assertEquals("CC-BY-SA-4.0", pack.licence)
+    }
 }

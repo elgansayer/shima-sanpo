@@ -1,6 +1,8 @@
 package com.elgansayer.shimasanpo
 
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,16 +12,22 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.lifecycle.ViewModelProvider
+import android.content.Context
+import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.backup.UserState
+import com.elgansayer.shimasanpo.core.interop.StudyForm
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.elgansayer.shimasanpo.ui.AppModel
 
 /**
  * Product flows through the real screens, on synthetic data: the personal-island builder and a
@@ -31,11 +39,20 @@ class ProductFlowTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private val graph get() = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as ShimaSanpoApp).graph
     private fun state(): UserState = runBlocking { graph.ready.await().repo.state.value }
+    private fun appModel(): AppModel {
+        var value: AppModel? = null
+        rule.activityRule.scenario.onActivity { value = ViewModelProvider(it)[AppModel::class.java] }
+        return requireNotNull(value)
+    }
 
     @Before
     fun cleanStart(): Unit = runBlocking {
         graph.ready.await().repo.replaceAll(UserState(), "test")
         graph.prefs.update { it.copy(onboardingDone = false) }
+        InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("library", Context.MODE_PRIVATE).edit {
+            putString("ui", "en"); putString("learn", "ja"); putString("meaning", "en"); putString("target", "new")
+        }
+        InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("create-draft", Context.MODE_PRIVATE).edit { clear() }
     }
 
     @Test
@@ -56,6 +73,150 @@ class ProductFlowTest {
         assertEquals("Station phrases", (island["name"] as JsonPrimitive).content)
         assertEquals(2, s.customSentences.size)
         assertTrue(s.customSentences.all { (it["islandId"] as JsonPrimitive).content == (island["id"] as JsonPrimitive).content })
+    }
+
+    @Test
+    fun mainCreateDestinationRecoversDraftAndOffersListening() {
+        InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("library", Context.MODE_PRIVATE).edit {
+            putString("ui", "en"); putString("learn", "es"); putString("meaning", "fr")
+        }
+        rule.finishOnboarding()
+        val model = appModel()
+        val ready = runBlocking { graph.ready.await() }
+        val bookmarkedLine = ready.content.allIslands.first().let { ready.content.builtinLines(it.id).first() }.id
+        runBlocking {
+            val before = ready.repo.state.value
+            ready.repo.replaceAll(before.copy(walk = before.walk.copy(id = bookmarkedLine)), "test")
+        }
+        rule.waitUntil(5_000) { model.learner.value.walk.id == bookmarkedLine }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            model.player.start(bookmarkedLine, null, play = false)
+        }
+        rule.waitUntil(5_000) { model.player.view.value.lineId == bookmarkedLine }
+        rule.openTab("Create")
+        rule.waitFor("Original · Spanish")
+        rule.onNodeWithText("Edit as list").performClick()
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("¡Hola! | Bonjour !\nGracias | Merci !")
+        fields[1].performTextInput("Created from Create")
+        rule.activityRule.scenario.recreate()
+        rule.waitFor("Save")
+        rule.onNodeWithText("Created from Create").assertExists()
+        rule.onNode(hasText("¡Hola!", substring = true) and !hasSetTextAction()).assertExists()
+        rule.onNode(hasText("Bonjour !", substring = true) and !hasSetTextAction()).assertExists()
+        val preservedQueue = listOf(Cue(4, "text", StudyForm("Test", "ja", "bookmark audio")))
+        val preservedSpeaking = Speaking(Cue(4, "text", StudyForm("Test", "ja", "bookmark audio")), paused = true)
+        StudySpeech.pending = preservedQueue
+        StudySpeech.state.value = preservedSpeaking
+        rule.onNodeWithText("Preview voice").performClick()
+        assertEquals(preservedQueue, StudySpeech.pending)
+        assertEquals(preservedSpeaking, StudySpeech.state.value)
+        rule.onNodeWithText("Save").performClick()
+        rule.waitFor("Created from Create")
+        rule.waitFor("Start listening")
+        assertEquals(bookmarkedLine, model.learner.value.walk.id)
+        assertEquals(bookmarkedLine, model.player.view.value.lineId)
+        val savedPack = Library(InstrumentationRegistry.getInstrumentation().targetContext).packs()
+            .first { (_, pack) -> pack.islands.any { it.name == "Created from Create" } }.second
+        assertEquals("Bonjour !", savedPack.islands.single { it.name == "Created from Create" }.items.first().forms["@fr"]?.text?.trim())
+        rule.onNodeWithText("Start listening").performClick()
+        rule.waitUntil(12_000) {
+            StudySpeech.pending.firstOrNull()?.speech?.text?.trim() == "¡Hola!" ||
+                StudySpeech.state.value.cue?.speech?.text?.trim() == "¡Hola!" || StudySpeech.state.value.missing != null
+        }
+        val spanishCue = StudySpeech.pending.firstOrNull()?.speech?.text ?: StudySpeech.state.value.cue?.speech?.text
+        if (spanishCue == null) assertTrue("Spanish voice is unavailable on this test image: ${StudySpeech.state.value.missing}", StudySpeech.state.value.missing != null)
+        else assertEquals("¡Hola!", spanishCue.trim())
+    }
+
+    @Test
+    fun freshCreateStartsWithSentenceAndMeaningFieldsAndRestoresThem() {
+        rule.finishOnboarding()
+        rule.openTab("Create")
+        rule.waitFor("Original · Japanese")
+        val fields = rule.onAllNodes(hasSetTextAction())
+        rule.onNode(hasText("Original · Japanese") and hasSetTextAction()).assertExists()
+        fields[0].performTextInput("帰ったら電話してね")
+        fields[1].performTextInput("Call me when you get home")
+        val prefs = InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("create-draft", Context.MODE_PRIVATE)
+        rule.waitUntil(5_000) { prefs.getString("snapshot", null)?.contains("帰ったら電話してね") == true }
+
+        rule.activityRule.scenario.recreate()
+        rule.waitFor("Save")
+        rule.onNode(hasText("帰ったら電話してね", substring = true) and hasSetTextAction()).assertExists()
+        rule.onNode(hasText("Call me when you get home", substring = true) and hasSetTextAction()).assertExists()
+
+        rule.onNodeWithText("Back").performClick()
+        assertTrue(prefs.getString("snapshot", null)?.contains("帰ったら電話してね") == true)
+    }
+
+    @Test
+    fun japaneseCreatePreviewCanExploreThenSaveWithoutLosingTheLine() {
+        InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("library", Context.MODE_PRIVATE).edit {
+            putString("ui", "en"); putString("learn", "ja"); putString("meaning", "en")
+        }
+        rule.finishOnboarding()
+        val model = appModel()
+        val ready = runBlocking { graph.ready.await() }
+        val bookmarkedLine = ready.content.allIslands.first().let { ready.content.builtinLines(it.id).first() }.id
+        runBlocking {
+            val before = ready.repo.state.value
+            ready.repo.replaceAll(before.copy(walk = before.walk.copy(id = bookmarkedLine)), "test")
+        }
+        rule.waitUntil(5_000) { model.learner.value.walk.id == bookmarkedLine }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            model.player.start(bookmarkedLine, null, play = false)
+        }
+        rule.waitUntil(5_000) { model.player.view.value.lineId == bookmarkedLine }
+        rule.openTab("Create")
+        rule.waitFor("Original · Japanese")
+        rule.onNodeWithText("Edit as list").performClick()
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("帰ったら電話してね。 | Call me when you get back.\n駅で待っています。")
+        fields[1].performTextInput("Call when you are back")
+        rule.onNodeWithText("Preview").performScrollTo()
+        rule.waitFor("Tap a word or grammar phrase for details.")
+        rule.onNodeWithText("たら · grammar").performScrollTo().assertIsDisplayed().performClick()
+        rule.waitFor("Word details")
+        rule.onNodeWithText("Close").assertIsDisplayed().performClick()
+        val preservedQueue = listOf(Cue(4, "text", StudyForm("Test", "ja", "bookmark audio")))
+        val preservedSpeaking = Speaking(Cue(4, "text", StudyForm("Test", "ja", "bookmark audio")), paused = true)
+        StudySpeech.pending = preservedQueue
+        StudySpeech.state.value = preservedSpeaking
+        rule.onNodeWithText("Preview voice").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(preservedQueue, StudySpeech.pending)
+        assertEquals(preservedSpeaking, StudySpeech.state.value)
+        rule.onNodeWithText("Save").assertIsDisplayed().performClick()
+        rule.waitFor("Call when you are back")
+        rule.waitFor("Start listening")
+        assertEquals(bookmarkedLine, model.learner.value.walk.id)
+        assertEquals(bookmarkedLine, model.player.view.value.lineId)
+        val savedPack = Library(InstrumentationRegistry.getInstrumentation().targetContext).packs()
+            .first { (_, pack) -> pack.islands.any { it.name == "Call when you are back" } }.second
+        val savedLines = savedPack.islands.single { it.name == "Call when you are back" }.items
+        assertEquals("Call me when you get back.", savedLines.first().forms["@en"]?.text?.trim())
+        assertNull(savedLines.last().forms["@en"])
+        rule.onNodeWithText("Start listening").performClick()
+        rule.waitUntil(12_000) { StudySpeech.state.value.cue?.speech?.text?.trim() == "帰ったら電話してね。" }
+        val activeCue = StudySpeech.state.value.cue
+        assertEquals("帰ったら電話してね。", activeCue?.speech?.text?.trim())
+        assertTrue(StudySpeech.current != null)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { StudySpeech.current?.pause() }
+        try {
+            rule.waitUntil(5_000) { StudySpeech.state.value.paused }
+        } catch (failure: Throwable) {
+            throw AssertionError("Pause state after service pause: ${StudySpeech.state.value}", failure)
+        }
+        assertEquals(activeCue?.line, StudySpeech.state.value.cue?.line)
+        assertEquals(activeCue?.form, StudySpeech.state.value.cue?.form)
+        assertEquals(activeCue?.speech?.text, StudySpeech.state.value.cue?.speech?.text)
+        rule.onNodeWithText("Explore sentence").performScrollTo().assertIsDisplayed().performClick()
+        rule.waitFor("Close")
+        rule.onNodeWithText("Close").performClick()
+        assertTrue(StudySpeech.state.value.paused)
+        assertEquals(activeCue?.line, StudySpeech.state.value.cue?.line)
+        assertEquals(activeCue?.form, StudySpeech.state.value.cue?.form)
+        assertEquals(activeCue?.speech?.text, StudySpeech.state.value.cue?.speech?.text)
     }
 
     @Test

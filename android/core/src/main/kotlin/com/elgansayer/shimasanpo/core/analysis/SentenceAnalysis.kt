@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.io.BufferedReader
+import java.io.BufferedInputStream
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.util.zip.GZIPInputStream
@@ -24,7 +25,70 @@ data class DictionaryEntry(
     val partsOfSpeech: List<String> = emptyList(),
     val language: String = "en",
     val examples: List<String> = emptyList(),
+    val forms: List<String> = emptyList(),
+    val sourceUrl: String? = null,
+    val sourceName: String? = null,
+    val licence: String? = null,
 )
+
+data class OfflineDictionaryPack(
+    val studyLanguage: String,
+    val meaningLanguage: String,
+    val entries: List<DictionaryEntry>,
+    val sourceName: String,
+    val sourceUrl: String,
+    val licence: String,
+    val licenceUrl: String,
+) {
+    private val byForm = entries.flatMap { entry -> (listOf(entry.written) + entry.forms).map { it.lowercase() to entry } }.toMap()
+    fun lookup(form: String): DictionaryEntry? = byForm[form.lowercase()]
+}
+
+/** Reads the compact JSONL format used by the optional, English-gloss Kaikki packs. */
+object KaikkiPackReader {
+    fun readGzip(stream: InputStream, studyLanguage: String, section: String, maxInflatedBytes: Long = 64L * 1024 * 1024): OfflineDictionaryPack {
+        val entries = ArrayList<DictionaryEntry>()
+        forEachGzip(stream, studyLanguage, section, maxInflatedBytes) { entries += it }
+        return OfflineDictionaryPack(studyLanguage, "en", entries, "Kaikki / English Wiktionary", "https://kaikki.org/dictionary/$section/index.html", "CC-BY-SA-4.0", "https://creativecommons.org/licenses/by-sa/4.0/")
+    }
+
+    /** Parses each row immediately so Android can build an indexed on-disk pack without retaining the dump. */
+    fun forEachGzip(stream: InputStream, studyLanguage: String, section: String, maxInflatedBytes: Long = 64L * 1024 * 1024, consume: (DictionaryEntry) -> Unit): Int {
+        require(studyLanguage in sections && sections[studyLanguage] == section) { "No local dictionary pack is available for $studyLanguage" }
+        var count = 0
+        var inflated = 0L
+        GZIPInputStream(stream).use { gzip ->
+            BufferedReader(InputStreamReader(gzip, Charsets.UTF_8)).useLines { lines ->
+                lines.forEach { line ->
+                    inflated += line.toByteArray(Charsets.UTF_8).size + 1
+                    require(inflated <= maxInflatedBytes) { "Dictionary pack exceeded its expanded size limit" }
+                    require(line.length <= 16_384) { "Dictionary pack record is too large" }
+                    if (line.isBlank()) return@forEach
+                    val root = Json.parseToJsonElement(line).jsonObject
+                    val word = root.string("w")?.takeIf { it.isNotBlank() } ?: return@forEach
+                    val pos = root.string("p").orEmpty()
+                    val forms = root["f"]?.jsonArray.orEmpty().mapNotNull { it.jsonPrimitive.contentOrNull }.distinct().take(8)
+                    val senses = root["s"]?.jsonArray.orEmpty().flatMap { sense ->
+                        (sense as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
+                    }.filter { it.isNotBlank() }.distinct().take(4)
+                    if (senses.isEmpty()) return@forEach
+                    val encoded = java.net.URLEncoder.encode(word.replace(' ', '_'), "UTF-8").replace("+", "%20")
+                    val url = "https://en.wiktionary.org/wiki/$encoded#$section"
+                    consume(DictionaryEntry(word, senses = senses, partsOfSpeech = listOf(pos).filter { it.isNotBlank() }, language = "en", forms = forms, sourceUrl = url, sourceName = "Kaikki / English Wiktionary", licence = "CC-BY-SA-4.0"))
+                    count++
+                    require(count <= 200_000) { "Dictionary pack has too many entries" }
+                }
+            }
+        }
+        return count
+    }
+
+    private val sections = mapOf(
+        "fr" to "French", "es" to "Spanish", "de" to "German",
+        "pt" to "Portuguese", "it" to "Italian", "nl" to "Dutch",
+    )
+    private fun JsonObject.string(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
+}
 
 /** A selectable source span, in JVM UTF-16 offsets, retaining every original character. */
 data class AnalysisSpan(
@@ -80,6 +144,10 @@ class JapaneseSentenceAnalyzer(entries: Collection<DictionaryEntry>, private val
             words.forEachIndexed { index, first ->
                 if (first.text.isBlank() || first.text.none(Character::isLetterOrDigit)) return@forEachIndexed
                 if (first.partsOfSpeech.none { it in setOf("助詞", "助動詞") }) return@forEachIndexed
+                if (first.text in setOf("て", "で", "たら", "ても", "てから", "でから", "ている", "てしまう")) {
+                    val prior = words.getOrNull(index - 1) ?: return@forEachIndexed
+                    if (prior.end != first.start || prior.partsOfSpeech.none { it == "動詞" || it == "形容詞" }) return@forEachIndexed
+                }
                 val joined = StringBuilder()
                 for (endIndex in index until minOf(words.size, index + 8)) {
                     val part = words[endIndex]
@@ -95,15 +163,21 @@ class JapaneseSentenceAnalyzer(entries: Collection<DictionaryEntry>, private val
     }
 
     companion object {
-        const val ANALYSIS_VERSION = "ja-local-1"
+        const val ANALYSIS_VERSION = "ja-local-2"
         private val GRAMMAR = mapOf("は" to "topic marker", "が" to "subject or contrast", "を" to "object marker", "に" to "destination, time or recipient", "で" to "place of action or means", "と" to "and, with or quotation", "も" to "also, too", "ね" to "seeks shared understanding", "から" to "from; because", "まで" to "until", "て" to "joins actions; can make a request", "てから" to "after doing", "でから" to "after doing", "たら" to "if; when", "なら" to "if; as for", "ても" to "even if", "ている" to "ongoing action or state", "てしまう" to "completion or regret", "なければならない" to "must; have to", "という" to "called; that")
         private fun hiragana(value: String) = buildString { value.forEach { append(if (it in 'ァ'..'ヶ') it - 0x60 else it) } }
 
         /** Opens the compact JMdict JSONL gzip pack; ownership of [stream] passes to this call. */
         fun fromJmdictGzip(stream: InputStream, version: String = ANALYSIS_VERSION): JapaneseSentenceAnalyzer {
             val entries = ArrayList<DictionaryEntry>()
-            GZIPInputStream(stream).use { gzip ->
-                BufferedReader(InputStreamReader(gzip, Charsets.UTF_8)).useLines { lines ->
+            val buffered = BufferedInputStream(stream)
+            buffered.mark(2)
+            val first = buffered.read()
+            val second = buffered.read()
+            buffered.reset()
+            val records = if (first == 0x1f && second == 0x8b) GZIPInputStream(buffered) else buffered
+            records.use { input ->
+                BufferedReader(InputStreamReader(input, Charsets.UTF_8)).useLines { lines ->
                     lines.forEach { line ->
                         val root = Json.parseToJsonElement(line).jsonObject
                         val spellings = root.stringArray("k")
@@ -118,7 +192,7 @@ class JapaneseSentenceAnalyzer(entries: Collection<DictionaryEntry>, private val
                             val forms = if (spellings.isEmpty()) readings else spellings
                             forms.forEach { written ->
                                 val reading = readings.firstOrNull().orEmpty()
-                                entries += DictionaryEntry(written, reading, senses.distinct(), pos, "en")
+                                entries += DictionaryEntry(written, reading, senses.distinct(), pos, "en", sourceUrl = "https://www.edrdg.org/jmdict/j_jmdict.html", sourceName = "JMdict / EDRDG", licence = "CC-BY-SA-4.0")
                             }
                         }
                     }

@@ -149,6 +149,13 @@
       if (seen.has(guid)) continue;
       seen.add(guid);
       const tags = [...new Set([pack.app.id + '::' + island.id, it.level || island.level || '', ...(it.tags || [])].map(tag))].filter(Boolean);
+      if(pack.version===2) {
+        const back=Object.entries(it.translation||{}).map(([language,value])=>`<b><span lang="${esc(language)}">${esc(value)}</span></b>`);
+        for(const [key,form] of Object.entries(it.forms||{}))back.push(`<small><span lang="${esc(form.tag||lang)}">${esc(form.text)}</span></small>`);
+        lines.push([guid,clean(pack.app.name)+'::'+clean(island.name),tags.join(' '),
+          `<div lang="${esc(lang)}">${esc(it.text||'')}</div>`,back.join('<br>')].join('\t'));
+        continue;
+      }
       const t = it.translation;
       const back = [];
       const meaning = t.en ?? Object.values(t)[0] ?? '';

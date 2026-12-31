@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class SentenceExplanationTest {
@@ -39,14 +40,28 @@ class SentenceExplanationTest {
         assertThrows(AiFailure::class.java) { SentenceExplanationResults.parse(Json.parseToJsonElement(json), source) }
     }
 
+    @Test fun rejectsLongSourceInsteadOfChangingItsOffsets() {
+        assertThrows(AiFailure::class.java) { SentenceExplanationPrompt.make("x".repeat(1201), "ja", "en", null) }
+    }
+
     @Test fun sendsOnlySelectedSentenceLanguagesAndOptionalMeaning() {
         val prompt = SentenceExplanationPrompt.make(sentence, "ja", "fr", "Tu rentres, appelle-moi.")
         assertTrue(prompt.contains("\"sentence\":\"$sentence\""))
         assertTrue(prompt.contains("\"studyLanguage\":\"ja\""))
         assertTrue(prompt.contains("\"meaningLanguage\":\"fr\""))
         assertTrue(prompt.contains("\"suppliedMeaning\":\"Tu rentres, appelle-moi.\""))
+        assertTrue(prompt.contains("natural translation of the sentence into meaningLanguage"))
+        assertTrue(prompt.contains("empty when not relevant"))
+        assertTrue(prompt.contains("sentence-ending particles or softening"))
+        assertTrue(prompt.contains("sourceStart/sourceEnd as zero-based UTF-16 offsets"))
+        assertFalse(prompt.contains("Do not translate or alter the source sentence"))
         assertFalse(prompt.contains("island"))
         assertFalse(prompt.contains("credential"))
+        val schema = SentenceExplanationPrompt.SCHEMA["required"]!!.toString()
+        assertTrue(schema.contains("register"))
+        assertTrue(schema.contains("ambiguity"))
+        assertNotNull(SentenceExplanationPrompt.SCHEMA.toString())
+        assertTrue(SentenceExplanationPrompt.make("  $sentence  ", "ja", "en", null).contains("\"sentence\":\"  $sentence  \""))
     }
 
     @Test fun preservesCancellationAndRequiresAiAccessBeforeTransport() {

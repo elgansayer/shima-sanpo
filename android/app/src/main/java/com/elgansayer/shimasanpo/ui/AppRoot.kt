@@ -1,6 +1,7 @@
 package com.elgansayer.shimasanpo.ui
 
 import android.graphics.Color as AndroidColor
+import android.net.Uri
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.KeyboardShortcutInfo
@@ -318,7 +319,9 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
                 )
             }
         }
-        walkPage("island-search") { IslandSearchScreen(model, onBack = back, open = ::chooseIsland) }
+        walkPage("island-search?query={query}", arguments = listOf(navArgument("query") { type = NavType.StringType; defaultValue = "" })) { e ->
+            IslandSearchScreen(model, onBack = back, open = ::chooseIsland, initialQuery = e.arguments?.getString("query").orEmpty())
+        }
         walkPage(
             "island/{id}?entry={entry}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }, navArgument("entry") { type = NavType.StringType; defaultValue = "" }),
@@ -327,6 +330,7 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
                 model, e.arguments?.getString("id") ?: "", onBack = back,
                 openPlayer = { nav.navigate("player") { launchSingleTop = true } }, openVoices = { nav.navigate("voices") },
                 entry = e.arguments?.getString("entry")?.takeIf { it.isNotEmpty() }, onFocusChange = onFocusChange,
+                onSearchWord = { nav.navigate("island-search?query=${Uri.encode(it)}") },
             )
         }
         walkPage("player") {
@@ -358,7 +362,7 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
         walkPage("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
         walkPage("routine") { RoutineScreen(model, onBack = back, openExtras = { nav.navigate("routine/extras") }) }
         walkPage("routine/extras") { com.elgansayer.shimasanpo.ui.screens.RoutineExtrasScreen(model, back) }
-        walkPage("create") { StudyHome(null, clear = {}, japanese = { }, startCreate = true) }
+        walkPage("create") { StudyHome(null, clear = {}, japanese = { }, startCreate = true, model = model) }
         walkPage("builder") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
         extraRoutes(model, nav)
     }

@@ -97,6 +97,7 @@ function runtime({ initial, storage = new Map(), now, failWrites = false, deferr
   if (now) clock.now = now;
   const media = { streams: [], recorders: [], recognizers: [], permission: null };
   const urls = new Map(), downloads = [], engines = [], players = [];
+  const aiCalls=[];
   let nextURL = 1;
   class TestDate extends Date { constructor(...args) { super(...(args.length ? args : [clock.now])); } static now() { return clock.now; } }
   class TestURL extends URL {
@@ -141,9 +142,14 @@ function runtime({ initial, storage = new Map(), now, failWrites = false, deferr
     abort() { this.stop(); }
   }
   const navigator = { onLine: true, mediaDevices: { getUserMedia: () => new Promise(resolve => { media.permission = resolve; }) } };
+  const RI_AI={setGeminiKeyForSession(){},hasGeminiKeyForSession(){return true},explainSentence:async(...args)=>{aiCalls.push(args);const sentence=args[0],first=sentence.slice(0,Math.min(2,sentence.length));return {naturalMeaning:'A fixture meaning.',structure:'The sentence has a subject and predicate.',grammar:[{text:first,explanation:'A fixture grammar note.',sourceStart:0,sourceEnd:first.length}],register:'',ambiguity:'',meaningLanguage:'en'}}};
+  const fixturePhrase={id:'ja-grammar-tara',title:'Time or condition',explanation:'A context-dependent condition.',formation:'past + ら',contrast:'Compare 〜てから.',examples:[{ja:'帰ったら電話してね。',en:'Call me when you get home.'}]};
+  const RISentenceAnalysis={keyFor:(sentence,study,meaning)=>JSON.stringify([sentence,study,meaning,'local-analysis-v1']),analyze:async sentence=>({sentence,studyLanguage:'ja',meaningLanguage:'en',dictionaryAvailable:true,
+    tokens:[{text:sentence.slice(0,2),start:0,end:Math.min(2,sentence.length),word:true,base:'辞書形',reading:'よみ',meaning:'fixture meaning',entry:{headword:'辞書形',readings:['よみ'],pos:['v1'],senses:[['dictionary sense']],source:'JMdict',sourceUrl:'https://example.test/dictionary'}}],
+    phrases:[{text:sentence.slice(0,2),start:0,end:Math.min(2,sentence.length),entry:fixturePhrase}],teaching:[fixturePhrase]})};
   const context = vm.createContext({
     document, navigator, console, structuredClone, Blob, DOMException, AbortController, Uint8Array, ArrayBuffer,
-    Date: TestDate, URL: TestURL, Math, RIEngine: Engine, RIBackgroundPlayer: Background, MediaRecorder: Recorder,
+    Date: TestDate, URL: TestURL, Math, RIEngine: Engine, RIBackgroundPlayer: Background, MediaRecorder: Recorder, RI_AI, RISentenceAnalysis, confirm:()=>true,
     SpeechRecognition: Recognition, Audio: class { play() { return Promise.resolve(); } pause() {} },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => { if (failWrites) throw new Error('Quota exceeded'); storage.set(key, String(value)); } },
     setTimeout: clock.setTimeout.bind(clock), clearTimeout: clock.clear.bind(clock),
@@ -183,7 +189,7 @@ function runtime({ initial, storage = new Map(), now, failWrites = false, deferr
     const answer = p.mode === 'blank' ? s.tokens[s.blankIndex].kana : s.english;
     await action('answer', { index: String(p.options.indexOf(answer)) });
   };
-  return { context, document, windowEvents, navigator, clock, storage, media, urls, engines, players, action, setting, importBackup, correctAnswer, snapshot, get html() { return document.querySelector('#app').innerHTML; }, data: context.RI_DATA, hooks: context.__test };
+  return { context, document, windowEvents, navigator, clock, storage, media, urls, engines, players, aiCalls, action, setting, importBackup, correctAnswer, snapshot, get html() { return document.querySelector('#app').innerHTML; }, data: context.RI_DATA, hooks: context.__test };
 }
 
 function legacyFixture() {
@@ -208,6 +214,25 @@ test('existing progress, content, preferences and legacy known marks survive sta
   const reloaded = runtime({ storage: r.storage }).snapshot();
   assert.deepEqual(reloaded.customSentences, s.customSentences); assert.deepEqual(reloaded.activity, s.activity);
   assert.equal(reloaded.progress.records['routine-1'].legacyKnown, true);
+});
+
+test('course reader opens dictionary and grammar details, plays sourced examples, and explains only the selected line',async()=>{
+  const r=runtime({initial:legacyFixture()}),line=r.data.sentences.find(s=>s.id==='routine-1');
+  await r.action('analysis-toggle',{id:line.id});await flush();
+  assert.match(r.html,/Dictionary: JMdict/);
+  assert.match(r.html,/aria-label="Grammar phrase/);
+  await r.action('analysis-word',{id:line.id,index:'0'});
+  assert.match(r.html,/Dictionary form: 辞書形/);
+  assert.match(r.html,/Meaning in this sentence: fixture meaning/);
+  await r.action('analysis-phrase',{id:line.id,index:'0'});
+  assert.match(r.html,/Usage comparison: Compare/);
+  await r.action('analysis-example',{id:line.id,index:'0'});
+  assert.equal(r.engines[0].calls.at(-1).text,'帰ったら電話してね。');
+  await r.action('explain-sentence',{id:line.id});
+  assert.equal(r.aiCalls.length,1);
+  assert.deepEqual(r.aiCalls[0].slice(0,4),[line.ttsText,'ja','en',line.english]);
+  assert.match(r.html,/AI explanation/);
+  assert.match(r.html,/A fixture meaning/);
 });
 
 test('marking known and clearing it persist honestly without inflating daily practice', async () => {

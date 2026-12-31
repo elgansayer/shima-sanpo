@@ -1,0 +1,23 @@
+{
+  "id": "pt-kaikki-en",
+  "studyLanguage": "pt",
+  "meaningLanguage": "en",
+  "schemaVersion": 1,
+  "source": "Kaikki English-Wiktionary extract",
+  "sourceDate": "2026-10-30",
+  "sourceUrl": "https://kaikki.org/dictionary/Portuguese/index.html",
+  "dataUrl": "https://kaikki.org/dictionary/Portuguese/kaikki.org-dictionary-Portuguese.jsonl",
+  "sourceSha256": "eae83ef2e7a683d60e4171514704b462be08b706381c4065a326f4dfa3614a64",
+  "sourceBytes": 610118098,
+  "license": "CC-BY-SA-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "wiktionaryTerms": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+  "entryCount": 77075,
+  "compressedBytes": 2168794,
+  "uncompressedBytes": 8905544,
+  "sha256": "a3232cb6c06470ed42151fc5e694ceb5943e55449c1c5a1abbe6915fdf8fb361",
+  "path": "packs/pt-kaikki-en.jsonl.gz",
+  "selection": "Target-language single-token entries with English lexical glosses after form-of senses are removed. Retained at most 2 senses, 2 glosses per sense, 8 selected single-token forms and part of speech; filtered multiword headwords and template noise. Form selection prioritizes present, participle, past, gerund and plural forms. Italian inflection forms lose internal Wiktionary stress accents while final lexical accents are retained. Source links are derived from headword and section.",
+  "sectionName": "Portuguese",
+  "sourceUrlTemplate": "https://en.wiktionary.org/wiki/{encodedHeadword}#Portuguese"
+}

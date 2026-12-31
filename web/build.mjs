@@ -16,11 +16,11 @@ const locales = Object.fromEntries(rows.map(row=>{
 const romanizer = read('curriculum.mjs').match(/const syllables =[\s\S]*?function romanise[\s\S]*?\n}/)[0];
 const code = [];
 html = html.replace(/@@([A-Z]+)@@/g,(_,name)=>{
-  if (!['DATA','BOOK','PAPERS','CHARACTERS','PACK','PROGRESS'].includes(name)) code.push(read('src/'+name.toLowerCase()+'.js'));
+  if (!['DATA','BOOK','PAPERS','CHARACTERS','PACK','PROGRESS','SENTENCEANALYSIS','ENGINE'].includes(name)) code.push(read('src/'+name.toLowerCase()+'.js'));
   return '';
 });
 const script = [
-  read('src/pack.js'),read('src/progress.js'),
+  read('src/pack.js'),read('src/progress.js'),read('src/sentenceanalysis.js'),read('src/engine.js'),
   'window.openJapanese = function(data){',
   'for(const k of ["RI_DATA","RI_BOOK","RI_WORDS","RI_PAPERS","RI_CHARACTERS","RI_EXTRA_WORDS"]) window[k]=data[k];',
   romanizer,'window.RIRomanise=romanise;', ...code, '};',
@@ -32,4 +32,22 @@ html = html.replace('</body>',()=>'<main id="library"></main><script>'+script.re
 fs.mkdirSync(path.join(root,'dist'),{recursive:true});
 fs.writeFileSync(path.join(root,'dist','index.html'),html);
 fs.copyFileSync(path.join(root,'src','worker.js'),path.join(root,'dist','worker.js'));
+const dictionarySource = path.resolve(root,'..','dictionary');
+const dictionaryTarget = path.join(root,'dist','dictionary');
+fs.mkdirSync(path.join(dictionaryTarget,'packs'),{recursive:true});
+for (const file of ['manifest.json','ja-teaching.json','NOTICE.txt'])
+  fs.copyFileSync(path.join(dictionarySource,file),path.join(dictionaryTarget,file));
+const packSource=path.join(dictionarySource,'packs');
+const packIndex=JSON.parse(fs.readFileSync(path.join(packSource,'index.json'),'utf8'));
+if(packIndex.schemaVersion!==1||!Array.isArray(packIndex.packs))throw Error('Invalid dictionary pack registry.');
+fs.copyFileSync(path.join(packSource,'index.json'),path.join(dictionaryTarget,'packs','index.json'));
+const assetFiles=new Set(['ja-jmdict-common.jsonl.gz']);
+for(const pack of packIndex.packs){
+  if(!/^[a-z]{2,3}-[a-z]+-en\.manifest\.json$/.test(pack.manifest))throw Error('Invalid dictionary manifest path.');
+  const manifest=JSON.parse(fs.readFileSync(path.join(packSource,pack.manifest),'utf8'));
+  if(manifest.studyLanguage!==pack.studyLanguage||manifest.meaningLanguage!==pack.meaningLanguage||
+     !/^(?:packs\/)?[a-z]{2,3}-[a-z]+-en\.jsonl\.gz$/.test(manifest.path))throw Error('Dictionary registry and manifest disagree.');
+  assetFiles.add(pack.manifest);assetFiles.add(path.basename(manifest.path));
+}
+for(const file of assetFiles)fs.copyFileSync(path.join(packSource,file),path.join(dictionaryTarget,'packs',file));
 console.log('Built Renshuu Islands ('+Buffer.byteLength(html)+' bytes).');

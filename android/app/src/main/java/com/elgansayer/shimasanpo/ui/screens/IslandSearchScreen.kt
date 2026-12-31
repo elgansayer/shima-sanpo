@@ -57,12 +57,12 @@ import kotlinx.coroutines.withContext
 private data class Matches(val islands: List<Island>, val lines: List<Sentence>, val preferIslands: Boolean)
 
 @Composable
-internal fun IslandSearchScreen(model: AppModel, onBack: () -> Unit, open: (String, String?) -> Unit) {
+internal fun IslandSearchScreen(model: AppModel, onBack: () -> Unit, open: (String, String?) -> Unit, initialQuery: String = "") {
     val ready by model.ready.collectAsStateWithLifecycle()
     val content = ready?.content ?: return
     val s by model.learner.collectAsStateWithLifecycle()
     val t = Ri.c
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     val term = remember(query) { ContentStore.fold(query) }
     var islandTab by rememberSaveable(term) { mutableStateOf<Boolean?>(null) }
     var matches by remember(content, term, s.customIslands, s.customSentences) { mutableStateOf<Matches?>(null) }

@@ -41,9 +41,11 @@ fi
 
 echo "== web build =="
 if command -v node >/dev/null 2>&1; then
-  tmp=$(mktemp -d)
+  mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}"
+  tmp=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/shima-verify.XXXXXX")
   trap 'rm -rf "$tmp"' EXIT
   cp -r web "$tmp/web"
+  cp -r dictionary "$tmp/dictionary"
   node "$tmp/web/build.mjs"
   test -s "$tmp/web/dist/index.html"
 else
