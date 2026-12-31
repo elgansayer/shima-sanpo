@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
 
 /** A single grammar observation linked to an exact UTF-16 range of the original sentence. */
@@ -51,6 +52,7 @@ internal object SentenceExplanationResults {
 
     private fun optional(obj: JsonObject, key: String): String? {
         val item = obj[key] ?: return null
+        if (item == kotlinx.serialization.json.JsonNull) return null
         if (item !is JsonPrimitive || !item.isString) invalid()
         return item.content.trim().takeIf { it.isNotEmpty() }?.also { if (it.length > MAX_FIELD || it.any { c -> c == '<' || c == '>' }) invalid() }
     }
@@ -70,7 +72,8 @@ internal object SentenceExplanationResults {
 internal object SentenceExplanationPrompt {
     fun make(source: String, studyLanguage: String, meaningLanguage: String, suppliedMeaning: String?): String {
         val fields = buildJsonObject {
-            put("sentence", AiText.userText(source, 1200))
+            if (source.isBlank() || source.length > 1200) throw AiFailure("Choose a sentence of up to 1200 characters.", AiFailure.Kind.INPUT)
+            put("sentence", source)
             put("studyLanguage", AiText.userText(studyLanguage, 40))
             put("meaningLanguage", AiText.userText(meaningLanguage, 40))
             suppliedMeaning?.takeIf { it.isNotBlank() }?.let { put("suppliedMeaning", AiText.userText(it, 1200)) }
@@ -93,7 +96,7 @@ internal object SentenceExplanationPrompt {
             })
             put("register", stringSchema(1200)); put("ambiguity", stringSchema(1200))
         })
-        put("required", kotlinx.serialization.json.buildJsonArray { add(JsonPrimitive("naturalMeaning")); add(JsonPrimitive("structure")); add(JsonPrimitive("grammar")) })
+        put("required", kotlinx.serialization.json.buildJsonArray { add(JsonPrimitive("naturalMeaning")); add(JsonPrimitive("structure")); add(JsonPrimitive("grammar")); add(JsonPrimitive("register")); add(JsonPrimitive("ambiguity")) })
         put("additionalProperties", false)
     }
 

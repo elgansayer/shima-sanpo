@@ -66,6 +66,22 @@ android {
         buildConfig = true
     }
     sourceSets.getByName("main").kotlin.directories += "src/${if (riPlusUrl.isEmpty()) "noplus" else "plus"}/java"
+    val japaneseAnalysisAssets = layout.buildDirectory.dir("generated/japaneseAnalysisAssets")
+    val syncJapaneseAnalysisAssets = tasks.register<Sync>("syncJapaneseAnalysisAssets") {
+        inputs.property("dictionaryAssetName", "ja-jmdict-common.jsonl.data")
+        from("../../dictionary/packs/ja-jmdict-common.jsonl.gz") {
+            into("dictionary")
+            rename { "ja-jmdict-common.jsonl.data" }
+        }
+        from("../../dictionary/packs/index.json") { into("dictionary/packs") }
+        from(fileTree("../../dictionary/packs") { include("*.manifest.json") }) { into("dictionary/packs") }
+        from("../../dictionary/ja-teaching.json") { into("dictionary") }
+        from("../../dictionary/manifest.json") { into("dictionary") }
+        from("../../dictionary/NOTICE.txt") { into("licences"); rename { "jmdict-kaikki-notice.txt" } }
+        into(japaneseAnalysisAssets.get().asFile)
+    }
+    sourceSets.getByName("main").assets.srcDir(japaneseAnalysisAssets.get().asFile)
+    tasks.named("preBuild").configure { dependsOn(syncJapaneseAnalysisAssets) }
     // Room schema JSON for migration tests.
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     sourceSets.getByName("androidTest").assets.srcDir("../../spec/courses")
