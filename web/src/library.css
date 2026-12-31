@@ -16,3 +16,27 @@
 #library p{margin-block:.8rem}
 #library mark{background:#ffdf78;color:#10191e}
 #library output{color:#ffd693}
+#library .create-languages{display:flex;flex-wrap:wrap;gap:1rem;margin-block:1rem}
+#library .create-line{gap:.7rem}
+#library .create-preview{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:.5rem}
+#library .create-preview>h3,#library .create-preview>select,#library .create-preview>.create-line,#library .create-preview>.create-actions{width:100%;min-width:0}
+#library .create-preview>.create-line{margin-block:.35rem}
+#library .create-line>label{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem}
+#library .create-line>label input,#library .create-line>label textarea{width:100%;min-width:0}
+#library .create-actions button:disabled{opacity:.78;color:#d6e8e4;border-color:#91aaa5}
+#library .saved-words{display:grid;grid-template-columns:minmax(0,1fr)}
+#library .saved-word{width:100%}
+#library .create-line.selected{border-color:#acf2d9;box-shadow:0 0 0 2px #acf2d94d}
+#library .create-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:1rem}
+#library .create-actions button{flex:1 1 12rem}
+#library .create-languages label,#library .create-line{display:grid;gap:.45rem}
+#library .create-line{border:1px solid #45666b;border-radius:14px;padding:1rem;margin-block:1rem}
+#library .create-analysis{display:flex;flex-wrap:wrap;gap:.4rem}
+#library .create-analysis .word-chip{min-height:34px;padding:.3rem .6rem}
+#library .grammar-chip{border-style:dashed}
+#library .dictionary-status,#library .dictionary-availability{color:#b8d4d1;font-size:.9rem}
+#library .analysis-detail,.sentence-explanation{border-inline-start:3px solid #acf2d9;padding:.7rem 1rem;margin-block:.8rem;background:#162b30;border-radius:8px}
+#library .analysis-detail a{color:#acf2d9}
+#library .dictionary-details{border-top:1px solid #45666b;margin-top:.6rem;padding-top:.4rem}
+#library .create-status{min-height:1.5rem}
+@media(max-width:600px){#library .create-languages{gap:.5rem}#library .create-languages label{min-width:7.5rem}#library .create-actions{display:grid;grid-template-columns:1fr}#library .create-actions button{width:100%}}

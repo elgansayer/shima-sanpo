@@ -31,6 +31,18 @@ test('files that are not usable version 1 Japanese packs are refused whole', () 
   rejects(ok.replace('"id": "kanapanel"', '"id": "Kana Panel"'), '(app)');
 });
 
+test('version 2 multilingual Anki export keeps each language label, escapes HTML, and leaves untranslated backs empty',()=>{
+  const pack={format:'island-pack',version:2,language:'fr',app:{id:'renshuu-islands',name:'Renshuu Islands'},islands:[{id:'greeting',name:'Greetings',items:[
+    {id:'bonjour',text:'Bonjour <ami>',translation:{en:'Hello & welcome',de:'Hallo'}},
+    {id:'raw',text:'Au revoir',translation:{}}
+  ]}]};
+  const lines=RIPack.anki(pack).split('\n');
+  assert(lines.at(-3).includes('<div lang="fr">Bonjour &lt;ami&gt;</div>'));
+  assert(lines.at(-3).includes('<span lang="en">Hello &amp; welcome</span>'));
+  assert(lines.at(-3).includes('<span lang="de">Hallo</span>'));
+  assert.equal(lines.at(-2).split('\t')[4],'');
+});
+
 test('the same GUID is written once', () => {
   const pack = RIPack.parse(example('renshuu-islands.json'));
   const twice = { ...pack, islands: [...pack.islands, ...pack.islands.map(i => ({ ...i, id: 'copy' }))] };
