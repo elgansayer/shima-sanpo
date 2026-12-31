@@ -342,9 +342,9 @@ private fun ReaderSentenceDetails(
 ) {
     val context = LocalContext.current
     val source = line.forms["text"]?.text.orEmpty()
-    val spans by produceState(emptyList<AnalysisSpan>(), source, studyLanguage) {
+    val spans by produceState(emptyList<AnalysisSpan>(), source, studyLanguage, meaningLanguage) {
         value = emptyList()
-        if (studyLanguage.equals("ja", true)) try {
+        if (source.isNotBlank()) try {
             value = JapaneseAnalysisRuntime.analyze(context, source, studyLanguage, meaningLanguage)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
@@ -361,5 +361,9 @@ private fun ReaderSentenceDetails(
         spans = spans, notes = notes, cache = cache, translationVisible = translationVisible,
         onMeaningEdited = {}, onAddExample = onAddExample,
         onFindOccurrences = { span -> onFindWord(listOf(span.base, span.text).distinct()) }, onDismiss = onDismiss,
+        editableMeaning = false,
+        onAddWordExample = { _, example, exampleMeaning ->
+            onAddExample(example, exampleMeaning.takeIf { meaningLanguage.equals("en", true) }.orEmpty())
+        },
     )
 }

@@ -197,18 +197,26 @@ class ProductFlowTest {
         assertEquals("Call me when you get back.", savedLines.first().forms["@en"]?.text?.trim())
         assertNull(savedLines.last().forms["@en"])
         rule.onNodeWithText("Start listening").performClick()
-        rule.waitUntil(12_000) {
-            StudySpeech.pending.firstOrNull()?.speech?.text?.trim() == "帰ったら電話してね。" ||
-                StudySpeech.state.value.cue?.speech?.text?.trim() == "帰ったら電話してね。"
-        }
-        val activeCue = StudySpeech.pending.firstOrNull() ?: StudySpeech.state.value.cue
+        rule.waitUntil(12_000) { StudySpeech.state.value.cue?.speech?.text?.trim() == "帰ったら電話してね。" }
+        val activeCue = StudySpeech.state.value.cue
         assertEquals("帰ったら電話してね。", activeCue?.speech?.text?.trim())
-        StudySpeech.state.value = Speaking(activeCue, paused = true)
-        rule.onNodeWithText("Explore sentence").performClick()
+        assertTrue(StudySpeech.current != null)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { StudySpeech.current?.pause() }
+        try {
+            rule.waitUntil(5_000) { StudySpeech.state.value.paused }
+        } catch (failure: Throwable) {
+            throw AssertionError("Pause state after service pause: ${StudySpeech.state.value}", failure)
+        }
+        assertEquals(activeCue?.line, StudySpeech.state.value.cue?.line)
+        assertEquals(activeCue?.form, StudySpeech.state.value.cue?.form)
+        assertEquals(activeCue?.speech?.text, StudySpeech.state.value.cue?.speech?.text)
+        rule.onNodeWithText("Explore sentence").performScrollTo().assertIsDisplayed().performClick()
         rule.waitFor("Close")
         rule.onNodeWithText("Close").performClick()
         assertTrue(StudySpeech.state.value.paused)
-        assertEquals(activeCue, StudySpeech.state.value.cue)
+        assertEquals(activeCue?.line, StudySpeech.state.value.cue?.line)
+        assertEquals(activeCue?.form, StudySpeech.state.value.cue?.form)
+        assertEquals(activeCue?.speech?.text, StudySpeech.state.value.cue?.speech?.text)
     }
 
     @Test

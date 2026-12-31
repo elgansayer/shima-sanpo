@@ -87,6 +87,7 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
         if (ready && selected == null) selectedKey = null
     }
     var creating by rememberSaveable { mutableStateOf(startCreate) }
+    var startCreateHandled by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf<LanguageTarget?>(null) }
     var removal by remember { mutableStateOf<Pair<File, String>?>(null) }
     var recent by remember { mutableStateOf(get("recent", "")) }
@@ -208,8 +209,9 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
             .distinctUntilChanged()
             .collect { snapshot -> draftPrefs.edit { putString("snapshot", snapshot) } }
     }
-    LaunchedEffect(startCreate) {
-        if (startCreate) {
+    LaunchedEffect(startCreate, startCreateHandled) {
+        if (startCreate && !startCreateHandled) {
+            startCreateHandled = true
             pages.removeState("reader")
             selectedKey = null
             browsed = false
@@ -225,8 +227,8 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                 }
             }.map { island -> Triple("${file.name}/${island.key}", island.name, file) } }
     }
-    LaunchedEffect(appendCandidates, appendTarget) {
-        if (appendTarget != "new" && appendCandidates.none { it.first == appendTarget }) {
+    LaunchedEffect(ready, appendCandidates, appendTarget) {
+        if (ready && appendTarget != "new" && appendCandidates.none { it.first == appendTarget }) {
             appendTarget = "new"
             draftPrefs.edit { putString("target", "new") }
         }

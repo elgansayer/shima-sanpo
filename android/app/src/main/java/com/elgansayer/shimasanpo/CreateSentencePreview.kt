@@ -168,6 +168,9 @@ internal fun CreateSentencePreview(
         selectedSpan = selectedSpan,
         onMeaningChanged = onMeaningEdited,
         onFindOccurrences = { span -> onFindWord(listOf(span.base, span.text).distinct()) },
+        onAddWordExample = { _, example, exampleMeaning ->
+            onAddExample(example, exampleMeaning.takeIf { meaningLanguage.equals("en", true) }.orEmpty())
+        },
     )
 }
 
