@@ -1,0 +1,23 @@
+{
+  "id": "it-kaikki-en",
+  "studyLanguage": "it",
+  "meaningLanguage": "en",
+  "schemaVersion": 1,
+  "source": "Kaikki English-Wiktionary extract",
+  "sourceDate": "2026-10-30",
+  "sourceUrl": "https://kaikki.org/dictionary/Italian/index.html",
+  "dataUrl": "https://kaikki.org/dictionary/Italian/kaikki.org-dictionary-Italian.jsonl",
+  "sourceSha256": "f112deb9747b7f33f4247da4999dfba0aa739bb4aaff9dd42fdf0615918a9c11",
+  "sourceBytes": 779439733,
+  "license": "CC-BY-SA-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "wiktionaryTerms": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+  "entryCount": 161318,
+  "compressedBytes": 3155479,
+  "uncompressedBytes": 15800606,
+  "sha256": "2b4c8fbd0dfcecc7bd3670efcaf8b77a180ea718b93b259c2c7a65113b865e84",
+  "path": "packs/it-kaikki-en.jsonl.gz",
+  "selection": "Target-language single-token entries with English lexical glosses after form-of senses are removed. Retained at most 2 senses, 2 glosses per sense, 8 selected single-token forms and part of speech; filtered multiword headwords and template noise. Form selection prioritizes present, participle, past, gerund and plural forms. Italian inflection forms lose internal Wiktionary stress accents while final lexical accents are retained. Source links are derived from headword and section.",
+  "sectionName": "Italian",
+  "sourceUrlTemplate": "https://en.wiktionary.org/wiki/{encodedHeadword}#Italian"
+}

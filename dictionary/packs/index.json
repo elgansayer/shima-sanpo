@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "packs": [
+    {"studyLanguage":"fr","meaningLanguage":"en","manifest":"fr-kaikki-en.manifest.json"},
+    {"studyLanguage":"es","meaningLanguage":"en","manifest":"es-kaikki-en.manifest.json"},
+    {"studyLanguage":"de","meaningLanguage":"en","manifest":"de-kaikki-en.manifest.json"},
+    {"studyLanguage":"pt","meaningLanguage":"en","manifest":"pt-kaikki-en.manifest.json"},
+    {"studyLanguage":"it","meaningLanguage":"en","manifest":"it-kaikki-en.manifest.json"},
+    {"studyLanguage":"nl","meaningLanguage":"en","manifest":"nl-kaikki-en.manifest.json"}
+  ]
+}

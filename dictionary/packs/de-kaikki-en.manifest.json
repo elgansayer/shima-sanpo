@@ -1,0 +1,23 @@
+{
+  "id": "de-kaikki-en",
+  "studyLanguage": "de",
+  "meaningLanguage": "en",
+  "schemaVersion": 1,
+  "source": "Kaikki English-Wiktionary extract",
+  "sourceDate": "2026-10-30",
+  "sourceUrl": "https://kaikki.org/dictionary/German/index.html",
+  "dataUrl": "https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl",
+  "sourceSha256": "4fb15662a125085e1eb6b533a210b45edcdffa7b8e72e07634f46e1485e4e715",
+  "sourceBytes": 1095258648,
+  "license": "CC-BY-SA-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "wiktionaryTerms": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+  "entryCount": 103003,
+  "compressedBytes": 3457883,
+  "uncompressedBytes": 14169282,
+  "sha256": "56bbf0e13825bd24485aee25027302af166fd1a30c0316aadd738e88417228b8",
+  "path": "packs/de-kaikki-en.jsonl.gz",
+  "selection": "Target-language entries with English lexical glosses after form-of senses are removed. Retained at most 2 senses, 2 glosses per sense, 8 distinct single-token surface forms, and part of speech. Omitted source-page URLs and derive them from the headword and section name.",
+  "sectionName": "German",
+  "sourceUrlTemplate": "https://en.wiktionary.org/wiki/{encodedHeadword}#German"
+}
