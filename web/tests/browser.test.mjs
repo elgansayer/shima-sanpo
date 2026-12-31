@@ -40,10 +40,13 @@ test('browser Create persists drafts, saves and appends idempotently under a sub
     target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(`http://127.0.0.1:${httpPort}/nested/app/`)}`,{method:'PUT'})).json();
     ws=new WebSocket(target.webSocketDebuggerUrl);
     await once(ws,'open');
-    let next=0;const pending=new Map();
-    ws.onmessage=event=>{const data=JSON.parse(event.data);if(data.id&&pending.has(data.id)){pending.get(data.id)(data);pending.delete(data.id);}};
+    let next=0;const pending=new Map(),eventWaiters=new Map();
+    ws.onmessage=event=>{const data=JSON.parse(event.data);if(data.id&&pending.has(data.id)){pending.get(data.id)(data);pending.delete(data.id);}else if(data.method&&eventWaiters.has(data.method)){const waiters=eventWaiters.get(data.method);eventWaiters.delete(data.method);for(const resolve of waiters)resolve(data.params);}};
     const cdp=(method,params={})=>new Promise((resolve,reject)=>{const id=++next;pending.set(id,data=>data.error?reject(Error(data.error.message)):resolve(data.result));ws.send(JSON.stringify({id,method,params}));});
     const evaluate=async expression=>{try{const result=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.text);return result.result.value}catch(error){throw Error(`evaluate failed: ${expression.slice(0,180)} · ${error.message}`)}};
+    const waitForEvent=method=>new Promise(resolve=>{const waiters=eventWaiters.get(method)||[];waiters.push(resolve);eventWaiters.set(method,waiters)});
+    const reloadAndWait=async()=>{const loaded=waitForEvent('Page.loadEventFired');await cdp('Page.reload');await loaded;};
+    const waitForPredicate=async(expression,timeout=10000)=>{const deadline=Date.now()+timeout;while(Date.now()<deadline){if(await evaluate(expression))return true;await new Promise(resolve=>setTimeout(resolve,50));}return false;};
     await cdp('Page.enable');await cdp('Runtime.enable');await cdp('Page.navigate',{url:`http://127.0.0.1:${httpPort}/nested/app/`});
     for(let i=0;i<50;i++){if((await evaluate('document.readyState'))==='complete'&&(await evaluate('document.body.innerText')).includes('Renshuu Islands'))break;await new Promise(resolve=>setTimeout(resolve,100));}
     assert.match(await evaluate('document.body.innerText'),/Renshuu Islands/);
@@ -55,7 +58,7 @@ test('browser Create persists drafts, saves and appends idempotently under a sub
     await new Promise(resolve=>setTimeout(resolve,300));
     await evaluate(`Array.from(document.querySelectorAll('#library button')).find(b=>b.textContent==='Explain sentence').onclick()`);
     let noKeyStatus='';for(let attempt=0;attempt<40;attempt++){noKeyStatus=await evaluate(`document.querySelector('.create-status').textContent`);if(noKeyStatus)break;await new Promise(resolve=>setTimeout(resolve,50));}
-    assert.match(noKeyStatus,/Enter a Gemini key/);
+    assert.match(noKeyStatus,/Enter a Gemini key/,JSON.stringify(await evaluate(`({status:document.querySelector('.create-status')?.textContent,key:RI_AI.hasGeminiKeyForSession(),consents:window.__consents.length,requests:window.__aiRequests.length,selected:document.querySelector('.create-line.selected')?.textContent})`)));
     await evaluate(`(()=>{const d=document.querySelector('#library details');d.open=true;const k=[...d.querySelectorAll('input')].find(input=>input.type==='password');k.value='fixture-session-key';k.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     await evaluate(`Array.from(document.querySelectorAll('#library button')).find(b=>b.textContent==='Explain sentence').onclick()`);
     assert.match(await evaluate(`document.querySelector('.create-status').textContent`),/Explanation ready/);
@@ -120,7 +123,7 @@ test('browser Create persists drafts, saves and appends idempotently under a sub
     assert(ax.nodes.some(node=>node.name?.value==='Explain sentence'));
     assert(await evaluate(`Math.abs(document.querySelector('#library textarea').getBoundingClientRect().width-document.querySelector('#library textarea').parentElement.getBoundingClientRect().width)<2`));
     assert.equal(await evaluate(`document.querySelector('#library textarea').value.includes('帰ったら電話してね。'),true`),true);
-    const speechFixture=await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`window.__speechUtterances=[];window.__fakeSpeech={paused:false,speaking:false,getVoices:()=>[{lang:'ja',localService:true,voiceURI:'test',name:'test'}],speak(utterance){window.__speechUtterances.push(utterance);this.speaking=true},cancel(){this.speaking=false;this.paused=false},pause(){this.paused=true},resume(){this.paused=false}};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:window.__fakeSpeech});window.SpeechSynthesisUtterance=class{constructor(text){this.text=text;this.lang='';this.voice=null;this.rate=1}};`});await cdp('Page.reload');await new Promise(resolve=>setTimeout(resolve,600));await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:speechFixture.identifier});
+    const speechFixture=await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`window.__speechUtterances=[];window.__fakeSpeech={paused:false,speaking:false,getVoices:()=>[{lang:'ja',localService:true,voiceURI:'test',name:'test'}],speak(utterance){window.__speechUtterances.push(utterance);this.speaking=true},cancel(){this.speaking=false;this.paused=false},pause(){this.paused=true},resume(){this.paused=false}};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:window.__fakeSpeech});window.SpeechSynthesisUtterance=class{constructor(text){this.text=text;this.lang='';this.voice=null;this.rate=1}};`});await reloadAndWait();await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:speechFixture.identifier});
     await evaluate(`Array.from(document.querySelectorAll('#library button')).find(b=>b.textContent==='Create').click()`);
     assert.equal(await evaluate(`document.querySelector('#library textarea').value`),'帰ったら電話してね。 | Call me when you get home, okay?\n食べてから帰ります。 | I will go home after eating.');
     await evaluate(`Array.from(document.querySelectorAll('#library button')).find(b=>b.textContent==='Save island').click()`);
@@ -208,19 +211,22 @@ test('browser Create persists drafts, saves and appends idempotently under a sub
     for(const language of Object.keys(languageSamples))await evaluate(`RISentenceAnalysis.downloadDictionary(${JSON.stringify(language)},'en')`);
     await cdp('Network.enable');
     await cdp('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
-    await cdp('Page.reload');await new Promise(resolve=>setTimeout(resolve,700));
+    await reloadAndWait();
     for(const [language,[surface,base]] of Object.entries(languageSamples)){
       const result=await evaluate(`RISentenceAnalysis.analyze(${JSON.stringify(surface)},${JSON.stringify(language)},'en').then(result=>({available:result.dictionaryAvailable,base:result.tokens[0].base,source:result.tokens[0].entry?.sourceUrl}))`);
       assert.equal(result.available,true,language);assert.equal(result.base,base,language);assert.match(result.source,/wiktionary\.org\/wiki\//,language);
     }
     await evaluate(`(()=>{const key='islands:create-draft-v1',draft=JSON.parse(localStorage.getItem(key));draft.study='ja';draft.meaning='en';draft.source='帰ったら電話してね。 | edited while request is running';draft.selected=0;draft.explanations={};localStorage.setItem(key,JSON.stringify(draft));})()`);
-    await cdp('Page.reload');
-    for(let attempt=0;attempt<80;attempt++){if((await evaluate('document.readyState'))==='complete'&&(await evaluate('document.body.innerText')).includes('Renshuu Islands'))break;await new Promise(resolve=>setTimeout(resolve,50));}
+    await reloadAndWait();
+    assert.equal(await waitForPredicate(`document.readyState==='complete'&&!!document.querySelector('#library button')`),true,'new offline document booted the library');
     await evaluate(`window.__offlineConsents=0;window.confirm=()=>{window.__offlineConsents++;return true};window.__offlineRequests=0;window.fetch=async()=>{window.__offlineRequests++;throw Error('offline fixture')};`);
+    assert.equal(await waitForPredicate(`[...document.querySelectorAll('#library button')].some(b=>b.textContent==='Create')`),true,'Create destination rendered after offline reload');
     await evaluate(`Array.from(document.querySelectorAll('#library button')).find(b=>b.textContent==='Create').click()`);
     await evaluate(`new Promise(resolve=>requestAnimationFrame(resolve))`);
     await evaluate(`Array.from(document.querySelectorAll('#library button')).find(b=>b.textContent==='Explain sentence').onclick()`);
-    assert.match(await evaluate(`document.querySelector('.create-status').textContent`),/restored from this device/i);
+    await waitForPredicate(`(document.querySelector('.create-status')?.textContent||'').toLowerCase().includes('restored from this device')`);
+    const restoredStatus=await evaluate(`document.querySelector('.create-status').textContent`);
+    assert.match(restoredStatus,/restored from this device/i,'expected an explanation cache hit after a completed offline reload');
     assert.equal(await evaluate(`window.__offlineConsents`),0);
     assert.equal(await evaluate(`window.__offlineRequests`),0);
     t.diagnostic('screenshots: '+path.join(cache,'create-desktop.png')+' and create-mobile.png');
