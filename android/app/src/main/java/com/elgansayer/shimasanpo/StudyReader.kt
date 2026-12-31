@@ -45,7 +45,7 @@ private fun Action(label: String, run: () -> Unit) = SecondaryButton(label, run)
 internal fun Reader(
     island: StudyIsland, meaning: String, strings: Context, activities: Set<String>,
     startListeningOffered: Boolean = false, onStartListening: () -> Unit = {},
-    model: AppModel? = null, onFindWord: (List<String>) -> Unit = {}, onAddExample: (String, String) -> Unit = { _, _ -> },
+    model: AppModel? = null, onFindWord: (String, List<String>) -> Unit = { _, _ -> }, onAddExample: (String, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     fun label(id: Int) = strings.getString(id)
@@ -338,7 +338,7 @@ internal fun Reader(
 private fun ReaderSentenceDetails(
     model: AppModel?, line: StudyLine, studyLanguage: String, meaningLanguage: String,
     cache: SentenceExplanationCache, translationVisible: Boolean,
-    onAddExample: (String, String) -> Unit, onFindWord: (List<String>) -> Unit, onDismiss: () -> Unit,
+    onAddExample: (String, String) -> Unit, onFindWord: (String, List<String>) -> Unit, onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val source = line.forms["text"]?.text.orEmpty()
@@ -360,7 +360,7 @@ private fun ReaderSentenceDetails(
         suppliedMeaning = line.forms["@${meaningLanguage.lowercase()}"]?.text,
         spans = spans, notes = notes, cache = cache, translationVisible = translationVisible,
         onMeaningEdited = {}, onAddExample = onAddExample,
-        onFindOccurrences = { span -> onFindWord(listOf(span.base, span.text).distinct()) }, onDismiss = onDismiss,
+        onFindOccurrences = { span -> onFindWord(studyLanguage, listOf(span.base, span.text).distinct()) }, onDismiss = onDismiss,
         editableMeaning = false,
         onAddWordExample = { _, example, exampleMeaning ->
             onAddExample(example, exampleMeaning.takeIf { meaningLanguage.equals("en", true) }.orEmpty())
