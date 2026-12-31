@@ -3,6 +3,7 @@ package com.elgansayer.shimasanpo.core.interop
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import kotlinx.serialization.json.*
 
 class StudyPackTest {
     @Test fun frenchAndSpanishHaveDifferentWordOrder() {
@@ -46,6 +47,38 @@ class StudyPackTest {
         assertEquals(pack, copy)
         assertEquals("你好！", copy.islands.single().items.first().forms["@zh-hant"]?.text)
         assertFalse(copy.islands.single().items.last().forms.containsKey("@zh-hant"))
+    }
+
+    @Test fun createdV2PackExportsItsExactSourceAndTranslationToAnki() {
+        val created = StudyPack.create("ja", "fr", "Retour", "帰ったら電話してね。|Appelle-moi quand tu seras rentré.", operationId = "anki-create")
+        val addition = StudyPack.create("ja", "fr", "Ignored", "駅で待っています。", operationId = "anki-append")
+        val islandId = created.islands.single().key.substringAfter('/')
+        val appended = StudyPack.append(created, islandId, "fr", addition)
+        val retried = StudyPack.append(appended, islandId, "fr", addition)
+        assertEquals(appended, retried)
+        val exported = IslandPack.anki(retried)
+        assertTrue(exported.contains("<div lang=\"ja\">帰ったら電話してね。</div>"))
+        assertTrue(exported.contains("<span lang=\"fr\">Appelle-moi quand tu seras rentré.</span>"))
+        assertTrue(exported.contains("<div lang=\"ja\">駅で待っています。</div>"))
+        assertEquals(2, exported.lines().count { it.contains("<div lang=\"ja\">") })
+        assertTrue(exported.contains("${IslandPack.APP_ID}:${created.islands.single().items.single().id}"))
+        val restored = StudyPack.read(retried.source.toString())
+        assertEquals(retried, restored)
+        assertEquals(exported, IslandPack.anki(restored))
+        System.getenv("SHIMA_ANKI_EXPORT")?.let { File(it).writeText(exported) }
+    }
+
+    @Test fun v2AnkiExportRejectsControlCharactersInRawOrigins() {
+        val pack = StudyPack.create("es", "fr", "Hola", "¡Hola!|Bonjour !", operationId = "anki-origin")
+        val rootIsland = pack.source.getValue("islands").jsonArray.single().jsonObject
+        val row = rootIsland.getValue("items").jsonArray.single().jsonObject
+        val hostile = JsonObject(row + ("origin" to buildJsonObject { put("app", "evil\n#separator:comma"); put("id", "inject\tdeck") }))
+        val changedIsland = JsonObject(rootIsland + ("items" to JsonArray(listOf(hostile))))
+        val changedPack = pack.copy(source = JsonObject(pack.source + ("islands" to JsonArray(listOf(changedIsland)))))
+        val output = IslandPack.anki(changedPack)
+        assertTrue(output.contains("${IslandPack.APP_ID}:${pack.islands.single().items.single().id}"))
+        assertFalse(output.contains("evil"))
+        assertEquals(1, output.lines().count { it.startsWith("${IslandPack.APP_ID}:") })
     }
 
     @Test fun createdOperationIdsAreStableAndAppendRetriesDoNotDuplicateLines() {

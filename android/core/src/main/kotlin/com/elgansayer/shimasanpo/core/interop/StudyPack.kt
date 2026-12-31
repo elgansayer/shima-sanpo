@@ -17,15 +17,23 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
         }
 
         fun create(language: String, meaning: String, title: String, lines: String, operationId: String? = null): StudyPack {
+            val rows = lines.lineSequence().filter { it.isNotBlank() }.map { line ->
+                line.substringBefore('|') to line.substringAfter('|', "").takeIf { it.isNotBlank() }
+            }.toList()
+            return createLines(language, meaning, title, rows, operationId)
+        }
+
+        /** Creates rows from paired values without treating a pipe inside learner text as a separator. */
+        fun createLines(language: String, meaning: String, title: String, lines: List<Pair<String, String?>>, operationId: String? = null): StudyPack {
             tag(meaning)
             fun id(seed: String) = operationId?.let { UUID.nameUUIDFromBytes("$it:$seed".toByteArray()).toString() } ?: UUID.randomUUID().toString()
-            val items = lines.lineSequence().filter { it.isNotBlank() }.mapIndexed { index, line ->
+            val items = lines.filter { it.first.isNotBlank() }.mapIndexed { index, (source, translation) ->
                 buildJsonObject {
                     put("id", id("line:$index"))
                     put("kind", "sentence")
-                    put("text", line.substringBefore('|'))
+                    put("text", source)
                     putJsonObject("translation") {
-                        line.substringAfter('|', "").takeIf { it.isNotBlank() }?.let { put(tag(meaning), it) }
+                        translation?.takeIf { it.isNotBlank() }?.let { put(tag(meaning), it) }
                     }
                 }
             }.toList()
@@ -52,7 +60,11 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
                 if (island["id"]?.jsonPrimitive?.content != islandId) element else {
                     found = true
                     val lines = current.islands.first { it.key.substringAfter('/') == islandId }.items
-                    require(lines.all { "@${meaning.lowercase(Locale.ROOT)}" in it.forms })
+                    val selectedMeaning = "@${meaning.lowercase(Locale.ROOT)}"
+                    require(lines.all { line ->
+                        val existingMeanings = line.forms.keys.filter { it.startsWith('@') }
+                        existingMeanings.isEmpty() || selectedMeaning in existingMeanings
+                    })
                     val items = island.getValue("items").jsonArray
                     val ids = items.map { it.jsonObject.getValue("id").jsonPrimitive.content }.toSet()
                     JsonObject(island + ("items" to JsonArray(items + incoming.filterNot { it.jsonObject.getValue("id").jsonPrimitive.content in ids })))

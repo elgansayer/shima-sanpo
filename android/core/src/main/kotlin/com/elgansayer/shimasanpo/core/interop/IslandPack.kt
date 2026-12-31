@@ -260,6 +260,57 @@ object IslandPack {
         return lines.joinToString("\n") + "\n"
     }
 
+    /** Export a multilingual v2 pack with the same stable Anki GUID, deck, tags and escaping rules. */
+    fun anki(pack: StudyPack): String {
+        fun guidPart(value: String?) = value?.takeIf { it.matches(Regex("[A-Za-z0-9._-]{1,120}")) }
+        val app = pack.source.o("app") ?: error("pack app missing")
+        val appId = guidPart(app["id"].text()) ?: APP_ID
+        val appName = app["name"].text() ?: APP_NAME
+        val rawIslands = pack.source.a("islands").orEmpty().map { it as JsonObject }.associateBy { it["id"].text() }
+        val lines = mutableListOf(
+            "#separator:tab", "#html:true", "#notetype:Basic", "#guid column:1", "#deck column:2", "#tags column:3",
+            "#columns:GUID\tDeck\tTags\tFront\tBack",
+        )
+        val seen = HashSet<String>()
+        for (island in pack.islands) {
+            val rawIsland = rawIslands[island.key.substringAfter('/')]
+            val rawItems = rawIsland?.a("items").orEmpty().mapNotNull { it as? JsonObject }.associateBy { it["id"].text() }
+            for (item in island.items) {
+                val raw = rawItems[item.id]
+                val origin = raw?.o("origin")
+                val originApp = guidPart(origin?.get("app").text())
+                val originId = guidPart(origin?.get("id").text())
+                val guid = if (originApp != null && originId != null) "$originApp:$originId" else "$appId:${item.id}"
+                if (!seen.add(guid)) continue
+                val rawLevel = raw?.get("level").text()?.takeIf(String::isNotEmpty)
+                    ?: rawIsland?.get("level").text()?.takeIf(String::isNotEmpty).orEmpty()
+                val tags = (listOf("$appId::${island.key.substringAfter('/')}", rawLevel) +
+                    (raw?.a("tags")?.mapNotNull { it.text() } ?: emptyList()))
+                    .map(::tag).distinct().filter(String::isNotEmpty)
+                val source = item.forms.getValue("text")
+                val translations = item.forms.filterKeys { it.startsWith('@') }
+                val back = buildList {
+                    translations.forEach { (_, form) ->
+                        add("<b><span lang=\"${esc(form.language)}\">${esc(form.text)}</span></b>")
+                    }
+                    item.forms.filterKeys { it != "text" && !it.startsWith('@') }.values.forEach { form ->
+                        add("<small lang=\"${esc(form.language)}\">${esc(form.name)}: ${esc(form.text)}</small>")
+                    }
+                    raw?.get("note").text()?.takeIf(String::isNotEmpty)?.let { add("<small>${esc(it)}</small>") }
+                    val context = raw?.o("context")
+                    val where = listOfNotNull(context?.get("work").text(), context?.get("section").text())
+                        .filter(String::isNotEmpty).joinToString(" · ")
+                    if (where.isNotEmpty()) add("<small>${esc(where)}</small>")
+                }
+                lines += listOf(
+                    guid, clean(appName) + "::" + clean(island.name), tags.joinToString(" "),
+                    "<div lang=\"${esc(source.language)}\">${esc(source.text)}</div>", back.joinToString("<br>"),
+                ).joinToString("\t")
+            }
+        }
+        return lines.joinToString("\n") + "\n"
+    }
+
     // ---- Import: islands become personal islands. Matching ones are updated, never removed. ---
 
     data class Merge(
