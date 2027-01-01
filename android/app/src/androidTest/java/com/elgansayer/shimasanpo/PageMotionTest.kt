@@ -57,7 +57,7 @@ class PageMotionTest {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             ShimaSanpoTheme(display = DisplaySettings(reduceMotion = reduce)) {
-                val entrance by rememberEntrance(duration = 850)
+                val entrance = rememberEntrance(duration = 850).value
                 SideEffect { frame = entrance }
             }
         }

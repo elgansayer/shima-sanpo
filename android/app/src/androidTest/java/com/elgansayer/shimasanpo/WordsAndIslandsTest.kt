@@ -218,7 +218,7 @@ class WordsAndIslandsTest {
             rule.onNodeWithText("Open lesson").performClick()
             rule.waitFor("เราพักที่ท่าเรือกันเถอะ")
             rule.waitFor("Let’s rest at the pier.")
-            rule.onNodeWithContentDescription("Review · สมุดริมทะเล").performScrollTo().performClick()
+            rule.onNode(hasText("Review · สมุดริมทะเล") and hasClickAction()).performScrollTo().performClick()
             rule.waitFor("Reveal")
             rule.onNodeWithText("เราพักที่ท่าเรือกันเถอะ").assertDoesNotExist()
             rule.onNodeWithText("Reveal").performClick()
