@@ -49,7 +49,8 @@ private fun Action(label: String, run: () -> Unit) = SecondaryButton(label, run)
 
 @Composable
 internal fun Reader(
-    island: StudyIsland, meaning: String, strings: Context, activities: Set<String>, practiceLanguage: String,
+    island: StudyIsland, meaning: String, strings: Context, activities: Set<String>,
+    practiceLanguage: String = island.items.first().forms.getValue("text").language,
     startListeningOffered: Boolean = false, onStartListening: () -> Unit = {}, startInReview: Boolean = false,
     model: AppModel? = null, onFindWord: (String, List<String>) -> Unit = { _, _ -> }, onAddExample: (String, String) -> Unit = { _, _ -> },
 ) {
