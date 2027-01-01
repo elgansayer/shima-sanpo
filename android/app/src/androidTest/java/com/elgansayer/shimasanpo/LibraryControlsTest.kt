@@ -130,10 +130,11 @@ class LibraryControlsTest {
                 IslandEditor(draft, "es", "fr", false, {}, {}) { _, value -> saved = value }
             }
         }
-        rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Viaje")
-        rule.onAllNodes(hasSetTextAction())[1].performTextReplacement(raw)
+        // This editor intentionally has no title field. Paste into the first source field; the
+        // editor promotes the multi-line bilingual content into list mode without altering it.
+        rule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(raw)
         rule.waitFor("Edit as pairs")
-        rule.onNodeWithText(raw).assertExists()
+        rule.onAllNodes(hasSetTextAction()).onFirst().assertTextEquals(raw)
         rule.onNodeWithText("Save").performClick()
         rule.runOnIdle { assertEquals(raw, saved) }
     }

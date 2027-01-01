@@ -461,7 +461,7 @@ fun SliderRow(
             }
             Slider(
                 state = bar, interactionSource = interaction,
-                modifier = Modifier.weight(1f).semantics { contentDescription = label; stateDescription = show(draft) },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = label; stateDescription = show(draft) },
                 onValueChange = { v: Float -> spoken = false; held = true; set(range.first + ((v - range.first) / step).roundToInt() * step, false) },
                 onValueChangeFinished = {
                     if (held && !live && draft != value) set(draft, true)

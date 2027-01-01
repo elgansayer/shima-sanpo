@@ -46,6 +46,13 @@ import android.speech.tts.TextToSpeech
 import android.widget.Toast
 import java.util.Locale
 
+private fun explanationProviderRevision(service: String, model: String, serverUrl: String?): String {
+    val endpoint = serverUrl.orEmpty().toByteArray(Charsets.UTF_8)
+    val endpointHash = java.security.MessageDigest.getInstance("SHA-256").digest(endpoint)
+        .joinToString("") { "%02x".format(it) }
+    return "$service|$model|$endpointHash"
+}
+
 @Composable
 internal fun CreateSentencePreview(
     model: AppModel?, studyLanguage: String, meaningLanguage: String,
@@ -58,7 +65,7 @@ internal fun CreateSentencePreview(
     onCloseDetails: () -> Unit,
     onMeaningEdited: (String) -> Unit,
     lineIndex: Int, onSelectLine: (Int) -> Unit, allSentences: List<Pair<String, String?>>,
-    onAddExample: (String, String) -> Unit, onFindWord: (List<String>) -> Unit,
+    onAddExample: (String, String) -> Unit, onFindWord: (String, List<String>) -> Unit,
 ) {
     if (sentence.isBlank()) return
     val context = LocalContext.current
@@ -72,10 +79,20 @@ internal fun CreateSentencePreview(
         value = if (studyLanguage.equals("ja", true)) runCatching { JapaneseAnalysisRuntime.teachingNotes(context) }.getOrDefault(emptyList()) else emptyList()
     }
     val cache = remember(context) { SentenceExplanationCache(File(context.noBackupFilesDir, "analysis/explanations.json")) }
+    val providerRevision by produceState("", model) {
+        val prefs = model?.graph?.aiPrefs ?: return@produceState
+        prefs.state.collect { state ->
+            value = explanationProviderRevision(
+                state.service.id,
+                state.models[state.service.id].orEmpty(),
+                state.serverUrl.takeIf { state.service == com.elgansayer.shimasanpo.core.ai.AiService.SERVER },
+            )
+        }
+    }
     val optionalDictionaryStore = remember(context, studyLanguage) {
         if (studyLanguage.equals("ja", true)) null else optionalDictionaryPackStore(context)
     }
-    LaunchedEffect(aiAssisted, sentence, studyLanguage, meaningLanguage, suppliedMeaning, model) {
+    LaunchedEffect(aiAssisted, sentence, studyLanguage, meaningLanguage, suppliedMeaning, model, providerRevision) {
         aiExplanation = null
         aiError = null
         if (!aiAssisted) return@LaunchedEffect
@@ -83,10 +100,10 @@ internal fun CreateSentencePreview(
         aiBusy = true
         try {
             delay(350)
-            val cached = cache.get(sentence, studyLanguage, meaningLanguage, suppliedMeaning.takeIf(String::isNotBlank))
+            val cached = cache.get(sentence, studyLanguage, meaningLanguage, suppliedMeaning.takeIf(String::isNotBlank), providerRevision)
             val result = cached ?: app.graph.ai.ask { client, access ->
                 client.explainSentence(sentence, studyLanguage, meaningLanguage, suppliedMeaning.takeIf(String::isNotBlank), access)
-            }.also { cache.put(sentence, studyLanguage, meaningLanguage, suppliedMeaning.takeIf(String::isNotBlank), it) }
+            }.also { cache.put(sentence, studyLanguage, meaningLanguage, suppliedMeaning.takeIf(String::isNotBlank), it, providerRevision) }
             aiExplanation = result
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -99,7 +116,10 @@ internal fun CreateSentencePreview(
     RiCard {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Heading("Preview")
-            if (lineCount > 1) Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            if (lineCount > 1) FlowRow(
+                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                verticalArrangement = Arrangement.spacedBy(Space.xs),
+            ) {
                 SecondaryButton("Previous line", { onSelectLine((lineIndex - 1).coerceAtLeast(0)) }, enabled = lineIndex > 0)
                 Text("Line ${lineIndex + 1} of $lineCount", modifier = Modifier.padding(top = 12.dp), color = Ri.c.textSecondary)
                 SecondaryButton("Next line", { onSelectLine((lineIndex + 1).coerceAtMost(lineCount - 1)) }, enabled = lineIndex < lineCount - 1)
@@ -167,7 +187,7 @@ internal fun CreateSentencePreview(
         onMeaningEdited, onAddExample, onDismiss = onCloseDetails, lineCount = lineCount, allSentences = allSentences,
         selectedSpan = selectedSpan,
         onMeaningChanged = onMeaningEdited,
-        onFindOccurrences = { span -> onFindWord(listOf(span.base, span.text).distinct()) },
+        onFindOccurrences = { span -> onFindWord(studyLanguage, listOf(span.base, span.text).distinct()) },
         onAddWordExample = { _, example, exampleMeaning ->
             onAddExample(example, exampleMeaning.takeIf { meaningLanguage.equals("en", true) }.orEmpty())
         },
@@ -195,6 +215,16 @@ internal fun SentenceDetailsDialog(
     onAddWordExample: (com.elgansayer.shimasanpo.core.analysis.AnalysisSpan, String, String) -> Unit = { _, example, meaning -> onAddExample(example, meaning) },
     onMeaningChanged: (String) -> Unit = {},
 ) {
+    val providerRevision by produceState("", model) {
+        val prefs = model?.graph?.aiPrefs ?: return@produceState
+        prefs.state.collect { state ->
+            value = explanationProviderRevision(
+                state.service.id,
+                state.models[state.service.id].orEmpty(),
+                state.serverUrl.takeIf { state.service == com.elgansayer.shimasanpo.core.ai.AiService.SERVER },
+            )
+        }
+    }
     Dialog(onDismissRequest = onDismiss) {
         val context = LocalContext.current
         RiCard(Modifier.fillMaxWidth().padding(8.dp)) {
@@ -221,6 +251,7 @@ internal fun SentenceDetailsDialog(
                 editableMeaning = editableMeaning,
                 selectedSpan = selectedSpan,
                 onMeaningChanged = onMeaningChanged,
+                providerRevision = providerRevision,
                 bulkLineCount = lineCount,
                 onExplainAll = if (allSentences.size > 1) ({ count ->
                     require(count == allSentences.size)
@@ -235,16 +266,17 @@ internal fun SentenceDetailsDialog(
                     var flushed = 0
                     try {
                         ordered.forEach { (source, supplied) ->
-                            val result = app.graph.ai.ask { client, access -> client.explainSentence(source, studyLanguage, meaningLanguage, supplied, access) }
+                            val result = cache.get(source, studyLanguage, meaningLanguage, supplied, providerRevision)
+                                ?: app.graph.ai.ask { client, access -> client.explainSentence(source, studyLanguage, meaningLanguage, supplied, access) }
                             accepted += CachedSentenceExplanation(source, supplied, result)
                             if (accepted.size - flushed >= 10) {
-                                cache.putBatch(studyLanguage, meaningLanguage, accepted.drop(flushed), retainEntries = accepted.size)
+                                cache.putBatch(studyLanguage, meaningLanguage, accepted.drop(flushed), context = providerRevision, retainEntries = accepted.size)
                                 flushed = accepted.size
                             }
                         }
                     } finally {
                         if (accepted.size > flushed) {
-                            cache.putBatch(studyLanguage, meaningLanguage, accepted.drop(flushed), retainEntries = accepted.size)
+                            cache.putBatch(studyLanguage, meaningLanguage, accepted.drop(flushed), context = providerRevision, retainEntries = accepted.size)
                         }
                     }
                     accepted.firstOrNull()?.result

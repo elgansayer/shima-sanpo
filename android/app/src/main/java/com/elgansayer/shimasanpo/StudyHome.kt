@@ -33,6 +33,21 @@ import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.util.Locale
 
+internal fun occurrenceSearchTerms(values: List<String>): Set<String> = values.asSequence()
+    .filter(String::isNotBlank)
+    .map { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFKC).lowercase(Locale.ROOT).trim('〜', '～') }
+    .toSet()
+
+internal fun matchesOccurrence(spans: List<com.elgansayer.shimasanpo.core.analysis.AnalysisSpan>, terms: Set<String>): Boolean =
+    spans.any { span ->
+        listOf(span.base, span.text).any { value ->
+            java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFKC).lowercase(Locale.ROOT).trim('〜', '～') in terms
+        }
+    }
+
+private data class OccurrenceQuery(val studyLanguage: String, val terms: List<String>, val maxLines: Int = 500, val maxResults: Int = 100)
+private data class OccurrenceSearchResult(val matches: List<Triple<String, String, Int>>, val truncated: Boolean)
+
 @Composable
 fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false, model: com.elgansayer.shimasanpo.ui.AppModel? = null) {
     val native by LocalContext.current.graph.native.collectAsState()
@@ -162,7 +177,44 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
     }
     var appendTarget by rememberSaveable { mutableStateOf(draftPrefs.getString("target", "new").orEmpty()) }
     var offerStartListening by rememberSaveable { mutableStateOf(false) }
-    var findWord by remember { mutableStateOf<List<String>?>(null) }
+    var findWord by remember { mutableStateOf<OccurrenceQuery?>(null) }
+    var occurrenceMatches by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
+    var occurrenceSearchBusy by remember { mutableStateOf(false) }
+    var occurrenceSearchTruncated by remember { mutableStateOf(false) }
+    LaunchedEffect(packs, findWord, meaning) {
+        val query = findWord ?: run { occurrenceMatches = emptyList(); occurrenceSearchBusy = false; occurrenceSearchTruncated = false; return@LaunchedEffect }
+        val wanted = occurrenceSearchTerms(query.terms)
+        occurrenceMatches = emptyList()
+        occurrenceSearchTruncated = false
+        occurrenceSearchBusy = true
+        try {
+            val result = withContext(Dispatchers.Default) {
+                val found = mutableListOf<Triple<String, String, Int>>()
+                var scanned = 0
+                for ((file, pack) in packs) {
+                    if (!pack.language.equals(query.studyLanguage, true)) continue
+                    for (island in pack.islands) for ((lineIndex, line) in island.items.withIndex()) {
+                        currentCoroutineContext().ensureActive()
+                        val source = line.forms["text"]?.text.orEmpty()
+                        if (source.isBlank()) continue
+                        if (++scanned > query.maxLines || found.size >= query.maxResults) return@withContext OccurrenceSearchResult(found, true)
+                        val spans = com.elgansayer.shimasanpo.explain.JapaneseAnalysisRuntime.analyzeUncached(context, source, pack.language, meaning)
+                        if (matchesOccurrence(spans, wanted)) found += Triple("${file.name}/${island.key}", island.name, lineIndex)
+                        if (scanned % 20 == 0) yield()
+                    }
+                }
+                OccurrenceSearchResult(found, false)
+            }
+            occurrenceMatches = result.matches
+            occurrenceSearchTruncated = result.truncated
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            android.util.Log.w("StudyHome", "Occurrence search failed", failure)
+        } finally {
+            occurrenceSearchBusy = false
+        }
+    }
     var previewLine by rememberSaveable { mutableIntStateOf(0) }
     var analysisRevision by remember(learn, meaning) { mutableIntStateOf(0) }
     val previewRows = draft.text().lineSequence().filter { it.isNotBlank() }.toList()
@@ -359,7 +411,7 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                                     startListeningOffered = offerStartListening,
                                     onStartListening = { offerStartListening = false },
                                     model = model,
-                                    onFindWord = { findWord = it },
+                                    onFindWord = { studyLanguage, terms -> findWord = OccurrenceQuery(studyLanguage, terms) },
                                     onAddExample = { example, exampleMeaning ->
                                         val study = open.first.language
                                         val target = meaning
@@ -421,7 +473,7 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                                         if (draft.list == null && draft.phrases.size < StudyPack.MAX_LINES) draft.phrases.add(Phrase(example, meaningText))
                                         else if (draft.list != null && draft.lineCount < StudyPack.MAX_LINES) draft.list!!.edit { append("\n$example|$meaningText") }
                                     },
-                                    onFindWord = { findWord = it },
+                                    onFindWord = { studyLanguage, terms -> findWord = OccurrenceQuery(studyLanguage, terms) },
                                 )
                             }) { name, lines ->
                                 val source = learn
@@ -499,21 +551,20 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                 })
             }, dismissButton = { QuietButton(cancel, { removal = null }) })
         }
-        findWord?.let { terms ->
-            val matches = remember(packs, terms) {
-                packs.flatMap { (file, pack) -> pack.islands.flatMap { island ->
-                    island.items.mapIndexedNotNull { index, line ->
-                        line.forms["text"]?.text?.takeIf { text -> terms.any { term -> term.isNotBlank() && text.contains(term, ignoreCase = true) } }
-                            ?.let { Triple("${file.name}/${island.key}", island.name, index) }
-                    }
-                } }
-            }
+        findWord?.let { query ->
             Dialog(onDismissRequest = { findWord = null }) {
                 RiCard(Modifier.fillMaxWidth().padding(8.dp)) {
                     Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        Heading("Occurrences of ${terms.joinToString(" / ")}")
-                        if (matches.isEmpty()) Text("No matching lines were found in your island library.")
-                        matches.forEach { (key, name, lineIndex) ->
+                        Heading("Occurrences of ${query.terms.joinToString(" / ")}")
+                        if (occurrenceSearchBusy) Text("Searching your ${query.studyLanguage} island lines…", color = Ri.c.textSecondary)
+                        else if (occurrenceMatches.isEmpty()) Text("No matching lines were found in your island library.")
+                        if (!occurrenceSearchBusy && occurrenceSearchTruncated) {
+                            Text("Showing up to ${query.maxResults} results from the first ${query.maxLines} lines in this study language.", color = Ri.c.textSecondary)
+                            SecondaryButton("Search more lines", {
+                                findWord = query.copy(maxLines = query.maxLines + 500, maxResults = query.maxResults + 100)
+                            }, Modifier.fillMaxWidth())
+                        }
+                        occurrenceMatches.forEach { (key, name, lineIndex) ->
                             SecondaryButton("$name · line ${lineIndex + 1}", {
                                 val islandKey = key.substringAfter('/')
                                 context.getSharedPreferences("study", Context.MODE_PRIVATE).edit { putInt(islandKey, lineIndex) }

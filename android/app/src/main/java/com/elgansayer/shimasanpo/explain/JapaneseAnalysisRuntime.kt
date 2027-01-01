@@ -36,6 +36,21 @@ object JapaneseAnalysisRuntime {
     }
 
     suspend fun analyze(context: Context, sentence: String, studyLanguage: String = "ja", meaningLanguage: String = "en"): List<AnalysisSpan> {
+        return analyzeInternal(context, sentence, studyLanguage, meaningLanguage, useSentenceCache = true)
+    }
+
+    /** Analyze one sentence without perturbing the small UI-result cache, for bounded background scans. */
+    suspend fun analyzeUncached(context: Context, sentence: String, studyLanguage: String = "ja", meaningLanguage: String = "en"): List<AnalysisSpan> {
+        return analyzeInternal(context, sentence, studyLanguage, meaningLanguage, useSentenceCache = false)
+    }
+
+    private suspend fun analyzeInternal(
+        context: Context,
+        sentence: String,
+        studyLanguage: String,
+        meaningLanguage: String,
+        useSentenceCache: Boolean,
+    ): List<AnalysisSpan> {
         val lang = studyLanguage.lowercase(Locale.ROOT)
         // Japanese analysis is bundled and independent from the optional pack registry.
         // A malformed/missing optional registry must never suppress JMdict tokenization.
@@ -54,10 +69,10 @@ object JapaneseAnalysisRuntime {
             null
         }
         val version = if (lang == "ja") JapaneseSentenceAnalyzer.ANALYSIS_VERSION else optionalPack?.sha256 ?: "unavailable-$lang-$meaningLanguage-v1"
-        val analysisCache = cache ?: synchronized(this) {
+        val analysisCache = if (useSentenceCache) cache ?: synchronized(this) {
             cache ?: SentenceAnalysisCache(File(context.applicationContext.noBackupFilesDir, "analysis/local-spans.json")).also { cache = it }
-        }
-        analysisCache.get(sentence, lang, meaningLanguage, version)
+        } else null
+        analysisCache?.get(sentence, lang, meaningLanguage, version)
             ?.takeIf { it.isNotEmpty() || sentence.isBlank() }
             ?.let { return it }
         val spans = if (lang == "ja") {
@@ -89,9 +104,8 @@ object JapaneseAnalysisRuntime {
                 }
             }
         }
-        return spans.also {
-            analysisCache.put(sentence, lang, meaningLanguage, version, it)
-        }
+        if (analysisCache != null) analysisCache.put(sentence, lang, meaningLanguage, version, spans)
+        return spans
     }
 
     suspend fun teachingNotes(context: Context): List<JapaneseTeachingNote> {

@@ -13,7 +13,7 @@ e18cc200b87026c7a31fe95567e75198fe4115eee0cd7f07d514f42108917eeb  ./extract.mjs
 5fffe30130ccb168a3dd6398d3ab6d6641e240150fe69089db1439eba1f80836  ./web/.openai/hosting.json
 ff19f2a2d540b01d18a93a02dc9094cb6d23f68a86de0fad7ed3e5ca3f2bee12  ./web/build.mjs
 3616abaeadc7b4146bffe93cd3038a89cfab8f37111ad475180cdc7221bc1cfe  ./web/curriculum.mjs
-cb58f4e0975e1d9a1e4766f03bf2efdbd14851e7deea457378a4a86565ca3528  ./web/dist/index.html
+41b6d06bbfb807f2afb40ab663331ddf28f19be25998af597c536286f3f83345  ./web/dist/index.html
 072b6611c6c64baed1cbc78b35e1fcbc987af7168e4df052c135d3ea8ee90e2c  ./web/docs/course-and-assessment.md
 e902b05b9871c65799744709154dbd8ef9a0fc5b20099784de0f138c42a6cc17  ./web/docs/learning-research.md
 6745a065c65d0d47fece287b0c92e0068071c667f4aedcca44c96842165a2942  ./web/docs/release-checklist.md
@@ -43,7 +43,7 @@ eca9105e56db4758ab87f8ba0eed861763acdd632a1e6d655b13d71493f1b793  ./web/src/curr
 437a153632e1ed11f26482de4e35d9e7f4e372fdaf41ac488ef8afcfb69cfa45  ./web/src/curriculum/vocab5.mjs
 035a4cd5a01dba2d57f8e79c9694171563e38c07ffa3cd76f9ba2b70675209c0  ./web/src/data.js
 7d1252af7462d5baa8c71221ba5dd143ba08566cb797709d48550a5cabb249a7  ./web/src/dictionary.js
-4fbad831597dbfe02ab7a04b1fbcb005b520065d37fda32d0d81bf97dc7ef824  ./web/src/engine.js
+37f1bfb1d5353ad0844a06eaebaf760ce9789cd02664e229c91b071dbe0849fb  ./web/src/engine.js
 a94eec57337961a6e3020bdbd094abfbac78c86feadf45b9f0ba4af05b20cb31  ./web/src/exam.js
 cc9505f03cf7ce6bc5b29b1d0441bd443aa08e4c3d8f83e32a376190068b8316  ./web/src/journey.css
 d5e03b1aeed1ae7383865a59ce4606aa7b1ffac600b3f78931637f71cb535eb2  ./web/src/journey.js
@@ -68,10 +68,11 @@ a7843bde5f38ecfd6ceb47ed1f19d6f701aa7e555f09ea8a42cf98d9476e4b83  ./web/tests/en
 06afbfa94dae1dc946eed30f0193058de3c4620547fbbec95db1028df03d5b17  ./web/tests/progress.test.mjs
 1f9c5316a0a940a9c8522050a3ee27f876a01f50d02360c9a03f4d157a0b38ed  ./.factory/verify.sh
 1180235932eefb27d8569f74ff838d48609a80bdda664932e6ccc613bad887ee  ./web/dist/worker.js
-da06b0fceb181c127d080ce5f9f306285bd0ba722bfbe6478285b18f15a5538e  ./web/src/home.js
+8f066a4a545284cec29f932cf92cc361d1a34698d1afc26e9ae32d0b27b18b06  ./web/src/home.js
 4c87712df7ba9382be7c17d8c63232e0600eb60ccfdb1c66002eaeddaa97277b  ./web/src/library.css
 d155ded1585ed3d587a8735710f8403522ac6287e3e964bacbbe2547f84d88de  ./web/src/library.mjs
 1180235932eefb27d8569f74ff838d48609a80bdda664932e6ccc613bad887ee  ./web/src/worker.js
 d5c5b74b2dd0f7ccf26d300b7ad9ac508d353b7bde95239abad5f78032910406  ./web/src/sentenceanalysis.js
-08f4fbd28cfaff79ef3de3963a71f8bcb880341125f4c6fd341e2d1b420973af  ./web/tests/browser.test.mjs
+aa719d443362bdffdb6deb1e69b96b352e49e2ade947cd5fce96265ffed6e705  ./web/tests/browser.test.mjs
 7ed6ccb5a3977d56d71c6463bad21e45cd756817dfc0d27c57bebda043244b77  ./web/tests/sentenceanalysis.test.mjs
+aabbc5e4e987ea562751dd80d2318e471e8bba85b27bf4fb85da27dbd1129beb  ./web/README.md

@@ -1,12 +1,18 @@
 package com.elgansayer.shimasanpo.explain
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.key.Key
 import com.elgansayer.shimasanpo.core.ai.ExplanationPoint
 import com.elgansayer.shimasanpo.core.ai.SentenceExplanation
@@ -126,5 +132,64 @@ class SentenceExplainPanelTest {
         rule.onNodeWithContentDescription("駅, reading えき").performClick()
         rule.onNodeWithText("station").assertDoesNotExist()
         rule.onNodeWithText("Dictionary entry").assertExists()
+    }
+
+    @Test fun selectedDetailsAndCloseStayReachableAtNarrowWidthAndLargeText() {
+        val token = AnalysisSpan(2, 4, "たら", meaning = "if; when", source = GlossSource.RULE, grammarPhrase = true)
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1.5f)) {
+                ShimaSanpoTheme {
+                    SentenceExplainPanel(
+                        "帰ったら電話してね。", "ja", "en", null,
+                        listOf(token, AnalysisSpan(4, 6, "電話", meaning = "telephone")), true,
+                        { _, _, _, _ -> base }, {}, { _, _ -> }, {}, { _, _ -> }, {}, {},
+                        selectedSpan = token,
+                        modifier = androidx.compose.ui.Modifier.width(240.dp),
+                    )
+                }
+            }
+        }
+        rule.onNodeWithText("Word details").assertIsDisplayed()
+        rule.onNodeWithText("Close").assertHasClickAction()
+        rule.onNodeWithText("Close").assertIsDisplayed()
+        rule.onNodeWithText("Explain sentence").assertHasClickAction()
+        rule.onNodeWithContentDescription("たら, meaning if; when, grammar phrase").assertHasClickAction()
+    }
+
+    @Test fun unknownDictionaryLicenceNeverLinksToApacheByDefault() {
+        val entry = com.elgansayer.shimasanpo.core.analysis.DictionaryEntry(
+            "駅", "えき", listOf("station"), language = "en", licence = "JMdict-CC-BY-SA-4.0",
+        )
+        rule.setContent {
+            ShimaSanpoTheme {
+                SentenceExplainPanel(
+                    "駅へ行きます。", "ja", "en", null,
+                    listOf(AnalysisSpan(0, 1, "駅", meaning = "station", source = GlossSource.DICTIONARY, entry = entry)),
+                    true, { _, _, _, _ -> base }, {}, { _, _ -> }, {}, { _, _ -> }, {}, {},
+                    selectedSpan = AnalysisSpan(0, 1, "駅", meaning = "station", source = GlossSource.DICTIONARY, entry = entry),
+                )
+            }
+        }
+        val licence = rule.onNodeWithText("Licence · JMdict-CC-BY-SA-4.0").assertExists().fetchSemanticsNode()
+        assertTrue(!licence.config.contains(SemanticsActions.OnClick))
+    }
+
+    @Test fun selectingTokenFromBottomOfLongListScrollsAndFocusesDetails() {
+        val spans = (0 until 40).map { index -> AnalysisSpan(index, index + 1, "語", meaning = "word $index") }
+        rule.setContent {
+            ShimaSanpoTheme {
+                SentenceExplainPanel(
+                    "語".repeat(40), "ja", "en", null, spans, true,
+                    { _, _, _, _ -> base }, {}, { _, _ -> }, {}, { _, _ -> }, {}, {},
+                )
+            }
+        }
+        val chips = rule.onAllNodesWithContentDescription("語, meaning word 39")
+        chips.assertCountEquals(1)
+        chips[0].performScrollTo().performClick()
+        rule.waitUntil(2_000) {
+            runCatching { rule.onNodeWithText("Word details").assertIsFocused() }.isSuccess
+        }
+        rule.onNodeWithText("Word details").assertIsDisplayed().assertIsFocused()
     }
 }

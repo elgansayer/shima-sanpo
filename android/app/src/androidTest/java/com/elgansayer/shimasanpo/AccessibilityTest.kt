@@ -74,9 +74,14 @@ class AccessibilityTest {
         rule.waitFor("Save")
         check("Personal island editor")
         val name = "En ruta " + System.nanoTime().toString().takeLast(6)
-        rule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(name)
+        if (rule.shows("New island")) rule.onNodeWithText("New island").performScrollTo().performClick()
+        // A persisted draft may reopen in list mode. Normalize to pairs before selecting the
+        // title field, then explicitly return to list mode for this lesson flow.
+        if (rule.shows("Edit as pairs")) rule.onNodeWithText("Edit as pairs").performScrollTo().performClick()
+        val pairedFields = rule.onAllNodes(hasSetTextAction())
+        pairedFields[pairedFields.fetchSemanticsNodes().lastIndex].performTextReplacement(name)
         rule.onNodeWithText("Edit as list").performScrollTo().performClick()
-        rule.onAllNodes(hasSetTextAction())[1].performTextReplacement("Hola|Hello\nAdiós|Goodbye")
+        rule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("Hola|Hello\nAdiós|Goodbye")
         rule.onNodeWithText("Save").performClick()
         rule.waitFor("Shima Sanpo")
         rule.waitFor(name)

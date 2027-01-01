@@ -105,7 +105,12 @@ class WalkUiTest {
         // In touch mode there may be no focused Compose item to preview the first shortcut.
         rule.onNodeWithText("Your islands").performTouchInput { click() }
         shortcut(KeyEvent.KEYCODE_TAB)
+        rule.onNodeWithText("Create").assertIsSelected()
+        rule.waitFor("Save")
+        shortcut(KeyEvent.KEYCODE_TAB)
         rule.waitFor(STUDY_HUB)
+        shortcut(KeyEvent.KEYCODE_TAB, shift = true)
+        rule.onNodeWithText("Create").assertIsSelected()
         shortcut(KeyEvent.KEYCODE_TAB, shift = true)
         rule.waitFor("Resume audio")
 
@@ -113,7 +118,12 @@ class WalkUiTest {
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Island 30"))
         rule.onNodeWithText("Island 30").performSemanticsAction(SemanticsActions.RequestFocus)
         shortcut(KeyEvent.KEYCODE_TAB)
+        rule.onNodeWithText("Create").assertIsSelected()
+        rule.waitFor("Save")
+        shortcut(KeyEvent.KEYCODE_TAB)
         rule.waitFor(STUDY_HUB)
+        shortcut(KeyEvent.KEYCODE_TAB, shift = true)
+        rule.onNodeWithText("Create").assertIsSelected()
         shortcut(KeyEvent.KEYCODE_TAB, shift = true)
         rule.waitFor("Island 30")
         shortcut(KeyEvent.KEYCODE_F)
