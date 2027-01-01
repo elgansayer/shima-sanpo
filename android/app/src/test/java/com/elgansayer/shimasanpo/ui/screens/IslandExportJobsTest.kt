@@ -1,5 +1,7 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.core.playback.SpeechFailure
+import com.elgansayer.shimasanpo.core.walk.Lang
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -62,6 +64,47 @@ class IslandExportJobsTest {
             assertEquals(listOf("Couldn't complete the export."), messages)
             assertTrue(jobs.start { null })
             jobs.progress.first { it == null }
+        }
+    }
+
+    @Test fun aMissingVoiceKeepsItsInstructionsWhenAProviderRefusesDeletion(): Unit = runBlocking {
+        withTimeout(5_000) {
+            val messages = mutableListOf<String>()
+            val jobs = IslandExportJobs(this) { messages += it }
+            assertTrue(jobs.start(cleanup = { false }) {
+                throw SpeechFailure.VoiceMissing(Lang.JA, "Install a Japanese voice in Voices.")
+            })
+            jobs.progress.first { it == null }
+            assertEquals(
+                listOf("Install a Japanese voice in Voices. Couldn't remove the unfinished export file."),
+                messages,
+            )
+        }
+    }
+
+    @Test fun cancellationReportsAProviderRefusingDeletion(): Unit = runBlocking {
+        withTimeout(5_000) {
+            val messages = mutableListOf<String>()
+            val jobs = IslandExportJobs(this) { messages += it }
+            assertTrue(jobs.start(cleanup = { false }) { awaitCancellation() })
+            jobs.cancel()
+            jobs.progress.first { it == null }
+            assertEquals(listOf("Couldn't remove the unfinished export file."), messages)
+        }
+    }
+
+    @Test fun aRejectedExportReportsAnExceptionDeletingItsDocument(): Unit = runBlocking {
+        withTimeout(5_000) {
+            val message = CompletableDeferred<String>()
+            val jobs = IslandExportJobs(this) { message.complete(it) }
+            assertTrue(jobs.start { awaitCancellation() })
+            assertFalse(jobs.start { error("Only one export should run") })
+            jobs.discardUnstarted { throw SecurityException("Cannot delete this document") }
+            assertEquals(
+                "An island export is already running. Couldn't remove the unfinished export file.",
+                message.await(),
+            )
+            jobs.cancel()
         }
     }
 }

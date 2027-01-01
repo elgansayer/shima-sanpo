@@ -1,6 +1,7 @@
 package com.elgansayer.shimasanpo.ui.screens
 
 import android.content.Intent
+import com.elgansayer.shimasanpo.core.playback.SpeechFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -21,11 +22,12 @@ internal class IslandExportJobs(private val scope: CoroutineScope, private val t
     val progress = _progress.asStateFlow()
     val share = _share.asStateFlow()
 
-    fun start(cleanup: () -> Unit = {}, work: suspend ((String) -> Unit) -> Intent?): Boolean {
+    fun start(cleanup: () -> Boolean = { true }, work: suspend ((String) -> Unit) -> Intent?): Boolean {
         if (job != null || _share.value != null) return false
         _progress.value = "Preparing export…"
         val newJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             var finished = false
+            var failure: String? = null
             try {
                 ensureActive()
                 val share = work { _progress.value = it }
@@ -34,10 +36,12 @@ internal class IslandExportJobs(private val scope: CoroutineScope, private val t
                 _share.value = share
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: SpeechFailure) {
+                failure = e.message ?: "The voice is not available."
             } catch (_: Exception) {
-                toast("Couldn't complete the export.")
+                failure = "Couldn't complete the export."
             } finally {
-                if (!finished) withContext(NonCancellable + Dispatchers.IO) { runCatching(cleanup) }
+                if (!finished) removeUnfinishedOutput(cleanup, failure)
             }
         }
         job = newJob
@@ -52,9 +56,20 @@ internal class IslandExportJobs(private val scope: CoroutineScope, private val t
         job?.cancel()
     }
 
-    fun discardUnstarted(cleanup: () -> Unit) {
-        scope.launch(Dispatchers.IO) { runCatching(cleanup) }
-        toast("An island export is already running.")
+    fun discardUnstarted(cleanup: () -> Boolean) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            removeUnfinishedOutput(cleanup, "An island export is already running.")
+        }
+    }
+
+    private suspend fun removeUnfinishedOutput(cleanup: () -> Boolean, message: String?) {
+        withContext(NonCancellable) {
+            val removed = withContext(Dispatchers.IO) {
+                try { cleanup() } catch (_: Exception) { false }
+            }
+            val cleanupWarning = if (removed) null else "Couldn't remove the unfinished export file."
+            listOfNotNull(message, cleanupWarning).joinToString(" ").takeIf { it.isNotEmpty() }?.let(toast)
+        }
     }
 
     fun shareOpened() {

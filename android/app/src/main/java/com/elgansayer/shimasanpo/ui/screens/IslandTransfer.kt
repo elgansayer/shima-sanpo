@@ -225,6 +225,7 @@ private val UNSAFE_FILENAME = Regex("[^a-zA-Z0-9._-]")
 @Composable
 fun IslandExportDialog(model: AppModel, islandId: String?, close: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
+    val ready by model.ready.collectAsStateWithLifecycle()
     val t = Ri.c
     val context = LocalContext.current.applicationContext
     val progress by model.islandExports.progress.collectAsStateWithLifecycle()
@@ -235,7 +236,7 @@ fun IslandExportDialog(model: AppModel, islandId: String?, close: () -> Unit) {
     var format by rememberSaveable { mutableStateOf(ExportFormat.PACK) }
     val name = "Shima-Sanpo-" + (chosen.singleOrNull()?.replace(UNSAFE_FILENAME, "_") ?: "my-islands") + format.suffix
     val noAudioLines = format == ExportFormat.AUDIO && (
-        islandId == null || model.ready.value?.content?.linesOf(s, islandId)?.any { !s.isParked(it.id) } != true
+        islandId == null || ready?.content?.linesOf(s, islandId)?.any { !s.isParked(it.id) } != true
     )
     val enabled = chosen.isNotEmpty() && !noAudioLines && progress == null && pendingShare == null
 
@@ -244,7 +245,7 @@ fun IslandExportDialog(model: AppModel, islandId: String?, close: () -> Unit) {
             if (uri == null) return@rememberLauncherForActivityResult
             val ids = chosen
             val snapshot = model.learner.value
-            val cleanup = { DocumentsContract.deleteDocument(context.contentResolver, uri); Unit }
+            val cleanup = { DocumentsContract.deleteDocument(context.contentResolver, uri) }
             val started = model.islandExports.start(cleanup) { report ->
                 withContext(Dispatchers.IO) {
                     checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { out ->
@@ -299,7 +300,7 @@ fun IslandExportDialog(model: AppModel, islandId: String?, close: () -> Unit) {
                 val kind = format
                 val snapshot = model.learner.value
                 var shareDir: File? = null
-                if (model.islandExports.start(cleanup = { shareDir?.deleteRecursively() }) { report ->
+                if (model.islandExports.start(cleanup = { shareDir?.deleteRecursively() != false }) { report ->
                     withContext(Dispatchers.IO) {
                         val root = File(context.cacheDir, "shared").apply { mkdirs() }
                         val dir = Files.createTempDirectory(root.toPath(), "island-").toFile().also { shareDir = it }
