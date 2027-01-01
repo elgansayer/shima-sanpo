@@ -26,7 +26,12 @@ device through a shell update. Online navigation requests the latest shell.
 
 The browser library and Japanese course use the same text size, weight, font
 and motion preferences. Text settings can also be opened inside the Japanese
-player while listening. Regular weight preserves previous rendering.
+player while listening. The island reader has independent sizes for original
+text, reading aids and translations. Existing translation sizes follow their
+previous reading-aid size until the reader adjusts either one. The Japanese
+player can hide its optional English transcript behind a disclosure and resize
+it independently. English-only listening and recall keep their prompts.
+Regular weight and visible meanings preserve previous rendering.
 Resetting text leaves appearance, playback and progress intact. Japanese
 course line size still round-trips in the existing course backup. The new
 browser display preferences stay on this device.

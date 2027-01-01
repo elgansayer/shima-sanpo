@@ -38,6 +38,16 @@ body[data-study-bold="true"] :is(
 [data-reading-form] button.study { font-weight: inherit; }
 [data-reading-size="size"] { font-size: var(--ri-reading-size, 1.875rem); }
 [data-reading-size="aid"] { font-size: var(--ri-reading-aid, 1.3125rem); }
+[data-reading-size="meaning-size"] { font-size: var(--ri-reading-meaning-size, var(--ri-reading-aid, 1.3125rem)); }
+body[data-course-meaning="true"] [data-course-optional-meaning] > summary { display: none; }
+[data-course-optional-meaning] > summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding-block: .65em;
+}
+.ri-course-player .walk-script .english, .ri-text-preview [data-course-meaning-preview] {
+  font-size: calc(clamp(1.05rem, 2.4vw, 1.4rem) * var(--ri-course-meaning-scale, 1));
+}
 [data-study-text] { overflow-wrap: anywhere; }
 [data-reading-form], .ri-text-preview [data-study-text] {
   line-height: 1.65;

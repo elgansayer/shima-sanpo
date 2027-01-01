@@ -823,14 +823,19 @@ function rangeSetting(parent,label,{min,max,step=1,value,format,preview,apply,ke
   return {reset(value){range.value=value;update();}};
 }
 function settingRange(parent,label,key,fallback) {
+  const size=key==='meaning-size'?readerSetting(key,readerSetting('aid',fallback)):readerSetting(key,fallback);
   return rangeSetting(parent,label,{
-    min:14,max:48,value:readerSetting(key,fallback),format:value=>value+' px',key,
+    min:14,max:48,value:size,format:value=>value+' px',key,
     preview:value=>setReaderTypeSize(key,value),
-    apply:value=>{putReaderSetting(key,value);setReaderTypeSize(key,value);}
+    apply:value=>{
+      if(key==='aid'&&readerSetting('meaning-size')==='')putReaderSetting('meaning-size',readerSetting('aid',21));
+      putReaderSetting(key,value);
+      setReaderTypeSize(key,value);
+    }
   });
 }
 let displayLabelId=0;
-const displayDefaults={scale:100,bold:false,font:'system',japaneseFont:'system',reduceMotion:false};
+const displayDefaults={scale:100,bold:false,font:'system',japaneseFont:'system',reduceMotion:false,courseMeaning:true,courseMeaningScale:100};
 function typography() {
   let saved;
   try {saved=JSON.parse(get('typography','null'));} catch {}
@@ -839,27 +844,39 @@ function typography() {
     bold:saved?.bold===true,
     font:saved?.font==='atkinson'?'atkinson':'system',
     japaneseFont:saved?.japaneseFont==='biz'?'biz':'system',
-    reduceMotion:saved?.reduceMotion===true
+    reduceMotion:saved?.reduceMotion===true,
+    courseMeaning:saved?.courseMeaning!==false,
+    courseMeaningScale:Number.isInteger(saved?.courseMeaningScale)&&saved.courseMeaningScale>=80&&saved.courseMeaningScale<=200?saved.courseMeaningScale:100
   };
 }
 function setReaderTypeSize(key,pixels) {
   document.documentElement.style.setProperty('--ri-reading-'+key,pixels/16+'rem');
 }
 function applyReaderTypeSizes() {
-  for(const [key,fallback] of [['size',30],['aid',21]]) {
+  for(const [key,fallback] of [['size',30],['aid',21],['meaning-size',readerSetting('aid',21)]]) {
     const value=Number(readerSetting(key,fallback));
-    const pixels=value>=14&&value<=48?value:fallback;
+    const pixels=value>=14&&value<=48?value:key==='size'?30:21;
     setReaderTypeSize(key,pixels);
   }
 }
 function applyTypography(settings=typography()) {
-  const {scale,bold,font,japaneseFont,reduceMotion}=settings;
+  const {scale,bold,font,japaneseFont,reduceMotion,courseMeaning,courseMeaningScale}=settings;
+  const meaningChanged=document.body.dataset.courseMeaning!==String(courseMeaning);
   document.documentElement.style.setProperty('--ri-app-scale',scale/100);
+  setCourseMeaningScale(courseMeaningScale);
   Object.assign(document.body.dataset,{
-    studyBold:String(bold),appFont:font,japaneseFont,reduceMotion:String(reduceMotion)
+    studyBold:String(bold),appFont:font,japaneseFont,reduceMotion:String(reduceMotion),courseMeaning:String(courseMeaning)
   });
   applyReaderTypeSizes();
+  if(meaningChanged)syncCourseMeaning(courseMeaning);
 }
+function setCourseMeaningScale(value) {
+  document.documentElement.style.setProperty('--ri-course-meaning-scale',value/100);
+}
+function syncCourseMeaning(shown) {
+  for(const disclosure of document.querySelectorAll('[data-course-optional-meaning]'))disclosure.open=shown;
+}
+window.RISyncCourseMeaning=()=>syncCourseMeaning(typography().courseMeaning);
 function studyText(parent,type,value,language) {
   const node=el(parent,type,value);
   if(language)node.lang=language;
@@ -893,12 +910,15 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
   }
   studyText(example,'p','น้ำ เก้าอี้','th');
   studyText(example,'p','درس ٣ — Island A (12:40)','ar');
+  if(courseText)studyText(example,'p','I read Japanese.','en').dataset.courseMeaningPreview='';
   const scale=rangeSetting(parent,m.appTextSize||'App text size',{
     min:85,max:200,step:5,value:value.scale,format:number=>percent.format(number/100),key:'scale',
     preview:next=>applyTypography({...value,scale:next}),apply:next=>set('scale',next)
   });
   const toggles={};
-  for(const [key,label] of [['bold',m.boldStudy||'Bold study text'],['reduceMotion',m.reduceMotion||'Reduce motion']]) {
+  const switches=[['bold',m.boldStudy||'Bold study text'],['reduceMotion',m.reduceMotion||'Reduce motion']];
+  if(courseText)switches.push(['courseMeaning',m.mean]);
+  for(const [key,label] of switches) {
     const row=el(parent,'label');
     row.className='ri-setting-row';
     el(row,'span',label);
@@ -922,12 +942,20 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
   const bodySize=courseText?rangeSetting(parent,m.japaneseTextSize||'Japanese text size',{
     min:30,max:68,step:2,value:courseText.size,format:number=>numberFormat.format(number)+' px',preview:courseText.preview,apply:courseText.apply,key:'courseSize'
   }):null;
+  const meaningLabel=m.mean+' · '+(m.textSize||'Text size');
+  const courseMeaningSize=courseText?rangeSetting(parent,meaningLabel,{
+    min:80,max:200,step:10,value:value.courseMeaningScale,key:'courseMeaningScale',
+    format:number=>percent.format(number/100),preview:setCourseMeaningScale,apply:next=>set('courseMeaningScale',next)
+  }):null;
   const sizes=!courseText?[
     settingRange(parent,m.original+' · '+(m.textSize||'Text size'),'size',30),
-    settingRange(parent,m.reading+' · '+(m.textSize||'Text size'),'aid',21)
+    settingRange(parent,m.reading+' · '+(m.textSize||'Text size'),'aid',21),
+    settingRange(parent,meaningLabel,'meaning-size',21)
   ]:[];
   const reset=action(parent,m.resetText||'Reset text preferences',()=>{
-    value={...displayDefaults,reduceMotion:value.reduceMotion};
+    value={...displayDefaults,reduceMotion:value.reduceMotion,...(!courseText?{
+      courseMeaning:value.courseMeaning,courseMeaningScale:value.courseMeaningScale
+    }:{})};
     put('typography',JSON.stringify(value));
     scale.reset(value.scale);
     font.value=value.font;
@@ -935,11 +963,12 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
     for(const [key,input] of Object.entries(toggles))input.checked=value[key];
     if(courseText){
       bodySize.reset(44);
+      courseMeaningSize.reset(value.courseMeaningScale);
       courseText.apply(44);
     }
     if(sizes.length){
-      putReaderSetting('size',30);putReaderSetting('aid',21);
-      sizes[0].reset(30);sizes[1].reset(21);
+      putReaderSetting('size',30);putReaderSetting('aid',21);putReaderSetting('meaning-size',21);
+      sizes[0].reset(30);sizes[1].reset(21);sizes[2].reset(21);
     }
     applyTypography(value);
     status.textContent=m.textReset||'Text preferences restored.';
@@ -1632,7 +1661,7 @@ function display(parent,area,span,reveal=false) {
     if(key!==first && !enabled(area,key,form) && !(reveal && key===meaning())) continue;
     const row = studyText(parent,'p',undefined,form.tag||form.language);
     row.dataset.readingForm=key;
-    row.dataset.readingSize=key===first?'size':'aid';
+    row.dataset.readingSize=key===first?'size':key.startsWith('@')?'meaning-size':'aid';
     if(area!=='line') {
       row.textContent=span?form.text.slice(...span[key]):form.text;
       continue;
@@ -1832,7 +1861,7 @@ function reader() {
   if(state.reviewRound)el(card,'p',(state.reviewRound.position+1)+' / '+state.reviewRound.entries.length).className='ri-learning-stats';
   if(state.review&&!state.answer) {
     const cardForm=all.get(meaning())||all.get('text');
-    studyText(card,'p',cardForm.text,cardForm.tag||cardForm.language);
+    studyText(card,'p',cardForm.text,cardForm.tag||cardForm.language).dataset.readingSize=all.has(meaning())?'meaning-size':'size';
     action(card,m.show,()=>{state.answer=true;render()});
   } else {
     display(card,'line');

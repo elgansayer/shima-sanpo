@@ -424,6 +424,10 @@
     const guided=!!course.lesson(u.id),playing=runKind==='walk'||backgroundKind==='walk'&&background.state.status==='playing';
     const recall=w.mode==='recall',shadow=w.mode==='shadow',repeat=w.mode==='repeat',hidden=(playing&&w.mode==='listen'&&w.order==='guided'&&ui.hideModel)||recall&&(!playing||!ui.walkReveal);
     const englishOnly=w.mode==='listen'&&w.englishOnly;
+    const english=`<p class="english" lang="en" dir="auto">${script.en}</p>`;
+    const meaning=recall||englishOnly?english:`<details data-course-optional-meaning="${esc(s.id)}" open>
+      <summary lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.('mean')||'Meaning')}</summary>
+      ${english}</details>`;
     const language=englishOnly?'en':w.bilingual?(w.order||'en-ja'):'ja';
     const choice=(name,value,items)=>`<select data-player-option="${name}">${items.map(([key,title])=>`<option value="${key}" ${value===key?'selected':''}>${title}</option>`).join('')}</select>`;
     const seconds=(name,times)=>choice(name,w[name],times.map(t=>[t,t?t/1000+' s':'No gap']));
@@ -439,7 +443,7 @@
       <section class="card walk-card">
         <div class="walk-script">
         ${hidden?'':`<div class="kana" lang="ja" dir="auto">${script.jp}</div>${S.settings.romaji?`<p class="romaji" lang="ja-Latn" dir="auto">${script.latin}</p>`:''}`}
-        <p class="english" lang="en" dir="auto">${script.en}</p>${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
+        ${meaning}${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
         <label class="ri-course-seek"><span>Line <output>${n}</output> of ${lines.length}</span>
           <input type="range" data-player-seek data-island="${esc(u.id)}" min="0" max="${lines.length-1}" value="${n-1}" aria-label="Line in this island" aria-valuetext="Line ${n} of ${lines.length}" ${lines.length<2?'disabled':''}>
         </label>
@@ -820,6 +824,8 @@
     const footer=player||ui.focus?'':`<footer class="bottom-note"><span id="save-status">${saveStatusText()}</span><span id="audio-status" aria-live="polite">${esc(audioStatus)}</span></footer>`;
     const options=app.querySelector('.ri-course-audio-options');
     if(options)walkOptionsOpen=options.open;
+    const previousMeaning=app.querySelector('[data-course-optional-meaning]');
+    const meaningFocused=previousMeaning?.contains(document.activeElement);
     const display=app.querySelector('[data-player-display]');
     if(display)walkDisplayOpen=display.open;
     const displayControls='summary, input, select, button';
@@ -838,6 +844,12 @@
     if(newOptions)newOptions.open=walkOptionsOpen;
     const sharedSettings=app.querySelector('[data-shared-learning-settings]');
     if(sharedSettings)window.RIMountSharedSettings?.(sharedSettings,{courseText:courseTextSetting()});
+    window.RISyncCourseMeaning?.();
+    const updatedMeaning=app.querySelector('[data-course-optional-meaning]');
+    if(updatedMeaning && updatedMeaning.dataset.courseOptionalMeaning===previousMeaning?.dataset.courseOptionalMeaning){
+      updatedMeaning.open=previousMeaning.open;
+      if(meaningFocused)updatedMeaning.querySelector('summary').focus({preventScroll:true});
+    }
     const playerSettings=app.querySelector('[data-course-display]');
     if(playerSettings)window.RIMountSharedSettings?.(playerSettings,{compact:true,courseText:courseTextSetting()});
     if(displayFocus>=0)app.querySelector('[data-player-display]')?.querySelectorAll(displayControls)[displayFocus]?.focus({preventScroll:true});

@@ -12,8 +12,16 @@ import {fileURLToPath} from 'node:url';
 const repo=path.resolve(fileURLToPath(new URL('../..',import.meta.url)));
 const chrome=spawnSync('which',['google-chrome'],{encoding:'utf8'}).stdout.trim();
 
-async function freePort() { const server=createServer();server.listen(0,'127.0.0.1');await once(server,'listening');const port=server.address().port;server.close();return port; }
-async function waitFor(url,tries=100) { for(let i=0;i<tries;i++){try{const response=await fetch(url);if(response.ok)return response}catch{}await new Promise(resolve=>setTimeout(resolve,100));}throw Error('Timed out waiting for '+url); }
+async function chromePort(profile,browser) {
+  for(let attempt=0;attempt<200;attempt++) {
+    assert.equal(browser.exitCode,null,'Chrome exited before creating DevToolsActivePort');
+    const contents=await readFile(path.join(profile,'DevToolsActivePort'),'utf8').catch(()=>'');
+    const port=Number(contents.split('\n')[0]);
+    if(port>0)return port;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.fail('Chrome did not create DevToolsActivePort');
+}
 
 test('the bundled course and multilingual Create work under a subdirectory', {skip:!chrome}, async t=>{
   const cache=path.join(process.env.XDG_CACHE_HOME||path.join(os.homedir(),'.cache'),'shima-browser-test');
@@ -35,9 +43,10 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     const build=spawnSync(process.execPath,[path.join(dir,'web','build.mjs')],{encoding:'utf8'});
     assert.equal(build.status,0,build.stderr);
     server.listen(0,'127.0.0.1');await once(server,'listening');
-    const httpPort=server.address().port,debugPort=await freePort();
-    browser=spawn(chrome,['--headless=new','--disable-gpu',`--remote-debugging-port=${debugPort}`,`--user-data-dir=${path.join(dir,'profile')}`,'about:blank'],{stdio:'ignore'});
-    await waitFor(`http://127.0.0.1:${debugPort}/json/version`);
+    const httpPort=server.address().port;
+    const profile=path.join(dir,'profile');
+    browser=spawn(chrome,['--headless=new','--disable-gpu','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:'ignore'});
+    const debugPort=await chromePort(profile,browser);
     target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent('about:blank')}`,{method:'PUT'})).json();
     ws=new WebSocket(target.webSocketDebuggerUrl);
     await once(ws,'open');
@@ -115,6 +124,10 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
       appearance.value='dark';appearance.dispatchEvent(new Event('change',{bubbles:true}));
       const size=document.querySelector('[data-settings-group="reading"] [data-display-control="size"]');
       size.value='34';size.dispatchEvent(new Event('change',{bubbles:true}));
+      for(const [key,value] of [['aid','26'],['meaning-size','38']]){
+        const range=document.querySelector('[data-settings-group="reading"] [data-display-control="'+key+'"]');
+        range.value=value;range.dispatchEvent(new Event('change',{bubbles:true}));
+      }
       const speed=document.querySelector('[data-settings-group="playback"] select');
       speed.value='1.25';speed.dispatchEvent(new Event('change',{bubbles:true}));
       const language=document.querySelector('.library-menu-language');
@@ -126,6 +139,8 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await waitForPredicate(`document.querySelector('[data-continue-lesson]')?.textContent==='继续课程'&&document.body?.dataset.theme==='dark'`,'appearance and interface language persist after reload'),true);
     await clickSelector('[data-continue-lesson]');
     assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&getComputedStyle(document.querySelector('.library-reader [data-reading-form=text]')).fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('.library-reader [data-reading-form="@en"]')).fontSize`),'38px');
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('.library-reader [data-reading-form="@en"]')).getPropertyValue('--ri-reading-aid').trim()`),'1.625rem');
     await clickSelector('[data-learning-page="settings"]');
     await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');language.value='en';language.dispatchEvent(new Event('change',{bubbles:true}))})()`);
     await clickSelector('[data-settings-group="language"] [data-change-study-language]');
@@ -159,11 +174,37 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
       slider.dispatchEvent(new Event('change',{bubbles:true}));
     })()`);
     assert.match(await evaluate(`document.querySelector('#app [data-player-seek]').getAttribute('aria-valuetext')`),/^Line 2 of /);
+    await clickSelector('#app [data-player-display] > summary');
+    const courseDisplayBefore=await evaluate(`({
+      line:document.querySelector('#app [data-player-seek]').value,
+      speed:window.RenshuuIslands.getSnapshot().settings.speed,
+      size:parseFloat(getComputedStyle(document.querySelector('#app .walk-script .english')).fontSize)
+    })`);
+    assert.equal(await evaluate(`document.querySelector('[data-course-optional-meaning]').open`),true);
+    await clickSelector('#app [data-display-preference="courseMeaning"]');
+    assert.equal(await evaluate(`document.querySelector('[data-course-optional-meaning]').open`),false);
+    await clickSelector('#app [data-course-optional-meaning] > summary');
+    assert.equal(await evaluate(`document.querySelector('[data-course-optional-meaning]').open`),true);
+    await evaluate(`(()=>{
+      const range=document.querySelector('#app [data-display-control="courseMeaningScale"]');
+      range.value='150';range.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    const courseDisplayAfter=await evaluate(`({
+      line:document.querySelector('#app [data-player-seek]').value,
+      speed:window.RenshuuIslands.getSnapshot().settings.speed,
+      size:parseFloat(getComputedStyle(document.querySelector('#app .walk-script .english')).fontSize)
+    })`);
+    assert.equal(courseDisplayAfter.line,courseDisplayBefore.line);
+    assert.equal(courseDisplayAfter.speed,courseDisplayBefore.speed);
+    assert(Math.abs(courseDisplayAfter.size/courseDisplayBefore.size-1.5)<.001,'the English transcript changes size independently');
+
     await clickSelector('#app .ri-course-player-top [data-page="islands"]');
     assert.match(await evaluate(`document.querySelector('#app .ri-course-card').textContent`),/Line 2 of /);
     await evaluate(`RIEngine.prototype.speak=window.__savedCourseSpeech`);
     await reloadAndWait();
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&/Line 2 of /.test(document.querySelector('#app .ri-course-card')?.textContent)`,'course entry and line bookmark restored after reload'),true);
+    assert.equal(await evaluate(`document.body.dataset.courseMeaning`),'false');
+    assert.equal(await evaluate(`document.documentElement.style.getPropertyValue('--ri-course-meaning-scale')`),'1.5');
     await clickSelector('[data-action="show-library"]');
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&document.querySelector('#app')?.hidden&&document.activeElement?.dataset.courseEntry==='islands'`,'keyboard focus returns to the Japanese course link'),true);
     await reloadAndWait();
