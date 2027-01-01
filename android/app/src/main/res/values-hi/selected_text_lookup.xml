@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Shima Sanpo में देखें</string>
+    <string name="selected_text_lookup_title">जापानी शब्दकोश</string>
+    <string name="selected_text_lookup_close">खोज बंद करें</string>
+    <string name="selected_text_lookup_empty">अर्थ देखने के लिए कोई जापानी शब्द या वाक्य चुनें।</string>
+    <string name="selected_text_lookup_too_long">अर्थ देखने के लिए छोटा अंश चुनें।</string>
+    <string name="selected_text_lookup_loading">जापानी शब्द खोजे जा रहे हैं…</string>
+    <string name="selected_text_lookup_unavailable">ऑफ़लाइन शब्दकोश नहीं खुल सका।</string>
+    <string name="selected_text_lookup_no_match">ऑफ़लाइन शब्दकोश में कोई अर्थ नहीं मिला।</string>
+    <string name="selected_text_lookup_words">चुने गए पाठ के शब्द</string>
+    <string name="selected_text_lookup_dictionary_form">शब्दकोश रूप · %1$s</string>
+    <string name="selected_text_lookup_source">अंग्रेज़ी अर्थ JMdict / EDRDG और Shima Sanpo के व्याकरण नोट्स से लिए गए हैं।</string>
+</resources>

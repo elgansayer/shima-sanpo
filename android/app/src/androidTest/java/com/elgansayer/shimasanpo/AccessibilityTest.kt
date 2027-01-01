@@ -126,6 +126,7 @@ class AccessibilityTest {
         for (link in STUDY) {
             rule.openFromStudy(link)
             rule.waitUntil(15_000) { !rule.shows(STUDY_HUB) }
+            if (link == "Vocabulary") rule.waitFor("Find a word", 30_000)
             sweep("Study, $link")
             rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         }

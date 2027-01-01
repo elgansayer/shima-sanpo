@@ -18,7 +18,7 @@ e18cc200b87026c7a31fe95567e75198fe4115eee0cd7f07d514f42108917eeb  ./extract.mjs
 e902b05b9871c65799744709154dbd8ef9a0fc5b20099784de0f138c42a6cc17  ./web/docs/learning-research.md
 6745a065c65d0d47fece287b0c92e0068071c667f4aedcca44c96842165a2942  ./web/docs/release-checklist.md
 517a3181f76986f9f323f037a1ad6a972aac143dfeaacab92c099ed6a4d79a9f  ./web/src/academy.css
-5695e7e215922f2a43cd934359997bad96b0277a462d9e6209084c72c958940d  ./web/src/app.js
+8a2a805e78cacc8d1d5607a448c42e700b2512d33d756e660c9059ee9aef23c6  ./web/src/app.js
 fa9255a7f180f8acc74a5b1749c0f18ec0ec3da955b4edf70cfa5bea89fc2777  ./web/src/art.js
 8d358528634e8d21bb9af3cae44b81c93329046632e5f4254babfd9e11407b1e  ./web/src/atlas.js
 0ea2bbd58397fbede28e8c3c006e12f5d779a26863d10c9c82dd175f60615dc6  ./web/src/background.js
@@ -56,12 +56,12 @@ c0e79fdf5fb9b8fad4dff30b6253b96cbc009ac462a4c6b81e0684845259d37e  ./web/src/less
 27ae385cc9ede58f13b0c8b47b935b5695a4e98ede17cf544f6bd6ac65bb31fb  ./web/src/lessons/n3.json
 29aab4dd1cebe94c09fe8941388ce1488d9c0161133bdff9108cd24169d3dea1  ./web/src/lessons/n4.json
 647843346031721b4b3f4b792a085a9d28ca6cd9b51e43933367c9b3e41921ba  ./web/src/lessons/n5.json
-a0c8f19d779cd6752e03447f5923e5197b0d246167aaa3b6d61c8babc9eb16d0  ./web/src/pack.js
+55b6b36b847b4429a257fabb6ea37694a8dd62e0be2529b64fb11f33e7ac3144  ./web/src/pack.js
 beb1f3c47884e4b781264ad902f923626044f8b4c5e4e6f702f8aead7348d046  ./web/src/page.html
 84ec53ed0047ec6fe10b90ad15c254c3e45b75195cf2b45f1db487045a545b6e  ./web/src/progress.js
 ac0b64550a78f35742415853c36c3df162ae506ae8df0ecbf6376c3f5306ca9a  ./web/src/style.css
 ae7f4c006053124c2073800be457eb502404047aff76bbe55f8d1a5a0c467751  ./web/src/walk.js
-6e807fde2fa0d243b4c3da75e32ad5c954bad1c04e767cc512bd99e502f3446b  ./web/tests/app.test.mjs
+4730be2d98dce32154bdabd6c3071162eccc0ba0225bf1bf9dbcb872d960d1da  ./web/tests/app.test.mjs
 6c1aee0fd28e0477812a36e043628cf7ed65db905cd3aea9b7432ce156eeb436  ./web/tests/background.test.mjs
 a7843bde5f38ecfd6ceb47ed1f19d6f701aa7e555f09ea8a42cf98d9476e4b83  ./web/tests/engine.test.mjs
 2b082b875753c78ae77ce9540369a93e5b90e901a5d5e696cfc1a37f870a080a  ./web/tests/pack.test.mjs

@@ -100,7 +100,9 @@ internal fun ExamResults(ctl: ExamController, e: ExamsState, index: Int) {
         val a = r.answers[i]
         val status = if (a == 0) "Correct" else if (a < 0) "Unanswered" else "Review"
         Fold("${i + 1} · ${q.type} · $status", id = "review-$index-$i") {
-            ExamJp(q.passage + "\n" + q.ask)
+            val canLookUp = e.active?.timed != true
+            ExamText(ctl, q, q.passage, canLookUp)
+            ExamText(ctl, q, q.ask, canLookUp, bold = true)
             SecondaryButton(
                 if (ctl.audio == "replay-$i") "Playing…" else if (q.listening) "Listen again" else "Read aloud",
                 { ctl.speak("replay-$i", listOf(q.script to Lang.JA)) }, icon = Icons.AutoMirrored.Filled.VolumeUp,
@@ -109,12 +111,12 @@ internal fun ExamResults(ctl: ExamController, e: ExamsState, index: Int) {
             if (a > 0) Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Cancel, null, Modifier.size(24.dp), tint = t.danger)
                 Spacer(Modifier.width(Space.sm))
-                Text(ja("Your answer · ${q.options[a]}"), style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
+                ExamAnswer(ctl, q, "Your answer", q.options[a], canLookUp, style = MaterialTheme.typography.bodyLarge)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.CheckCircle, null, Modifier.size(24.dp), tint = t.primary)
                 Spacer(Modifier.width(Space.sm))
-                Text(ja("Answer · ${q.options[0]}"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = t.textPrimary)
+                ExamAnswer(ctl, q, "Answer", q.options[0], canLookUp, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
             }
             Body(q.why)
             if (e.active?.timed != true) SecondaryButton(

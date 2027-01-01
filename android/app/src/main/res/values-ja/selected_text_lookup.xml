@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Shima Sanpoで調べる</string>
+    <string name="selected_text_lookup_title">日本語辞書</string>
+    <string name="selected_text_lookup_close">辞書を閉じる</string>
+    <string name="selected_text_lookup_empty">調べたい日本語の単語や文を選択してください。</string>
+    <string name="selected_text_lookup_too_long">調べるには、もう少し短いテキストを選択してください。</string>
+    <string name="selected_text_lookup_loading">日本語辞書で検索中…</string>
+    <string name="selected_text_lookup_unavailable">オフライン辞書を開けませんでした。</string>
+    <string name="selected_text_lookup_no_match">オフライン辞書に意味が見つかりませんでした。</string>
+    <string name="selected_text_lookup_words">選択したテキストに含まれる語</string>
+    <string name="selected_text_lookup_dictionary_form">辞書形 · %1$s</string>
+    <string name="selected_text_lookup_source">英語の語義はJMdict / EDRDGとShima Sanpoの文法解説に基づいています。</string>
+</resources>
