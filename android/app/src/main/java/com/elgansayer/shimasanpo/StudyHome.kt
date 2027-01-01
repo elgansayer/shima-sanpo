@@ -30,6 +30,7 @@ import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
+import com.elgansayer.shimasanpo.ui.theme.UiDensity
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.json.jsonObject
@@ -538,10 +539,12 @@ private fun LibraryScreen(
                         context = if (browsed) label(R.string.lib_courses) else null,
                     ) {
                         if (open != null && model != null) DisplayButton(model)
+                        val compact = Ri.density == UiDensity.COMPACT
+                        if (open != null && !compact) InterfaceLanguage(locale, iconOnly = true) { choosing = LanguageTarget.Interface }
                         if (open == null && creating) InterfaceLanguage(locale) { choosing = LanguageTarget.Interface }
                         if (open != null) OverflowMenu(
-                            listOf(
-                                MenuItem(label(R.string.lib_ui)) { choosing = LanguageTarget.Interface },
+                            listOfNotNull(
+                                MenuItem(label(R.string.lib_ui)) { choosing = LanguageTarget.Interface }.takeIf { compact },
                                 MenuItem(label(R.string.lib_export)) { exporter.launch("island-pack.json") },
                                 MenuItem("Export Anki cards") { ankiExporter.launch("island-pack-anki.txt") },
                             ),

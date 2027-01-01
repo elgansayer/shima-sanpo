@@ -71,10 +71,10 @@ internal fun languageName(tag: String, locale: Locale): String =
     Locale.forLanguageTag(tag).getDisplayName(locale).ifBlank { tag }.replaceFirstChar { it.titlecase(locale) }
 
 @Composable
-internal fun InterfaceLanguage(ui: Locale, onClick: () -> Unit) {
+internal fun InterfaceLanguage(ui: Locale, iconOnly: Boolean = false, onClick: () -> Unit) {
     val title = stringResource(R.string.lib_ui)
     val name = languageName(ui.toLanguageTag(), ui)
-    if (Ri.fontScale > 1.3f) {
+    if (iconOnly || Ri.fontScale > 1.3f) {
         RiIconButton(title, Icons.Filled.Language, onClick, state = name)
     } else {
         TextButton(onClick, Modifier.heightIn(min = 48.dp).widthIn(max = 158.dp)) {
