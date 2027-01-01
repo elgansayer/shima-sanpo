@@ -209,6 +209,8 @@ test('settings without a spending limit are refused', () => {
   assert.equal(readConfig(env).text.url, 'https://a/v1');
   assert.throws(() => readConfig({ ...env, TEXT_ALL_MONTH: '' }), /TEXT_ALL_MONTH/);
   assert.throws(() => readConfig({ ...env, TEXT_EACH_MONTH: 'lots' }), /TEXT_EACH_MONTH/);
+  assert.throws(() => readConfig({ ...env, TEXT_EACH_MONTH: 'Infinity' }), /TEXT_EACH_MONTH/);
+  assert.throws(() => readConfig({ ...env, TEXT_ALL_MONTH: '1e309' }), /TEXT_ALL_MONTH/);
   assert.throws(() => readConfig({ DATA_DIR: '/x' }), /TEXT_URL/);
 });
 
