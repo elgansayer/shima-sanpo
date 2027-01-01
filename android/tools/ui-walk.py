@@ -130,7 +130,7 @@ def walk_course():
     # Match each destination's header and its Back control so that a link still
     # visible on the tab cannot be mistaken for an opened screen.
     links = {
-        "Study": ("Course journey", [
+        "Study": ("Listen and speak", [
             ("Course journey", "Course journey"), ("Vocabulary", "Vocabulary"),
             ("Kanji journey", "Kanji journey"), ("Exam centre", "Exam centre"),
             ("Translate and talk", "Translate and talk"), ("Native listening", "Native listening"),
@@ -148,14 +148,18 @@ def walk_course():
     }
     for tab, (marker, destinations) in links.items():
         for link, title in destinations:
-            back = "Close island builder" if link == "New personal island" else "Back"
-            ok = open_tab(tab, marker) and tap(link) and wait_for(title) and wait_for(back)
+            # The course keeps its last view, so its back control may say "Island map".
+            back = {
+                "New personal island": ("Close island builder",),
+                "Course journey": ("Back", "Island map"),
+            }.get(link, ("Back",))
+            ok = open_tab(tab, marker) and tap(link) and wait_for(title) and wait_for(*back)
             results.append(check(f"{tab} > {link}", ok))
     return all(results)
 
 
 width, height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size", check=True))[-1])
-adb("logcat", "-c", check=True)
+adb("logcat", "-c")
 adb("shell", "am", "force-stop", PKG, check=True)
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", check=True)
 if args.library_only:

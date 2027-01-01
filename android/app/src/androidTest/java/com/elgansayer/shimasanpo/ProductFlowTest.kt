@@ -230,6 +230,10 @@ class ProductFlowTest {
         rule.onNodeWithText("Edit as list").performClick()
         input(rule.activity.getString(R.string.lib_lines), "帰ったら電話してね。 | Call me when you get back.\n駅で待っています。")
         input(rule.activity.getString(R.string.lib_title), "Call when you are back")
+        // Local analysis runs off the UI thread; wait for the preview to list its spans.
+        rule.waitUntil(20_000) {
+            rule.onAllNodesWithText("Tap a word or grammar phrase for details.").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Tap a word or grammar phrase for details."))
         rule.onNodeWithText("Tap a word or grammar phrase for details.").assertIsDisplayed()
         rule.onNodeWithText("たら · grammar").performScrollTo().assertIsDisplayed().performClick()

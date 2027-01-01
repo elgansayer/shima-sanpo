@@ -30,7 +30,8 @@ trap collect_results EXIT
 "$adb_cmd" install -r "$apks/app-debug-androidTest.apk"
 "$adb_cmd" shell settings put system font_scale "$font"
 "$adb_cmd" shell settings put secure show_ime_with_hard_keyboard 1
-"$adb_cmd" logcat -c
+# Some API 26 emulators refuse to clear logd over adb (exit 1); stale logcat is harmless.
+"$adb_cmd" logcat -c >/dev/null 2>&1 || "$adb_cmd" shell logcat -b all -c >/dev/null 2>&1 || true
 
 # Record raw output and surface the running test in CI, including when a shard times out.
 timeout 45m "$adb_cmd" shell am instrument -w -r "$@" "$app.test/$app.CourseTestRunner" 2>&1 |
