@@ -85,6 +85,19 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".SharedStudyActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/share_to_study"
+            android:taskAffinity="">
+            <intent-filter android:label="@string/share_to_study">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Exported so system media controls, the lock screen, Bluetooth and Android Auto can
              connect. Media3 checks each controller in MediaSession.Callback.onConnect. -->
         <service
