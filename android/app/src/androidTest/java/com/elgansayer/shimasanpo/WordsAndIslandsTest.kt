@@ -246,6 +246,20 @@ class WordsAndIslandsTest {
         assertTrue(state().customIslands.isEmpty())
     }
 
+    @Test fun aNewerSharedPackExplainsTheVersionWithoutSaving() {
+        rule.finishOnboarding()
+        val library = Library(context)
+        val before = library.archive()
+        open("""{"format":"island-pack","version":3,"language":"fi","islands":[]}""")
+        rule.waitFor("Import island into Shima Sanpo")
+        rule.onNode(hasText("Import") and hasAnyAncestor(isDialog()) and hasClickAction()).performClick()
+        rule.waitFor(IslandPack.NEWER)
+        assertEquals(before, library.archive())
+        assertTrue(state().customIslands.isEmpty())
+        rule.onNodeWithText("Close").performClick()
+        rule.waitFor("Japanese · JLPT and kanji")
+    }
+
     @Test fun aFileThatIsNotAPackChangesNothing() {
         rule.finishOnboarding()
         open("""{"hello":"world"}""")

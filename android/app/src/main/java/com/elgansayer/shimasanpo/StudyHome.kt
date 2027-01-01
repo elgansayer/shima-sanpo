@@ -99,6 +99,7 @@ private fun LibraryScreen(
     val scope = rememberCoroutineScope()
     val libraryMessages = remember { SnackbarHostState() }
     var failure by remember { mutableIntStateOf(0) }
+    var importFailure by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     var packs by remember { mutableStateOf(emptyList<Pair<File, StudyPack>>()) }
@@ -143,6 +144,7 @@ private fun LibraryScreen(
         if (busy) return
         busy = true
         failure = 0
+        importFailure = null
         scope.launch {
             try {
                 block()
@@ -152,6 +154,9 @@ private fun LibraryScreen(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (error: LibraryImportRejected) {
+                importFailure = error.message
+                failure = onFailure
             } catch (_: Exception) {
                 if (onFailure != R.string.lib_catalog_error || browsed) failure = onFailure
             } finally {
@@ -508,8 +513,8 @@ private fun LibraryScreen(
                     Box(Modifier.fillMaxWidth().height(Space.xs)) {
                         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
-                    if (failure != 0 && failure != R.string.lib_catalog_error) {
-                        Text(label(failure), color = Ri.c.danger)
+                    if (incoming == null && failure != 0 && failure != R.string.lib_catalog_error) {
+                        Text(importFailure ?: label(failure), color = Ri.c.danger)
                     }
                     val language: (LanguageTarget) -> Unit = {
                         choosing = if (creating && it == LanguageTarget.Learning) LanguageTarget.Create else it
@@ -661,11 +666,12 @@ private fun LibraryScreen(
             val result = sharedResult
             val finished = sharedRequest && !busy
             val closeLabel = label(R.string.lib_close)
+            val dismiss = { failure = 0; importFailure = null; clear() }
             val openKey = result?.firstIslandKey?.takeIf {
                 packs.any { (file, pack) -> pack.islands.any { island -> "${file.name}/${island.key}" == it } }
             }
             RiDialog(
-                onDismiss = { if (!busy) clear() },
+                onDismiss = { if (!busy) dismiss() },
                 title = when {
                     finished && result != null -> importMessage(result)
                     finished -> label(R.string.lib_error)
@@ -674,6 +680,7 @@ private fun LibraryScreen(
                 text = {
                     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     else if (!finished) Text(label(R.string.import_pack))
+                    else importFailure?.let { Text(it) }
                 },
                 confirmButton = {
                     if (!busy) when {
@@ -685,11 +692,11 @@ private fun LibraryScreen(
                             selectedKey = openKey
                             clear()
                         })
-                        else -> PrimaryButton(closeLabel, clear)
+                        else -> PrimaryButton(closeLabel, dismiss)
                     }
                 },
                 dismissButton = if (!busy && (!finished || openKey != null)) {
-                    { QuietButton(if (finished) closeLabel else cancel, clear) }
+                    { QuietButton(if (finished) closeLabel else cancel, dismiss) }
                 } else null,
                 announce = finished,
             )

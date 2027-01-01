@@ -2,6 +2,7 @@ package com.elgansayer.shimasanpo
 
 import android.content.Context
 import androidx.core.content.edit
+import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.progress.ProgressRecord
 import kotlinx.serialization.json.*
 import com.elgansayer.shimasanpo.core.interop.*
@@ -37,6 +38,17 @@ private val personalLibraryWriteLock = Any()
 private const val examplesName = "Examples"
 
 internal data class LibraryImportResult(val language: String?, val added: Boolean, val firstIslandKey: String? = null)
+
+internal class LibraryImportRejected(message: String) : Exception(message)
+
+private inline fun <T> readImport(block: () -> T): T = try {
+    block()
+} catch (error: BackupException) {
+    val cause = error.message?.takeIf { it == IslandPack.NOT_JAPANESE || it == IslandPack.TOO_LARGE }
+    throw LibraryImportRejected(cause ?: IslandPack.NOT_PACK)
+} catch (_: Exception) {
+    throw LibraryImportRejected(IslandPack.NOT_PACK)
+}
 
 class Library(context: Context, private val fixture: ((String) -> InputStream)? = null) {
     val personal = File(context.filesDir, "personal").apply { mkdirs() }
@@ -80,11 +92,16 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     }
 
     internal fun importDocument(raw: String): LibraryImportResult {
-        val root = Json.parseToJsonElement(raw.removePrefix("\uFEFF")).jsonObject
+        val root = readImport { Json.parseToJsonElement(raw.removePrefix("\uFEFF")).jsonObject }
         if (root["format"] == JsonPrimitive(LibraryArchive.FORMAT)) {
-            return LibraryImportResult(null, restore(LibraryArchive.parse(root)))
+            val archive = readImport { LibraryArchive.parse(root) }
+            return LibraryImportResult(null, restore(archive))
         }
-        val pack = StudyPack.read(raw)
+        val version = (root["version"] as? JsonPrimitive)?.intOrNull
+        if (root["format"] == JsonPrimitive("island-pack") && version != null && version > 2) {
+            throw LibraryImportRejected(IslandPack.NEWER)
+        }
+        val pack = readImport { StudyPack.read(raw) }
         val (file, added) = save(pack)
         val key = pack.islands.firstOrNull()?.let { "${file.name}/${it.key}" }
         return LibraryImportResult(pack.language, added, key)
