@@ -62,7 +62,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     }
 
     /** A restore is additive. Existing local review records win, including after repeated imports. */
-    fun restore(archive: LibraryArchive) {
+    @Synchronized fun restore(archive: LibraryArchive) {
         val previous = imported()
         val combined = LibraryArchive((previous.packs + archive.packs).distinctBy { it.source },
             archive.reviews + previous.reviews)
@@ -94,10 +94,59 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         replace(cache) { it.writeText(raw) }
         return result
     }
-    fun save(pack: StudyPack) {
-        if (personalPacks(imported()).any { it.second.source == pack.source }) return
-        val file = File(personal, java.util.UUID.randomUUID().toString() + ".json")
-        replace(file) { it.writeText(pack.source.toString()) }
+    @Synchronized fun save(pack: StudyPack) {
+        pack.checkV1Identities()
+        val existing = files(personal) + imported().packs.map { restored to it }
+        val namespace = pack.v1Namespace
+        if (namespace == null) {
+            if (existing.any { it.second.source == pack.source }) return
+            val file = File(personal, "${java.util.UUID.randomUUID()}.json")
+            replace(file) { it.writeText(pack.source.toString()) }
+            return
+        }
+
+        // Index each archived or local island once so transitive overlaps cannot turn
+        // an untrusted library archive into a quadratic search.
+        val ordered = existing.filter { it.second.v1Namespace == namespace }
+            .sortedWith(compareBy({ if (it.first == restored) 0L else it.first.lastModified() }, { it.first.name }))
+        val keysByPack = ordered.map { it.second.v1IslandKeys }
+        val byIsland = mutableMapOf<String, MutableList<Int>>()
+        keysByPack.forEachIndexed { index, keys ->
+            keys.forEach { byIsland.getOrPut(it) { mutableListOf() }.add(index) }
+        }
+        val pending = ArrayDeque(pack.v1IslandKeys)
+        val matched = mutableSetOf<Int>()
+        while (pending.isNotEmpty()) {
+            byIsland.remove(pending.removeFirst()).orEmpty().forEach { index ->
+                if (matched.add(index)) pending.addAll(keysByPack[index])
+            }
+        }
+        val prior = matched.sorted().map(ordered::get)
+        if (prior.size == 1 && prior.single().first != restored && prior.single().second.source == pack.source) return
+
+        val combined = (prior.map { it.second } + pack).reduce(StudyPack::updateV1)
+        val content = combined.source.toString()
+        require(content.toByteArray().size <= IslandPack.MAX_BYTES) {
+            "This update would make the island pack too large. Nothing was changed."
+        }
+        val file = prior.lastOrNull { it.first != restored }?.first
+            ?: File(personal, "${java.util.UUID.randomUUID()}.json")
+        replace(file) { it.writeText(content) }
+        // Once the replacement is durable, prune only originals included in it.
+        // If cleanup fails or is interrupted, older copies remain recoverable.
+        prior.filter { it.first != file && it.first != restored }.forEach { (original, _) ->
+            if (!original.delete()) android.util.Log.w("Library", "Could not remove a superseded island pack.")
+        }
+        val replacedArchiveSources = prior.filter { it.first == restored }.map { it.second.source }.toSet()
+        if (replacedArchiveSources.isNotEmpty()) {
+            try {
+                val archive = imported()
+                val remaining = LibraryArchive(archive.packs.filterNot { it.source in replacedArchiveSources }, archive.reviews)
+                replace(restored) { it.writeText(remaining.json().toString()) }
+            } catch (_: Exception) {
+                android.util.Log.w("Library", "Could not remove a superseded archived island pack.")
+            }
+        }
     }
 
     /** The file name is the local receipt, so a retry after a process death cannot write twice. */
