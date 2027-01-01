@@ -37,7 +37,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     const httpPort=server.address().port,debugPort=await freePort();
     browser=spawn(chrome,['--headless=new','--disable-gpu',`--remote-debugging-port=${debugPort}`,`--user-data-dir=${path.join(dir,'profile')}`,'about:blank'],{stdio:'ignore'});
     await waitFor(`http://127.0.0.1:${debugPort}/json/version`);
-    target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(`http://127.0.0.1:${httpPort}/nested/app/`)}`,{method:'PUT'})).json();
+    target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent('about:blank')}`,{method:'PUT'})).json();
     ws=new WebSocket(target.webSocketDebuggerUrl);
     await once(ws,'open');
     let next=0;const pending=new Map(),eventWaiters=new Map();
@@ -54,7 +54,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     const clickScopedButton=async(container,text)=>{const expression=`!![...document.querySelectorAll(${JSON.stringify(container)}+' button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}&&b.isConnected&&!b.disabled)`;assert.equal(await waitForPredicate(expression,`enabled “${text}” button in ${container}`),true);await evaluate(`([...document.querySelectorAll(${JSON.stringify(container)}+' button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}&&b.isConnected&&!b.disabled)).click()`);};
     const waitForStoreReady=async store=>assert.equal(await waitForPredicate(`new Promise(resolve=>{const request=indexedDB.open('shima-library',3);request.onerror=()=>resolve(false);request.onsuccess=()=>{const tx=request.result.transaction(${JSON.stringify(store)},'readonly');const get=tx.objectStore(${JSON.stringify(store)}).get('__readiness_probe__');tx.oncomplete=()=>resolve(get.result===undefined);tx.onabort=()=>resolve(false)}})`,`IndexedDB ${store} transaction readiness`),true);
     await cdp('Page.enable');await cdp('Runtime.enable');const initialLoad=waitForEvent('Page.loadEventFired');await cdp('Page.navigate',{url:`http://127.0.0.1:${httpPort}/nested/app/`});await initialLoad;
-    assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&document.querySelector('#app h1')?.textContent==='Islands'&&window.RI_BOOK?.units.length===620`,'fresh visit opens the bundled Japanese islands without a download or setup'),true);
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&document.querySelector('#app h1')?.textContent==='Islands'&&window.RI_BOOK?.units?.length===620`,'fresh visit opens the bundled Japanese islands without a download or setup'),true);
     assert.equal(await evaluate(`localStorage.getItem('islands:learn')`),null);
     assert.equal(await evaluate(`document.querySelector('#library').hidden&&document.querySelector('#library').inert`),true);
     assert.equal(await evaluate(`document.querySelectorAll('#app .ri-course-list-item [lang="ja"]').length`),5);
@@ -74,7 +74,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
       };
     })()`);
     await clickSelector('#app .ri-course-card [data-action="walk-start"]');
-    assert.equal(await waitForPredicate(`document.querySelector('#app').dataset.riCourseScreen==='player'&&!!document.querySelector('#app .walk-card [data-action="settings"]')`,'player shows voice recovery after speech is unavailable'),true);
+    assert.equal(await waitForPredicate(`document.querySelector('#app')?.dataset.riCourseScreen==='player'&&!!document.querySelector('#app .walk-card [data-action="settings"]')`,'player shows voice recovery after speech is unavailable'),true);
     assert.equal(await evaluate(`window.__courseVoiceAttempts[0]?.[1]==='ja-JP'&&!document.querySelector('#app .ri-course-nav')`),true);
     await evaluate(`(()=>{
       const slider=document.querySelector('#app [data-player-seek]');
@@ -86,11 +86,11 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.match(await evaluate(`document.querySelector('#app .ri-course-card').textContent`),/Line 2 of /);
     await evaluate(`RIEngine.prototype.speak=window.__savedCourseSpeech`);
     await reloadAndWait();
-    assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&/Line 2 of /.test(document.querySelector('#app .ri-course-card')?.textContent)`,'course entry and line bookmark restored after reload'),true);
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&/Line 2 of /.test(document.querySelector('#app .ri-course-card')?.textContent)`,'course entry and line bookmark restored after reload'),true);
     await clickSelector('[data-action="show-library"]');
-    assert.equal(await waitForPredicate(`document.body.dataset.riView==='library'&&document.querySelector('#app').hidden&&document.activeElement.dataset.courseEntry==='islands'`,'keyboard focus returns to the Japanese course link'),true);
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&document.querySelector('#app')?.hidden&&document.activeElement?.dataset.courseEntry==='islands'`,'keyboard focus returns to the Japanese course link'),true);
     await reloadAndWait();
-    assert.equal(await waitForPredicate(`document.body.dataset.riView==='library'&&document.querySelector('.library-brand')?.textContent==='Shima Sanpo'&&document.querySelector('#library')?.dataset.ready==='true'&&!!${buttonExpr('Create')}`,'explicit library selection persists after reload'),true);
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&document.querySelector('.library-brand')?.textContent==='Shima Sanpo'&&document.querySelector('#library')?.dataset.ready==='true'&&!!${buttonExpr('Create')}`,'explicit library selection persists after reload'),true);
     assert.equal(await waitForPredicate(`!!${buttonExpr('Find courses')}`,'course discovery remains on the library page'),true);
     await clickButton('Create');
     assert.equal(await waitForPredicate(`document.activeElement===document.querySelector('#library textarea')`,'focused sentence paste field'),true);
@@ -309,7 +309,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await reloadAndWait();
     assert.equal(await waitForPredicate(`document.readyState==='complete'&&document.querySelector('#library')?.dataset.ready==='true'&&!!document.querySelector('#library button')`),true,'new offline document booted the library');
     await clickSelector('[data-course-entry="islands"]');
-    assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&window.RI_BOOK?.units.length===620`,'bundled Japanese course opens from the offline cache'),true);
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&window.RI_BOOK?.units?.length===620`,'bundled Japanese course opens from the offline cache'),true);
     await clickSelector('[data-action="show-library"]');
     await evaluate(`window.__offlineConsents=0;window.confirm=()=>{window.__offlineConsents++;return true};window.__offlineRequests=0;window.fetch=async()=>{window.__offlineRequests++;throw Error('offline fixture')};`);
     assert.equal(await waitForPredicate(`[...document.querySelectorAll('#library button')].some(b=>b.textContent==='Create')`),true,'Create destination rendered after offline reload');
