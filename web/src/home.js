@@ -877,7 +877,8 @@ function applyTypography(settings=typography()) {
   for(const role of ['meaning','romaji','furigana'])setCoursePartScale(role,settings[coursePartKey(role)]);
   applyPlayerWriting(settings);
   Object.assign(document.body.dataset,{
-    studyBold:String(bold),appFont:font,japaneseFont,reduceMotion:String(reduceMotion),courseMeaning:String(courseMeaning)
+    studyBold:String(bold),appFont:font,japaneseFont,reduceMotion:String(reduceMotion),
+    courseMeaning:String(courseMeaning),largeText:String(scale>=150)
   });
   applyReaderTypeSizes();
   if(meaningChanged)syncCourseMeaning(courseMeaning);

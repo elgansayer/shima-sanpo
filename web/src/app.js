@@ -833,7 +833,7 @@
     if(display)walkDisplayOpen=display.open;
     const displayControls='summary, input, select, button';
     const displayFocus=display?[...display.querySelectorAll(displayControls)].indexOf(document.activeElement):-1;
-    app.innerHTML=`<a class="skip-link" href="#main">Skip to content</a>
+    app.innerHTML=`<a class="skip-link" href="#main" lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.('skipContent')||'Skip to content')}</a>
       ${player||ui.focus?'':`<header class="ri-course-top">
         <div class="ri-course-entry-actions">
           <button class="btn" data-action="show-library">${icon('arrow-left',18)} Library</button>
@@ -843,6 +843,8 @@
       </header>`}
       ${ui.focus?'<button class="focus-return btn" data-action="focus">'+icon('focus',17)+'Exit focus <kbd>F</kbd></button>':''}
       ${nav}<main class="shell" id="main" tabindex="-1">${content}${footer}</main>`;
+    const skip=app.querySelector('.skip-link');
+    if(skip)skip.onclick=event=>{event.preventDefault();$('#main')?.focus();};
     const newOptions=app.querySelector('.ri-course-audio-options');
     if(newOptions)newOptions.open=walkOptionsOpen;
     const sharedSettings=app.querySelector('[data-shared-learning-settings]');

@@ -348,6 +348,31 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".ri-text-preview [lang=ar]")).direction'),'rtl');
       assert.equal(await evaluate('document.querySelector(".ri-text-preview [lang=ja] ruby rt").textContent'),'にほんご');
       await noOverflow();
+      const navFits = await evaluate(`Array.from(document.querySelectorAll('#app .ri-course-nav button')).every(button=>{
+        const bounds=button.getBoundingClientRect();
+        const label=button.lastElementChild;
+        const range=document.createRange();
+        range.selectNodeContents(label);
+        const fragments=Array.from(range.getClientRects());
+        return fragments.length===1&&fragments.every(fragment=>fragment.left>=bounds.left-1&&fragment.right<=bounds.right+1
+          &&fragment.top>=bounds.top-1&&fragment.bottom<=bounds.bottom+1);
+      })`);
+      assert.equal(navFits,true,'large navigation labels stay inside their own targets');
+      await evaluate(`document.querySelector('#app .ri-course-nav').scrollIntoView({block:'start'})`);
+      await shot('navigation-320-large');
+      assert.deepEqual(await evaluate(`(()=>{
+        const range=document.createRange();
+        return ['.ri-course-settings h1','[data-settings-group="language"] h3'].map(selector=>{
+          range.selectNodeContents(document.querySelector(selector));
+          return range.getClientRects().length;
+        });
+      })()`),[1,1],'the Settings and Language headings have enough room');
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-settings-group="language"] h3')).paddingInlineEnd`),'0px');
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('#app .skip-link')).clipPath`),'inset(50%)');
+      await focus('#app .skip-link');
+      await key('Enter','Enter',13);
+      assert.equal(await evaluate('document.activeElement.id'),'main');
+      await evaluate(`document.querySelector('[data-settings-group="language"]').scrollIntoView({block:'start'})`);
       await shot('display-320-contrast');
       await send('Emulation.setTouchEmulationEnabled',{enabled:false});
       await send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});

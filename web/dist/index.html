@@ -2669,7 +2669,20 @@ html:has(body[data-reduce-motion="true"]) { scroll-behavior: auto; }
 .ri-text-preview [data-study-text] { font-size: var(--ri-reading-size, 1.875rem); }
 .ri-text-settings-status { display: block; color: var(--muted); }
 .ri-text-settings-status:empty { margin: 0; }
-body[data-ri-view] a.skip-link { z-index: 12; }
+body[data-ri-view] a.skip-link {
+  z-index: 250;
+  inset: auto;
+  inset-block-start: max(.5rem, env(safe-area-inset-top));
+  inset-inline-start: .5rem;
+  max-inline-size: calc(100% - 1rem);
+}
+body[data-ri-view] a.skip-link:not(:focus) {
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 @media (pointer: coarse) {
   body[data-ri-view] :is(.ri-action,.btn, .ri-setting-row select) {
     min-block-size: max(48px, 3rem);
@@ -2695,6 +2708,54 @@ body[data-ri-view] :is(.ri-action,.btn, .ri-setting-row select) {
     width: 100%;
     max-width: 100%;
     min-width: 0;
+  }
+}
+
+/* Preserve full navigation labels when a narrow viewport cannot hold six columns. */
+body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 340px) {
+  body[data-ri-view] :is(#app,#library) .ri-course-nav {
+    position: static;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .25rem;
+  }
+}
+
+@media (max-width: 720px) {
+  body[data-ri-view][data-large-text="true"] :is(#app,#library) .ri-course-nav {
+    position: static;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .25rem;
+  }
+  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"] {
+    padding-inline: .45rem;
+  }
+  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"] > h3 {
+    padding-inline-end: 0;
+  }
+  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"]::after {
+    content: none;
+  }
+  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-change-study-language] {
+    padding-inline: .45rem;
+  }
+}
+
+@media (max-width: 440px) {
+  body[data-ri-view][data-large-text="true"] :is(#app,#library) .ri-course-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-ri-view][data-large-text="true"] :is(#app #main,#library.ri-learning-shell:has(> .ri-learning-nav)) {
+    padding-inline: max(.45rem, env(safe-area-inset-left), env(safe-area-inset-right));
   }
 }
 
@@ -7585,7 +7646,7 @@ window.RIWalk = (() => {
     if(display)walkDisplayOpen=display.open;
     const displayControls='summary, input, select, button';
     const displayFocus=display?[...display.querySelectorAll(displayControls)].indexOf(document.activeElement):-1;
-    app.innerHTML=`<a class="skip-link" href="#main">Skip to content</a>
+    app.innerHTML=`<a class="skip-link" href="#main" lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.('skipContent')||'Skip to content')}</a>
       ${player||ui.focus?'':`<header class="ri-course-top">
         <div class="ri-course-entry-actions">
           <button class="btn" data-action="show-library">${icon('arrow-left',18)} Library</button>
@@ -7595,6 +7656,8 @@ window.RIWalk = (() => {
       </header>`}
       ${ui.focus?'<button class="focus-return btn" data-action="focus">'+icon('focus',17)+'Exit focus <kbd>F</kbd></button>':''}
       ${nav}<main class="shell" id="main" tabindex="-1">${content}${footer}</main>`;
+    const skip=app.querySelector('.skip-link');
+    if(skip)skip.onclick=event=>{event.preventDefault();$('#main')?.focus();};
     const newOptions=app.querySelector('.ri-course-audio-options');
     if(newOptions)newOptions.open=walkOptionsOpen;
     const sharedSettings=app.querySelector('[data-shared-learning-settings]');
@@ -9229,7 +9292,8 @@ function applyTypography(settings=typography()) {
   for(const role of ['meaning','romaji','furigana'])setCoursePartScale(role,settings[coursePartKey(role)]);
   applyPlayerWriting(settings);
   Object.assign(document.body.dataset,{
-    studyBold:String(bold),appFont:font,japaneseFont,reduceMotion:String(reduceMotion),courseMeaning:String(courseMeaning)
+    studyBold:String(bold),appFont:font,japaneseFont,reduceMotion:String(reduceMotion),
+    courseMeaning:String(courseMeaning),largeText:String(scale>=150)
   });
   applyReaderTypeSizes();
   if(meaningChanged)syncCourseMeaning(courseMeaning);
