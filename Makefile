@@ -143,9 +143,8 @@ release: need-version ## Publish VERSION to TRACK: bundle, notes, listing and sc
 
 # ---- Website --------------------------------------------------------------------------------
 
-deploy: ## Queue the Website workflow on GitHub's main branch
-	gh workflow run deploy-web.yml --ref main
-	echo "Run 'gh run list --workflow deploy-web.yml --branch main' to check progress."
+deploy: ## Deploy GitHub's main branch and verify the live website
+	./deploy/deploy-website.sh
 
 # ---- Google Play ----------------------------------------------------------------------------
 
