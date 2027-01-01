@@ -1,29 +1,29 @@
-:is(#library,#app) .ri-learning-settings { display: grid; gap: .8rem; }
-:is(#library,#app) .ri-settings-section {
+:is(#library,#app,#overlay) .ri-learning-settings { display: grid; gap: .8rem; }
+:is(#library,#app,#overlay) .ri-settings-section {
   min-width: 0;
   padding: .8rem 0 .6rem;
   border-top: 1px solid var(--border);
 }
-:is(#library,#app) .ri-settings-section > :is(h2, h3) {
+:is(#library,#app,#overlay) .ri-settings-section > :is(h2, h3) {
   margin: .13rem 0 .7rem;
   font-family: var(--font-display);
   font-size: 1.34rem;
   font-weight: 810;
 }
-:is(#library,#app) .ri-settings-section[data-settings-group="language"] {
+:is(#library,#app,#overlay) .ri-settings-section[data-settings-group="language"] {
   position: relative;
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: 1rem;
   background: var(--sand);
 }
-:is(#library,#app) .ri-settings-section[data-settings-group="language"] > :is(h2,h3) {
+:is(#library,#app,#overlay) .ri-settings-section[data-settings-group="language"] > :is(h2,h3) {
   min-height: 2.35rem;
   display: flex;
   align-items: center;
   padding-inline-end: 4rem;
 }
-:is(#library,#app) .ri-settings-section[data-settings-group="language"]::after {
+:is(#library,#app,#overlay) .ri-settings-section[data-settings-group="language"]::after {
   content: "";
   position: absolute;
   inset-block-start: .32rem;
@@ -34,8 +34,8 @@
   pointer-events: none;
 }
 
-:is(#library,#app) .ri-setting-row:not(.library-interface-language),
-:is(#library,#app) .ri-settings-section .library-interface-language {
+:is(#library,#app,#overlay) .ri-setting-row:not(.library-interface-language),
+:is(#library,#app,#overlay) .ri-settings-section .library-interface-language {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(6.3rem,11.5rem);
   align-items: center;
@@ -44,30 +44,30 @@
   padding-block: .35rem;
   font-size: .96rem;
 }
-:is(#library,#app) .ri-settings-section .library-interface-language :is(span, select.library-menu-language) {
+:is(#library,#app,#overlay) .ri-settings-section .library-interface-language :is(span, select.library-menu-language) {
   grid-area: auto;
   width: 100%;
   max-width: 100%;
   font-size: inherit;
 }
-:is(#library,#app) .ri-settings-section .library-interface-language::before,
-:is(#library,#app) .ri-settings-section .library-interface-language::after { display: none; }
-:is(#library,#app) .ri-setting-row :is(input, select) { margin: 0; }
-:is(#library,#app) .ri-setting-row input[type="range"] { accent-color: var(--accent); }
-:is(#library,#app) .ri-setting-row input[type="checkbox"] { justify-self: end; }
+:is(#library,#app,#overlay) .ri-settings-section .library-interface-language::before,
+:is(#library,#app,#overlay) .ri-settings-section .library-interface-language::after { display: none; }
+:is(#library,#app,#overlay) .ri-setting-row :is(input, select) { margin: 0; }
+:is(#library,#app,#overlay) .ri-setting-row input[type="range"] { accent-color: var(--accent); }
+:is(#library,#app,#overlay) .ri-setting-row input[type="checkbox"] { justify-self: end; }
 
-:is(#library,#app) .ri-setting-row > output {
+:is(#library,#app,#overlay) .ri-setting-row > .ri-setting-value {
   justify-self: end;
   color: var(--muted);
   font-size: .88rem;
   font-variant-numeric: tabular-nums;
 }
-:is(#library,#app) .ri-setting-row input[type="range"] { grid-column: 1 / -1; }
-:is(#library,#app) .ri-settings-section [data-change-study-language] {
+:is(#library,#app,#overlay) .ri-setting-row input[type="range"] { grid-column: 1 / -1; }
+:is(#library,#app,#overlay) .ri-settings-section [data-change-study-language] {
   margin-block: .15rem .4rem;
   border-color: var(--control-border);
 }
-#app .ri-settings-section :is(button, select) {
+:is(#app,#overlay) .ri-settings-section :is(button, select) {
   min-height: 3rem;
   font: inherit;
   border: 1px solid var(--control-border);
@@ -76,10 +76,10 @@
   color: var(--text);
   padding: .55rem .8rem;
 }
-#app .ri-settings-section button:hover { background: var(--accent-soft); }
+:is(#app,#overlay) .ri-settings-section button:hover { background: var(--accent-soft); }
 
-:is(#library,#app) .ri-setting-row:has(input[type="checkbox"]) { cursor: pointer; }
-:is(#library,#app) .ri-setting-row input[type="checkbox"] {
+:is(#library,#app,#overlay) .ri-setting-row:has(input[type="checkbox"]) { cursor: pointer; }
+:is(#library,#app,#overlay) .ri-setting-row input[type="checkbox"] {
   position: relative;
   appearance: none;
   -webkit-appearance: none;
@@ -95,7 +95,7 @@
   background: var(--panel-deep);
   transition: background-color 140ms ease-out, border-color 140ms ease-out;
 }
-:is(#library,#app) .ri-setting-row input[type="checkbox"]::before {
+:is(#library,#app,#overlay) .ri-setting-row input[type="checkbox"]::before {
   content: "";
   position: absolute;
   inset-block-start: .18rem;
@@ -108,23 +108,23 @@
   box-shadow: 0 1px 3px #0003;
   transition: transform 140ms ease-out;
 }
-:is(#library,#app) .ri-setting-row input[type="checkbox"]:checked {
+:is(#library,#app,#overlay) .ri-setting-row input[type="checkbox"]:checked {
   background: var(--accent);
   border-color: var(--accent);
 }
-:is(#library,#app) .ri-setting-row input[type="checkbox"]:checked::before {
+:is(#library,#app,#overlay) .ri-setting-row input[type="checkbox"]:checked::before {
   transform: translateX(1.4rem);
   border-color: var(--accent-ink);
   background: var(--accent-ink);
 }
-[dir="rtl"] :is(#library,#app) .ri-setting-row input[type="checkbox"]:checked::before {
+[dir="rtl"] :is(#library,#app,#overlay) .ri-setting-row input[type="checkbox"]:checked::before {
   transform: translateX(-1.4rem);
 }
-:is(#library,#app) .ri-setting-row input[type="checkbox"]:disabled {
+:is(#library,#app,#overlay) .ri-setting-row input[type="checkbox"]:disabled {
   opacity: .65;
   cursor: not-allowed;
 }
-:is(#library,#app) .ri-setting-row input[type="range"] {
+:is(#library,#app,#overlay) .ri-setting-row input[type="range"] {
   appearance: none;
   -webkit-appearance: none;
   width: 100%;
@@ -134,13 +134,13 @@
   border: 0;
   background: transparent;
 }
-:is(#library,#app) .ri-setting-row input[type="range"]::-webkit-slider-runnable-track {
+:is(#library,#app,#overlay) .ri-setting-row input[type="range"]::-webkit-slider-runnable-track {
   height: .44rem;
   border-radius: 1rem;
   background: var(--panel-deep);
   border: 1px solid var(--border);
 }
-:is(#library,#app) .ri-setting-row input[type="range"]::-webkit-slider-thumb {
+:is(#library,#app,#overlay) .ri-setting-row input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
   width: 1.54rem;
@@ -151,18 +151,18 @@
   background: var(--accent);
   box-shadow: 0 1px 5px #0004;
 }
-:is(#library,#app) .ri-setting-row input[type="range"]::-moz-range-track {
+:is(#library,#app,#overlay) .ri-setting-row input[type="range"]::-moz-range-track {
   height: .44rem;
   border-radius: 1rem;
   background: var(--panel-deep);
   border: 1px solid var(--border);
 }
-:is(#library,#app) .ri-setting-row input[type="range"]::-moz-range-progress {
+:is(#library,#app,#overlay) .ri-setting-row input[type="range"]::-moz-range-progress {
   height: .44rem;
   border-radius: 1rem;
   background: var(--accent);
 }
-:is(#library,#app) .ri-setting-row input[type="range"]::-moz-range-thumb {
+:is(#library,#app,#overlay) .ri-setting-row input[type="range"]::-moz-range-thumb {
   height: 1.24rem;
   width: 1.24rem;
   border: 2px solid var(--panel);
@@ -172,15 +172,15 @@
 }
 
 @media (forced-colors: active) {
-  :is(#library,#app) .ri-setting-row input:is([type="checkbox"],[type="range"]) {
+  :is(#library,#app,#overlay) .ri-setting-row input:is([type="checkbox"],[type="range"]) {
     appearance: auto;
     background: none;
     border-color: ButtonText;
   }
-  :is(#library,#app) .ri-setting-row input[type="checkbox"]::before { content: none; }
+  :is(#library,#app,#overlay) .ri-setting-row input[type="checkbox"]::before { content: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(#library,#app) .ri-setting-row input[type="checkbox"],
-  :is(#library,#app) .ri-setting-row input[type="checkbox"]::before { transition: none; }
+  :is(#library,#app,#overlay) .ri-setting-row input[type="checkbox"],
+  :is(#library,#app,#overlay) .ri-setting-row input[type="checkbox"]::before { transition: none; }
 }

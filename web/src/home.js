@@ -69,6 +69,7 @@ function el(parent,type,value) {
 }
 function action(parent,title,run,style='') {
   const button = el(parent,'button',title);
+  button.type = 'button';
   button.className = style;
   button.onclick = async()=>{
     try { await run(); } catch (e) { failure(e); }
@@ -113,6 +114,7 @@ function render() {
   }
   root.replaceChildren();
   surface=root;
+  applyTypography();
   root.dataset.ready=String(startupReady);
   root.dataset.studyLanguage=selectedLanguage();
   const shell=Boolean(selectedLanguage()&&!state.choosingLanguage&&!choosingInitialView);
@@ -120,6 +122,12 @@ function render() {
   root.classList.toggle('ri-learning-shell',shell);
   root.dataset.learningScreen=shell?page:'welcome';
   if(document.body.dataset.riView==='library')applyLibraryAppearance();
+  if(shell) {
+    const skip=el(root,'a',messages.skipContent||'Skip to content');
+    skip.className='skip-link';
+    skip.href='#library-main';
+    skip.onclick=event=>{event.preventDefault();surface.focus();};
+  }
   const header = el(root,'header');
   header.className=shell?'library-topbar ri-course-top ri-learning-top':'library-topbar';
   el(header,'h1','Shima Sanpo').className='library-brand';
@@ -184,6 +192,9 @@ function applyLibraryAppearance(legacyDark) {
 }
 window.RIApplyAppearance=applyLibraryAppearance;
 window.RISetAppearance=value=>{put('appearance',value);applyLibraryAppearance();};
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
+  if(document.body.dataset.appAppearance==='system')applyLibraryAppearance();
+});
 function goLearningPage(page) {
   if(page!=='create')stop();
   invalidateExplanationRun();
@@ -516,7 +527,7 @@ function lessonLineTrail(parent,{pack,island,features}){
     const button=action(row,'',()=>openIsland(pack,island,features,{index:position}));
     if(position===index)button.setAttribute('aria-current','step');
     el(button,'span',String(position+1)).className='ri-learning-trail-marker';
-    el(button,'span',line.text).lang=line.language;
+    studyText(button,'span',line.text,line.tag||line.language);
   }
 }
 function library() {
@@ -627,9 +638,9 @@ function library() {
         for(const [key,record] of saved) {
           const card=el(starred,'article');
           card.className='saved-word';
-          el(card,'strong',record.word).lang=record.studyLanguage;
-          el(card,'p',record.sourceSentence).lang=record.studyLanguage;
-          if(record.meaning)el(card,'p',record.meaning);
+          studyText(card,'strong',record.word,record.studyLanguage);
+          studyText(card,'p',record.sourceSentence,record.studyLanguage);
+          if(record.meaning)studyText(card,'p',record.meaning,record.meaningLanguage);
           action(card,'Play source sentence',()=>previewVoice(record.sourceSentence,record.studyLanguage));
           action(card,'Remove star',async()=>{await storage('starred','delete',key);list()});
         }
@@ -773,20 +784,149 @@ function settingToggle(parent,label,key,on='on') {
   el(row,'span',label);
   const input=el(row,'input');
   input.type='checkbox';
+  input.setAttribute('role','switch');
   input.checked=readerSetting(key,on)==='on';
   input.onchange=()=>putReaderSetting(key,input.checked?'on':'off');
+  return input;
 }
-function settingRange(parent,label,key,fallback) {
+function rangeSetting(parent,label,{min,max,step=1,value,format,apply}) {
   const row=el(parent,'label');
   row.className='ri-setting-row';
-  el(row,'span',label);
-  const output=el(row,'output');
+  const caption=el(row,'span',label);
+  const output=el(row,'span');
+  output.className='ri-setting-value';
+  output.setAttribute('aria-hidden','true');
   const range=el(row,'input');
-  range.type='range';range.min=14;range.max=48;range.value=readerSetting(key,fallback);
-  function update(){output.value=range.value+' px';range.setAttribute('aria-valuetext',output.value);}
-  range.oninput=update;
-  range.onchange=()=>putReaderSetting(key,range.value);
+  range.type='range';
+  range.min=min;range.max=max;range.step=step;
+  range.dataset.displayControl='';
+  range.value=value;
+  const labelId='display-label-'+ ++displayLabelId;
+  caption.id=labelId;
+  range.setAttribute('aria-labelledby',labelId);
+  function update(){
+    output.textContent=format(Number(range.value));
+    range.setAttribute('aria-valuetext',output.textContent);
+  }
+  range.oninput=()=>{update();apply(Number(range.value));};
   update();
+  return {reset(value){range.value=value;update();}};
+}
+function settingRange(parent,label,key,fallback) {
+  return rangeSetting(parent,label,{
+    min:14,max:48,value:readerSetting(key,fallback),format:value=>value+' px',
+    apply:value=>{putReaderSetting(key,value);applyReaderTypeSizes();}
+  });
+}
+let displayLabelId=0;
+const displayDefaults={scale:100,bold:false,font:'system',japaneseFont:'system',reduceMotion:false};
+function typography() {
+  let saved;
+  try {saved=JSON.parse(get('typography','null'));} catch {}
+  return {
+    scale:Number.isInteger(saved?.scale)&&saved.scale>=85&&saved.scale<=200?saved.scale:100,
+    bold:saved?.bold===true,
+    font:saved?.font==='atkinson'?'atkinson':'system',
+    japaneseFont:saved?.japaneseFont==='biz'?'biz':'system',
+    reduceMotion:saved?.reduceMotion===true
+  };
+}
+function applyReaderTypeSizes() {
+  for(const [key,fallback] of [['size',30],['aid',21]]) {
+    const value=Number(readerSetting(key,fallback));
+    const pixels=value>=14&&value<=48?value:fallback;
+    document.documentElement.style.setProperty('--ri-reading-'+key,pixels/16+'rem');
+  }
+}
+function applyTypography(settings=typography()) {
+  const {scale,bold,font,japaneseFont,reduceMotion}=settings;
+  document.documentElement.style.setProperty('--ri-app-scale',scale/100);
+  Object.assign(document.body.dataset,{
+    studyBold:String(bold),appFont:font,japaneseFont,reduceMotion:String(reduceMotion)
+  });
+  applyReaderTypeSizes();
+}
+function studyText(parent,type,value,language) {
+  const node=el(parent,type,value);
+  if(language)node.lang=language;
+  node.dir='auto';
+  node.dataset.studyText='';
+  return node;
+}
+function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) {
+  let value=typography();
+  const m=messages;
+  function set(key,next) {
+    value={...value,[key]:next};
+    put('typography',JSON.stringify(value));
+    applyTypography(value);
+  }
+  const example=el(parent,'div');
+  example.className='ri-text-preview';
+  el(example,'p',m.textPreview||'Text preview');
+  const sample=selectedIslands()[0];
+  if(sample&&!japanese&&!compact) {
+    const item=sample.island.items[islandBookmark(sample.pack,sample.island)];
+    const form=forms(sample.pack,item).get('text');
+    studyText(example,'p',form.text,form.tag||form.language);
+  } else {
+    const line=studyText(example,'p','','ja');
+    const ruby=el(line,'ruby','日本語');
+    el(ruby,'rt','にほんご');
+    line.append('を読みます。');
+  }
+  studyText(example,'p','น้ำ เก้าอี้','th');
+  studyText(example,'p','درس ٣ — Island A (12:40)','ar');
+  const scale=rangeSetting(parent,m.appTextSize||'App text size',{
+    min:85,max:200,step:5,value:value.scale,format:number=>number+'%',apply:next=>set('scale',next)
+  });
+  const toggles={};
+  for(const [key,label] of [['bold',m.boldStudy||'Bold study text'],['reduceMotion',m.reduceMotion||'Reduce motion']]) {
+    const row=el(parent,'label');
+    row.className='ri-setting-row';
+    el(row,'span',label);
+    const input=el(row,'input');
+    input.type='checkbox';
+    input.setAttribute('role','switch');
+    input.checked=value[key];
+    input.onchange=()=>set(key,input.checked);
+    toggles[key]=input;
+  }
+  const font=settingChoice(parent,m.appFont||'App font',[
+    ['system',m.systemTheme||'System'],['atkinson','Atkinson Hyperlegible Next']
+  ],value.font,next=>set('font',next));
+  const japaneseFont=japanese||baseLanguage(selectedLanguage())==='ja'?
+    settingChoice(parent,m.japaneseFont||'Japanese font',[
+      ['system',m.systemTheme||'System'],['biz','BIZ UDPGothic']
+    ],value.japaneseFont,next=>set('japaneseFont',next)):null;
+  const bodySize=courseText?rangeSetting(parent,m.japaneseTextSize||'Japanese text size',{
+    min:30,max:68,step:2,value:courseText.size,format:number=>number+' px',apply:courseText.apply
+  }):null;
+  const sizes=!compact&&!courseText?[
+    settingRange(parent,m.original+' · '+(m.textSize||'Text size'),'size',30),
+    settingRange(parent,m.reading+' · '+(m.textSize||'Text size'),'aid',21)
+  ]:[];
+  const status=el(parent,'output');
+  status.className='ri-text-settings-status';
+  status.setAttribute('role','status');
+  action(parent,m.resetText||'Reset text preferences',()=>{
+    value={...displayDefaults};
+    put('typography',JSON.stringify(value));
+    scale.reset(value.scale);
+    font.value=value.font;
+    if(japaneseFont)japaneseFont.value=value.japaneseFont;
+    for(const [key,input] of Object.entries(toggles))input.checked=value[key];
+    if(courseText){
+      bodySize.reset(44);
+      courseText.apply(44);
+    }
+    if(sizes.length){
+      putReaderSetting('size',30);putReaderSetting('aid',21);
+      sizes[0].reset(30);sizes[1].reset(21);
+    }
+    applyTypography(value);
+    status.textContent=m.textReset||'Text preferences restored.';
+  }).dataset.resetText='';
 }
 function writingAssistance(parent) {
   const m=messages,ai=el(parent,'details');
@@ -840,12 +980,15 @@ function languageSettings(parent,{course=false}={}) {
     code=>put('mean:'+selectedLanguage(),code));
   interfaceLanguageControl(group,course?()=>window.RIRenderCourse?.():render);
 }
-window.RIMountSharedSettings=parent=>{
+window.RIMountSharedSettings=(parent,{compact=false,courseText}={})=>{
   messages=locales[get('ui','en')]||locales.en;
   const status=el(parent,'output');
   status.dataset.sharedSettingsNotice='';
-  languageSettings(parent,{course:true});
-  appearanceSetting(settingsSection(parent,'reading',messages.readingAppearance||messages.display),document.body.dataset.theme);
+  if(!compact)languageSettings(parent,{course:true});
+  const reading=settingsSection(parent,'reading',messages.readingAppearance||messages.display);
+  appearanceSetting(reading,document.body.dataset.theme);
+  mountTextSettings(reading,{japanese:true,compact,courseText});
+  if(compact)return;
   writingAssistance(settingsSection(parent,'analysis',messages.practice||messages.study));
   dictionarySettings(settingsSection(parent,'downloads',messages.downloads||messages.download));
   libraryDataActions(settingsSection(parent,'data',messages.yourData||messages.backup));
@@ -857,8 +1000,7 @@ function settingsView() {
   languageSettings(page);
   const reading=settingsSection(page,'reading',m.readingAppearance||m.display);
   appearanceSetting(reading);
-  settingRange(reading,m.original+' · '+(m.textSize||'Text size'),'size',30);
-  settingRange(reading,m.reading+' · '+(m.textSize||'Text size'),'aid',21);
+  mountTextSettings(reading);
   settingToggle(reading,m.highlight,'highlight');
   const installedForms=new Map();
   for(const {pack} of packs)for(const island of pack.islands)for(const item of island.items) {
@@ -1023,7 +1165,7 @@ function createView() {
         selectLine.setAttribute('aria-pressed',String(index===createDraft.selected));
         selectLine.setAttribute('aria-label',(index===createDraft.selected?'Selected sentence ':'Select sentence ')+(index+1));
       }
-      const sentence=el(card,'p',row.text);sentence.lang=createDraft.study;sentence.dir='auto';
+      const sentence=studyText(card,'p',row.text,createDraft.study);
       const voice=action(card,'Preview voice',()=>previewVoice(row.text,createDraft.study));
       voice.setAttribute('aria-label','Play sentence '+(index+1));
       if(active||paused){voice.title='Preview while keeping the current walk cue and bookmark.';voice.setAttribute('aria-description','The walk cue and bookmark are preserved; an active cue resumes after the preview.');const reason=el(card,'small','The walk cue and bookmark stay here. An active cue resumes after the preview.');reason.className='voice-preview-help';}
@@ -1260,8 +1402,8 @@ function showAnalysis(parent, item, analysis) {
     const rows=records.map(([key,record])=>({record,key})).filter(value=>value.record.studyLanguage===analysis.studyLanguage);
     if(!rows.length)el(saved,'p','No starred words yet.');
     for(const value of rows){
-      const row=el(saved,'article');el(row,'strong',value.record.word).lang=value.record.studyLanguage;
-      el(row,'p',value.record.sourceSentence).lang=value.record.studyLanguage;
+      const row=el(saved,'article');studyText(row,'strong',value.record.word,value.record.studyLanguage);
+      studyText(row,'p',value.record.sourceSentence,value.record.studyLanguage);
       if(value.record.meaning)el(row,'p',value.record.meaning);
       action(row,'Play source sentence',()=>previewVoice(value.record.sourceSentence,value.record.studyLanguage));
       action(row,'Remove star',async()=>{await storage('starred','delete',value.key);row.remove();const toggle=[...parent.querySelectorAll('.analysis-detail button')].find(button=>button.textContent==='Remove star');if(toggle)toggle.textContent='Star word with source sentence';if(!saved.querySelector('article'))el(saved,'p','No starred words yet.');});
@@ -1465,11 +1607,9 @@ function display(parent,area,span,reveal=false) {
     const form = all.get(key);
     if(key.startsWith('@') && key!==meaning() || span && !span[key]) continue;
     if(key!==first && !enabled(area,key,form) && !(reveal && key===meaning())) continue;
-    const row = el(parent,'p');
-    row.dir='auto';
-    row.lang=form.tag||form.language;
+    const row = studyText(parent,'p',undefined,form.tag||form.language);
     row.dataset.readingForm=key;
-    row.style.fontSize=readerSetting(key===first?'size':'aid',key===first?30:21)+'px';
+    row.dataset.readingSize=key===first?'size':'aid';
     if(area!=='line') {
       row.textContent=span?form.text.slice(...span[key]):form.text;
       continue;
@@ -1666,7 +1806,8 @@ function reader() {
   position.ariaLabel=m.line+' '+position.value+' / '+position.max;
   if(state.reviewRound)el(card,'p',(state.reviewRound.position+1)+' / '+state.reviewRound.entries.length).className='ri-learning-stats';
   if(state.review&&!state.answer) {
-    el(card,'p',(all.get(meaning())||all.get('text')).text).dir='auto';
+    const cardForm=all.get(meaning())||all.get('text');
+    studyText(card,'p',cardForm.text,cardForm.tag||cardForm.language);
     action(card,m.show,()=>{state.answer=true;render()});
   } else {
     display(card,'line');
@@ -1724,7 +1865,8 @@ function reader() {
   }
   const nav=el(surface,'section');
   if(!state.reviewRound) {
-    action(nav,'←',()=>move(-1));
+    const previous=action(nav,'←',()=>move(-1));
+    previous.ariaLabel=m.previous||'Previous line';
     action(nav,m.next,()=>move(1));
   }
   if(state.features.includes('review')&&!state.reviewRound) action(nav,state.review?m.close:m.review,()=>{
@@ -1744,9 +1886,7 @@ function reader() {
     put(main,key);render();
   }).ariaLabel=m.original;
   for(const key of ['size','aid']) {
-    const range=field(options,key==='size'?m.original:m.reading,readerSetting(key,key==='size'?30:21));
-    range.type='range';range.min=14;range.max=48;
-    range.onchange=()=>{putReaderSetting(key,range.value);render()};
+    settingRange(options,key==='size'?m.original:m.reading,key,key==='size'?30:21);
   }
   function toggle(parent,key,label) {
     const input=field(parent,label);

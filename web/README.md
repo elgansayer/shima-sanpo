@@ -22,6 +22,22 @@ The Japanese course is cached when a learner first opens it. Dictionaries load
 when used or downloaded, and previously cached learning material stays on the
 device through a shell update. Online navigation requests the latest shell.
 
+## Text and display
+
+The browser library and Japanese course use the same text size, weight, font
+and motion preferences. Text settings can also be opened inside the Japanese
+player while listening. Regular weight preserves previous rendering.
+Resetting text leaves appearance, playback and progress intact. Japanese
+course line size still round-trips in the existing course backup. The new
+browser display preferences stay on this device.
+
+The optional Atkinson Hyperlegible Next and BIZ UDPGothic faces are WOFF2
+copies of this repository's OFL fonts in `android/app/src/main/res/font/`.
+Refresh the browser copies using FontTools 4.61.1's `fontTools.ttLib.woff2
+compress` command and keep the original OFL notices beside the assets.
+The fonts load on selection. The site caches them when possible and uses the
+system fallback while they load or when they are unavailable offline.
+
 If startup island storage fails, Create remains available for local manual
 editing. Saving reports the storage error, and **Retry island loading** retries
 the library connection.

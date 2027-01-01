@@ -7,6 +7,7 @@ const dictionaryCacheName = 'shima-dictionaries-v1';
 const coursePath = urlFor('./course/ja.js').pathname;
 const dictionaryPath = urlFor('./dictionary/').pathname;
 const buildFiles = [/* __BUILD_ASSETS__ */];
+const optionalFiles = [/* __OPTIONAL_ASSETS__ */];
 const shellFiles = ['./index.html', ...buildFiles];
 
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -84,6 +85,15 @@ self.addEventListener('fetch', event => {
     event.respondWith(navigate(event.request));
   } else if(url.pathname === coursePath) {
     event.respondWith(loadCourse(event.request));
+  } else if(optionalFiles.some(path => urlFor(path).href === url.href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(shellName).catch(() => null);
+      const cached = await cache?.match(event.request);
+      if(cached)return cached;
+      const response = await fetch(event.request);
+      if(response.ok)await cache?.put(event.request,response.clone()).catch(() => {});
+      return response;
+    })());
   } else if(buildFiles.some(path => urlFor(path).href === url.href)) {
     event.respondWith((async () => {
       const cache = await caches.open(shellName);

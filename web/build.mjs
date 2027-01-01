@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const read = name => fs.readFileSync(path.join(root,name),'utf8');
 let html = read('src/page.html');
-const css = ['ui-tokens','style','builder','journey','academy','kanji','library','library-detail','language-chooser','course','learning-shell','learning-pages','learning-settings','learning-reader'].map(n=>read('src/'+n+'.css')).join('\n');
+const css = ['ui-tokens','style','builder','journey','academy','kanji','library','library-detail','language-chooser','course','learning-shell','learning-pages','learning-settings','learning-reader','display'].map(n=>read('src/'+n+'.css')).join('\n');
 html = html.replace('@@STYLE@@', () => '<style>\n'+css+'\n</style>');
 const [fields,...rows] = read('locales/interface.txt').trim().split('\n').map(line=>line.split('|'));
 const locales = Object.fromEntries(rows.map(row=>{
@@ -21,6 +21,10 @@ const assets = [
   'icon.png','island_day.webp','island_night.webp','otter_boat.webp','otter_book.webp',
   'nunito-latin.woff2','nunito-latin-ext.woff2','nunito-cyrillic.woff2','nunito-cyrillic-ext.woff2',
   'nunito-vietnamese.woff2','nunito-OFL.txt'
+];
+const optionalAssets = [
+  'atkinson-hyperlegible-next.woff2','atkinson-hyperlegible-next-OFL.txt',
+  'biz-udpgothic-regular.woff2','biz-udpgothic-bold.woff2','biz-udpgothic-OFL.txt'
 ];
 const dictionarySource = path.resolve(root,'..','dictionary');
 const dictionaryShell = ['manifest.json','ja-teaching.json','packs/index.json','packs/ja-jmdict-common.jsonl.gz'];
@@ -49,15 +53,16 @@ fs.mkdirSync(path.join(dist,'assets'),{recursive:true});
 fs.mkdirSync(path.join(dist,'course'),{recursive:true});
 fs.writeFileSync(path.join(dist,'index.html'),html);
 fs.writeFileSync(path.join(dist,'course','ja.js'),bundledCourse);
-for(const name of assets) fs.copyFileSync(path.join(root,'assets',name),path.join(dist,'assets',name));
+for(const name of [...assets,...optionalAssets]) fs.copyFileSync(path.join(root,'assets',name),path.join(dist,'assets',name));
 const workerTemplate = read('src/worker.js');
 const versionHash = createHash('sha256').update(html).update(courseVersion).update(workerTemplate);
-for(const name of assets) versionHash.update(fs.readFileSync(path.join(root,'assets',name)));
+for(const name of [...assets,...optionalAssets]) versionHash.update(fs.readFileSync(path.join(root,'assets',name)));
 for(const name of dictionaryShell) versionHash.update(fs.readFileSync(path.join(dictionarySource,name)));
 const version = versionHash.digest('hex').slice(0,16);
 const shellAssets = assets.map(name=>'./assets/'+name);
 const worker = workerTemplate.replace('__BUILD_VERSION__',version)
-  .replace('/* __BUILD_ASSETS__ */',shellAssets.map(url=>JSON.stringify(url)).join(','));
+  .replace('/* __BUILD_ASSETS__ */',shellAssets.map(url=>JSON.stringify(url)).join(','))
+  .replace('/* __OPTIONAL_ASSETS__ */',optionalAssets.map(name=>JSON.stringify('./assets/'+name)).join(','));
 fs.writeFileSync(path.join(dist,'worker.js'),worker);
 const dictionaryTarget = path.join(dist,'dictionary');
 fs.mkdirSync(path.join(dictionaryTarget,'packs'),{recursive:true});
