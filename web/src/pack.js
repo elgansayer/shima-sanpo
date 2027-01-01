@@ -11,7 +11,7 @@
   const trimSpaces = v => v.replace(/^ +| +$/g, '');
   const APP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
   const ID = /^[A-Za-z0-9_-]{1,128}$/;
-  const ISLAND_ID = /^[-a-zA-Z0-9_]{1,90}$/;
+  const MAX_ISLAND_ID_LENGTH = 90;
   const SENTENCE_ID = /^[-a-zA-Z0-9_]{1,100}$/;
   const LANGUAGE = /^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$/;
   const PLACEHOLDER_GLOSS = ['Your phrase', 'Part of your sentence'];
@@ -94,7 +94,10 @@
       if (island.kana) out.kana = island.kana;
       if (island.description) out.description = island.description;
       if (island.level) out.level = island.level;
-      if (island.track === 'personal' && isColour(island.color)) out.extra = {[APP.id]:{color:island.color}};
+      const extra = {};
+      if (island.track === 'personal' && isColour(island.color)) extra.color = island.color;
+      if (island.packSource) extra.packSource = island.packSource;
+      if (Object.keys(extra).length) out.extra = {[APP.id]:extra};
       out.items = sentences.map(item);
       return out;
     });
@@ -176,16 +179,20 @@
   const originKey = ({app, id}) => app + ':' + id;
   const itemOrigin = (it, app) => cleanOrigin(it.origin) || {app, id:it.id};
   const sentenceOrigin = s => cleanOrigin(s.origin) || {app:APP.id, id:s.id};
-  function islandIdFor(source, items, islands, sentences, builtinIslandIds) {
+  function islandIdFor(source, island, islands, sentences, builtinIslandIds, sourceIds) {
     const own = source.app === APP.id;
+    const {items} = island;
     const reserved = id => id === 'saved' || builtinIslandIds.has(id);
     const known = islands.find(i => i.packSource?.app === source.app && i.packSource.id === source.id);
     if (known) return known.id;
 
-    if (own && ISLAND_ID.test(source.id) && !reserved(source.id)) {
+    if (own && source.id.length <= MAX_ISLAND_ID_LENGTH && !reserved(source.id)) {
       const local = islands.find(i => i.id === source.id);
-      if (local && !local.packSource && source.id.length < 90) return local.id;
-      if (local) {
+      if (local && !local.packSource && source.id.length < MAX_ISLAND_ID_LENGTH) return local.id;
+      const hasSourceInPack = local?.packSource?.app === APP.id && sourceIds.has(local.packSource.id);
+      if (local && !hasSourceInPack) {
+        const exportedSource = cleanOrigin(island.extra?.[APP.id]?.packSource);
+        if (exportedSource && local.packSource && originKey(exportedSource) === originKey(local.packSource)) return local.id;
         // An older ID at the limit may have been truncated. Match both the local line ID and its
         // identity. An island already linked to another source needs explicit re-export provenance.
         const reexported = new Map();
@@ -198,11 +205,11 @@
       }
     }
 
-    let base = (own ? source.id : source.app + '-' + source.id).slice(0, 90);
-    if (reserved(base)) base = ('my-' + base).slice(0, 90);
+    let base = (own ? source.id : source.app + '-' + source.id).slice(0, MAX_ISLAND_ID_LENGTH);
+    if (reserved(base)) base = ('my-' + base).slice(0, MAX_ISLAND_ID_LENGTH);
     const previous = islands.find(i => i.id === base);
     // Older imports saved line provenance but did not save the island's source ID.
-    if (previous && !previous.packSource && base.length < 90) {
+    if (previous && !previous.packSource && base.length < MAX_ISLAND_ID_LENGTH) {
       const origins = new Set(items.map(it => originKey(itemOrigin(it, source.app))));
       if (sentences.some(s => s.islandId === base && s.origin?.app === source.app &&
         origins.has(originKey(s.origin)))) return base;
@@ -211,7 +218,7 @@
     if (!taken.has(base) && !reserved(base)) return base;
     for (let n = 2; ; n++) {
       const suffix = '-' + n;
-      const candidate = base.slice(0, 90 - suffix.length) + suffix;
+      const candidate = base.slice(0, MAX_ISLAND_ID_LENGTH - suffix.length) + suffix;
       if (!taken.has(candidate) && !reserved(candidate)) return candidate;
     }
   }
@@ -237,9 +244,10 @@
     const skipped = [];
     let added = 0, updated = 0, lines = 0;
     const own = pack.app.id === APP.id;
+    const sourceIds = new Set(pack.islands.map(i => i.id));
     for (const src of pack.islands) {
       const source = {app:pack.app.id, id:src.id};
-      const islandId = islandIdFor(source, src.items, islands, sentences, builtinIslandIds);
+      const islandId = islandIdFor(source, src, islands, sentences, builtinIslandIds, sourceIds);
       const name = [src.name, src.kana, pack.app.name + ' island'].map(v => visible(v, 120)).find(Boolean) || 'Imported island';
       const rows = [];
       for (const it of src.items) {

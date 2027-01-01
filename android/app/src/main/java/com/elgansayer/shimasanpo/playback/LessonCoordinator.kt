@@ -201,8 +201,9 @@ class LessonCoordinator(
             val keep = engine.state.value.line?.id ?: s.walk.id
             val r = p.path(s.walk, inputs(s), keep)
             if (r.lines.isEmpty()) { engine.load(r, linePlanner(s, n), s.speed, 0, play = false); return }
-            if (engine.refreshRoute(r)) {
-                if (pk != oldPlan) engine.replan(linePlanner(s, n), s.speed)
+            val same = engine.hasSameRoute(r)
+            if (same) {
+                if (pk == oldPlan) engine.refreshRoute(r) else engine.replan(linePlanner(s, n), s.speed, r)
                 return
             }
             val at = r.indexOf(keep ?: "").takeIf { it >= 0 } ?: r.at.takeIf { it >= 0 } ?: r.lines.lastIndex

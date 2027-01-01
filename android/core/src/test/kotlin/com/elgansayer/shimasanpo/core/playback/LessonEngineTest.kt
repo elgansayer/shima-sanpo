@@ -177,6 +177,75 @@ class LessonEngineTest {
         assertEquals(0, rig.engine.state.value.visibleIndex)
     }
 
+    @Test fun refreshingRenamedIslandsKeepsPausedProgressAndReplacesQueuedTitles() = runTest {
+        val walk = guided.copy(announce = true, gap = 0)
+        val template = catalog.courseIslands.first()
+        val first = template.copy(id = "personal-1", name = "Old name", track = "personal", number = null, custom = true)
+        val next = first.copy(id = "personal-2", name = "Old next name")
+        val line = catalog.builtinLines(template.id).first().copy(id = "personal-line-1", islandId = first.id, custom = true)
+        val nextLine = line.copy(id = "personal-line-2", islandId = next.id)
+        val inputs = RouteInputs(customIslands = listOf(first, next), customSentences = listOf(line, nextLine))
+        val routes = RoutePlanner(catalog)
+        val rig = Rig(this, walk, routes.path(walk, inputs, line.id))
+        rig.load()
+        advanceTimeBy(50 + dur(first.name) + dur(line.ttsText) + dur(line.english) + 1_234); runCurrent()
+        rig.engine.pause()
+        val paused = rig.engine.state.value
+        val pausedItem = rig.sink.currentItem
+        val queuedTitle = rig.sink.queue.first { it.id.contains(".s.1.0.") }
+        assertTrue(paused.inGap)
+        assertEquals(1_234L, rig.engine.positionInItemMs())
+
+        val renamed = first.copy(name = "Morning walk")
+        val renamedNext = next.copy(name = "Evening walk")
+        val updated = routes.path(walk, inputs.copy(customIslands = listOf(renamed, renamedNext)), line.id)
+        rig.engine.refreshRoute(updated)
+        assertEquals(paused.copy(island = renamed), rig.engine.state.value)
+        assertEquals(pausedItem, rig.sink.currentItem)
+        assertEquals(1_234L, rig.engine.positionInItemMs())
+        assertFalse(rig.sink.queue.contains(queuedTitle))
+
+        rig.engine.play()
+        advanceTimeBy(walk.answer - 1_234 + dur(line.ttsText) + 1); runCurrent()
+        assertEquals(nextLine.id, rig.engine.state.value.line?.id)
+        assertEquals(renamedNext.name, rig.engine.state.value.clip?.text)
+        assertEquals(listOf(Phase.MODEL, Phase.FINISH), rig.rec.heard.map { it.phase })
+        assertFalse(rig.sink.starts().any { it.id == queuedTitle.id })
+
+        rig.engine.jumpTo(0)
+        assertEquals(renamed.name, rig.engine.state.value.clip?.text)
+        rig.engine.pause()
+    }
+
+    @Test fun refreshingAtZeroOffsetReplacesThePreparedTitleBeforeItPlays() = runTest {
+        val walk = guided.copy(announce = true)
+        val r = route(walk, scope = WalkScope.ISLAND)
+        val island = r.islands.single()
+        val rig = Rig(this, walk, r)
+        rig.load(play = false)
+        advanceTimeBy(500); runCurrent()
+        // Select the prepared title without letting any of it play.
+        rig.engine.play()
+        rig.engine.pause()
+        val prepared = rig.sink.currentItem
+        assertNotNull(prepared)
+        assertEquals(Phase.TITLE, rig.engine.state.value.clip?.phase)
+        assertEquals(0L, rig.engine.positionInItemMs())
+
+        val renamed = island.copy(name = "Morning walk")
+        val section = r.sections.getValue(island.id).copy(island = renamed)
+        rig.engine.refreshRoute(r.copy(islands = listOf(renamed), sections = mapOf(island.id to section), root = renamed))
+        assertEquals(EngineStatus.PAUSED, rig.engine.state.value.status)
+        assertEquals(ClipPlanner.title(renamed), rig.engine.state.value.clip?.text)
+
+        rig.engine.play()
+        advanceTimeBy(51); runCurrent()
+        assertEquals(ClipPlanner.title(renamed), rig.engine.state.value.clip?.text)
+        assertTrue(rig.sink.currentItem != null && rig.sink.currentItem != prepared)
+        assertTrue(rig.rec.heard.isEmpty())
+        rig.engine.pause()
+    }
+
     @Test fun skipDuringFinalSilenceMovesToTheNextLineWithoutDuplicateCredit() = runTest {
         val r = route(guided)
         val rig = Rig(this, guided, r)

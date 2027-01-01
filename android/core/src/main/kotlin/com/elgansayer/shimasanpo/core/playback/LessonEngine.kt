@@ -187,7 +187,8 @@ class LessonEngine(
     }
 
     /** Applies a routine or speed change without losing the current line (restarts the line). */
-    fun replan(planner: LinePlanner, speed: Float) {
+    fun replan(planner: LinePlanner, speed: Float, route: Route? = this.route) {
+        this.route = route
         this.planner = planner
         this.speed = speed
         revision++
@@ -195,6 +196,49 @@ class LessonEngine(
         if (r.lines.isEmpty()) return
         val at = visibleIndex().coerceAtLeast(0)
         reposition(at, 0, playRequested && !done)
+    }
+
+    /** Whether a route can replace the current one without moving or reordering lines. */
+    fun hasSameRoute(newRoute: Route): Boolean {
+        val old = route ?: return false
+        return old.lines.size == newRoute.lines.size && old.lines.indices.all { i ->
+            old.lines[i].id == newRoute.lines[i].id && old.lines[i].islandId == newRoute.lines[i].islandId
+        }
+    }
+
+    /** Refreshes the same ordered lines and updates any stale queued titles. */
+    fun refreshRoute(newRoute: Route): Boolean {
+        if (!hasSameRoute(newRoute)) return false
+        route = newRoute
+        val p = planner
+        val staleTitle = if (done || p == null) null else (appended.values.asSequence() + pending.asSequence()).firstOrNull { item ->
+            !item.isGap && item.clip.phase == Phase.TITLE &&
+                (item !== current || (!playRequested && sink.currentItemPositionMs() == 0L)) &&
+                p.clips(newRoute, item.lineIndex, starting = item.lineIndex == runStartIndex)
+                    .getOrNull(item.clipIndex) != item.clip
+        }
+        if (staleTitle == null) {
+            publish()
+            return true
+        }
+
+        // Titles open their lines. Rebuild from the first stale title and keep earlier audio.
+        cancelRendering()
+        generation++
+        val replacesVisibleTitle = staleTitle.lineIndex == visibleIndex() && (current == null || current === staleTitle)
+        if (current === staleTitle) {
+            sink.clear()
+            current = null
+        } else if (staleTitle.id in appended) {
+            sink.discardQueuedFrom(staleTitle.id)
+        }
+        appended.entries.removeAll { it.value.lineIndex >= staleTitle.lineIndex }
+        pending.removeAll { it.lineIndex >= staleTitle.lineIndex }
+        timelineClosed = false
+        planLine(staleTitle.lineIndex)
+        if (replacesVisibleTitle) publish(clip = pending.firstOrNull()?.clip) else publish()
+        startRendering()
+        return true
     }
 
     /** Swaps the route (scope or personal islands changed) keeping the current line if present. */
@@ -205,17 +249,6 @@ class LessonEngine(
         if (newRoute.lines.isEmpty()) { reset(EngineStatus.ENDED); return }
         val idx = keepId?.let { newRoute.indexOf(it) }?.takeIf { it >= 0 } ?: fallbackIndex.coerceIn(0, newRoute.lines.size - 1)
         reposition(idx, 0, playRequested && !done)
-    }
-
-    /** Refreshes learner edits without resetting the current clip when the route order is unchanged. */
-    fun refreshRoute(newRoute: Route): Boolean {
-        val old = route ?: return false
-        if (old.lines.size != newRoute.lines.size || old.lines.indices.any { i ->
-            old.lines[i].id != newRoute.lines[i].id || old.lines[i].islandId != newRoute.lines[i].islandId
-        }) return false
-        route = newRoute
-        publish()
-        return true
     }
 
     // ---------------------------------------------------------------- commands

@@ -239,6 +239,10 @@ class ProductFlowTest {
         rule.onNodeWithText("Edit as list").performClick()
         input(rule.activity.getString(R.string.lib_lines), "帰ったら電話してね。 | Call me when you get back.\n駅で待っています。")
         input(rule.activity.getString(R.string.lib_title), "Call when you are back")
+        // Local analysis runs off the UI thread; wait for the preview to list its spans.
+        rule.waitUntil(20_000) {
+            rule.onAllNodesWithText("Tap a word or grammar phrase for details.").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Tap a word or grammar phrase for details."))
         rule.onNodeWithText("Tap a word or grammar phrase for details.").assertIsDisplayed()
         rule.onNodeWithText("たら · grammar").performScrollTo().assertIsDisplayed().performClick()
@@ -275,7 +279,9 @@ class ProductFlowTest {
         assertEquals(activeCue?.line, StudySpeech.state.value.cue?.line)
         assertEquals(activeCue?.form, StudySpeech.state.value.cue?.form)
         assertEquals(activeCue?.speech?.text, StudySpeech.state.value.cue?.speech?.text)
-        rule.onNodeWithText("Explore sentence").performScrollTo().assertIsDisplayed().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Explore sentence").performScrollTo().assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
         rule.waitFor("Close")
         rule.onNodeWithText("Close").performClick()
         assertTrue(StudySpeech.state.value.paused)

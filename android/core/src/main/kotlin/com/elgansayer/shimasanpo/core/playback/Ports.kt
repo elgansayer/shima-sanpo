@@ -68,6 +68,8 @@ enum class PauseReason { USER, SLEEP_TIMER, FOCUS_LOSS_TRANSIENT, FOCUS_LOSS, NO
 interface AudioSink {
     var listener: SinkListener?
     fun append(items: List<SinkItem>)
+    /** Removes the queued suffix starting at [id] while keeping the current item and its position. */
+    fun discardQueuedFrom(id: String)
     /** Removes everything and stops output. No natural end events are produced. */
     fun clear()
     fun play()
