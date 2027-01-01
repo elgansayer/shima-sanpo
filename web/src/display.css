@@ -184,3 +184,9 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
     min-inline-size: 0;
   }
 }
+
+@media (max-height: 400px) and (orientation: landscape) and (max-width: 899px) {
+  body[data-ri-view] :is(#app,#library) .ri-course-nav {
+    position: static;
+  }
+}

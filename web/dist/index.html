@@ -2769,6 +2769,12 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
   }
 }
 
+@media (max-height: 400px) and (orientation: landscape) and (max-width: 899px) {
+  body[data-ri-view] :is(#app,#library) .ri-course-nav {
+    position: static;
+  }
+}
+
 </style></head><body data-ri-view="library">
 <div id="app" hidden></div><div id="overlay"></div><div class="toast" id="toast" role="status" aria-live="polite"></div><noscript>This app needs JavaScript to run.</noscript>
 
@@ -3064,7 +3070,7 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
   }
   const visible = (v, max) => {
     const text = typeof v === 'string' ? trimSpaces(v.replace(SPACE, ' ')).normalize('NFC') : '';
-    return text && text.length <= max && !HAN.test(text) && !UNSAFE.test(text) ? text : '';
+    return text && text.length <= max && !UNSAFE.test(text) ? text : '';
   };
   const englishOf = t => t.en ?? Object.entries(t).find(([k]) => k.startsWith('en-'))?.[1];
 
@@ -3109,7 +3115,8 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
         tokens.forEach((token, j) => {
           const t = given?.[j];
           if (t) {
-            if (visible(t.romaji, 300)) token.romaji = visible(t.romaji, 300);
+            const romaji = visible(t.romaji, 300);
+            if (romaji && !HAN.test(romaji)) token.romaji = romaji;
             if (visible(t.gloss, 500)) token.meaning = visible(t.gloss, 500);
             if (visible(t.pos, 80)) token.pos = visible(t.pos, 80);
             if (HAN.test(t.surface || '') && str(t.surface, 500)) token.tts = t.surface;
@@ -3398,8 +3405,10 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
   const VERSION = 'local-analysis-v1';
   const manifests = new Map();
   const dictionaries = new Map();
+  const dictionaryRequests = new Map();
   const teaching = new Map();
   const analyses = new Map();
+  let dictionaryGeneration=0;
   let optionalIndex = null;
   const bundled = location.protocol === 'capacitor:';
   const normalise = (value, language) => String(value || '').normalize('NFKC').toLocaleLowerCase(language || 'en');
@@ -3473,6 +3482,20 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
   async function loadDictionary(language, meaningLanguage) {
     const key = language+':'+meaningLanguage;
     if (dictionaries.has(key)) return dictionaries.get(key);
+    if (dictionaryRequests.has(key)) return dictionaryRequests.get(key);
+    const request=readDictionary(language,meaningLanguage).then(dictionary=>{
+      if(dictionary&&dictionaryRequests.get(key)===request) {
+        dictionaries.set(key,dictionary);
+        while(dictionaries.size>4)dictionaries.delete(dictionaries.keys().next().value);
+      }
+      return dictionary;
+    });
+    dictionaryRequests.set(key,request);
+    try {return await request;}
+    finally {if(dictionaryRequests.get(key)===request)dictionaryRequests.delete(key);}
+  }
+
+  async function readDictionary(language,meaningLanguage) {
     const info = await manifest(language, meaningLanguage);
     if (!info || typeof DecompressionStream !== 'function') return null;
     const response = await asset(assetUrl(info.path),language==='ja');
@@ -3521,9 +3544,15 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
       if (pending.trim()) throw new Error('Dictionary pack ends with an incomplete record.');
     } finally { reader.releaseLock(); }
     if (count !== info.entryCount||expandedBytes!==info.uncompressedBytes) throw new Error('Dictionary pack size or entry count does not match its manifest.');
-    dictionaries.set(key,bySurface);
-    while (dictionaries.size > 4) dictionaries.delete(dictionaries.keys().next().value);
     return bySurface;
+  }
+
+  function invalidateDictionary(language,meaningLanguage) {
+    const key=language+':'+meaningLanguage;
+    dictionaries.delete(key);
+    dictionaryRequests.delete(key);
+    dictionaryGeneration++;
+    analyses.clear();
   }
 
   async function downloadDictionary(language, meaningLanguage='en') {
@@ -3541,8 +3570,7 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
       const cache = await caches.open('shima-dictionaries-v1');
       await cache.put(url,new Response(bytes,{headers:{'Content-Type':'application/gzip'}}));
     } catch { throw new Error('This browser cannot save an offline dictionary pack.'); }
-    dictionaries.delete(language+':'+meaningLanguage);
-    analyses.clear();
+    invalidateDictionary(language,meaningLanguage);
     return {available:true,installed:true,bytes:bytes.byteLength,manifest:info};
   }
 
@@ -3554,8 +3582,7 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
       const cache=await caches.open('shima-dictionaries-v1');
       await cache.delete(assetUrl(info.path));
     } catch {}
-    dictionaries.delete(language+':'+meaningLanguage);
-    analyses.clear();
+    invalidateDictionary(language,meaningLanguage);
     return true;
   }
 
@@ -3694,11 +3721,13 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
     const sentence = String(text || '');
     const key = keyFor(sentence,studyLanguage,meaningLanguage);
     if (analyses.has(key)) return analyses.get(key);
+    const generation=dictionaryGeneration;
     const tokens = segments(sentence,studyLanguage);
     let dictionary = null, entries = [];
     try { dictionary = await loadDictionary(studyLanguage,meaningLanguage); } catch { dictionary = null; }
     const enriched = enrichedTokens(sentence,tokens,dictionary,studyLanguage);
     if (studyLanguage === 'ja') entries = await grammar(studyLanguage);
+    if(generation!==dictionaryGeneration)return analyze(sentence,studyLanguage,meaningLanguage);
     const result = {version:VERSION,sentence,studyLanguage,meaningLanguage,tokens:enriched,phrases:phraseSpans(sentence,studyLanguage,entries,tokens),teaching:entries,dictionaryAvailable:!!dictionary,aiSupported:true};
     analyses.set(key,result);
     while (analyses.size > 256) analyses.delete(analyses.keys().next().value);
@@ -7905,8 +7934,9 @@ window.RIWalk = (() => {
   function exportPack(mine){const pack=islandPack(mine);if(!pack.islands.length){toast(mine?'You have no personal islands to export yet.':'This island has no sentences to export yet.');return;}exportFile(mine?'Renshuu-Islands-my-islands.island-pack.json':'Renshuu-Islands-'+RIPack.fileName(island().id)+'.island-pack.json','application/json',RIPack.stringify(pack),false);}
   function packSummary(r){const parts=[];if(r.added)parts.push(`${r.added} new island${r.added===1?'':'s'}`);if(r.updated)parts.push(`${r.updated} updated`);return `Island pack imported: ${parts.join(', ')}, ${r.lines} sentence${r.lines===1?'':'s'}.`+(r.skipped.length?` ${r.skipped.length} skipped. ${r.skipped[0]}`:'');}
   function importPack(){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{const file=input.files[0];if(!file)return;if(file.size>24*1024*1024){toast('That island pack is too large. Choose a file smaller than 24 MB.');return;}try{const pack=RIPack.parse(await file.text());const r=RIPack.merge(pack,{customIslands:S.customIslands,customSentences:S.customSentences,builtinIslandIds:new Set(D.islands.map(i=>i.id)),builtinSentenceIds:new Set([...D.sentences.map(x=>x.id),...D.monologues.flatMap(story=>story.lines.map((_,index)=>storySentenceId(story,index)))]),validateSentence,romanise:RIRomanise});S.customIslands=r.customIslands;S.customSentences=r.customSentences;ui.hub='personal';save();render();toast(packSummary(r));}catch(e){toast(e.message||'This island pack could not be imported. Nothing was changed.');}};input.click();}
-  function safeVisible(value,max=1000){if(typeof value!=='string'||value.length>max||HAN.test(value)||/[<>]/.test(value))throw new Error('The backup contains invalid visible text. Only kana and plain English are allowed.');return value;}
-  function validateSentence(s,islandIds){if(!s||typeof s!=='object'||!/^[-a-zA-Z0-9_]{1,100}$/.test(s.id)||!islandIds.has(s.islandId))throw new Error('The backup has an invalid sentence.');if(!Array.isArray(s.tokens)||s.tokens.length<1||s.tokens.length>50)throw new Error('A sentence has an invalid word list.');const tokens=s.tokens.map(t=>{if(!t||!KANA.test(t.kana)||String(t.kana).length>250)throw new Error('Japanese words must contain kana only.');return {kana:t.kana,romaji:safeVisible(t.romaji||'',300),pos:safeVisible(t.pos||'word',80),meaning:safeVisible(t.meaning||'',500),tts:typeof t.tts==='string'&&t.tts.length<=500?t.tts:t.kana};});if(!Number.isInteger(s.blankIndex)||s.blankIndex<0||s.blankIndex>=tokens.length||!Array.isArray(s.distractors)||s.distractors.length<1||s.distractors.length>8)throw new Error('A sentence has invalid practice options.');const distractors=[...new Set(s.distractors.map(x=>{if(typeof x!=='string'||!KANA.test(x)||x.length>250)throw new Error('Practice options must use kana.');return x;}))].filter(x=>x!==tokens[s.blankIndex].kana);if(!distractors.length)throw new Error('A sentence needs a distinct practice option.');return{id:s.id,islandId:s.islandId,english:safeVisible(s.english,1000),ttsText:typeof s.ttsText==='string'&&s.ttsText.length<=2000?s.ttsText:tokens.map(t=>t.kana).join('')+'。',blankIndex:s.blankIndex,distractors,patternNote:safeVisible(s.patternNote||'',1000),tokens,level:RI_BOOK.levels.includes(s.level)?s.level:'N5',...provenance(s)};}
+  function safeVisible(value,max=1000){if(typeof value!=='string'||value.length>max||/[<>]/.test(value))throw new Error('The backup contains invalid visible text.');return value;}
+  function safeRomaji(value){const text=safeVisible(value,300);if(HAN.test(text))throw new Error('The backup contains invalid romaji.');return text;}
+  function validateSentence(s,islandIds){if(!s||typeof s!=='object'||!/^[-a-zA-Z0-9_]{1,100}$/.test(s.id)||!islandIds.has(s.islandId))throw new Error('The backup has an invalid sentence.');if(!Array.isArray(s.tokens)||s.tokens.length<1||s.tokens.length>50)throw new Error('A sentence has an invalid word list.');const tokens=s.tokens.map(t=>{if(!t||!KANA.test(t.kana)||String(t.kana).length>250)throw new Error('Japanese words must contain kana only.');return {kana:t.kana,romaji:safeRomaji(t.romaji||''),pos:safeVisible(t.pos||'word',80),meaning:safeVisible(t.meaning||'',500),tts:typeof t.tts==='string'&&t.tts.length<=500?t.tts:t.kana};});if(!Number.isInteger(s.blankIndex)||s.blankIndex<0||s.blankIndex>=tokens.length||!Array.isArray(s.distractors)||s.distractors.length<1||s.distractors.length>8)throw new Error('A sentence has invalid practice options.');const distractors=[...new Set(s.distractors.map(x=>{if(typeof x!=='string'||!KANA.test(x)||x.length>250)throw new Error('Practice options must use kana.');return x;}))].filter(x=>x!==tokens[s.blankIndex].kana);if(!distractors.length)throw new Error('A sentence needs a distinct practice option.');return{id:s.id,islandId:s.islandId,english:safeVisible(s.english,1000),ttsText:typeof s.ttsText==='string'&&s.ttsText.length<=2000?s.ttsText:tokens.map(t=>t.kana).join('')+'。',blankIndex:s.blankIndex,distractors,patternNote:safeVisible(s.patternNote||'',1000),tokens,level:RI_BOOK.levels.includes(s.level)?s.level:'N5',...provenance(s)};}
   function provenance(s) {
     const out={}, origin=RIPack.cleanOrigin(s.origin), context=RIPack.cleanContext(s.context);
     const addedAt=RIPack.cleanAddedAt(s.addedAt), packExtensions=RIPack.cleanPackExtensions(s.packExtensions);
@@ -8948,11 +8978,11 @@ function rememberIsland() {
   if(!state.pack||!state.island)return;
   put('recent-island:'+selectedLanguage(),JSON.stringify([state.pack.app.id,state.island.id]));
 }
-function openIsland(pack,island,features,{page=state.page,index,reviewRound=null}={}) {
+function openIsland(pack,island,features,{page=state.page,index,reviewRound=null,meaningCode=null}={}) {
   if(!inSelectedLanguage(pack.language))return;
   stop();
   Object.assign(state,{pack,island:{...island,items:island.items.map(item=>studyLine(pack,item))},
-    features,page,readerPage:page,review:Boolean(reviewRound),reviewRound,reviewReport:null,answer:false,readerMeaningLanguage:null});
+    features,page,readerPage:page,review:Boolean(reviewRound),reviewRound,reviewReport:null,answer:false,readerMeaningLanguage:meaningCode});
   state.index=index??islandBookmark(pack,island);
   if(!reviewRound)rememberIsland();
   render();
@@ -10003,7 +10033,7 @@ function savedWordDetails(row,record) {
     if(index<0)continue;
     action(row,messages.openLesson||'Open source line',()=>{
       row.closest('dialog')?.close();
-      openIsland(pack,island,features,{index});
+      openIsland(pack,island,features,{index,meaningCode:record.meaningLanguage||null});
     }).dataset.openStarSource='';
     break;
   }
@@ -10256,9 +10286,9 @@ function paint() {
   const seek=root.querySelector('select[data-seek]');
   if(seek && playing?.span?.[playing.key] && document.activeElement!==seek)
     seek.value=String(playing.span[playing.key][0]);
-  for (const node of root.querySelectorAll('.study')) {
+  for (const node of root.querySelectorAll('.library-reader .study[data-key]')) {
     const key = node.dataset.key;
-    const place=active||paused;
+    const place=playing;
     const ownWord=place?.key===key && place.boundary!=null && node.dataset.end;
     const hit = ownWord ? Number(node.dataset.start)<=place.boundary && place.boundary<Number(node.dataset.end)
       : place && (place.span?.[key]?place.span[key][0]===Number(node.dataset.start):
@@ -10583,7 +10613,6 @@ function reader() {
     const previous=action(nav,document.documentElement.dir==='rtl'?'→':'←',()=>move(-1));
     previous.ariaLabel=m.previous||'Previous line';
     action(nav,m.next,()=>move(1));
-    previous.disabled=state.index===0;
   }
   if(state.features.includes('review')&&!state.reviewRound) action(nav,state.review?m.close:m.review,()=>{
     stop();

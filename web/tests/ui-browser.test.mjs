@@ -195,6 +195,25 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     const builder = '.island-toolbar [data-modal="builder"]';
     await navigate(origin + appPath);
     await openJapanese();
+    if(capture&&!baseline) {
+      // Keep this visual inventory on local pages, independent of catalog services.
+      for(const [layout,width,height] of [['tablet',800,1024],['landscape',780,360]]) {
+        await viewport(width,height);
+        for(const page of ['islands','study','review','progress','settings']) {
+          await click('#app .ri-course-nav [data-page="'+page+'"]');
+          await evaluate('window.scrollTo(0,0)');
+          await shot('course-'+page+'-'+layout);
+        }
+      }
+      await viewport(1280,900);
+      for(const tab of ['shadow','recall','practice','patterns','exams','kanji']) {
+        await click('#app .ri-course-nav [data-page="study"]');
+        await click('#app [data-action="tab"][data-tab="'+tab+'"]');
+        await evaluate('window.scrollTo(0,0)');
+        await shot('course-'+tab+'-desktop');
+      }
+      await click('#app .ri-course-nav [data-page="islands"]');
+    }
     if (await evaluate(`!!${at(sharedNavigation)}`)) {
       await click('.ri-course-home [data-action="hub"][data-mode="personal"]');
     }
@@ -281,6 +300,7 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     const dialog = '#overlay [role=dialog]';
     await wait(`!!${at(dialog)}?.contains(document.activeElement)`);
     assert(await evaluate(`(() => { const modal = ${at(dialog)}; modal.scrollTop = modal.scrollHeight; return modal.scrollTop > 0; })()`));
+    await shot('builder-dialog-390x520');
     await key('Escape', 'Escape', 27);
     assert(await evaluate(`!${at(dialog)} && document.activeElement === ${baseline ? 'document.body' : at(builder)}`));
     await viewport(390, 844);

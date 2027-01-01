@@ -17,12 +17,13 @@ async function analyzer(offline=false, bundled=false) {
     files.set('/nested/app/dictionary/'+manifest.path,await readFile(new URL(manifest.path,base)));
   }
   const stored=new Map();
+  const requests=new Map();
   const cache={match:async key=>stored.get(String(key))?.clone(),put:async(key,value)=>stored.set(String(key),value.clone()),delete:async key=>stored.delete(String(key))};
   const location=new URL(bundled?'capacitor://localhost/nested/app/':'https://local.test/nested/app/');
   const context={window:{},location,URL,Intl,Map,Set,Promise,Response,Blob,TextDecoderStream,DecompressionStream,crypto:webcrypto,
-    caches:bundled?undefined:{open:async()=>cache},TextEncoder,fetch:async url=>{if(offline&&!bundled)throw Error('offline');const bytes=files.get(new URL(url).pathname);return bytes?new Response(bytes):new Response('',{status:404})}};
+    caches:bundled?undefined:{open:async()=>cache},TextEncoder,fetch:async url=>{if(offline&&!bundled)throw Error('offline');const pathname=new URL(url).pathname;requests.set(pathname,(requests.get(pathname)||0)+1);const bytes=files.get(pathname);return bytes?new Response(bytes):new Response('',{status:404})}};
   vm.runInNewContext(await readFile(new URL('../src/sentenceanalysis.js',import.meta.url),'utf8'),context);
-  return {api:context.window.RISentenceAnalysis,stored};
+  return {api:context.window.RISentenceAnalysis,stored,requests};
 }
 
 test('Japanese lookup links common inflections, particles, names, punctuation and multiword grammar',async()=>{
@@ -74,4 +75,19 @@ test('the iOS bundle opens packaged optional dictionaries offline without the Ca
   assert.equal((await api.analyze('parlé','fr','en')).tokens[0].base,'parler');
   assert.equal(await api.removeDictionary('fr','en'),false);
   assert.equal(stored.size,0);
+});
+
+test('simultaneous cold lookups read and decode one dictionary copy',async t=>{
+  const {api,requests}=await analyzer();
+  const started=performance.now();
+  const results=await Promise.all(['帰ったら電話してね。','食べてから帰る。','飲んで帰る。'].map(line=>api.analyze(line,'ja','en')));
+  const cold=performance.now()-started;
+  assert(results.every(result=>result.dictionaryAvailable));
+  const packRequests=requests.get('/nested/app/dictionary/packs/ja-jmdict-common.jsonl.gz');
+  t.diagnostic(packRequests+' dictionary pack requests in '+cold.toFixed(1)+' ms for three cold lookups');
+  assert.equal(packRequests,1);
+  const warmStarted=performance.now();
+  await api.analyze('帰ったら電話してね。','ja','en');
+  t.diagnostic('Warm repeated lookup '+(performance.now()-warmStarted).toFixed(1)+' ms');
+  assert.equal(requests.get('/nested/app/dictionary/packs/ja-jmdict-common.jsonl.gz'),1);
 });

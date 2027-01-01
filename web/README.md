@@ -51,6 +51,8 @@ If startup island storage fails, Create remains available for local manual
 editing. Saving reports the storage error, and **Retry island loading** retries
 the library connection.
 
+The [study UX audit](docs/SHARED-UX-AUDIT.md) lists the repeated browser checks and their limits.
+
 ## Component gallery
 
 From `web/`, run `python3 -m http.server 17644 --bind 127.0.0.1` and open

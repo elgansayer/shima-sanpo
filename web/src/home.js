@@ -435,11 +435,11 @@ function rememberIsland() {
   if(!state.pack||!state.island)return;
   put('recent-island:'+selectedLanguage(),JSON.stringify([state.pack.app.id,state.island.id]));
 }
-function openIsland(pack,island,features,{page=state.page,index,reviewRound=null}={}) {
+function openIsland(pack,island,features,{page=state.page,index,reviewRound=null,meaningCode=null}={}) {
   if(!inSelectedLanguage(pack.language))return;
   stop();
   Object.assign(state,{pack,island:{...island,items:island.items.map(item=>studyLine(pack,item))},
-    features,page,readerPage:page,review:Boolean(reviewRound),reviewRound,reviewReport:null,answer:false,readerMeaningLanguage:null});
+    features,page,readerPage:page,review:Boolean(reviewRound),reviewRound,reviewReport:null,answer:false,readerMeaningLanguage:meaningCode});
   state.index=index??islandBookmark(pack,island);
   if(!reviewRound)rememberIsland();
   render();
@@ -1490,7 +1490,7 @@ function savedWordDetails(row,record) {
     if(index<0)continue;
     action(row,messages.openLesson||'Open source line',()=>{
       row.closest('dialog')?.close();
-      openIsland(pack,island,features,{index});
+      openIsland(pack,island,features,{index,meaningCode:record.meaningLanguage||null});
     }).dataset.openStarSource='';
     break;
   }
@@ -1743,9 +1743,9 @@ function paint() {
   const seek=root.querySelector('select[data-seek]');
   if(seek && playing?.span?.[playing.key] && document.activeElement!==seek)
     seek.value=String(playing.span[playing.key][0]);
-  for (const node of root.querySelectorAll('.study')) {
+  for (const node of root.querySelectorAll('.library-reader .study[data-key]')) {
     const key = node.dataset.key;
-    const place=active||paused;
+    const place=playing;
     const ownWord=place?.key===key && place.boundary!=null && node.dataset.end;
     const hit = ownWord ? Number(node.dataset.start)<=place.boundary && place.boundary<Number(node.dataset.end)
       : place && (place.span?.[key]?place.span[key][0]===Number(node.dataset.start):
@@ -2070,7 +2070,6 @@ function reader() {
     const previous=action(nav,document.documentElement.dir==='rtl'?'→':'←',()=>move(-1));
     previous.ariaLabel=m.previous||'Previous line';
     action(nav,m.next,()=>move(1));
-    previous.disabled=state.index===0;
   }
   if(state.features.includes('review')&&!state.reviewRound) action(nav,state.review?m.close:m.review,()=>{
     stop();

@@ -1457,6 +1457,24 @@ test('a KanaPanel island pack becomes personal islands that keep their origin, a
   assert.ok(ours.every(g => theirs.has(g)), ours.join());
 });
 
+test('Japanese v1 titles and mixed meanings survive legacy import, restart and export',async()=>{
+  const r=runtime();
+  const text=await examplePack('interop/kanapanel-ja-v1.json');
+  const pack=JSON.parse(text);
+  await importPackText(r,text);
+  const saved=r.snapshot();
+  assert.equal(saved.customIslands[0].name,pack.islands[0].name);
+  assert.equal(saved.customSentences[0].english,pack.islands[0].items[0].translation.en);
+  assert.deepEqual(saved.customSentences[0].origin,{app:pack.app.id,id:pack.islands[0].items[0].id});
+  const imported=runtime({storage:r.storage});
+  assert.equal(imported.snapshot().customIslands[0].name,pack.islands[0].name);
+  assert.deepEqual(imported.snapshot().customSentences[0].context,pack.islands[0].items[0].context);
+  await imported.action('export-my-islands');
+  const exportedPack=imported.context.RIPack.parse((await exported(imported)).text);
+  assert.equal(exportedPack.islands[0].name,pack.islands[0].name);
+  assert.deepEqual(JSON.parse(JSON.stringify(exportedPack.islands[0].items[0].origin)),saved.customSentences[0].origin);
+});
+
 test('a personal island goes out as an island pack and comes back unchanged in another browser', async () => {
   const r = runtime(); await act(r, 'build');
   r.document.querySelector('#island-name').value = 'My commute'; r.document.querySelector('#island-level').value = 'N4';

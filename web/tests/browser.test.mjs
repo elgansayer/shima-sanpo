@@ -452,6 +452,13 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await clickButton('Star word with source sentence');
     assert.equal(await waitForPredicate(`document.querySelector('.analysis-detail [role="status"]')?.textContent.includes('Saved with its source')`,'saved item announces durable success'),true);
     assert.equal(await evaluate(`window.RIWebSentenceTools.storage('starred','getAll').then(records=>records.some(record=>record.sourceContext?.item&&record.sourceSentence.trim()==='帰ったら電話してね。'&&record.meaning===''))`),true,'star keeps source identity but excludes hidden meanings');
+    await clickButton('View starred words');
+    await clickSelector('[data-open-star-source]','open the source from the saved word');
+    assert.equal(await waitForPredicate(`document.activeElement?.hasAttribute('data-library-line') && document.activeElement.textContent==='My sentences · 1 / 5'`,'return to the same source line and focus its heading'),true);
+    assert.match(await evaluate(`document.querySelector('.library-reader [data-reading-form="@en"]').textContent`),/Call me when you get home/);
+    await clickSelector('.study','reopen the source lookup');
+    await clickSelector('.grammar-chip','open the same phrase');
+    await waitForPredicate(`[...document.querySelectorAll('.analysis-detail button')].some(button=>button.textContent==='Remove star')`,'existing star is available after reopening');
     await clickScopedButton('.analysis-detail','Remove star');
     assert.equal(await waitForPredicate(`document.querySelector('.analysis-detail [role="status"]')?.textContent==='Star removed.'`,'star deletion is complete'),true);
     await clickButton('Add this example to a personal island');
