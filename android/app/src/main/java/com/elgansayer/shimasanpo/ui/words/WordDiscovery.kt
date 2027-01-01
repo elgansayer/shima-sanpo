@@ -123,7 +123,7 @@ internal fun DictionaryDetailCards(model: AppModel, state: UserState, details: L
     if (counters.isNotEmpty()) RiCard {
         Heading("Counters", style = MaterialTheme.typography.titleSmall)
         counters.forEach { gloss -> Text(gloss, style = Ri.english, color = Ri.c.textSecondary) }
-        DictionaryCredit("JMdict", "EDRDG", "https://www.edrdg.org/jmdict/j_jmdict.html")
+        DictionaryCredit("JMdict", "EDRDG", "https://www.edrdg.org/jmdict/j_jmdict.html", spoken = "JMdict counters attribution")
     }
     val opposites = details.flatMap { it.opposites }.groupBy { wordKey(it.word.written, it.word.reading) }.values
     if (opposites.isNotEmpty()) RiCard {
@@ -148,7 +148,7 @@ internal fun DictionaryDetailCards(model: AppModel, state: UserState, details: L
                 }.distinct())
             }
         }
-        DictionaryCredit("JMdict", "EDRDG", "https://www.edrdg.org/jmdict/j_jmdict.html")
+        DictionaryCredit("JMdict", "EDRDG", "https://www.edrdg.org/jmdict/j_jmdict.html", spoken = "JMdict opposites attribution")
     }
 }
 
@@ -168,14 +168,14 @@ internal fun KanjiDetailCard(model: AppModel, details: WordDetails?, written: St
             if (detail.kun.isNotEmpty()) Text(tagged("Kun readings · ${detail.kun.joinToString("、")}"), color = Ri.c.textSecondary)
             FlagDictionaryEntry(model, char, "", listOf("KANJIDIC2 U+${char.codePointAt(0).toString(16).uppercase()}"))
         }
-        DictionaryCredit("KANJIDIC2", "EDRDG and Jim Breen", "https://www.edrdg.org/wiki/KANJIDIC_Project.html")
+        DictionaryCredit("KANJIDIC2", "EDRDG and Jim Breen", "https://www.edrdg.org/wiki/KANJIDIC_Project.html", spoken = "KANJIDIC2 attribution")
     }
 }
 
 @Composable
-private fun DictionaryCredit(source: String, credit: String, url: String) {
+private fun DictionaryCredit(source: String, credit: String, url: String, spoken: String) {
     val context = LocalContext.current
-    QuietButton("$source · $credit · CC BY-SA 4.0", { WebPages.open(context, url) })
+    QuietButton("$source · $credit · CC BY-SA 4.0", { WebPages.open(context, url) }, spoken = spoken)
 }
 
 @Composable
