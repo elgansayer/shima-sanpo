@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -119,7 +120,13 @@ internal fun LanguagePicker(
     }
     val scroll = rememberLazyListState()
     LaunchedEffect(query) { scroll.scrollToItem(0) }
-    fun select(tag: String) { if (first) pending = tag else choose(tag) }
+    val focus = LocalFocusManager.current
+    fun select(tag: String) {
+        if (first) {
+            pending = tag
+            focus.clearFocus()
+        } else choose(tag)
+    }
     ScreenHeader(
         stringResource(if (first) R.string.app_name else target.label),
         onBack = close.takeUnless { first }, backLabel = stringResource(R.string.lib_close),
