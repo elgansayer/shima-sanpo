@@ -89,6 +89,13 @@ def wait_for(*labels, seconds=20):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline and alive():
         snapshot = nodes()
+        # The emulator launcher can show its own ANR over an otherwise working app.
+        if find("Pixel Launcher isn't responding", snapshot):
+            close_launcher = find("Close app", snapshot)
+            if close_launcher:
+                adb("shell", "input", "tap", str(close_launcher[0]), str(close_launcher[1]), check=True)
+                time.sleep(1)
+                continue
         for label in labels:
             if find(label, snapshot):
                 return label
@@ -114,6 +121,14 @@ def check(name, ok):
     return ok
 
 
+def walk_library():
+    if not check("Choose a language", wait_for("Choose a language")):
+        return False
+    if not check("Select Japanese", tap("Japanese") and tap("Continue")):
+        return False
+    return check("Library landing", wait_for("Islands") and reveal("Find courses"))
+
+
 def walk_course():
     ready = wait_for("Welcome to Shima Sanpo", "Your islands", seconds=45)
     if ready == "Welcome to Shima Sanpo" and not check("Voice check", tap("Start learning")):
@@ -137,7 +152,7 @@ def walk_course():
             ("Coach (optional AI)", "Kana coach"), ("Lab (optional AI)", "Lab"),
             ("New personal island", "New personal island"),
         ]),
-        "Settings": ("Look", [
+        "Settings": ("Reading and appearance", [
             ("Text and size", "Text and size"), ("Japanese", "Japanese"), ("Colours", "Colours"),
             ("Practice and reminders", "Practice and reminders"), ("Playback routine", "Playback routine"),
             ("AI and translation", "AI and translation"), ("Speed and playback", "Speed and playback"),
@@ -163,7 +178,7 @@ adb("logcat", "-c")
 adb("shell", "am", "force-stop", PKG, check=True)
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", check=True)
 if args.library_only:
-    passed = check("Library landing", wait_for("Choose a language") and reveal("Find courses"))
+    passed = walk_library()
 else:
     passed = walk_course()
 crash = [line for line in adb("logcat", "-d", "-b", "crash", check=True).splitlines() if "FATAL EXCEPTION" in line]
