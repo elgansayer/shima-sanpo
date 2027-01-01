@@ -149,8 +149,8 @@ internal fun Reader(
         progress = next
         move(schedule.next(next, today(), index) - index)
     }
-    @Composable fun toggle(key: String, title: String, default: Boolean? = null) {
-        Toggle(title, enabled(key, default)) {
+    @Composable fun toggle(key: String, title: String, default: Boolean? = null, spoken: String = title) {
+        Toggle(title, enabled(key, default), spoken = spoken) {
             flags[key] = it
             prefs.edit { putBoolean(settingKey(key), it) }
         }
@@ -324,9 +324,19 @@ internal fun Reader(
         if (japanese && main == "text" && line.canShowRuby()) toggle("ruby", label(R.string.lib_ruby))
         val aids = line.forms.filterKeys { it != main && !it.startsWith('@') }
         for (area in listOf("line", "word", "sentence")) {
-            Text(label(when(area) { "word" -> R.string.lib_word; "line" -> R.string.lib_line; else -> R.string.lib_sentence }))
-            aids.forEach { (key, form) -> toggle(formKey(area, key), form.name, legacyAid(area, form)) }
-            if (translation in line.forms) toggle(area+"meaning", label(R.string.lib_mean) + " · " + meaningName)
+            val heading = label(when (area) {
+                "word" -> R.string.lib_word
+                "line" -> R.string.lib_line
+                else -> R.string.lib_sentence
+            })
+            Heading(heading, style = MaterialTheme.typography.titleMedium)
+            aids.forEach { (key, form) ->
+                toggle(formKey(area, key), form.name, legacyAid(area, form), spoken = "$heading · ${form.name}")
+            }
+            if (translation in line.forms) {
+                val title = "${label(R.string.lib_mean)} · $meaningName"
+                toggle(area + "meaning", title, spoken = "$heading · $title")
+            }
         }
     }
     inspect?.let { (key, at) ->

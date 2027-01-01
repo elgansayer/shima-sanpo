@@ -20,6 +20,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -264,6 +265,15 @@ class LibraryControlsTest {
             assertSize("Zǎoshang hǎo.", 24)
             assertSize("Good morning.", 24)
             rule.onNodeWithText("Text options").performScrollTo().performClick()
+            val switch = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)
+            for (section in listOf("Line", "Word", "Sentence")) {
+                rule.onAllNodes(hasText("$section · Pinyin") and switch).assertCountEquals(1)
+                rule.onAllNodes(hasText("$section · Meanings · English") and switch).assertCountEquals(1)
+            }
+            val linePinyin = rule.onNode(hasText("Line · Pinyin") and switch)
+            linePinyin.performScrollTo().performClick().assertIsOff()
+            rule.onNode(hasText("Word · Pinyin") and switch).assertIsOn()
+            linePinyin.performScrollTo().performClick().assertIsOn()
             rule.onNodeWithContentDescription("Meanings · English")
                 .performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(34f)) }
             rule.onNodeWithContentDescription("Reading")
