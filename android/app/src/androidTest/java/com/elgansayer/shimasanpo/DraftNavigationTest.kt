@@ -14,6 +14,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -56,5 +60,58 @@ class DraftNavigationTest {
         rule.waitFor(STUDY_HUB)
         rule.openFromStudy("New personal island")
         rule.onAllNodesWithText("Station phrases").assertCountEquals(0)
+    }
+
+    @Test fun builderKeepsTextWhenLeavingIsCancelled() {
+        rule.finishOnboarding()
+        rule.openFromStudy("New personal island")
+        val name = "Phrases for the morning train"
+        edit("Island name", name)
+
+        rule.onNodeWithContentDescription("Close island builder").performClick()
+        rule.waitFor("Leave this screen?")
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNode(hasSetTextAction() and hasText(name)).assertExists()
+
+        rule.openTab("Study")
+        rule.waitFor("Leave this screen?")
+        rule.onNodeWithText("Discard and leave").performClick()
+        rule.waitFor(STUDY_HUB)
+        rule.openFromStudy("New personal island")
+        rule.waitFor("Island name")
+        rule.onNode(hasSetTextAction() and hasText(name)).assertDoesNotExist()
+    }
+
+    @Test fun labKeepsDraftWhenTabSwitchOrBackIsCancelled() {
+        rule.finishOnboarding()
+        rule.openFromStudy("Lab (optional AI)")
+        val topic = "How to ask for a window seat"
+        edit("What would you like to talk about?", topic)
+
+        rule.openTab("Settings")
+        rule.waitFor("Leave this screen?")
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNode(hasSetTextAction() and hasText(topic)).assertExists()
+
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitFor("Leave this screen?")
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNode(hasSetTextAction() and hasText(topic)).assertExists()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitFor("Leave this screen?")
+        rule.onNodeWithText("Discard and leave").performClick()
+        rule.waitFor(STUDY_HUB)
+    }
+
+    private fun edit(label: String, text: String) {
+        rule.waitFor(label)
+        rule.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextReplacement(text)
+        // Leave the field value in place while making the navigation controls available.
+        val ime = WindowInsetsCompat.Type.ime()
+        val decor = rule.runOnUiThread {
+            val window = rule.activity.window
+            window.decorView.also { WindowCompat.getInsetsController(window, it).hide(ime) }
+        }
+        rule.waitUntil(5_000) { rule.runOnUiThread { ViewCompat.getRootWindowInsets(decor)?.isVisible(ime) != true } }
     }
 }

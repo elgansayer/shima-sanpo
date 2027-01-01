@@ -228,6 +228,9 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
             activity?.shortcuts = buildMap {
                 put(KeyboardShortcutInfo("Next main tab", KeyEvent.KEYCODE_TAB, ctrl)) { step(1) }
                 put(KeyboardShortcutInfo("Previous main tab", KeyEvent.KEYCODE_TAB, ctrl or KeyEvent.META_SHIFT_ON)) { step(-1) }
+                TABS.forEachIndexed { i, target ->
+                    put(KeyboardShortcutInfo(target.label, KeyEvent.KEYCODE_1 + i, ctrl)) { go(target.route) }
+                }
                 if (route == "islands") put(KeyboardShortcutInfo("Search from Islands", KeyEvent.KEYCODE_F, ctrl)) {
                     nav.navigate("island-search") { launchSingleTop = true }
                 }

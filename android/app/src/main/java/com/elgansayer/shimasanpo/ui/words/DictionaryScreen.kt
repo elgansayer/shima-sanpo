@@ -322,9 +322,10 @@ private fun WordRow(
             if (evidence.isNotEmpty()) Text(evidence, style = MaterialTheme.typography.labelMedium, color = Ri.c.textSecondary)
             Spacer(Modifier.height(Space.xs))
             Actions {
-                AudioButton("Japanese", { model.say("word:${w.id}:ja", w.k, Lang.JA) })
-                AudioButton("English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) })
-                SecondaryButton("Examples", onExamples, selected = expanded)
+                val name = if (w.jp == w.k) w.k else "${w.jp} (${w.k})"
+                AudioButton("Japanese", { model.say("word:${w.id}:ja", w.k, Lang.JA) }, spoken = "Hear in Japanese, $name")
+                AudioButton("English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) }, spoken = "Hear in English, $name")
+                SecondaryButton("Examples", onExamples, selected = expanded, spoken = "Examples, $name")
             }
             if (expanded) Examples(model, data, w, spacing, onOpenIsland)
         }
@@ -347,12 +348,12 @@ private fun Examples(model: AppModel, data: WordsData, w: VocabWord, spacing: Bo
             Spacer(Modifier.height(Space.md))
             val learner by model.learner.collectAsState()
             LineText(model, learner, data.content.builtinSentence(s.id)?.asShown() ?: LineShown(s.ttsText, s.kana, s.english, id = s.id, level = s.level))
-            EnglishText(s.english, s.id)
+            EnglishText(s.english, s.id, lineNumber = i + 1)
             Spacer(Modifier.height(Space.sm))
             Actions {
-                AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) })
-                AudioButton("English", { model.sayLine(s.id, Lang.EN) })
-                data.content.island(s.islandId)?.let { u -> SecondaryButton(u.name, { model.preview.stop(); onOpenIsland(u.id, s.id) }) }
+                AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) }, spoken = "Hear example ${i + 1} in Japanese")
+                AudioButton("English", { model.sayLine(s.id, Lang.EN) }, spoken = "Hear example ${i + 1} in English")
+                data.content.island(s.islandId)?.let { u -> SecondaryButton(u.name, { model.preview.stop(); onOpenIsland(u.id, s.id) }, spoken = "${u.name}: ${s.english}") }
             }
         }
     }

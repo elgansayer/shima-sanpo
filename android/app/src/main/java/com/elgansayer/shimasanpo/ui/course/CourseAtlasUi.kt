@@ -151,9 +151,9 @@ private fun AtlasRow(ctl: CourseController, s: UserState, c: Course, u: CourseUn
                     Jp(ex.ttsText, style = Ri.jp.inline)
                     Para(ex.english, muted = true)
                     ActionGrid { cell ->
-                        ActButton(Act("Listen", "sample", ex.id), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
-                        ActButton(Act("Check grammar", "grammar-test", u.id), ctl, modifier = cell)
-                        ActButton(Act("Study island", "open", u.id), ctl, modifier = cell)
+                        ActButton(Act("Listen", "sample", ex.id), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell, description = "Listen to example · ${u.name}")
+                        ActButton(Act("Check grammar", "grammar-test", u.id), ctl, modifier = cell, description = "Check grammar · ${u.name}")
+                        ActButton(Act("Study island", "open", u.id), ctl, modifier = cell, description = "Study island · ${u.name}")
                     }
                 }
             }
@@ -179,8 +179,11 @@ internal fun Spelling(ctl: CourseController, c: Course, modifier: Modifier = Mod
 
 /** English for a line (`listen-english`): no listening credit. */
 @Composable
-internal fun EnglishButton(ctl: CourseController, s: Sentence, modifier: Modifier = Modifier, label: String = "English") {
-    SecondaryButton(label, { ctl.listen("en:${s.id}", listOf(Say(s.english, Lang.EN))) }, modifier, icon = Icons.AutoMirrored.Filled.VolumeUp)
+internal fun EnglishButton(
+    ctl: CourseController, s: Sentence, modifier: Modifier = Modifier,
+    label: String = "English", spoken: String = "Hear in English: ${s.english}",
+) {
+    SecondaryButton(label, { ctl.listen("en:${s.id}", listOf(Say(s.english, Lang.EN))) }, modifier, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = spoken)
 }
 
 /** atlas.js:124 `words()`: search course lines by word, sound or meaning. */
@@ -211,12 +214,13 @@ internal fun LazyListScope.wordsView(ctl: CourseController, s: UserState, c: Cou
                 }
             }
             ActionGrid { cell ->
-                ActButton(Act("Japanese", "sample", line.id), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
+                ActButton(Act("Japanese", "sample", line.id), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell, description = "Hear Japanese · ${line.english}")
                 EnglishButton(ctl, line, modifier = cell)
-                if (JapaneseText.hasHan(line.ttsText)) SecondaryButton("Kanji in this line", { ctl.act("kanji-open") }, cell)
-                ActButton(Act("Open island", "open", line.islandId), ctl, modifier = cell)
+                if (JapaneseText.hasHan(line.ttsText)) SecondaryButton("Kanji in this line", { ctl.act("kanji-open") }, cell, spoken = "Kanji in this line: ${line.english}")
+                ActButton(Act("Open island", "open", line.islandId), ctl, modifier = cell, description = "Open island of: ${line.english}")
                 val parked = ctl.journey.parked(s, line.id)
-                ActButton(Act(if (parked) "Bring back" else "I know this", "park", line.id), ctl, modifier = cell)
+                val parkLabel = if (parked) "Bring back" else "I know this"
+                ActButton(Act(parkLabel, "park", line.id), ctl, modifier = cell, description = "$parkLabel · ${line.english}")
             }
         }
     }

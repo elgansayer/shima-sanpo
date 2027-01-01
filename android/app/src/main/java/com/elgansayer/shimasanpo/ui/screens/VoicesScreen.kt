@@ -35,8 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -283,7 +281,7 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
                 if (lang == Lang.JA) it.copy(jaVoice = "", jaEngine = "")
                 else it.copy(enVoice = "", enEngine = "")
             }
-        }, Modifier.semantics { contentDescription = "Use automatic $title voice" })
+        }, spoken = "Use automatic $title selection")
         if (voice != null) {
             Spacer(Modifier.height(Space.md))
             FlowRow(
@@ -292,9 +290,10 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
             ) {
                 SecondaryButton(if (playing == key) "Stop sample" else "Hear this voice", {
                     if (playing == key) model.preview.stop() else hear(voice)
-                }, Modifier.semantics { contentDescription = if (playing == key) "Stop $title voice sample" else "Hear $title voice" }, icon = if (playing == key) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp)
+                }, icon = if (playing == key) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                    spoken = if (playing == key) "Stop the $title sample" else "Hear the $title voice")
                 if (options.size > 1) Box {
-                    QuietButton("Choose a different voice", { menu = true }, Modifier.semantics { contentDescription = "Choose a different $title voice" })
+                    QuietButton("Choose a different voice", { menu = true }, spoken = "Choose a different $title voice")
                     RiMenu(menu, { menu = false }) {
                         options.forEach { v ->
                             DropdownMenuItem({ Text(v.description(), style = MaterialTheme.typography.bodyLarge) }, {
@@ -311,11 +310,11 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
                             if (lang == Lang.JA) it.copy(jaVoice = voice.name, jaEngine = st.engine)
                             else it.copy(enVoice = voice.name, enEngine = st.engine)
                         }
-                    }, Modifier.semantics { contentDescription = "Use this $title voice" })
+                    }, spoken = "Use this $title voice")
                     QuietButton("Cancel", {
                         model.preview.stop()
                         candidate = st.chosen
-                    }, Modifier.semantics { contentDescription = "Cancel $title voice selection" })
+                    }, spoken = "Cancel choosing a $title voice")
                 }
             }
         }

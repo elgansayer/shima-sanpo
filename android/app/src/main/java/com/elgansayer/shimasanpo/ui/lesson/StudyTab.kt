@@ -378,7 +378,7 @@ private fun Breakdown(model: AppModel, line: Sentence, ui: StudyUi, runner: Less
                     SecondaryButton(tk.kana, {
                         ui.word = i
                         model.single(runner, "word-${line.id}-$i", tk.tts.ifEmpty { tk.kana }, Lang.JA)
-                    }, Modifier.semantics { contentDescription = "${tk.kana} — ${tk.meaning}"; selected = on }, icon = if (on) Icons.Filled.Check else null, selected = on)
+                    }, Modifier.semantics { contentDescription = "${tk.kana} — ${tk.meaning} · word ${i + 1}"; selected = on }, icon = if (on) Icons.Filled.Check else null, selected = on)
                 }
             }
             val tk = line.tokens.getOrNull(ui.word)
@@ -386,7 +386,7 @@ private fun Breakdown(model: AppModel, line: Sentence, ui: StudyUi, runner: Less
                 Jp(tk.kana, style = Ri.jp.body)
                 Text("${tk.romaji} · ${tk.pos}", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
                 Text(tk.meaning, style = Ri.english, color = t.textPrimary)
-                QuietButton("English", { model.single(runner, "token-${line.id}-${ui.word}", tk.meaning, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
+                QuietButton("English", { model.single(runner, "token-${line.id}-${ui.word}", tk.meaning, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = "Hear the meaning of ${tk.kana} in English")
             } else Text("Tap a word to hear it and explore its meaning.", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
         }
         line.patternNote?.takeIf { it.isNotBlank() }?.let {

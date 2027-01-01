@@ -61,8 +61,9 @@ internal fun PlayPauseMark(playing: Boolean, size: Dp) {
 }
 
 @Composable
-internal fun FavouriteButton(lineId: String, saved: Boolean, toggle: () -> Unit) {
-    RiIconButton(if (saved) "Remove from favourites" else "Add to favourites", toggle, tint = Ri.c.warning) {
+internal fun FavouriteButton(lineId: String, saved: Boolean, subject: String = "", toggle: () -> Unit) {
+    val what = if (subject.isBlank()) "" else " $subject"
+    RiIconButton(if (saved) "Remove$what from favourites" else "Add$what to favourites", toggle, tint = Ri.c.warning) {
         key(lineId) { SaveMark(saved, if (saved) Icons.Filled.Star else Icons.Filled.StarBorder) }
     }
 }

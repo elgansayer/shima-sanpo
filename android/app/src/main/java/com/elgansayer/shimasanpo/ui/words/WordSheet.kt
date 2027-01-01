@@ -331,8 +331,9 @@ internal fun VocabWord.toSave() = WordToSave(jp, k, meaning, level = level)
 internal fun SaveWordIcon(model: AppModel, s: UserState, word: WordToSave) {
     val saved = WordIslands.find(s, word) != null
     val home = WordIslands.homeName(s)
+    val name = if (word.written == word.kana) LineWords.bare(word.kana) else "${word.written} (${LineWords.bare(word.kana)})"
     RiIconButton(
-        if (saved) "Remove ${LineWords.bare(word.kana)} from $home" else "Save ${LineWords.bare(word.kana)} to $home",
+        if (saved) "Remove $name from $home" else "Save $name to $home",
         { model.toggleWord(word)?.let(model::toast) }, tint = Ri.c.primary, state = if (saved) "Saved" else "Not saved",
     ) {
         key(word) { SaveMark(saved, if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder) }

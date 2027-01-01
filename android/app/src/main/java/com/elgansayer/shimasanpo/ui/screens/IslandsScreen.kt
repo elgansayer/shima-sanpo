@@ -184,13 +184,13 @@ fun IslandsScreen(
                 item {
                     Row(Modifier.widthIn(max = MAX).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Skipped islands · ${skipped.size}", Modifier.weight(1f), color = t.textSecondary)
-                        QuietButton(if (showSkipped) "Hide" else "Show", { showSkipped = !showSkipped })
+                        QuietButton(if (showSkipped) "Hide" else "Show", { showSkipped = !showSkipped }, spoken = if (showSkipped) "Hide skipped islands" else "Show skipped islands")
                     }
                 }
                 if (showSkipped) items(skipped, key = { "skip-" + it.id }) { island ->
                     Row(Modifier.widthIn(max = MAX).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(island.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
-                        QuietButton("Bring back", { model.update { it.retire(island.id, false) } })
+                        QuietButton("Bring back", { model.update { it.retire(island.id, false) } }, spoken = "Bring back ${island.name}")
                     }
                 }
             }

@@ -210,11 +210,11 @@ private fun ChatLog(model: AppModel, session: AiSession, playing: String?) {
                 }
                 if (coach && !m.hidden) {
                     val key = "chat/$i"
-                    RiIconButton(if (playing == key) "Playing coach reply" else "Play coach reply", Icons.AutoMirrored.Filled.VolumeUp, { session.play(model, key, m.ttsText) }, tint = t.primary)
+                    RiIconButton(if (playing == key) "Playing coach reply ${i + 1}" else "Play coach reply ${i + 1}", Icons.AutoMirrored.Filled.VolumeUp, { session.play(model, key, m.ttsText) }, tint = t.primary)
                 }
             }
             if (coach && !m.hidden) {
-                ReportAiButton(model, AiReport.Feature.COACH_REPLY, { "${m.ttsText}\n${m.kana}\n${m.english}" }, "this coach reply", { session.hideReply(model, i) })
+                ReportAiButton(model, AiReport.Feature.COACH_REPLY, { "${m.ttsText}\n${m.kana}\n${m.english}" }, "coach reply ${i + 1}", { session.hideReply(model, i) })
             }
         }
         // One polite announcement per reply; the log itself is not a live region, so it is never re-read.
