@@ -16,28 +16,4 @@
     <string name="selected_text_lookup_words">Words in this selection</string>
     <string name="selected_text_lookup_dictionary_form">Dictionary form · %1$s</string>
     <string name="selected_text_lookup_source">English meanings from JMdict / EDRDG and Shima Sanpo grammar notes.</string>
-    <string name="share_to_study">Study in Shima Sanpo</string>
-    <string name="shared_study_title">Study shared text</string>
-    <string name="shared_study_unsupported">Share plain Japanese text to study it offline.</string>
-    <string name="shared_study_too_long">Share a shorter excerpt of up to %1$d characters.</string>
-    <string name="shared_study_loading">Finding words offline…</string>
-    <string name="shared_study_unavailable">The offline dictionary couldn’t be opened.</string>
-    <string name="shared_study_choose">Choose words or sentences to save.</string>
-    <string name="shared_study_sentence">Save sentence</string>
-    <string name="shared_study_sentence_unavailable">This sentence can’t be saved for study.</string>
-    <string name="shared_study_no_words">No words found in the offline dictionary.</string>
-    <string name="shared_study_cancel">Cancel</string>
-    <string name="shared_study_save">Save selected</string>
-    <string name="shared_study_saving">Saving…</string>
-    <string name="shared_study_save_failed">Couldn’t save your choices. Try again.</string>
-    <string name="shared_study_done">Done</string>
-    <string name="shared_study_saved_location">Find your saved items in your Japanese islands.</string>
-    <plurals name="shared_study_added">
-        <item quantity="one">Saved %1$d item.</item>
-        <item quantity="other">Saved %1$d items.</item>
-    </plurals>
-    <plurals name="shared_study_duplicates">
-        <item quantity="one">%1$d item was already saved.</item>
-        <item quantity="other">%1$d items were already saved.</item>
-    </plurals>
 </resources>
