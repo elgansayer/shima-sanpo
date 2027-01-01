@@ -17,3 +17,8 @@ pin.addEventListener('click', () => {
   pin.setAttribute('aria-pressed', String(pressed));
   status.value = pressed ? 'Island pinned in the example.' : 'Island unpinned in the example.';
 });
+
+const bold = document.querySelector('#preview-bold');
+bold.addEventListener('change', () => {
+  document.body.dataset.studyBold = String(bold.checked);
+});

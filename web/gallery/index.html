@@ -6,6 +6,8 @@
   <title>Renshuu Islands component gallery</title>
   <link rel="stylesheet" href="../src/ui-tokens.css">
   <link rel="stylesheet" href="../src/style.css">
+  <link rel="stylesheet" href="../src/learning-settings.css">
+  <link rel="stylesheet" href="../src/display.css">
   <link rel="stylesheet" href="gallery.css">
   <script type="module" src="gallery.js"></script>
 </head>
@@ -47,6 +49,21 @@
       </div>
       <div class="gallery-narrow">
         <span class="ri-tag"><span>Personal island · <span lang="ja">しずかな あさの さんぽ</span></span></span>
+      </div>
+    </section>
+    <section class="card gallery-section" id="app" aria-labelledby="display-examples-title">
+      <h2 id="display-examples-title">Study text</h2>
+      <div class="ri-text-preview">
+        <p>Text preview</p>
+        <p data-study-text lang="ja" dir="auto"><ruby>島<rt>しま</rt></ruby>の朝</p>
+        <p data-study-text lang="th" dir="auto">เมื่อแสงยามเช้าส่องถึงท่าเรือ</p>
+        <p data-study-text lang="ar" dir="auto">صَبَاحٌ عِنْدَ الْمِينَاءِ، ١٢ <bdi>SS-42</bdi></p>
+      </div>
+      <div class="ri-settings-section">
+        <label class="ri-setting-row">
+          <span>Bold study text</span>
+          <input id="preview-bold" type="checkbox" role="switch">
+        </label>
       </div>
     </section>
   </main>

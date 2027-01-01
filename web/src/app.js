@@ -462,7 +462,7 @@
       </div>
       </details>
       <details class="card walk-options" data-player-display ${walkDisplayOpen?'open':''}>
-        <summary>${esc(window.RINavigationLabel?.('display')||'Text and display')}</summary><div data-course-display></div>
+        <summary lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.('display')||'Text and display')}</summary><div data-course-display></div>
       </details>
       <div class="route-flex walk-next"><span>${next?'Next island · '+esc(next.name):'Final island in this playlist'}</span>
       <div class="route-actions">${button('move','back','Previous island','',''+(number===0?'disabled':''))}${button('move','forward','Next island','',next?'':'disabled')}</div></div>
@@ -788,7 +788,7 @@
     }};
   }
   function settingsPage(){
-    return `<section class="ri-course-home ri-course-settings"><h1>${esc(window.RINavigationLabel?.('settings')||'Settings')}</h1><div data-shared-learning-settings></div>${settingsContent()}</section>`;
+    return `<section class="ri-course-home ri-course-settings"><h1 lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.('settings')||'Settings')}</h1><div data-shared-learning-settings></div>${settingsContent()}</section>`;
   }
   function legacyScreen(){
     const stop='<button class="btn primary" hidden id="course-stop" data-action="course-stop">Stop audio</button>';
@@ -815,7 +815,7 @@
     const player=!coursePage&&S.tab==='walk';
     const active=selectedCourseTab();
     app.dataset.riCourseScreen=player?'player':active;
-    const nav=player||ui.focus?'':`<nav class="ri-course-nav" aria-label="Course navigation">${navItems.map(([id,label,art])=>`<button data-action="nav-course" data-page="${id}" ${id===active?'aria-current="page"':''}>${icon(art,20)}<span>${esc(window.RINavigationLabel?.(id)||label)}</span></button>`).join('')}</nav>`;
+    const nav=player||ui.focus?'':`<nav class="ri-course-nav" aria-label="Course navigation">${navItems.map(([id,label,art])=>`<button data-action="nav-course" data-page="${id}" ${id===active?'aria-current="page"':''}>${icon(art,20)}<span lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.(id)||label)}</span></button>`).join('')}</nav>`;
     const content=({islands:islandsHome,study:studyHome,review:reviewHome,settings:settingsPage})[coursePage]?.()||legacyScreen();
     const footer=player||ui.focus?'':`<footer class="bottom-note"><span id="save-status">${saveStatusText()}</span><span id="audio-status" aria-live="polite">${esc(audioStatus)}</span></footer>`;
     const options=app.querySelector('.ri-course-audio-options');

@@ -131,7 +131,10 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       const {data} = await send('Page.captureScreenshot', {format:'png'});
       await writeFile(path.join(capture, name + '.png'), Buffer.from(data, 'base64'));
     };
-    const noOverflow = async () => assert(await evaluate('document.documentElement.scrollWidth <= innerWidth'));
+    const noOverflow = async () => {
+      const widths=await evaluate('({page:document.documentElement.scrollWidth,viewport:innerWidth,view:document.body.dataset.riView,screen:document.querySelector("#library")?.dataset.learningScreen,dir:document.documentElement.dir})');
+      assert(widths.page<=widths.viewport,JSON.stringify(widths));
+    };
     await send('Emulation.setLocaleOverride', {locale:'en-GB'});
     await send('Emulation.setTimezoneOverride', {timezoneId:'Europe/London'});
     await send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -241,7 +244,7 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       return label.width > 0 && label.left >= control.left && label.right <= control.right
         && label.top >= control.top && label.bottom <= control.bottom
         && control.right <= innerWidth && control.bottom <= innerHeight;
-    })`));
+    })`),'Island actions fit the viewport and their labels at 200%');
     await noOverflow();
     await shot('zoom-light');
     await viewport(390, 844);
@@ -329,11 +332,13 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       assert(contrast(...colors)>=7);
       await change(reading+' [data-display-control="scale"]','200');
       await viewport(320,740);
+      await send('Emulation.setTouchEmulationEnabled',{enabled:true});
       assert.equal(await evaluate('getComputedStyle(document.documentElement).fontSize'),'32px');
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".ri-text-preview [lang=ar]")).direction'),'rtl');
       assert.equal(await evaluate('document.querySelector(".ri-text-preview [lang=ja] ruby rt").textContent'),'にほんご');
       await noOverflow();
       await shot('display-320-contrast');
+      await send('Emulation.setTouchEmulationEnabled',{enabled:false});
       await send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
       await navigate(scopeURL);
       await openJapanese();
@@ -383,6 +388,13 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       }
       assert.equal(await evaluate('document.documentElement.dir'),'ltr');
       await noOverflow();
+      await click('[data-learning-page="settings"]');
+      await change('.library-menu-language','ar');
+      assert.equal(await evaluate('document.documentElement.dir'),'rtl');
+      assert.equal(await evaluate('document.activeElement.className'),'library-menu-language');
+      assert.equal(await evaluate(`${at('[data-reset-text]')}.textContent`),'إعادة ضبط إعدادات النص');
+      await noOverflow();
+
       await navigate(origin + appPath + 'gallery/');
       assert(!await evaluate("document.querySelector('h1')?.textContent.includes('component gallery')"));
       await navigate(origin + '/gallery/');
@@ -405,6 +417,10 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       await evaluate(`${at('#theme')}.value = 'light'; ${at('#theme')}.dispatchEvent(new Event('change'))`);
       assert.equal(await evaluate('document.body.dataset.theme'), 'light');
       assert(await evaluate('!navigator.serviceWorker.controller'));
+      await focus('#preview-bold');
+      await key(' ', 'Space', 32);
+      assert.equal(await evaluate('document.activeElement.id'),'preview-bold');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".ri-text-preview [lang=th]")).fontWeight'),'700');
       assert.equal(await evaluate('JSON.stringify(localStorage)'), learnerState);
       await shot('gallery-light');
       await evaluate("document.body.removeAttribute('data-theme')");

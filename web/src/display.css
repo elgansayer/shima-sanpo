@@ -65,6 +65,21 @@ html:has(body[data-reduce-motion="true"]) { scroll-behavior: auto; }
 .ri-text-settings-status { display: block; color: var(--muted); }
 .ri-text-settings-status:empty { margin: 0; }
 body[data-ri-view] a.skip-link { z-index: 12; }
+@media (pointer: coarse) {
+  body[data-ri-view] :is(.ri-action,.btn, .ri-setting-row select) {
+    min-block-size: max(48px, 3rem);
+  }
+  body[data-ri-view] .btn.icon {
+    min-inline-size: max(48px, 3rem);
+    flex-shrink: 0;
+  }
+}
+body[data-ri-view] :is(.ri-action,.btn, .ri-setting-row select) {
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  body[data-ri-view] :focus-visible { outline-color: Highlight; }
+}
 :is([data-drawer-display], [data-course-display]) .ri-settings-section { border-block-start: 0; }
 
 @media (max-width: 480px) {

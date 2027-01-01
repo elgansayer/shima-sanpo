@@ -5,7 +5,9 @@ synthetic test samples. The source is
 [`src/ui/foundations/display-samples.v1.json`](https://github.com/elgansayer/KanaPanel/blob/b98610ef77c906b2c8d1f7aaa3a8c35af3339134/src/ui/foundations/display-samples.v1.json)
 at commit `b98610ef77c906b2c8d1f7aaa3a8c35af3339134`. Version 1 has SHA-256
 `68bd0e2ee052bde19afba496fbc43df4798e902048f963bb8fb51a99abcf92c2`.
-The sample file is covered by the source's GNU AGPL v3 in [COPYING](COPYING).
+KanaPanel dedicates the sample file to CC0 1.0 in the
+[source design guide](https://github.com/elgansayer/KanaPanel/blob/b98610ef77c906b2c8d1f7aaa3a8c35af3339134/DESIGN.md).
+See the [CC0 dedication](COPYING).
 The samples are for tests and are excluded from the web distribution.
 
 To update the file after changing its canonical source, run
