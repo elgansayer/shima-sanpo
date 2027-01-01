@@ -1441,6 +1441,9 @@ test('a KanaPanel island pack becomes personal islands that keep their origin, a
   assert.deepEqual(r.snapshot().customSentences, s.customSentences);
   assert.match(r.document.querySelector('#toast').textContent, /2 updated, 3 sentences/);
   const reloaded = runtime({ storage: r.storage }).snapshot();
+  assert.deepEqual(reloaded.customIslands.map(i => i.packSource), [
+    { app: 'kanapanel', id: 'hoshi-no-machi' }, { app: 'kanapanel', id: 'kaze-to-ki' }
+  ]);
   assert.deepEqual(reloaded.customSentences.map(x => x.context?.work), ['ほしの まち', 'ほしの まち', undefined]);
   // Exported again from here, each line names the note KanaPanel itself writes for it in Anki.
   await r.action('export-my-islands');
@@ -1468,6 +1471,59 @@ test('a personal island goes out as an island pack and comes back unchanged in a
   await importPackText(other, file.text);
   assert.deepEqual(other.snapshot().customIslands.map(i => [i.id, i.name, i.level, i.color]), before.customIslands.map(i => [i.id, i.name, i.level, i.color]));
   assert.deepEqual(other.snapshot().customSentences, before.customSentences);
+});
+
+test('long island IDs with the same prefix stay separate across pack imports', async () => {
+  const r = runtime();
+  const pack = JSON.parse(await examplePack('kanapanel.json'));
+  const prefix = 'a'.repeat(127);
+  pack.islands.forEach((island, index) => {
+    island.id = prefix + index;
+    island.description = island.name;
+    island.items = [{ ...island.items[0], id: 'line' }];
+  });
+  await importPackText(r, JSON.stringify(pack));
+  const first = r.snapshot();
+  assert.equal(first.customIslands.length, 2);
+  assert.equal(new Set(first.customIslands.map(i => i.id)).size, 2);
+  assert.deepEqual(first.customSentences.map(s => s.islandId), first.customIslands.map(i => i.id));
+  assert.match(r.document.querySelector('#toast').textContent, /2 new islands, 2 sentences/);
+
+  const reloaded = runtime({ storage: r.storage });
+  assert.deepEqual(reloaded.snapshot().customIslands, first.customIslands);
+  const translations = ['First updated line.', 'Second updated line.'];
+  pack.islands.forEach((island, index) => {
+    island.items[0].translation.en = translations[index];
+  });
+  pack.islands.reverse();
+  await importPackText(reloaded, JSON.stringify(pack));
+  const second = reloaded.snapshot();
+  assert.deepEqual(second.customIslands, first.customIslands);
+  assert.deepEqual(second.customSentences.map(s => [s.id, s.islandId]), first.customSentences.map(s => [s.id, s.islandId]));
+  assert.deepEqual(second.customSentences.map(s => s.english), translations);
+  assert.match(reloaded.document.querySelector('#toast').textContent, /2 updated, 2 sentences/);
+
+  await reloaded.action('export-my-islands');
+  await importPackText(reloaded, (await exported(reloaded)).text);
+  assert.deepEqual(reloaded.snapshot().customIslands, second.customIslands);
+  assert.deepEqual(reloaded.snapshot().customSentences.map(s => s.id), second.customSentences.map(s => s.id));
+});
+
+test('a shortened pack island ID leaves an existing island with that ID intact', async () => {
+  const r = runtime();
+  const pack = JSON.parse(await examplePack('kanapanel.json'));
+  pack.islands.length = 1;
+  const island = pack.islands[0];
+  island.id = 'a'.repeat(90 - 'kanapanel-'.length);
+  await importPackText(r, JSON.stringify(pack));
+  const before = r.snapshot();
+  island.id += 'long';
+  island.name = 'Another island';
+  await importPackText(r, JSON.stringify(pack));
+  const after = r.snapshot();
+  assert.equal(after.customIslands.length, 2);
+  assert.deepEqual(after.customIslands[0], before.customIslands[0]);
+  assert.deepEqual(after.customSentences.slice(0, before.customSentences.length), before.customSentences);
 });
 
 test('the Anki export is the spec text file with one note per line of the island', async () => {

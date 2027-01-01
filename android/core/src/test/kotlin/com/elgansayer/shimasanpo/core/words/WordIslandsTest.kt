@@ -63,13 +63,16 @@ class WordIslandsTest {
 
     @Test fun `an island can be renamed and recoloured but not to a name in use`() {
         val s = WordIslands.save(UserState(), train, "a").state
-        val e = WordIslands.edit(s, WordIslands.ID, "  My trip  ", "#e59ab4", "")
+        val e = WordIslands.edit(s, WordIslands.ID, "  My trip  ", "#e59ab4", "  Rail  trips  ")
         assertEquals("My trip", e.islands.single().name)
         assertEquals("#e59ab4", e.islands.single().color)
+        assertEquals("Rail trips", e.islands.single().category)
+        assertEquals(null, WordIslands.edit(e, WordIslands.ID, "My trip", "#e59ab4", "").islands.single().category)
         val other = WordIslands.saveToNew(s, sea, "Trip", "b").state
         assertThrows(BackupException::class.java) { WordIslands.edit(other, WordIslands.ID, " trip ", "#e59ab4", "") }
         assertThrows(BackupException::class.java) { WordIslands.edit(s, WordIslands.ID, " ", "#e59ab4", "") }
         assertThrows(BackupException::class.java) { WordIslands.edit(s, WordIslands.ID, "Trip", "red", "") }
+        assertThrows(BackupException::class.java) { WordIslands.edit(s, WordIslands.ID, "Trip", "#e59ab4", "<invalid>") }
         assertThrows(BackupException::class.java) { WordIslands.save(s, train.copy(written = "汽車", kana = "きしゃ"), "c", islandId = "gone") }
         assertThrows(BackupException::class.java) { WordIslands.save(s, train.copy(written = "x", kana = "abc"), "d") }
     }

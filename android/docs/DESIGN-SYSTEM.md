@@ -1,6 +1,8 @@
 # Design system
 
-The tokens live in `app/src/main/java/com/elgansayer/shimasanpo/ui/theme/Theme.kt`. `ThemeContrastTest`
+Theme roles resolve in `app/src/main/java/com/elgansayer/shimasanpo/ui/theme/Theme.kt`. See the
+[Renshuu UI guide](../../docs/ui/README.md) for the portable token source and Android gallery.
+`ThemeContrastTest`
 checks the floors below in every theme, `DesignRulesTest` checks the source for the rules marked
 **(tested)**, and `AccessibilityTest` checks the screens on a device. A change that breaks one fails
 `make test` or `make test-device`.
@@ -168,6 +170,7 @@ bars. A shape nested in another uses the outer radius minus the inset.
   icon). Give related links different accents so each is easy to spot; keep a link's accent the same
   wherever it appears. Section headings are `titleMedium` in `primary`.
 - Tags: `LevelTag(level)` for levels, `Tag(text, colors = accent)` for other coloured tags.
+  Use `LevelChoices` for a group of selectable level filters.
 - Secondary screen actions go in `OverflowMenu`; destructive ones are marked and confirmed with
   `ConfirmDialog`. Buttons: `PrimaryButton` (one per area), `TonalButton`, `SecondaryButton`,
   `QuietButton`, `DangerButton`.

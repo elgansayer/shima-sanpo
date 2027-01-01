@@ -47,8 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.Island
-import com.elgansayer.shimasanpo.core.progress.Progress
 import com.elgansayer.shimasanpo.core.words.WordIslands
+import com.elgansayer.shimasanpo.core.progress.Progress
 import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.playback.PlayerView
 import com.elgansayer.shimasanpo.ui.AppModel
@@ -56,6 +56,7 @@ import com.elgansayer.shimasanpo.ui.ChipRow
 import com.elgansayer.shimasanpo.ui.EmptyState
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.IslandPostcard
+import com.elgansayer.shimasanpo.ui.LevelChoices
 import com.elgansayer.shimasanpo.ui.LevelTag
 import com.elgansayer.shimasanpo.ui.MenuItem
 import com.elgansayer.shimasanpo.ui.Meter
@@ -154,13 +155,12 @@ fun IslandsScreen(
                         Heading(STAGES[tab] ?: "My islands", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         RiIconButton("Search all islands", Icons.Filled.Search, openSearch)
                     }
-                    ChipRow(
+                    LevelChoices(
                         STAGES.keys.map { it to it } + ("mine" to "My islands"), tab,
                         { next ->
                             tab = next
                             if (next != "mine") model.update { it.withSetting("levelFilter", next) }
                         },
-                        colors = t::level,
                     )
                     if (tab == "mine") {
                         if (categories.isNotEmpty()) {
