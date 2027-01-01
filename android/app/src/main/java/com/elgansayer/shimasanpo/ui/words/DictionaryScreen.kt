@@ -327,7 +327,10 @@ private fun WordRow(
                 AudioButton("English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) }, spoken = "Hear in English, $name")
                 SecondaryButton("Examples", onExamples, selected = expanded, spoken = "Examples, $name")
             }
-            if (expanded) Examples(model, data, w, spacing, onOpenIsland)
+            if (expanded) {
+                PitchAccentDetails(w.jp, w.k)
+                Examples(model, data, w, spacing, onOpenIsland)
+            }
         }
     }
 }
