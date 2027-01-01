@@ -31,6 +31,23 @@ test('files that are not usable version 1 Japanese packs are refused whole', () 
   rejects(ok.replace('"id": "kanapanel"', '"id": "Kana Panel"'), '(app)');
 });
 
+test('v1 app, island, item and origin IDs must be strings', () => {
+  const cases = [
+    ['app id', '(app)', (pack, value) => { pack.app.id = value; }],
+    ['island id', 'island 1 id', (pack, value) => { pack.islands[0].id = value; }],
+    ['item id', 'island 1 item 1 id', (pack, value) => { pack.islands[0].items[0].id = value; }],
+    ['origin app', 'island 1 item 1 origin', (pack, value) => { pack.islands[0].items[0].origin = {app:value, id:'line'}; }],
+    ['origin id', 'island 1 item 1 origin', (pack, value) => { pack.islands[0].items[0].origin = {app:'reader', id:value}; }],
+  ];
+  for (const [field, error, set] of cases) {
+    for (const value of [undefined, null, 123, true, ['id']]) {
+      const pack = JSON.parse(example('kanapanel.json'));
+      set(pack, value);
+      assert.throws(() => RIPack.parse(JSON.stringify(pack)), e => e.message.includes(error), `${field}: ${JSON.stringify(value)}`);
+    }
+  }
+});
+
 test('version 2 multilingual Anki export keeps each language label, escapes HTML, and leaves untranslated backs empty',()=>{
   const pack={format:'island-pack',version:2,language:'fr',app:{id:'renshuu-islands',name:'Renshuu Islands'},islands:[{id:'greeting',name:'Greetings',items:[
     {id:'bonjour',text:'Bonjour <ami>',translation:{en:'Hello & welcome',de:'Hallo'}},
@@ -94,6 +111,18 @@ const mergeIslands = (islands, state = {}, app = 'reader') => RIPack.merge(
   RIPack.parse(JSON.stringify({format:'island-pack', version:1, language:'ja', app:{id:app, name:'Reader'}, islands})),
   {customIslands:[], customSentences:[], ...state, builtinIslandIds:new Set(), builtinSentenceIds:new Set(), validateSentence:s => s}
 );
+
+test('a re-import containing a line without an ID cannot update existing learner data', () => {
+  const line = {...packedLine('line', 'Good morning.'), origin:{app:'reader', id:'original'}};
+  const island = {id:'greetings', name:'Greetings', items:[line]};
+  const state = mergeIslands([island]);
+  const before = JSON.stringify(state);
+  const changed = {...line, translation:{en:'Unexpected change.'}};
+  delete changed.id;
+  assert.throws(() => mergeIslands([{...island, items:[changed]}], state), /island 1 item 1 id/);
+  assert.equal(JSON.stringify(state), before);
+  assert.equal(state.customSentences[0].english, 'Good morning.');
+});
 
 test('long imported island IDs stay distinct and re-import updates them even in a different order', () => {
   const prefix = 'x'.repeat(90);
