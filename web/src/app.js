@@ -781,7 +781,7 @@
     document.documentElement.style.setProperty('--kana-size',pixels/16+'rem');
   }
   function courseTextSetting(){
-    return {size:S.settings.fontSize,apply(value){
+    return {size:S.settings.fontSize,preview:applyKanaSize,apply(value){
       S.settings.fontSize=value;
       applyKanaSize(value);
       save();

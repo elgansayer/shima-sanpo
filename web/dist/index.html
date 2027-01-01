@@ -7453,7 +7453,7 @@ window.RIWalk = (() => {
     document.documentElement.style.setProperty('--kana-size',pixels/16+'rem');
   }
   function courseTextSetting(){
-    return {size:S.settings.fontSize,apply(value){
+    return {size:S.settings.fontSize,preview:applyKanaSize,apply(value){
       S.settings.fontSize=value;
       applyKanaSize(value);
       save();
@@ -8071,8 +8071,8 @@ const id = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(v
 function forms(pack, item) {
   const result = new Map([['text', {text:item.text ?? item.kana.replaceAll(' ',''), language:pack.language, system:'Original'}]]);
   if (pack.version === 1) {
-    result.set('kana', {text:item.kana, language:pack.language, system:'Kana'});
-    if (item.romaji) result.set('romaji', {text:item.romaji, language:pack.language, system:'Rōmaji', latin:true});
+    result.set('kana', {text:item.kana, language:pack.language, tag:'ja-Kana', system:'Kana'});
+    if (item.romaji) result.set('romaji', {text:item.romaji, language:pack.language, tag:'ja-Latn', system:'Rōmaji', latin:true});
   }
   for (const [key, form] of Object.entries(item.forms || {})) {
     check(id(key) && key !== 'text' && text(form.system) && text(form.text));
@@ -8257,6 +8257,7 @@ function studyLine(pack,item) {
 ;
 const root = document.querySelector('#library');
 let surface=root;
+let readerOptionsOpen=false;
 const voices = window.speechSynthesis;
 const state = {reviews:new Map(),personal:[],personalKeys:new WeakMap(),courses:[],catalog:[],index:0,createOpen:false,readerMeaningLanguage:null,choosingLanguage:false,languageCandidate:''};
 let messages, notice, active, paused, generation = 0, voicePreviewGeneration = 0, voicePreviewUtterance = null;
@@ -8369,6 +8370,10 @@ function render() {
     document.documentElement.lang = messages.tag;
     document.documentElement.dir = ['ar','ur'].includes(ui)?'rtl':'ltr';
   }
+  const priorOptions=root.querySelector('.library-reader-options');
+  if(priorOptions)readerOptionsOpen=priorOptions.open;
+  const controls='summary,input,select,button';
+  const optionFocus=priorOptions?[...priorOptions.querySelectorAll(controls)].indexOf(document.activeElement):-1;
   root.replaceChildren();
   surface=root;
   applyTypography();
@@ -8420,7 +8425,10 @@ function render() {
   if(startupFailed)action(header,'Retry island loading',retryLibrary);
   if(state.choosingLanguage||!selectedLanguage()) languageChooser();
   else if(state.createOpen) createView();
-  else if(state.pack&&state.readerPage===page) reader();
+  else if(state.pack&&state.readerPage===page) {
+    reader();
+    if(optionFocus>=0)root.querySelector('.library-reader-options')?.querySelectorAll(controls)[optionFocus]?.focus({preventScroll:true});
+  }
   else if(page==='study')studyView();
   else if(page==='review')reviewView();
   else if(page==='progress')progressView();
@@ -9046,7 +9054,7 @@ function settingToggle(parent,label,key,on='on') {
   input.onchange=()=>putReaderSetting(key,input.checked?'on':'off');
   return input;
 }
-function rangeSetting(parent,label,{min,max,step=1,value,format,apply}) {
+function rangeSetting(parent,label,{min,max,step=1,value,format,preview,apply,key}) {
   const row=el(parent,'label');
   row.className='ri-setting-row';
   const caption=el(row,'span',label);
@@ -9056,7 +9064,7 @@ function rangeSetting(parent,label,{min,max,step=1,value,format,apply}) {
   const range=el(row,'input');
   range.type='range';
   range.min=min;range.max=max;range.step=step;
-  range.dataset.displayControl='';
+  range.dataset.displayControl=key;
   range.value=value;
   const labelId='display-label-'+ ++displayLabelId;
   caption.id=labelId;
@@ -9065,14 +9073,16 @@ function rangeSetting(parent,label,{min,max,step=1,value,format,apply}) {
     output.textContent=format(Number(range.value));
     range.setAttribute('aria-valuetext',output.textContent);
   }
-  range.oninput=()=>{update();apply(Number(range.value));};
+  range.oninput=()=>{update();preview?.(Number(range.value));};
+  range.onchange=()=>{update();apply(Number(range.value));};
   update();
   return {reset(value){range.value=value;update();}};
 }
 function settingRange(parent,label,key,fallback) {
   return rangeSetting(parent,label,{
-    min:14,max:48,value:readerSetting(key,fallback),format:value=>value+' px',
-    apply:value=>{putReaderSetting(key,value);applyReaderTypeSizes();}
+    min:14,max:48,value:readerSetting(key,fallback),format:value=>value+' px',key,
+    preview:value=>setReaderTypeSize(key,value),
+    apply:value=>{putReaderSetting(key,value);setReaderTypeSize(key,value);}
   });
 }
 let displayLabelId=0;
@@ -9088,11 +9098,14 @@ function typography() {
     reduceMotion:saved?.reduceMotion===true
   };
 }
+function setReaderTypeSize(key,pixels) {
+  document.documentElement.style.setProperty('--ri-reading-'+key,pixels/16+'rem');
+}
 function applyReaderTypeSizes() {
   for(const [key,fallback] of [['size',30],['aid',21]]) {
     const value=Number(readerSetting(key,fallback));
     const pixels=value>=14&&value<=48?value:fallback;
-    document.documentElement.style.setProperty('--ri-reading-'+key,pixels/16+'rem');
+    setReaderTypeSize(key,pixels);
   }
 }
 function applyTypography(settings=typography()) {
@@ -9121,9 +9134,9 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
   const example=el(parent,'div');
   example.className='ri-text-preview';
   el(example,'p',m.textPreview||'Text preview');
-  const sample=selectedIslands()[0];
-  if(sample&&!japanese&&!compact) {
-    const item=sample.island.items[islandBookmark(sample.pack,sample.island)];
+  const sample=compact&&state.pack&&state.island?{pack:state.pack,island:state.island}:selectedIslands()[0];
+  if(sample&&!japanese) {
+    const item=sample.island.items[sample.island===state.island?state.index:islandBookmark(sample.pack,sample.island)];
     const form=forms(sample.pack,item).get('text');
     studyText(example,'p',form.text,form.tag||form.language);
   } else {
@@ -9135,7 +9148,8 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
   studyText(example,'p','น้ำ เก้าอี้','th');
   studyText(example,'p','درس ٣ — Island A (12:40)','ar');
   const scale=rangeSetting(parent,m.appTextSize||'App text size',{
-    min:85,max:200,step:5,value:value.scale,format:number=>number+'%',apply:next=>set('scale',next)
+    min:85,max:200,step:5,value:value.scale,format:number=>number+'%',key:'scale',
+    preview:next=>applyTypography({...value,scale:next}),apply:next=>set('scale',next)
   });
   const toggles={};
   for(const [key,label] of [['bold',m.boldStudy||'Bold study text'],['reduceMotion',m.reduceMotion||'Reduce motion']]) {
@@ -9145,6 +9159,7 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
     const input=el(row,'input');
     input.type='checkbox';
     input.setAttribute('role','switch');
+    input.dataset.displayPreference=key;
     input.checked=value[key];
     input.onchange=()=>set(key,input.checked);
     toggles[key]=input;
@@ -9152,14 +9167,16 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
   const font=settingChoice(parent,m.appFont||'App font',[
     ['system',m.systemTheme||'System'],['atkinson','Atkinson Hyperlegible Next']
   ],value.font,next=>set('font',next));
+  font.dataset.displayPreference='font';
   const japaneseFont=japanese||baseLanguage(selectedLanguage())==='ja'?
     settingChoice(parent,m.japaneseFont||'Japanese font',[
       ['system',m.systemTheme||'System'],['biz','BIZ UDPGothic']
     ],value.japaneseFont,next=>set('japaneseFont',next)):null;
+  if(japaneseFont)japaneseFont.dataset.displayPreference='japaneseFont';
   const bodySize=courseText?rangeSetting(parent,m.japaneseTextSize||'Japanese text size',{
-    min:30,max:68,step:2,value:courseText.size,format:number=>number+' px',apply:courseText.apply
+    min:30,max:68,step:2,value:courseText.size,format:number=>number+' px',preview:courseText.preview,apply:courseText.apply,key:'courseSize'
   }):null;
-  const sizes=!compact&&!courseText?[
+  const sizes=!courseText?[
     settingRange(parent,m.original+' · '+(m.textSize||'Text size'),'size',30),
     settingRange(parent,m.reading+' · '+(m.textSize||'Text size'),'aid',21)
   ]:[];
@@ -9892,7 +9909,7 @@ function display(parent,area,span,reveal=false) {
         if(reading!==value) {
           button.replaceChildren();
           const base=el(button,'ruby',value);
-          el(base,'rt',reading);
+          el(base,'rt',reading).lang='ja-Kana';
         }
       }
       button.dataset.key=key;
@@ -10051,7 +10068,9 @@ function reader() {
   const create=action(moreTools,m.create,()=>{state.createOpen=true;render()});create.disabled=!startupReady;
   action(moreTools,m.export,()=>download(state.pack,'island-pack.json'));
   action(moreTools,'Export to Anki',()=>downloadText(RIPack.anki(state.pack),'island-anki.txt'));
-  const heading=el(surface,'h2',state.island.name+' · '+(state.index+1)+' / '+state.island.items.length);
+  const heading=el(surface,'h2');
+  el(heading,'bdi',state.island.name).lang=state.pack.language;
+  heading.append(' · '+(state.index+1)+' / '+state.island.items.length);
   heading.dataset.libraryLine='';
   heading.tabIndex=-1;
   const card=el(surface,'article');
@@ -10136,15 +10155,16 @@ function reader() {
   });
   const options=el(surface,'details');
   options.className='library-reader-options';
+  options.open=readerOptionsOpen;
   el(options,'summary',m.display);
+  const textOptions=el(options,'section');
+  textOptions.className='ri-settings-section';
+  mountTextSettings(textOptions,{compact:true});
   const available=[...all].filter(([k])=>!k.startsWith('@'));
   const main='main:'+state.pack.language;
   select(options,available.map(([k,v])=>[k,k==='text'?m.original:v.system]),get(main,'text'),key=>{
     put(main,key);render();
   }).ariaLabel=m.original;
-  for(const key of ['size','aid']) {
-    settingRange(options,key==='size'?m.original:m.reading,key,key==='size'?30:21);
-  }
   function toggle(parent,key,label) {
     const input=field(parent,label);
     input.type='checkbox';input.dataset.readingOption=key;input.checked=readerSetting(key,['markers','spacing','ruby'].includes(key)?'off':'on')!=='off';

@@ -113,7 +113,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await evaluate(`(()=>{
       const appearance=document.querySelector('[data-settings-group="reading"] select');
       appearance.value='dark';appearance.dispatchEvent(new Event('change',{bubbles:true}));
-      const size=document.querySelector('[data-settings-group="reading"] input[type=range]');
+      const size=document.querySelector('[data-settings-group="reading"] [data-display-control="size"]');
       size.value='34';size.dispatchEvent(new Event('change',{bubbles:true}));
       const speed=document.querySelector('[data-settings-group="playback"] select');
       speed.value='1.25';speed.dispatchEvent(new Event('change',{bubbles:true}));
@@ -125,7 +125,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await reloadAndWait();
     assert.equal(await waitForPredicate(`document.querySelector('[data-continue-lesson]')?.textContent==='继续课程'&&document.body?.dataset.theme==='dark'`,'appearance and interface language persist after reload'),true);
     await clickSelector('[data-continue-lesson]');
-    assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&document.querySelector('.library-reader [data-reading-form=text]').style.fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
+    assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&getComputedStyle(document.querySelector('.library-reader [data-reading-form=text]')).fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
     await clickSelector('[data-learning-page="settings"]');
     await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');language.value='en';language.dispatchEvent(new Event('change',{bubbles:true}))})()`);
     await clickSelector('[data-settings-group="language"] [data-change-study-language]');
@@ -256,6 +256,24 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await waitForPredicate(`document.querySelector('#library').innerText.includes('Call me when you get home, okay?')`,'new island meaning language preferred on explicit switch'),true);
     assert.equal(await evaluate(`localStorage.getItem('islands:mean')`),'fr');
     await evaluate(`window.__speechUtterances[0].onboundary({name:'word',charIndex:4})`);
+    await clickSelector('.library-reader-options summary','open display options without interrupting playback');
+    const displayBefore=await evaluate(`({
+      utterances:window.__speechUtterances.length,
+      line:document.querySelector('[data-library-line]').textContent,
+      rate:document.querySelector('.library-reader select').value,
+      progress:document.querySelector('.ri-reading-progress').value
+    })`);
+    await evaluate(`document.querySelector('[data-display-preference="bold"]').focus()`);
+    await clickSelector('[data-display-preference="bold"]','stronger study text while listening');
+    assert.deepEqual(await evaluate(`({
+      utterances:window.__speechUtterances.length,
+      line:document.querySelector('[data-library-line]').textContent,
+      rate:document.querySelector('.library-reader select').value,
+      progress:document.querySelector('.ri-reading-progress').value
+    })`),displayBefore);
+    assert.equal(await evaluate(`window.__fakeSpeech.speaking && document.activeElement.dataset.displayPreference==='bold'`),true);
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-reading-form="text"]')).fontWeight`),'700');
+
     await clickButton('Create');
     assert.equal(await waitForPredicate(`!!document.querySelector('#library textarea')`,'Create view opened for voice checkpoint'),true);
     await evaluate(`(()=>{const t=document.querySelector('#library textarea');t.value='帰ったら電話してね。 | Call me when you get home, okay?';t.dispatchEvent(new Event('input',{bubbles:true}))})()`);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawn, spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {once} from 'node:events';
 import {cp, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -15,7 +16,7 @@ const chrome = spawnSync('which', ['google-chrome'], {encoding:'utf8'}).stdout?.
 const baseline = process.env.RI_UI_BASE_DIST;
 const capture = process.env.RI_UI_CAPTURE;
 const appPath = '/nested/app/';
-const media = new Map([['.html','text/html'],['.js','text/javascript'],['.json','application/json'],['.css','text/css'],['.gz','application/gzip']]);
+const media = new Map([['.woff2','font/woff2'],['.html','text/html'],['.js','text/javascript'],['.json','application/json'],['.css','text/css'],['.gz','application/gzip']]);
 
 async function poll(check, label) {
   for (let i = 0; i < 120; i++) {
@@ -303,6 +304,85 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
 
     if (!baseline) {
       await send('Network.emulateNetworkConditions', {offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+      await click('.ri-course-nav [data-page="settings"]');
+      const change = (selector,value) => evaluate(`(() => {
+        const control = ${at(selector)};
+        control.value = ${JSON.stringify(value)};
+        control.dispatchEvent(new Event('input',{bubbles:true}));
+        control.dispatchEvent(new Event('change',{bubbles:true}));
+      })()`);
+      const reading = '[data-settings-group="reading"]';
+      const bold = reading+' [data-display-preference="bold"]';
+      assert.equal(await evaluate(`document.querySelector('${bold}').checked`),false);
+      await focus(bold);
+      await key(' ', 'Space', 32);
+      assert.equal(await evaluate('document.activeElement.dataset.displayPreference'), 'bold');
+      assert.equal(await evaluate('document.body.dataset.studyBold'), 'true');
+      const scopeURL = origin + appPath;
+      const fontURL = scopeURL+'assets/atkinson-hyperlegible-next.woff2';
+      assert.equal(await evaluate(`caches.match(${JSON.stringify(fontURL)}).then(Boolean)`),false,'optional fonts are outside the precache');
+      await change(reading+' [data-display-preference="font"]','atkinson');
+      await wait(`document.fonts.load('16px "Atkinson Hyperlegible Next"').then(faces=>faces.some(face=>face.status==="loaded"))`);
+      await wait(`caches.match(${JSON.stringify(fontURL)}).then(Boolean)`);
+      await change(reading+' select','contrast');
+      const colors = await evaluate(`[getComputedStyle(document.body).color,getComputedStyle(document.body).backgroundColor]`);
+      assert(contrast(...colors)>=7);
+      await change(reading+' [data-display-control="scale"]','200');
+      await viewport(320,740);
+      assert.equal(await evaluate('getComputedStyle(document.documentElement).fontSize'),'32px');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".ri-text-preview [lang=ar]")).direction'),'rtl');
+      assert.equal(await evaluate('document.querySelector(".ri-text-preview [lang=ja] ruby rt").textContent'),'にほんご');
+      await noOverflow();
+      await shot('display-320-contrast');
+      await send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+      await navigate(scopeURL);
+      await openJapanese();
+      await click('.ri-course-nav [data-page="settings"]');
+      assert.equal(await evaluate('document.body.dataset.studyBold'),'true');
+      assert.equal(await evaluate('getComputedStyle(document.documentElement).fontSize'),'32px');
+      await wait(`document.fonts.load('16px "Atkinson Hyperlegible Next"').then(faces=>faces.some(face=>face.status==="loaded"))`);
+      await click(reading+' [data-reset-text]');
+      assert.equal(await evaluate('document.body.dataset.appAppearance'),'contrast');
+      assert.equal(await evaluate('document.body.dataset.studyBold'),'false');
+      assert.equal(await evaluate('getComputedStyle(document.documentElement).fontSize'),'16px');
+
+      await send('Network.emulateNetworkConditions', {offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+      await evaluate(`(() => {
+        localStorage.setItem('islands:learn','ar');
+        localStorage.setItem('islands:entry-view-v1','library');
+      })()`);
+      await navigate(scopeURL);
+      await wait("document.querySelector('#library')?.dataset.ready === 'true'");
+      const fixture=await readFile(new URL('../../spec/display/display-samples.v1.json',import.meta.url));
+      assert.equal(createHash('sha256').update(fixture).digest('hex'),'68bd0e2ee052bde19afba496fbc43df4798e902048f963bb8fb51a99abcf92c2');
+      const {samples}=JSON.parse(fixture);
+      const ar = samples.find(sample=>sample.lang==='ar');
+      const pack = {format:'island-pack',version:2,app:{id:'display-samples'},language:'ar',islands:[{
+        id:'display-samples',name:ar.text,items:[{id:'first',text:ar.longText+' '+ar.identifier,
+          forms:Object.fromEntries(samples.filter(sample=>sample!==ar).map((sample,index)=>[
+            'sample-'+index,{system:sample.lang,tag:sample.lang,text:sample.longText}
+          ]))
+        }]
+      }]};
+      await evaluate(`(async()=>{
+        await window.RIWebSentenceTools.storage('personal','put',${JSON.stringify(pack)},'display-samples');
+        localStorage.setItem('islands:recent-island:ar',JSON.stringify(['display-samples','display-samples']));
+      })()`);
+      await navigate(scopeURL);
+      await wait("!!document.querySelector('#library .ri-learning-line-item button')");
+      await click('#library .ri-learning-line-item button');
+      const tags = await evaluate(`[...document.querySelectorAll('.library-reader [data-reading-form]')].map(node=>({
+        lang:node.lang,dir:node.dir,direction:getComputedStyle(node).direction,text:node.textContent
+      }))`);
+      assert.deepEqual(tags.map(row=>row.lang).sort(),samples.map(sample=>sample.lang).sort());
+      for(const sample of samples) {
+        const tag=tags.find(row=>row.lang===sample.lang);
+        assert.equal(tag.dir,'auto');
+        if(sample.dir!=='auto')assert.equal(tag.direction,sample.dir);
+        assert.equal(tag.text,sample.longText+(sample===ar?' '+sample.identifier:''));
+      }
+      assert.equal(await evaluate('document.documentElement.dir'),'ltr');
+      await noOverflow();
       await navigate(origin + appPath + 'gallery/');
       assert(!await evaluate("document.querySelector('h1')?.textContent.includes('component gallery')"));
       await navigate(origin + '/gallery/');

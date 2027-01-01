@@ -12,8 +12,8 @@ const id = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(v
 export function forms(pack, item) {
   const result = new Map([['text', {text:item.text ?? item.kana.replaceAll(' ',''), language:pack.language, system:'Original'}]]);
   if (pack.version === 1) {
-    result.set('kana', {text:item.kana, language:pack.language, system:'Kana'});
-    if (item.romaji) result.set('romaji', {text:item.romaji, language:pack.language, system:'Rōmaji', latin:true});
+    result.set('kana', {text:item.kana, language:pack.language, tag:'ja-Kana', system:'Kana'});
+    if (item.romaji) result.set('romaji', {text:item.romaji, language:pack.language, tag:'ja-Latn', system:'Rōmaji', latin:true});
   }
   for (const [key, form] of Object.entries(item.forms || {})) {
     check(id(key) && key !== 'text' && text(form.system) && text(form.text));
