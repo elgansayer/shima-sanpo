@@ -1,4 +1,4 @@
-const cacheName = 'renshuu-shell-01eedeca499d53c1';
+const cacheName = 'renshuu-shell-44e96d00371df984';
 const buildFiles = ["./course/ja.js?v=7cebc771d51a7ba6","./assets/icon.png","./assets/island_day.webp","./assets/island_night.webp","./assets/otter_boat.webp"];
 const shellFiles = [
   './index.html',

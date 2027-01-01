@@ -13,7 +13,7 @@ e18cc200b87026c7a31fe95567e75198fe4115eee0cd7f07d514f42108917eeb  ./extract.mjs
 5fffe30130ccb168a3dd6398d3ab6d6641e240150fe69089db1439eba1f80836  ./web/.openai/hosting.json
 0702056e569c011a03dc865840926382d2ef684e77bb29126c3305cfbf3df883  ./web/build.mjs
 3616abaeadc7b4146bffe93cd3038a89cfab8f37111ad475180cdc7221bc1cfe  ./web/curriculum.mjs
-0a7510fc84bd83c3788bdcf1bbc911fd96e039b67384f2a4d385ad10e9685754  ./web/dist/index.html
+eb2e5b6a18cdacabc9bb7d0bf3cd46086af45844b27ecbc480567faa6c320293  ./web/dist/index.html
 072b6611c6c64baed1cbc78b35e1fcbc987af7168e4df052c135d3ea8ee90e2c  ./web/docs/course-and-assessment.md
 e902b05b9871c65799744709154dbd8ef9a0fc5b20099784de0f138c42a6cc17  ./web/docs/learning-research.md
 6745a065c65d0d47fece287b0c92e0068071c667f4aedcca44c96842165a2942  ./web/docs/release-checklist.md
@@ -67,8 +67,8 @@ a7843bde5f38ecfd6ceb47ed1f19d6f701aa7e555f09ea8a42cf98d9476e4b83  ./web/tests/en
 2b082b875753c78ae77ce9540369a93e5b90e901a5d5e696cfc1a37f870a080a  ./web/tests/pack.test.mjs
 06afbfa94dae1dc946eed30f0193058de3c4620547fbbec95db1028df03d5b17  ./web/tests/progress.test.mjs
 1f9c5316a0a940a9c8522050a3ee27f876a01f50d02360c9a03f4d157a0b38ed  ./.factory/verify.sh
-4fc5cfa04c7ab6b7ad037667997f4863f4d0369ed1342964505382b1bbbee843  ./web/dist/worker.js
-eafb46722b96dc051716474894ee1cf037110ae174d3832df246676892ff06e8  ./web/src/home.js
+54549ccbd03f3e8cdb71f665b27a859cd77df2ef3359c41b647b5b24713a37f0  ./web/dist/worker.js
+ac9578d7c230a5518b14d1dc40f1b6295a1dd130cbeeb9dac1efced42288b99e  ./web/src/home.js
 b88756e8bd6c7ec55d3e3f6b84566d1fa93744932f26ac79d0234f946b393d6c  ./web/src/library.css
 d155ded1585ed3d587a8735710f8403522ac6287e3e964bacbbe2547f84d88de  ./web/src/library.mjs
 ee9dbdae3d5ee3e0ccd9acdc5ea4ff910b63b0612e1cf26d321c4a830d8cc697  ./web/src/worker.js

@@ -14,6 +14,7 @@ let startupReady=false;
 let startupFailed=false;
 let openingCourse=false;
 let choosingInitialView=false;
+let courseLoadError;
 let catalogRequest;
 let catalogStatus='idle';
 function get(key,fallback='') {
@@ -105,6 +106,7 @@ function render() {
     action(header,'Library',()=>showLibrary());
     return;
   }
+  if(courseLoadError)failure(courseLoadError);
   if(startupFailed)action(header,'Retry island loading',retryLibrary);
   if(state.createOpen) createView(); else if(state.pack) reader(); else library();
 }
@@ -127,6 +129,7 @@ function languageCode(value) {
 async function openBuiltInCourse(mode,{automatic=false}={}) {
   if(openingCourse)return;
   openingCourse=true;
+  courseLoadError=undefined;
   notice.textContent='Opening the Japanese course…';
   root.setAttribute('aria-busy','true');
   try {
@@ -144,6 +147,9 @@ async function openBuiltInCourse(mode,{automatic=false}={}) {
     root.hidden=true;
     root.inert=true;
     notice.textContent='';
+  } catch(error) {
+    courseLoadError=error;
+    throw error;
   } finally {
     openingCourse=false;
     root.removeAttribute('aria-busy');
@@ -180,11 +186,8 @@ async function startLibrary() {
     }
   }
   try { await openBuiltInCourse('islands',{automatic:true}); }
-  catch(error) {
-    if(choosingInitialView) {
-      showLibrary({remember:false,focus:false});
-      failure(error);
-    }
+  catch {
+    if(choosingInitialView)showLibrary({remember:false,focus:false});
   } finally {
     choosingInitialView=false;
   }
