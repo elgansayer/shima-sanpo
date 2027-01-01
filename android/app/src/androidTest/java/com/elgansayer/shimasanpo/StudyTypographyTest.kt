@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo
 
+import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
@@ -11,18 +12,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.ResolvedTextDirection
@@ -124,8 +123,12 @@ class StudyTypographyTest {
         val firstBounds = first.fetchSemanticsNode().boundsInRoot
         val secondBounds = second.fetchSemanticsNode().boundsInRoot
         assertTrue("Wide choices must wrap", secondBounds.top >= firstBounds.bottom)
-        second.performSemanticsAction(SemanticsActions.RequestFocus)
-        second.performKeyInput { pressKey(Key.Enter) }
+        // A physical Tab takes Android out of touch mode before Compose requests keyboard focus.
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
+        second.performSemanticsAction(SemanticsActions.RequestFocus) { assertTrue(it()) }
+        second.assertIsFocused()
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
         second.assertIsSelected()
     }
 }
