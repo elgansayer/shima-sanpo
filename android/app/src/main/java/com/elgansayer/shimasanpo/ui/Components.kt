@@ -232,7 +232,7 @@ fun PrimaryButton(
 ) {
     Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        Text(tagged(text), Modifier.spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -255,7 +255,7 @@ fun SecondaryButton(
         ),
     ) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        Text(tagged(text), Modifier.spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -266,12 +266,12 @@ fun QuietButton(
 ) {
     TextButton(onClick, modifier.heightIn(min = 48.dp), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge)
+        Text(tagged(text), Modifier.spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge)
     }
 }
 
-private fun spokenLabel(label: String, spoken: String): Modifier =
-    if (spoken == label) Modifier else Modifier.clearAndSetSemantics { text = tagged(spoken) }
+private fun Modifier.spokenLabel(label: String, spoken: String): Modifier =
+    if (spoken == label) this else clearAndSetSemantics { text = tagged(spoken) }
 
 /** A quieter filled action: the second most important action in an area. */
 @Composable
