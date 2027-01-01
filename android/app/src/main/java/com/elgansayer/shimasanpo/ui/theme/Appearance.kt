@@ -60,7 +60,8 @@ enum class ThemeAccent(val key: String, val label: Int, val portableHex: String)
 /** Adjust a custom accent toward the theme's tested primary if its contrast falls short. */
 internal fun customPrimary(colors: RiColors, hex: String): RiColors {
     val rgb = hex.removePrefix("#").toLongOrNull(16)?.takeIf { hex.length == 7 } ?: return colors
-    val input = Color(0xFF000000L or rgb)
+    fun channel(shift: Int) = ((rgb shr shift) and 255).toInt()
+    val input = Color(red = channel(16), green = channel(8), blue = channel(0))
     fun ratio(a: Color, b: Color): Float {
         val x = a.luminance() + .05f
         val y = b.luminance() + .05f

@@ -110,14 +110,14 @@ fun Page(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val width = Ri.tuning.contentWidth.takeIf { it > 0 }?.dp ?: 720.dp
+    val width = Ri.tuning.contentWidth.takeIf { it > 0 }?.dp
     Column(Modifier.fillMaxSize()) {
-        if (onBack != null) ScreenHeader(title, onBack = onBack, backLabel = backLabel, context = context, maxWidth = width, actions = actions)
+        if (onBack != null) ScreenHeader(title, onBack = onBack, backLabel = backLabel, context = context, maxWidth = width ?: 760.dp, actions = actions)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = Space.gutter, end = Space.gutter, bottom = Space.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = width).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.cardGap)) {
+            Column(Modifier.widthIn(max = width ?: 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.cardGap)) {
                 if (onBack == null) ScreenHeader(title, context = context, actions = actions)
                 content()
             }

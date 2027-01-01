@@ -245,7 +245,8 @@ internal fun Reader(
         window.height > window.width && Ri.fontScale <= 1.3f
     val progressInIsland = if (showBay) index.toFloat() / (total - 1).coerceAtLeast(1) else null
     val hidden = review && !answer
-    if (startListeningOffered && "walk" in activities) PrimaryButton("Start listening", {
+    val startLabel = if (locale.language == "en") "Start listening" else label(R.string.lib_listen)
+    if (startListeningOffered && "walk" in activities) PrimaryButton(startLabel, {
         walk(index)
         onStartListening()
     }, Modifier.fillMaxWidth())
