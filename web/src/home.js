@@ -1102,7 +1102,10 @@ function layoutPreferences(parent) {
     ['tablet-split',m.tabletLayout||'Tablet layout',[['off',m.standard||'Standard'],['on',m.splitLayout||'Split view']]],
     ['content-width',m.contentWidth||'Reading width',[['',m.standard||'Standard'],['38',m.narrow||'Narrow'],['55',m.medium||'Medium'],['72',m.wide||'Wide']]],
     ['sidebar-width',m.sidebarWidth||'Sidebar width',[['',m.standard||'Standard'],['10',m.narrow||'Narrow'],['12',m.medium||'Medium'],['16',m.wide||'Wide']]]
-  ])settingChoice(parent,label,items,get(key,items[0][0]),value=>{put(key,value);applyLibraryAppearance();});
+  ]) {
+    const control=settingChoice(parent,label,items,get(key,items[0][0]),value=>{put(key,value);applyLibraryAppearance();});
+    control.dataset.layoutSetting=key;
+  }
 }
 
 function readLearningPreferences(language) {

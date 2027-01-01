@@ -1,7 +1,7 @@
 const scope = new URL('./', self.registration.scope);
 const urlFor = path => new URL(path, scope);
 const shellPrefix = 'shima-website-'+encodeURIComponent(scope.pathname)+'-';
-const shellName = shellPrefix+'fc8a7968696d9ff2';
+const shellName = shellPrefix+'e31b3d9354ed9c4a';
 const courseCacheName = 'shima-course-v1-'+encodeURIComponent(scope.pathname);
 const dictionaryCacheName = 'shima-dictionaries-v1';
 const coursePath = urlFor('./course/ja.js').pathname;

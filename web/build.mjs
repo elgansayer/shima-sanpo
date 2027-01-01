@@ -11,9 +11,10 @@ let html = read('src/page.html');
 const css = ['ui-tokens','style','builder','journey','academy','kanji','library','library-detail','language-chooser','course','learning-shell','learning-pages','learning-settings','learning-reader','appearance'].map(n=>read('src/'+n+'.css')).join('\n');
 html = html.replace('@@STYLE@@', () => '<style>\n'+css+'\n</style>');
 const [fields,...rows] = read('locales/interface.txt').trim().split('\n').map(line=>line.split('|'));
+const appearanceLocales = JSON.parse(read('locales/appearance.json'));
 const locales = Object.fromEntries(rows.map(row=>{
   if(row.length!==fields.length || row.some(x=>!x)) throw Error('Invalid interface locale '+row[0]);
-  return [row[0],Object.fromEntries(fields.map((k,i)=>[k,row[i]]))];
+  return [row[0],{...Object.fromEntries(fields.map((k,i)=>[k,row[i]])),...appearanceLocales[row[0]]}];
 }));
 // The Japanese course uses the same local sources as the Android data exporter.
 const dist = path.join(root,'dist');

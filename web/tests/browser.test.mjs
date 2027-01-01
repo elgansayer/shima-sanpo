@@ -141,6 +141,12 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await evaluate(`document.documentElement.dir==='rtl'&&
       document.querySelector('.ri-appearance-setup h2').textContent==='المظهر'&&
       document.documentElement.scrollWidth===320&&document.querySelector('[data-setup-finish]').getBoundingClientRect().left>=0`),true);
+    await cdp('Emulation.setDeviceMetricsOverride',{width:360,height:700,deviceScaleFactor:1,mobile:true});
+    await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');
+      language.value='th';language.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    assert.equal(await evaluate(`document.querySelector('[data-preset="easy-reading"]').textContent==='อ่านง่าย'&&
+      document.querySelector('.ri-appearance-advanced').open&&document.documentElement.scrollWidth===360`),true);
     await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');
       language.value='en';language.dispatchEvent(new Event('change',{bubbles:true}));
       const size=document.querySelector('[data-appearance-setting="app-text-size"]');
@@ -207,6 +213,45 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
       const density=document.querySelector('[data-appearance-setting="density"]');
       density.value='compact';density.dispatchEvent(new Event('change',{bubbles:true}));
     })()`);
+    const importAppearance=async payload=>{
+      await clickScopedButton('[data-settings-group="reading"]','Import appearance');
+      await evaluate(`(()=>{const input=document.querySelector('[data-appearance-file]');
+        const file=new File([${JSON.stringify(JSON.stringify(payload))}],'appearance.json',{type:'application/json'});
+        const transfer=new DataTransfer();transfer.items.add(file);input.files=transfer.files;
+        input.dispatchEvent(new Event('change',{bubbles:true}));
+      })()`);
+    };
+    const presetFile={format:'language-apps-appearance',version:1,theme:'ocean',accent:'#2563EB',translationScale:135};
+    await importAppearance(presetFile);
+    await waitForPredicate(`document.body.dataset.appAppearance==='ocean'&&document.body.dataset.accent==='#2563EB'&&
+      document.body.style.getPropertyValue('--translation-scale')==='1.35'&&document.body.dataset.menuScale==='130'&&
+      localStorage.getItem('islands:learn')==='zh'`,'partial import changes only appearance fields present');
+    await importAppearance({...presetFile,studyScale:999});
+    await waitForPredicate(`document.querySelector('.ri-appearance-transfer [role=status]')?.textContent.includes('Could not import appearance')
+      &&document.body.style.getPropertyValue('--study-scale')==='1'`,'invalid portable file leaves appearance unchanged');
+    const exportedAppearance=await evaluate(`(async()=>{
+      const createUrl=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;
+      let saved;
+      URL.createObjectURL=blob=>{saved=blob;return createUrl(blob)};
+      HTMLAnchorElement.prototype.click=function(){};
+      try {
+        [...document.querySelectorAll('.ri-appearance-transfer button')].find(b=>b.textContent==='Export appearance').click();
+        return JSON.parse(await saved.text());
+      } finally {URL.createObjectURL=createUrl;HTMLAnchorElement.prototype.click=click;}
+    })()`);
+    assert.equal(exportedAppearance.format,'language-apps-appearance');
+    assert.equal(exportedAppearance.translationScale,135);
+    assert.equal(exportedAppearance.accent,'#2563EB');
+    assert.equal(exportedAppearance.learningPreferences,undefined);
+    await evaluate(`(()=>{const set=(selector,value)=>{
+      const control=document.querySelector(selector);control.value=value;
+      control.dispatchEvent(new Event('change',{bubbles:true}));
+    };set('[data-collection-layout]','grid');set('[data-layout-setting="tablet-split"]','on');
+      set('[data-layout-setting="content-width"]','55');set('[data-layout-setting="sidebar-width"]','16');
+      document.querySelector('[data-settings-group="reading"] > details').open=false;
+    })()`);
+    await waitForPredicate(`localStorage.getItem('islands:settings-open:reading')==='off'&&document.body.dataset.listLayout==='grid'
+      &&document.body.style.getPropertyValue('--preferred-sidebar-width')==='16rem'`,'settings layout and collapsed state are remembered');
     await clickSelector('[data-settings-group="language"] [data-change-study-language]');
     await clickSelector('[data-language="ja"]');
     await clickSelector('[data-language-continue]');
@@ -215,6 +260,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await evaluate(`document.querySelector('#library').hidden&&document.querySelector('#library').inert&&
       document.body.dataset.density==='compact'&&JSON.parse(localStorage.getItem('islands:appearance-v1')).density==='compact'`),true);
     assert.equal(await evaluate(`document.querySelectorAll('#app .ri-course-list-item [lang="ja"]').length`),5);
+    assert.equal(await evaluate(`document.querySelector('#app [data-collection-layout]').value==='grid'`),true);
     await clickSelector('#app .ri-course-card [data-action="walk-island"]');
     assert.equal(await waitForPredicate(`document.querySelector('#app .journey h1')?.textContent.includes('Meeting your neighbours')`,'reading opens the island lesson'),true);
     for(const destination of ['study','review','progress','settings','islands']){
@@ -233,6 +279,18 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await clickSelector('#app .ri-course-card [data-action="walk-start"]');
     assert.equal(await waitForPredicate(`document.querySelector('#app')?.dataset.riCourseScreen==='player'&&!!document.querySelector('#app .walk-card [data-action="settings"]')`,'player shows voice recovery after speech is unavailable'),true);
     assert.equal(await evaluate(`window.__courseVoiceAttempts[0]?.[1]==='ja-JP'&&!document.querySelector('#app .ri-course-nav')`),true);
+    await cdp('Emulation.setDeviceMetricsOverride',{width:820,height:480,deviceScaleFactor:1,mobile:true});
+    assert.equal(await evaluate(`(()=>{const sidebar=document.querySelector('#app .ri-reader-sidebar');
+      return getComputedStyle(sidebar).display==='grid'&&sidebar.querySelectorAll('button').length>1&&
+      document.documentElement.scrollWidth===820&&!!document.querySelector('#app .ri-quick-appearance');
+    })()`),true);
+    await clickSelector('#app .ri-quick-appearance summary');
+    await evaluate(`(()=>{const size=document.querySelector('#app .ri-quick-appearance [data-appearance-setting="studyScale"]');
+      size.value='140';size.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    assert.equal(await evaluate(`document.body.style.getPropertyValue('--study-scale')==='1.4'`),true);
+    await clickScopedButton('#app .ri-quick-appearance','Reset reading appearance');
+    await cdp('Emulation.clearDeviceMetricsOverride');
     await evaluate(`(()=>{
       const slider=document.querySelector('#app [data-player-seek]');
       slider.value='1';
