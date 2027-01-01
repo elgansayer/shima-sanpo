@@ -95,9 +95,17 @@ repository variables.
 | `WEB_URL` | Public HTTPS URL, such as `https://study.example.com` |
 | `VPS_DEPLOY_ENABLED` | `true` once the VPS and DNS are ready |
 
-Run **Website → Run workflow** on `main` for the first deployment. The workflow
-checks the active Git revision at `/deployment.txt` and checks that the page and
-dictionary manifest load over HTTPS.
+Run `make deploy` from the repository root with GitHub CLI authenticated
+(`gh auth login`) as a user with write access to the repository. It runs the
+Website workflow on GitHub's `main` branch and waits for it to finish. It then
+waits up to ten minutes for [the live site](https://shima.elgansayer.com) to serve
+that run's revision at `/deployment.txt` and checks that the home page and
+dictionary manifest load over HTTPS. Use `make deploy WEB_URL=https://example.com`
+to verify a different host.
+
+On a private VPS, the workflow publishes the artifact and the timer described
+below activates it. If the workflow succeeds but the live revision stays the
+same, check the timer and service logs on the VPS.
 
 ## Pull releases from a private VPS
 

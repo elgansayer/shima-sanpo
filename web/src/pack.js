@@ -21,10 +21,56 @@
   const broken = where => new Error(`This island pack could not be read (${where}). Nothing was changed.`);
 
   const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const validId = (value, pattern = ID) => typeof value === 'string' && pattern.test(value);
   const str = (v, max = 2000) => typeof v === 'string' && v.length <= max;
   const optionalStr = (v, max = 2000) => v === undefined || str(v, max);
   const nonEmpty = v => typeof v === 'string' && v.trim() !== '';
   const isColour = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  // Keep calendar dates with a numeric offset or Z. JavaScript's Date.parse
+  // normalizes nonexistent dates, and leap seconds are outside this storage format.
+  const dateTime = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i;
+  function cleanAddedAt(value) {
+    const fields = str(value, 48) && dateTime.exec(value);
+    if (!fields) return undefined;
+    const [year, month, day] = fields.slice(1).map(Number);
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    return day <= days[month - 1] ? value : undefined;
+  }
+  const unsafeKey = k => k === '__proto__' || k === 'constructor' || k === 'prototype';
+  const extensionLimit = 2048;
+
+  /** Keep bounded, inert JSON from foreign namespaces. Shima never interprets it. */
+  function cleanPackExtensions(extra) {
+    if (!isObject(extra)) return undefined;
+    const out = {};
+    let retained = 0;
+    for (const [app, data] of Object.entries(extra)) {
+      if (app === APP.id || !validId(app, APP_ID) || unsafeKey(app) || !isObject(data)) continue;
+      let remaining = 128;
+      function valid(value, depth) {
+        if (--remaining < 0 || depth > 5) return false;
+        if (value === null || typeof value === 'boolean' || Number.isFinite(value)) return true;
+        if (typeof value === 'string') return value.length <= 512;
+        if (Array.isArray(value)) return value.every(item => valid(item, depth + 1));
+        return isObject(value) && Object.entries(value).every(([key, item]) =>
+          key.length <= 80 && !unsafeKey(key) && valid(item, depth + 1));
+      }
+      if (!valid(data, 0)) continue;
+      const json = JSON.stringify(data);
+      const size = app.length + json.length + 4;
+      if (retained + size > extensionLimit) continue;
+      out[app] = JSON.parse(json);
+      retained += size;
+    }
+    return retained ? out : undefined;
+  }
+
+  function attachExtra(out, foreign, own) {
+    const extra = cleanPackExtensions(foreign) ?? {};
+    if (Object.keys(own).length) extra[APP.id] = own;
+    if (Object.keys(extra).length) out.extra = extra;
+  }
 
   /** Structural checks from the spec. Throws on anything that is not a usable version 1 pack. */
   function check(raw) {
@@ -33,12 +79,12 @@
     if (raw.version > 1) throw new Error(NEWER);
     if (typeof raw.language !== 'string' || !LANGUAGE.test(raw.language)) throw broken('language');
     if (raw.language.split('-')[0] !== 'ja') throw new Error(NOT_JAPANESE);
-    if (!isObject(raw.app) || !APP_ID.test(raw.app.id) || !nonEmpty(raw.app.name) || !str(raw.app.name, 80)) throw broken('app');
+    if (!isObject(raw.app) || !validId(raw.app.id, APP_ID) || !nonEmpty(raw.app.name) || !str(raw.app.name, 80)) throw broken('app');
     if (!Array.isArray(raw.islands) || !raw.islands.length || raw.islands.length > 300) throw broken('islands');
     const islandIds = new Set();
     raw.islands.forEach((island, i) => {
       const where = `island ${i + 1}`;
-      if (!isObject(island) || !ID.test(island.id) || islandIds.has(island.id)) throw broken(`${where} id`);
+      if (!isObject(island) || !validId(island.id) || islandIds.has(island.id)) throw broken(`${where} id`);
       islandIds.add(island.id);
       if (!nonEmpty(island.name) || !str(island.name, 200)) throw broken(`${where} name`);
       for (const key of ['kana', 'description', 'level']) if (!optionalStr(island[key])) throw broken(`${where} ${key}`);
@@ -50,7 +96,7 @@
   }
 
   function checkItem(item, itemIds, where) {
-    if (!isObject(item) || !ID.test(item.id) || itemIds.has(item.id)) throw broken(`${where} id`);
+    if (!isObject(item) || !validId(item.id) || itemIds.has(item.id)) throw broken(`${where} id`);
     itemIds.add(item.id);
     if (item.kind !== 'sentence' && item.kind !== 'word') throw broken(`${where} kind`);
     if (!nonEmpty(item.kana) || !str(item.kana)) throw broken(`${where} kana`);
@@ -61,7 +107,7 @@
       || !str(k.kana, 250) || ['surface', 'romaji', 'gloss', 'pos'].some(f => !optionalStr(k[f], 500))))) throw broken(`${where} tokens`);
     if (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.length > 20 || item.tags.some(x => !str(x, 60)))) throw broken(`${where} tags`);
     if (item.context !== undefined && (!isObject(item.context) || ['work', 'section', 'location', 'url'].some(f => !optionalStr(item.context[f], 500)))) throw broken(`${where} context`);
-    if (item.origin !== undefined && (!isObject(item.origin) || !APP_ID.test(item.origin.app) || !ID.test(item.origin.id))) throw broken(`${where} origin`);
+    if (item.origin !== undefined && (!isObject(item.origin) || !validId(item.origin.app, APP_ID) || !validId(item.origin.id))) throw broken(`${where} origin`);
     if (item.extra !== undefined && !isObject(item.extra)) throw broken(`${where} extra`);
   }
 
@@ -97,7 +143,7 @@
       const extra = {};
       if (island.track === 'personal' && isColour(island.color)) extra.color = island.color;
       if (island.packSource) extra.packSource = island.packSource;
-      if (Object.keys(extra).length) out.extra = {[APP.id]:extra};
+      attachExtra(out, island.packExtensions, extra);
       out.items = sentences.map(item);
       return out;
     });
@@ -127,9 +173,11 @@
     const context = cleanContext(s.context), origin = cleanOrigin(s.origin);
     if (context) out.context = context;
     if (origin) out.origin = origin;
-    if (tokens.length && Number.isInteger(s.blankIndex)) {
-      out.extra = {[APP.id]:{blankIndex:s.blankIndex, distractors:[...(s.distractors || [])], tts:tokens.map(t => t.tts || t.kana)}};
-    }
+    const addedAt = cleanAddedAt(s.addedAt);
+    if (addedAt) out.addedAt = addedAt;
+    const owned = tokens.length && Number.isInteger(s.blankIndex)
+      ? {blankIndex:s.blankIndex, distractors:[...(s.distractors || [])], tts:tokens.map(t => t.tts || t.kana)} : {};
+    attachExtra(out, s.packExtensions, owned);
     return out;
   }
 
@@ -295,6 +343,9 @@
           patternNote:visible(it.note, 1000) || RIBuilder.NOTE};
         if (!(origin.app === APP.id && origin.id === id)) sentence.origin = origin;
         if (it.context) sentence.context = it.context;
+        const addedAt = cleanAddedAt(it.addedAt), packExtensions = cleanPackExtensions(it.extra);
+        if (addedAt) sentence.addedAt = addedAt;
+        if (packExtensions) sentence.packExtensions = packExtensions;
         try {
           made.push(validateSentence(sentence, new Set([islandId])));
           taken.add(id);
@@ -312,6 +363,9 @@
         kana:typeof src.kana === 'string' && KANA.test(src.kana) ? src.kana : 'わたしの しま',
         description:visible(src.description, 300) || made[0].english.slice(0, 150), track:'personal',
         level:LEVELS.includes(src.level) ? src.level : 'Mixed'};
+      const packExtensions = cleanPackExtensions(src.extra);
+      if (packExtensions) island.packExtensions = packExtensions;
+      else delete island.packExtensions;
       if (existing >= 0) { islands[existing] = island; updated++; } else { islands.push(island); added++; }
       const fresh = new Map(made.map(s => [s.id, s]));
       sentences = sentences.map(s => {
@@ -331,5 +385,5 @@
   /** A file name part from an island id or name. */
   const fileName = v => String(v).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'island';
 
-  window.RIPack = Object.freeze({APP, parse, check, fromIslands, stringify, anki, merge, cleanOrigin, cleanContext, fileName});
+  window.RIPack = Object.freeze({APP, parse, check, fromIslands, stringify, anki, merge, cleanOrigin, cleanContext, cleanAddedAt, cleanPackExtensions, fileName});
 })();

@@ -18,7 +18,7 @@ e18cc200b87026c7a31fe95567e75198fe4115eee0cd7f07d514f42108917eeb  ./extract.mjs
 e902b05b9871c65799744709154dbd8ef9a0fc5b20099784de0f138c42a6cc17  ./web/docs/learning-research.md
 6745a065c65d0d47fece287b0c92e0068071c667f4aedcca44c96842165a2942  ./web/docs/release-checklist.md
 517a3181f76986f9f323f037a1ad6a972aac143dfeaacab92c099ed6a4d79a9f  ./web/src/academy.css
-3385b5a700495ddbd3bb8ea62159bd76cba62705b8f83527cfbcc7ed08ecf2a0  ./web/src/app.js
+6399264b116dea18a7ace652373baccdc61e58f5e55abafb5a196c728288ce22  ./web/src/app.js
 fa9255a7f180f8acc74a5b1749c0f18ec0ec3da955b4edf70cfa5bea89fc2777  ./web/src/art.js
 8d358528634e8d21bb9af3cae44b81c93329046632e5f4254babfd9e11407b1e  ./web/src/atlas.js
 0ea2bbd58397fbede28e8c3c006e12f5d779a26863d10c9c82dd175f60615dc6  ./web/src/background.js
@@ -56,7 +56,7 @@ c0e79fdf5fb9b8fad4dff30b6253b96cbc009ac462a4c6b81e0684845259d37e  ./web/src/less
 27ae385cc9ede58f13b0c8b47b935b5695a4e98ede17cf544f6bd6ac65bb31fb  ./web/src/lessons/n3.json
 29aab4dd1cebe94c09fe8941388ce1488d9c0161133bdff9108cd24169d3dea1  ./web/src/lessons/n4.json
 647843346031721b4b3f4b792a085a9d28ca6cd9b51e43933367c9b3e41921ba  ./web/src/lessons/n5.json
-c118e5e1f246b44ba849c7ea0da6e8216aa2188c34faac31f828c57a11d952b8  ./web/src/pack.js
+2982418551bcfa5e6a6c8b19ed4ffc99bbf122970f0991a66edeeb2eb0609253  ./web/src/pack.js
 beb1f3c47884e4b781264ad902f923626044f8b4c5e4e6f702f8aead7348d046  ./web/src/page.html
 84ec53ed0047ec6fe10b90ad15c254c3e45b75195cf2b45f1db487045a545b6e  ./web/src/progress.js
 080a8d2c0f08367ac232eace16f8bac70acdd23848861acd841c71db13c1fc50  ./web/src/style.css
@@ -64,7 +64,7 @@ ae7f4c006053124c2073800be457eb502404047aff76bbe55f8d1a5a0c467751  ./web/src/walk
 d889e8a26c58a31cde2291105fe3c9ae74d0dc48e1b1b80ca1a1fe85065998a5  ./web/tests/app.test.mjs
 6c1aee0fd28e0477812a36e043628cf7ed65db905cd3aea9b7432ce156eeb436  ./web/tests/background.test.mjs
 a7843bde5f38ecfd6ceb47ed1f19d6f701aa7e555f09ea8a42cf98d9476e4b83  ./web/tests/engine.test.mjs
-b415f94248ab1f25be2c50d91a0142bc6dbe2ece943feb2bf4a400449edd8a9d  ./web/tests/pack.test.mjs
+266895523a13b447123f363bc106abf9c6c7f44b0cd4218cd7b2f5022bd57391  ./web/tests/pack.test.mjs
 06afbfa94dae1dc946eed30f0193058de3c4620547fbbec95db1028df03d5b17  ./web/tests/progress.test.mjs
 1f05d27a4b3b0c1953dbdd2be87d13d08590ffe8d4323fc0a4ead4ebaf4878c1  ./.factory/verify.sh
 32775029cd2e1371911ac88247b39b5a34829c90f6561bf7e76f4aa6ed67508f  ./web/dist/worker.js

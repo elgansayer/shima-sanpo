@@ -252,7 +252,7 @@ private fun SharedTransitionScope.Shell(
         }
     }
     StudyClock(model, route)
-    WordSheetHost(model) { nav.navigate("ai") }
+    WordSheetHost(model, openExample = { island, line -> nav.navigate(LineLink.EXAMPLE.route(island, line)) }) { nav.navigate("ai") }
     LineSaveHost(model)
     IslandImportHost(model) { nav.navigate("island/$it") }
 }

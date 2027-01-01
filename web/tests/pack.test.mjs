@@ -31,6 +31,23 @@ test('files that are not usable version 1 Japanese packs are refused whole', () 
   rejects(ok.replace('"id": "kanapanel"', '"id": "Kana Panel"'), '(app)');
 });
 
+test('v1 app, island, item and origin IDs must be strings', () => {
+  const cases = [
+    ['app id', '(app)', (pack, value) => { pack.app.id = value; }],
+    ['island id', 'island 1 id', (pack, value) => { pack.islands[0].id = value; }],
+    ['item id', 'island 1 item 1 id', (pack, value) => { pack.islands[0].items[0].id = value; }],
+    ['origin app', 'island 1 item 1 origin', (pack, value) => { pack.islands[0].items[0].origin = {app:value, id:'line'}; }],
+    ['origin id', 'island 1 item 1 origin', (pack, value) => { pack.islands[0].items[0].origin = {app:'reader', id:value}; }],
+  ];
+  for (const [field, error, set] of cases) {
+    for (const value of [undefined, null, 123, true, ['id']]) {
+      const pack = JSON.parse(example('kanapanel.json'));
+      set(pack, value);
+      assert.throws(() => RIPack.parse(JSON.stringify(pack)), e => e.message.includes(error), `${field}: ${JSON.stringify(value)}`);
+    }
+  }
+});
+
 test('version 2 multilingual Anki export keeps each language label, escapes HTML, and leaves untranslated backs empty',()=>{
   const pack={format:'island-pack',version:2,language:'fr',app:{id:'renshuu-islands',name:'Renshuu Islands'},islands:[{id:'greeting',name:'Greetings',items:[
     {id:'bonjour',text:'Bonjour <ami>',translation:{en:'Hello & welcome',de:'Hallo'}},
@@ -94,6 +111,84 @@ const mergeIslands = (islands, state = {}, app = 'reader') => RIPack.merge(
   RIPack.parse(JSON.stringify({format:'island-pack', version:1, language:'ja', app:{id:app, name:'Reader'}, islands})),
   {customIslands:[], customSentences:[], ...state, builtinIslandIds:new Set(), builtinSentenceIds:new Set(), validateSentence:s => s}
 );
+
+test('a re-import containing a line without an ID cannot update existing learner data', () => {
+  const line = {...packedLine('line', 'Good morning.'), origin:{app:'reader', id:'original'}};
+  const island = {id:'greetings', name:'Greetings', items:[line]};
+  const state = mergeIslands([island]);
+  const before = JSON.stringify(state);
+  const changed = {...line, translation:{en:'Unexpected change.'}};
+  delete changed.id;
+  assert.throws(() => mergeIslands([{...island, items:[changed]}], state), /island 1 item 1 id/);
+  assert.equal(JSON.stringify(state), before);
+  assert.equal(state.customSentences[0].english, 'Good morning.');
+});
+
+test('v1 re-import and export retain bounded foreign extensions, source time, and Anki identity', () => {
+  const source = JSON.parse(example('kanapanel.json'));
+  const island = source.islands[0];
+  island.extra = {vendor:{illustration:'quarter'}, 'renshuu-islands':{color:'#847bad'}};
+  const input = island.items[0];
+  source.islands = [island];
+  island.items = [input];
+  input.addedAt = '2026-01-01T12:34:56.123+01:00';
+  input.extra = {vendor:{hints:['庭', {seen:true, tries:3}, null]}};
+  const merge = (state = {}) => RIPack.merge(RIPack.parse(JSON.stringify(source)), {
+    customIslands:[], customSentences:[], ...state, builtinIslandIds:new Set(), builtinSentenceIds:new Set(),
+    validateSentence:s => ({
+      ...s, addedAt:RIPack.cleanAddedAt(s.addedAt), packExtensions:RIPack.cleanPackExtensions(s.packExtensions)
+    }),
+  });
+  const first = merge();
+  const again = merge(JSON.parse(JSON.stringify(first)));
+  assert.equal(again.added, 0);
+  assert.equal(again.updated, source.islands.length);
+  assert.equal(again.customSentences.length, first.customSentences.length);
+  const out = RIPack.fromIslands(again.customIslands.map(island => ({
+    island, sentences:again.customSentences.filter(item => item.islandId === island.id)
+  })));
+  const decode = value => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(decode(out.islands[0].extra.vendor), island.extra.vendor);
+  assert.equal(out.islands[0].extra['renshuu-islands'].color, '#847bad');
+  const item = out.islands[0].items[0];
+  assert.deepEqual(decode(item.extra.vendor), input.extra.vendor);
+  assert.equal(item.addedAt, input.addedAt);
+  assert.deepEqual(decode(item.origin), input.origin ?? {app:source.app.id, id:input.id});
+  const guids = text => text.trimEnd().split('\n').slice(7).map(row => row.split('\t')[0]);
+  assert.deepEqual(guids(RIPack.anki(out)), guids(RIPack.anki(source)));
+});
+
+test('foreign extensions stay inert and invalid or large metadata is omitted', () => {
+  const extra = {
+    ...JSON.parse('{"bad":{"child":{"__proto__":{"mutated":true}}},"constructor":{"value":1}}'),
+    'too-deep':{a:{b:{c:{d:{e:{f:true}}}}}},
+    'too-many':{values:Array(128).fill(null)},
+    'too-large':{values:Array(5).fill('a'.repeat(500))},
+    'renshuu-islands':{color:'#000000'},
+    'invalid app id':{hint:'discarded'},
+    list:['unexpected shape'],
+    safe:{hint:'<img src=x>'},
+  };
+  const clean = RIPack.cleanPackExtensions(extra);
+  assert.deepEqual(JSON.parse(JSON.stringify(clean)), {safe:{hint:'<img src=x>'}});
+  assert.equal({}.mutated, undefined);
+  extra.safe.hint = 'changed';
+  assert.equal(clean.safe.hint, '<img src=x>');
+  assert.equal(RIPack.cleanAddedAt('next Monday'), undefined);
+  assert.equal(RIPack.cleanAddedAt('2026-01-01T00:00:00Z'), '2026-01-01T00:00:00Z');
+});
+
+test('v1 source timestamps preserve real calendar dates and numeric offsets', () => {
+  for (const value of ['2024-02-29T20:15:03.123+08:45', '2000-02-29T00:00:00Z',
+    '2026-01-01T23:59:59-00:00']) {
+    assert.equal(RIPack.cleanAddedAt(value), value);
+  }
+  for (const value of ['2026-02-31T00:00:00Z', '2026-02-29T00:00:00Z', '1900-02-29T00:00:00Z',
+    '2026-04-31T00:00:00+02:00', '2026-01-01T24:00:00Z', '2026-01-01T00:00:00+00:60',
+    '2016-12-31T23:59:60Z']) {
+    assert.equal(RIPack.cleanAddedAt(value), undefined, value);
+  }
+});
 
 test('long imported island IDs stay distinct and re-import updates them even in a different order', () => {
   const prefix = 'x'.repeat(90);

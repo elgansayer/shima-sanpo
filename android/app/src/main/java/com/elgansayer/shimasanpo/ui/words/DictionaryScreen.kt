@@ -35,6 +35,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,6 +50,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.core.words.KanjiBank
+import com.elgansayer.shimasanpo.core.words.LessonExample
+import com.elgansayer.shimasanpo.core.words.LessonExamples
 import com.elgansayer.shimasanpo.core.words.Review
 import com.elgansayer.shimasanpo.core.words.Skill
 import com.elgansayer.shimasanpo.core.words.VocabWord
@@ -68,9 +71,12 @@ import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import com.elgansayer.shimasanpo.ui.RiSheet
 import com.elgansayer.shimasanpo.ui.SecondaryButton
+import com.elgansayer.shimasanpo.ui.islandOf
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 /** The Vocabulary screen (dictionary.js): the word list, its filters and the word drills. */
@@ -328,33 +334,51 @@ private fun WordRow(
                 AudioButton("English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) }, spoken = "Hear in English, $name")
                 SecondaryButton("Examples", onExamples, selected = expanded, spoken = "Examples, $name")
             }
-            if (expanded) Examples(model, data, w, spacing, onOpenIsland)
+            if (expanded) {
+                PitchAccentDetails(w.jp, w.k)
+                Examples(model, data, w, spacing, onOpenIsland)
+            }
         }
     }
 }
 
-/** `examples(w)`: up to three course lines that use the word (or its stem). */
+/** Up to three installed lesson lines that attest this spelling and reading. */
 @Composable
 private fun Examples(model: AppModel, data: WordsData, w: VocabWord, spacing: Boolean, onOpenIsland: (String, String?) -> Unit) {
-    val ex = remember(w.id) { data.vocab.examples(w) }
+    val learner by model.learner.collectAsState()
+    val personal = rememberPersonalExamples(model, data, learner)
+    val examples by produceState<List<LessonExample>?>(null, w.id, data, personal) {
+        value = withContext(Dispatchers.IO) {
+            val matching = data.lessonExamples.matching(w.jp, w.k).asSequence() + personal?.matching(w.jp, w.k).orEmpty()
+            LessonExamples.select(matching, original = null)
+        }
+    }
     // A nested area, so the examples read as part of this word rather than as the next row.
     Column(Modifier.fillMaxWidth().padding(top = Space.md).clip(Radius.md).background(Ri.c.surface2).padding(Space.md)) {
-        if (ex.lines.isEmpty()) {
-            Body("This spelling has no example in the current course. Try the Words & kanji search for related forms.", muted = true)
+        val lines = examples
+        if (lines == null) {
+            Body("Looking for examples…", muted = true)
             return@Column
         }
-        Text(if (ex.exact) "Matching lines" else "Related spellings", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
-        ex.lines.forEachIndexed { i, s ->
+        if (lines.isEmpty()) {
+            Body("No examples of this word in installed lessons.", muted = true)
+            return@Column
+        }
+        Text("Matching lines", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
+        lines.forEachIndexed { i, example ->
+            val s = example.line
             if (i > 0) HorizontalDivider(Modifier.padding(top = Space.md), color = Ri.c.borderSubtle)
             Spacer(Modifier.height(Space.md))
-            val learner by model.learner.collectAsState()
-            LineText(model, learner, data.content.builtinSentence(s.id)?.asShown() ?: LineShown(s.ttsText, s.kana, s.english, id = s.id, level = s.level))
+            if (example.inflected) Body("Inflected form", muted = true)
+            LineText(model, learner, s.asShown(), highlight = example.at)
             EnglishText(s.english, s.id, lineNumber = i + 1)
             Spacer(Modifier.height(Space.sm))
             Actions {
-                AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) }, spoken = "Hear example ${i + 1} in Japanese")
-                AudioButton("English", { model.sayLine(s.id, Lang.EN) }, spoken = "Hear example ${i + 1} in English")
-                data.content.island(s.islandId)?.let { u -> SecondaryButton(u.name, { model.preview.stop(); onOpenIsland(u.id, s.id) }, spoken = "${u.name}: ${s.english}") }
+                AudioButton("Japanese", { model.preview.line(s, Lang.JA) }, spoken = "Hear example ${i + 1} in Japanese")
+                if (s.english.isNotBlank()) AudioButton("English", { model.preview.line(s, Lang.EN) }, spoken = "Hear example ${i + 1} in English")
+                data.content.islandOf(learner, s.islandId)?.let { u ->
+                    SecondaryButton(u.name, { model.preview.stop(); onOpenIsland(u.id, s.id) }, spoken = "${u.name}: ${s.english}")
+                }
             }
         }
     }
