@@ -98,3 +98,49 @@ repository variables.
 Run **Website → Run workflow** on `main` for the first deployment. The workflow
 checks the active Git revision at `/deployment.txt` and checks that the page and
 dictionary manifest load over HTTPS.
+
+## Pull releases from a private VPS
+
+Use this option when the VPS can reach GitHub but the GitHub Actions runner
+cannot reach the VPS. Leave `VPS_DEPLOY_ENABLED` unset so the workflow only builds
+the website artifact.
+
+Install GitHub CLI and use a credential with **Actions read** access for
+`elgansayer/shima-sanpo`. The user service can use the deploy user's saved GitHub
+CLI authentication or read `GH_TOKEN` from a mode-0600 file at
+`~/.config/shima-sanpo/github.env`. The deploy account needs ownership of
+`~/shima-sanpo`.
+
+From this repository, install the script and units as the deploy user.
+
+```sh
+install -D -m 0755 deploy/pull-website.sh "$HOME/shima-sanpo/pull-website.sh"
+install -D -m 0644 deploy/shima-website-pull.service "$HOME/.config/systemd/user/shima-website-pull.service"
+install -D -m 0644 deploy/shima-website-pull.timer "$HOME/.config/systemd/user/shima-website-pull.timer"
+systemctl --user daemon-reload
+systemctl --user enable --now shima-website-pull.timer
+```
+
+For a timer that keeps running after logout, an administrator can enable
+lingering for the deploy user with `loginctl enable-linger DEPLOY_USER`.
+Use `systemctl --user start shima-website-pull.service` for an immediate check and
+`journalctl --user -u shima-website-pull.service` to view its output.
+
+Mount the whole `~/shima-sanpo` directory read-only at `/srv` in the nginx
+container and set the nginx document root to `/srv/current`. The directory mount
+lets nginx follow the relative symlink each time the script switches releases.
+The script serves the Git revision at `/deployment.txt` and retains the previous
+two releases.
+
+The timer looks for a successful Website run from a push or manual dispatch on
+the current `main` commit. It leaves the active release in place while that run
+is unavailable or `main` changes during the download. Once a `main` release is
+active, the script only advances to its descendants.
+
+An administrator can seed an empty installation from an explicitly approved
+successful pull-request run with
+`~/shima-sanpo/pull-website.sh --bootstrap RUN_ID PR_HEAD_SHA`. Use the full
+pull-request head SHA from the run. The timer then takes over when a successful
+run is available on the tip of `main`.
+
+[GitHub CLI artifact download](https://cli.github.com/manual/gh_run_download)

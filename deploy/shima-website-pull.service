@@ -1,0 +1,8 @@
+[Unit]
+Description=Pull Shima Sanpo website from GitHub Actions
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/.config/shima-sanpo/github.env
+ExecStart=%h/shima-sanpo/pull-website.sh
+TimeoutStartSec=4min
