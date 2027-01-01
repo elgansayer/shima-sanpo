@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -56,6 +57,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -95,6 +97,8 @@ import com.elgansayer.shimasanpo.ui.screens.DisplayGroup
 import com.elgansayer.shimasanpo.ui.screens.DisplayScreen
 import com.elgansayer.shimasanpo.ui.screens.DisplaySheetHost
 import com.elgansayer.shimasanpo.ui.screens.IslandImportHost
+import com.elgansayer.shimasanpo.ui.screens.IslandExportProgress
+import com.elgansayer.shimasanpo.ui.screens.IslandExportShareHost
 import com.elgansayer.shimasanpo.ui.screens.IslandScreen
 import com.elgansayer.shimasanpo.ui.screens.IslandSearchScreen
 import com.elgansayer.shimasanpo.ui.screens.IslandsScreen
@@ -198,17 +202,19 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
     // Switching tabs restores the other tab's saved screens. Tapping the tab that is already open
     // (for example Islands while an island page is showing) returns to that tab's first screen.
     val islands = rememberLazyListState()
+    val draftNavigation = remember { DraftNavigation() }
     val go: (String) -> Unit = go@{ r ->
         if (r == "islands" && nav.currentDestination?.route == r) {
             // Deep in a long level, tapping the tab again brings back the walk and search.
             islands.requestScrollToItem(0)
             return@go
         }
-        // Islands is always at the bottom of the stack and switching tabs pops back to it, so at
-        // most one other tab is in the stack: the open tab is the last one found.
-        val openTab = TABS.map { it.route }.lastOrNull { t -> runCatching { nav.getBackStackEntry(t) }.isSuccess }
-        if (openTab != r || !nav.popBackStack(r, inclusive = false)) {
-            nav.navigate(r) { popUpTo("islands") { saveState = true }; launchSingleTop = true; restoreState = true }
+        draftNavigation.leave(nav.currentBackStackEntry) {
+            // Islands stays at the bottom, with at most one other tab in the active stack.
+            val openTab = TABS.map { it.route }.lastOrNull { t -> runCatching { nav.getBackStackEntry(t) }.isSuccess }
+            if (openTab != r || !nav.popBackStack(r, inclusive = false)) {
+                nav.navigate(r) { popUpTo("islands") { saveState = true }; launchSingleTop = true; restoreState = true }
+            }
         }
     }
 
@@ -243,18 +249,22 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
             bottomBar = {
                 // A rail has no bottom bar to supply the system navigation inset.
                 Column(if (wide || hideTabs) Modifier.navigationBarsPadding() else Modifier) {
+                    IslandExportProgress(model)
                     if (!wide && !hideTabs) marker.BottomTabs(tab, go)
                 }
             },
         ) { pad ->
-            Box(Modifier.padding(pad).consumeWindowInsets(pad).trackTouches(model)) {
-                Routes(model, nav, islands) { focus = it }
+            Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().trackTouches(model)) {
+                CompositionLocalProvider(LocalDraftNavigation provides draftNavigation) {
+                    Routes(model, nav, islands) { focus = it }
+                }
             }
         }
     }
     StudyClock(model, route)
     WordSheetHost(model) { nav.navigate("ai") }
     IslandImportHost(model) { nav.navigate("island/$it") }
+    IslandExportShareHost(model)
 }
 
 /** Routes whose time on screen counts as practice (prefixes of the destination route). */

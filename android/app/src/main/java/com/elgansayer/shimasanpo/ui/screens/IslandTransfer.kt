@@ -2,9 +2,10 @@ package com.elgansayer.shimasanpo.ui.screens
 
 import com.elgansayer.shimasanpo.ui.RiDialog
 import android.content.ClipData
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -28,7 +30,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,13 +41,19 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
 import com.elgansayer.shimasanpo.BuildConfig
+import com.elgansayer.shimasanpo.core.audio.Wav
 import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.str
 import com.elgansayer.shimasanpo.core.interop.IslandPack
+import com.elgansayer.shimasanpo.core.playback.RenderRequest
 import com.elgansayer.shimasanpo.core.time.Days
+import com.elgansayer.shimasanpo.core.walk.ClipPlanner
+import com.elgansayer.shimasanpo.core.walk.Section
 import com.elgansayer.shimasanpo.data.BackupManager
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Choices
@@ -55,16 +62,20 @@ import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.islandOf
-import com.elgansayer.shimasanpo.ui.theme.Radius
+import com.elgansayer.shimasanpo.ui.isParked
+import com.elgansayer.shimasanpo.ui.linesOf
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.plural
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.io.OutputStream
+import java.nio.file.Files
 
 /** File types offered when picking an island pack: phones often label one as plain text or unknown. */
 private val PACK_TYPES = arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")
@@ -190,9 +201,8 @@ private fun Skipped(reasons: List<String>) {
 }
 
 /** The pack of [islandIds], with each course line's word breakdown, which the light catalogue leaves out. */
-private suspend fun packOf(model: AppModel, islandIds: List<String>): JsonObject = withContext(Dispatchers.IO) {
+private suspend fun packOf(model: AppModel, s: UserState, islandIds: List<String>): JsonObject = withContext(Dispatchers.IO) {
     val content = checkNotNull(model.ready.value).content
-    val s = model.learner.value
     IslandPack.fromIslands(
         islandIds.mapNotNull { id ->
             val course = runCatching { content.fullLines(id) }.getOrDefault(emptyList()).ifEmpty { content.builtinLines(id) }
@@ -202,31 +212,49 @@ private suspend fun packOf(model: AppModel, islandIds: List<String>): JsonObject
     )
 }
 
-/**
- * Exports one island, or a choice of the learner's own when [islandId] is null, as an island pack or
- * an Anki file: saved to a file or shared with another app.
- */
+private enum class ExportFormat(val label: String, val help: String, val mime: String, val suffix: String) {
+    PACK("Island pack", "Open in Shima Sanpo or KanaPanel.", "application/json", ".island-pack.json"),
+    ANKI("Anki cards", "Add the lines to Anki as flashcards.", "text/plain", ".anki.txt"),
+    CSV("Spreadsheet", "Open the lines as a table in a spreadsheet app.", "text/csv", ".csv"),
+    AUDIO("Audio", "Save the lines you haven't set aside, with time to repeat them.", "audio/wav", ".wav"),
+}
+
+/** Exports one island or a selection of personal islands. */
 @Composable
 fun IslandExportDialog(model: AppModel, islandId: String?, close: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     val t = Ri.c
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val context = LocalContext.current.applicationContext
+    val progress by model.islandExports.progress.collectAsStateWithLifecycle()
+    val pendingShare by model.islandExports.share.collectAsStateWithLifecycle()
     val counts = remember(s.customSentences) { s.sentences.groupingBy { it.islandId }.eachCount() }
     val mine = s.islands.filter { (counts[it.id] ?: 0) > 0 }
     var chosen by rememberSaveable { mutableStateOf(if (islandId != null) listOf(islandId) else mine.map { it.id }) }
-    var anki by rememberSaveable { mutableStateOf(false) }
-    val name = "Shima-Sanpo-" + (chosen.singleOrNull() ?: "my-islands") + if (anki) ".anki.txt" else ".island-pack.json"
+    var format by rememberSaveable { mutableStateOf(ExportFormat.PACK) }
+    val name = "Shima-Sanpo-" + (chosen.singleOrNull() ?: "my-islands") + format.suffix
+    val enabled = chosen.isNotEmpty() && progress == null && pendingShare == null
 
-    suspend fun text() = packOf(model, chosen).let { if (anki) IslandPack.anki(it) else IslandPack.encode(it) }
-    fun work(done: String?, block: suspend () -> Unit) {
-        scope.launch {
-            try { block(); done?.let(model::toast); close() } catch (e: CancellationException) { throw e } catch (_: Exception) { model.toast("That did not work. Nothing was exported."); close() }
+    val pickers = ExportFormat.entries.associateWith { kind ->
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(kind.mime)) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val ids = chosen
+            val snapshot = model.learner.value
+            val cleanup = { DocumentsContract.deleteDocument(context.contentResolver, uri); Unit }
+            val started = model.islandExports.start(cleanup) { report ->
+                withContext(Dispatchers.IO) {
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { out ->
+                        writeExport(model, snapshot, ids, kind, out, context.cacheDir, report)
+                    }
+                }
+                model.toast(if (kind == ExportFormat.AUDIO) "Island audio saved." else "Island export saved.")
+                null
+            }
+            if (started) close() else {
+                // Only this newly created document belongs to this export.
+                model.islandExports.discardUnstarted(cleanup)
+            }
         }
     }
-    val save: (Uri?) -> Unit = { uri -> if (uri != null) work("Saved ${if (chosen.size == 1) "1 island" else "${chosen.size} islands"}.") { writeText(context, uri, text()) } }
-    val savePack = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json"), save)
-    val saveAnki = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain"), save)
 
     if (islandId == null && mine.isEmpty()) {
         RiDialog(
@@ -248,22 +276,116 @@ fun IslandExportDialog(model: AppModel, islandId: String?, close: () -> Unit) {
                     }
                     if (mine.size > 1) QuietButton(if (chosen.size == mine.size) "Choose none" else "Choose all", { chosen = if (chosen.size == mine.size) emptyList() else mine.map { it.id } })
                 }
-                Choices(listOf(false to "Island pack", true to "Anki cards"), anki, { anki = it })
-                Text(
-                    if (anki) "Flashcards for Anki. They cannot be imported back here."
-                    else "Opens in Shima Sanpo on another phone, on the website and in KanaPanel.",
-                    style = MaterialTheme.typography.bodyLarge, color = t.textSecondary,
-                )
+                val formats = ExportFormat.entries.filter { it != ExportFormat.AUDIO || islandId != null }
+                Choices(formats.map { it to it.label }, format, { format = it })
+                Text(format.help, style = MaterialTheme.typography.bodyLarge, color = t.textSecondary)
             }
         },
         confirmButton = {
-            PrimaryButton("Save to a file", { if (anki) saveAnki.launch(name) else savePack.launch(name) }, icon = Icons.Filled.Download, enabled = chosen.isNotEmpty())
+            PrimaryButton("Save to a file", { pickers.getValue(format).launch(name) }, icon = Icons.Filled.Download, enabled = enabled)
         },
         dismissButton = {
-            SecondaryButton("Share", { work(null) { share(context, name, text(), anki) } }, icon = Icons.Filled.Share, enabled = chosen.isNotEmpty())
+            SecondaryButton("Share", {
+                val ids = chosen
+                val kind = format
+                val snapshot = model.learner.value
+                var shareFile: File? = null
+                if (model.islandExports.start(cleanup = {
+                    shareFile?.let { it.delete(); it.parentFile?.delete() }
+                }) { report ->
+                    val file = withContext(Dispatchers.IO) {
+                        val root = File(context.cacheDir, "shared").apply { mkdirs() }
+                        File(Files.createTempDirectory(root.toPath(), "island-").toFile(), name).also { shareFile = it }
+                    }
+                    withContext(Dispatchers.IO) {
+                        file.outputStream().use { out -> writeExport(model, snapshot, ids, kind, out, context.cacheDir, report) }
+                    }
+                    share(context, file, kind.mime)
+                }) close()
+            }, icon = Icons.Filled.Share, enabled = enabled)
             QuietButton("Cancel", close)
         },
     )
+}
+
+@Composable
+internal fun IslandExportProgress(model: AppModel) {
+    val message by model.islandExports.progress.collectAsStateWithLifecycle()
+    message?.let {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Space.gutter),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(it, Modifier.weight(1f), color = Ri.c.textSecondary)
+            QuietButton("Cancel export", model.islandExports::cancel)
+        }
+    }
+}
+
+@Composable
+internal fun IslandExportShareHost(model: AppModel) {
+    val share by model.islandExports.share.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(share) {
+        val intent = share ?: return@LaunchedEffect
+        lifecycle.withResumed {
+            try { context.startActivity(intent) }
+            catch (_: ActivityNotFoundException) { model.toast("No app can open this file.") }
+            finally { model.islandExports.shareOpened() }
+        }
+    }
+}
+
+private suspend fun writeExport(
+    model: AppModel, state: UserState, ids: List<String>, format: ExportFormat, out: OutputStream, cacheDir: File, report: (String) -> Unit,
+) {
+    if (format == ExportFormat.AUDIO) {
+        val content = checkNotNull(model.ready.value).content
+        val id = ids.single()
+        val island = checkNotNull(content.islandOf(state, id))
+        val lines = content.linesOf(state, id).filterNot { state.isParked(it.id) }
+        check(lines.isNotEmpty())
+        val section = Section(island, lines.first())
+        val rate = 24_000
+        val scratch = File.createTempFile("island-export-", ".pcm", cacheDir)
+        try {
+            scratch.outputStream().buffered().use { pcmOut ->
+                val writer = Wav.MonoPcmWriter(pcmOut, rate)
+                lines.forEachIndexed { i, line ->
+                    report("Speaking line ${i + 1} of ${lines.size}…")
+                    for (clip in ClipPlanner.clips(state.walk, state.practice, line, section, i == 0)) {
+                        val rendered = withContext(Dispatchers.Main) {
+                            model.graph.renderer.render(RenderRequest(clip.text, clip.lang, state.speed))
+                        }
+                        val file = File(java.net.URI(rendered.uri))
+                        writer.write(Wav.readMono(file, Wav.inspect(file), rate), clip.gapMs.toLong())
+                    }
+                }
+            }
+            report("Saving island audio…")
+            out.write(Wav.header(rate, 1, scratch.length()))
+            scratch.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    out.write(buffer, 0, count)
+                }
+            }
+        } finally {
+            scratch.delete()
+        }
+        return
+    }
+    val pack = packOf(model, state, ids)
+    val text = when (format) {
+        ExportFormat.ANKI -> IslandPack.anki(pack)
+        ExportFormat.CSV -> IslandPack.csv(pack)
+        else -> IslandPack.encode(pack)
+    }
+    out.write(text.toByteArray(Charsets.UTF_8))
 }
 
 /** A labelled checkbox; the whole row ticks it. */
@@ -282,15 +404,11 @@ internal fun CheckRow(label: String, note: String?, checked: Boolean, onChange: 
     }
 }
 
-/** Offers [text] to other apps as a file. Only the newest shared file is kept, in the app's cache. */
-private suspend fun share(context: Context, name: String, text: String, anki: Boolean) {
-    val uri = withContext(Dispatchers.IO) {
-        val dir = File(context.cacheDir, "shared").apply { deleteRecursively(); mkdirs() }
-        val file = File(dir, name).apply { writeText(text) }
-        FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".files", file)
-    }
-    val send = Intent(Intent.ACTION_SEND).setType(if (anki) "text/plain" else "application/json").putExtra(Intent.EXTRA_STREAM, uri)
+/** Offers a completed file to another app with a temporary read grant. */
+private fun share(context: Context, file: File, mime: String): Intent {
+    val uri = FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".files", file)
+    val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(null, uri)
-    context.startActivity(Intent.createChooser(send, null))
+    return Intent.createChooser(send, null)
 }

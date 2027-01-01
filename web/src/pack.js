@@ -182,18 +182,19 @@
     const known = islands.find(i => i.packSource?.app === source.app && i.packSource.id === source.id);
     if (known) return known.id;
 
-    const origins = new Set(items.map(it => originKey(itemOrigin(it, source.app))));
-    const wasImportedFrom = (islandId, app) => sentences.some(s =>
-      s.islandId === islandId && s.origin?.app === app && origins.has(originKey(s.origin))
-    );
     if (own && ISLAND_ID.test(source.id) && !reserved(source.id)) {
       const local = islands.find(i => i.id === source.id);
       if (local && !local.packSource && source.id.length < 90) return local.id;
       if (local) {
-        // A native re-export retains both the local sentence ID and its original provenance.
-        const reexported = new Map(items.filter(it => cleanOrigin(it.origin)).map(it => [it.id, originKey(it.origin)]));
-        if (sentences.some(s => s.islandId === local.id && cleanOrigin(s.origin) &&
-          reexported.get(s.id) === originKey(s.origin))) return local.id;
+        // An older ID at the limit may have been truncated. Match both the local line ID and its
+        // identity. An island already linked to another source needs explicit re-export provenance.
+        const reexported = new Map();
+        for (const it of items) {
+          const origin = cleanOrigin(it.origin);
+          if (origin || !local.packSource) reexported.set(it.id, originKey(origin || {app:source.app, id:it.id}));
+        }
+        if (sentences.some(s => s.islandId === local.id &&
+          reexported.get(s.id) === originKey(sentenceOrigin(s)))) return local.id;
       }
     }
 
@@ -201,7 +202,11 @@
     if (reserved(base)) base = ('my-' + base).slice(0, 90);
     const previous = islands.find(i => i.id === base);
     // Older imports saved line provenance but did not save the island's source ID.
-    if (previous && !previous.packSource && base.length < 90 && wasImportedFrom(base, source.app)) return base;
+    if (previous && !previous.packSource && base.length < 90) {
+      const origins = new Set(items.map(it => originKey(itemOrigin(it, source.app))));
+      if (sentences.some(s => s.islandId === base && s.origin?.app === source.app &&
+        origins.has(originKey(s.origin)))) return base;
+    }
     const taken = new Set(islands.map(i => i.id));
     if (!taken.has(base) && !reserved(base)) return base;
     for (let n = 2; ; n++) {

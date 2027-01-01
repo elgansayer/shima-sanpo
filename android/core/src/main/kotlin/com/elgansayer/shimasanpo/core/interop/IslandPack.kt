@@ -151,6 +151,13 @@ object IslandPack {
 
     private fun itemOrigin(item: JsonObject, app: String) = cleanOrigin(item["origin"]) ?: source(app, item["id"].text()!!)
 
+    const val MAX_CATEGORY = 40
+
+    /** A personal island's category as displayed in the library. */
+    fun cleanCategory(value: String): String? =
+        Normalizer.normalize(clip(value), Normalizer.Form.NFC)
+            .takeIf { it.isNotEmpty() && it.length <= MAX_CATEGORY && !UNSAFE.containsMatchIn(it) }
+
     /** Where a personal sentence came from (series, chapter, panel), or null. */
     fun cleanContext(e: JsonElement?): JsonObject? {
         val c = e as? JsonObject ?: return null
@@ -182,9 +189,12 @@ object IslandPack {
                 if (island.description.isNotEmpty()) put("description", island.description)
                 if (island.level.isNotEmpty()) put("level", island.level)
                 put("items", JsonArray(sentences.map(::item)))
-                // The colour a learner gave a personal island travels with it.
-                island.color?.takeIf { island.custom && COLOUR.matches(it) }?.let { c ->
-                    put("extra", buildJsonObject { put(APP_ID, buildJsonObject { put("color", c) }) })
+                if (island.custom) {
+                    val settings = buildJsonObject {
+                        island.color.takeIf(COLOUR::matches)?.let { put("color", it) }
+                        island.category?.let { put("category", it) }
+                    }
+                    if (settings.isNotEmpty()) put("extra", buildJsonObject { put(APP_ID, settings) })
                 }
             }
         }))
@@ -315,6 +325,32 @@ object IslandPack {
         return lines.joinToString("\n") + "\n"
     }
 
+    /** One UTF-8 spreadsheet row per item, quoting punctuation and using plain text for formula-like cells. */
+    fun csv(pack: JsonObject): String = buildString {
+        append('\uFEFF')
+        fun row(vararg values: String) {
+            append(values.joinToString(",") { value ->
+                val formula = value.trimStart().firstOrNull()?.let { it in "=+-@" } == true
+                    || value.firstOrNull()?.let { it in "\t\r\n" } == true
+                val text = if (formula) "'$value" else value
+                "\"${text.replace("\"", "\"\"")}\""
+            }).append("\r\n")
+        }
+        row("Island", "Category", "Japanese", "Kana", "Romaji", "English", "Level", "Note")
+        for (island in pack.a("islands")!!.map { it as JsonObject }) {
+            val category = island.o("extra")?.o(APP_ID)?.get("category").text()?.let(::cleanCategory).orEmpty()
+            for (item in island.a("items")!!.map { it as JsonObject }) {
+                val kana = item["kana"].text().orEmpty()
+                val translations = item.o("translation")!!
+                row(
+                    island["name"].text().orEmpty(), category, item["text"].text().orEmpty().ifEmpty { kana }, kana,
+                    item["romaji"].text().orEmpty(), englishOf(translations).text().orEmpty(),
+                    item["level"].text() ?: island["level"].text().orEmpty(), item["note"].text().orEmpty(),
+                )
+            }
+        }
+    }
+
     // ---- Import: islands become personal islands. Matching ones are updated, never removed. ---
 
     data class Merge(
@@ -370,15 +406,15 @@ object IslandPack {
         }
     }
 
-    private fun sentenceIdFor(itemId: String, islandId: String, keep: Boolean, taken: Set<String>): String {
+    private fun sentenceIdFor(itemId: String, islandId: String, keep: Boolean, taken: Set<String>, directIds: Set<String>): String {
         fun free(id: String) = SENTENCE_ID.matches(id) && id !in taken
         if (keep && free(itemId)) return itemId
         val base = "$islandId-$itemId".take(100)
-        if (free(base)) return base
+        if (free(base) && base !in directIds) return base
         var n = 2
         while (true) {
             val candidate = base.take(100 - n.toString().length - 1) + "-" + n
-            if (free(candidate)) return candidate
+            if (free(candidate) && candidate !in directIds) return candidate
             n++
         }
     }
@@ -424,16 +460,17 @@ object IslandPack {
             val byOrigin = existingLines.groupBy { it["origin"] }
             val matched = HashSet<String>()
             for (s in sentences) s["id"].text()?.let(taken::add)
+            val direct = own && islandId == srcId
+            val directIds = if (direct) rows.mapTo(HashSet()) { it.it["id"].text()!! } else emptySet()
             val gaps = IslandBuilder.practice(rows.map { it.split.parts })
             val made = ArrayList<JsonObject>()
             rows.forEachIndexed { i, row ->
                 val it = row.it
                 val itemId = it["id"].text()!!
                 val origin = itemOrigin(it, packAppId)
-                val direct = own && islandId == srcId
-                val previousId = if (direct) byId[itemId]?.get("id").text()?.takeIf { it !in matched } else
-                    byOrigin[origin]?.firstNotNullOfOrNull { s -> s["id"].text()?.takeIf { it !in matched } }
-                val id = previousId ?: sentenceIdFor(itemId, islandId, direct, taken)
+                val previousId = itemId.takeIf { direct && it in byId && it !in matched }
+                    ?: byOrigin[origin]?.firstNotNullOfOrNull { s -> s["id"].text()?.takeIf { it !in matched } }
+                val id = previousId ?: sentenceIdFor(itemId, islandId, direct, taken, directIds)
                 val tokens = IslandBuilder.tokens(row.english, row.split.parts).map { t -> t as JsonObject }.toMutableList()
                 val given = it.a("tokens")?.map { t -> t as JsonObject }
                     ?.takeIf { g -> g.size == tokens.size && g.indices.all { j -> g[j]["kana"].text() == tokens[j]["kana"].text() } }
@@ -479,9 +516,15 @@ object IslandPack {
             }
             if (made.isEmpty()) continue
             val existing = islands.indexOfFirst { it["id"].text() == islandId }
-            val colour = src.o("extra")?.o(APP_ID)?.get("color").text()?.takeIf(COLOUR::matches) ?: "#9dbb8d"
+            val settings = src.o("extra")?.o(APP_ID)
             val island = buildJsonObject {
-                (if (existing >= 0) islands[existing] else buildJsonObject { put("icon", "leaf"); put("color", colour) }).forEach { (k, v) -> put(k, v) }
+                if (existing >= 0) {
+                    islands[existing].forEach { (k, v) -> put(k, v) }
+                } else {
+                    put("icon", "leaf")
+                    put("color", settings?.get("color").text()?.takeIf(COLOUR::matches) ?: "#9dbb8d")
+                    settings?.get("category").text()?.let(::cleanCategory)?.let { put("category", it) }
+                }
                 put("id", islandId)
                 put("name", name)
                 put("kana", src["kana"].text()?.takeIf(KANA::matches) ?: "わたしの しま")

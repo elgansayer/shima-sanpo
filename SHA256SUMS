@@ -56,7 +56,7 @@ c0e79fdf5fb9b8fad4dff30b6253b96cbc009ac462a4c6b81e0684845259d37e  ./web/src/less
 27ae385cc9ede58f13b0c8b47b935b5695a4e98ede17cf544f6bd6ac65bb31fb  ./web/src/lessons/n3.json
 29aab4dd1cebe94c09fe8941388ce1488d9c0161133bdff9108cd24169d3dea1  ./web/src/lessons/n4.json
 647843346031721b4b3f4b792a085a9d28ca6cd9b51e43933367c9b3e41921ba  ./web/src/lessons/n5.json
-dc9d7774af6ba86c5d458979eaccf3c4e1d39bf3ed81376acaaeded01240b711  ./web/src/pack.js
+2c88e7b79ced0c9352c23558387728f9f7318221924289e168f5bb56b60aa5ad  ./web/src/pack.js
 be3dcc92302ec8bcbd9193a4674fc8fc748627969810d64292644db03087b50a  ./web/src/page.html
 84ec53ed0047ec6fe10b90ad15c254c3e45b75195cf2b45f1db487045a545b6e  ./web/src/progress.js
 ac0b64550a78f35742415853c36c3df162ae506ae8df0ecbf6376c3f5306ca9a  ./web/src/style.css
@@ -64,7 +64,7 @@ ae7f4c006053124c2073800be457eb502404047aff76bbe55f8d1a5a0c467751  ./web/src/walk
 c8fc286da0ddad1780f5acfffbce1de2ba2ff93bb87c6a88223aa18805c3242f  ./web/tests/app.test.mjs
 6c1aee0fd28e0477812a36e043628cf7ed65db905cd3aea9b7432ce156eeb436  ./web/tests/background.test.mjs
 a7843bde5f38ecfd6ceb47ed1f19d6f701aa7e555f09ea8a42cf98d9476e4b83  ./web/tests/engine.test.mjs
-194ad01ded3505c882949c99aa7272b7c4f2ec6467353d4900d9aed531eca1ba  ./web/tests/pack.test.mjs
+b415f94248ab1f25be2c50d91a0142bc6dbe2ece943feb2bf4a400449edd8a9d  ./web/tests/pack.test.mjs
 06afbfa94dae1dc946eed30f0193058de3c4620547fbbec95db1028df03d5b17  ./web/tests/progress.test.mjs
 1f9c5316a0a940a9c8522050a3ee27f876a01f50d02360c9a03f4d157a0b38ed  ./.factory/verify.sh
 1180235932eefb27d8569f74ff838d48609a80bdda664932e6ccc613bad887ee  ./web/dist/worker.js

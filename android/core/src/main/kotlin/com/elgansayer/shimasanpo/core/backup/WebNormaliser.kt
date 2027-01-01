@@ -156,6 +156,7 @@ object WebNormaliser {
                 put("track", "personal")
                 put("level", o["level"].string()?.takeIf { it in LEVELS } ?: "Mixed")
                 IslandPack.cleanOrigin(o["packSource"])?.let { put("packSource", it) }
+                o["category"].string()?.let(IslandPack::cleanCategory)?.let { put("category", it) }
             }
         }
         // 2. Custom sentences

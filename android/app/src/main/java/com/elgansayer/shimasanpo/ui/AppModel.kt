@@ -34,6 +34,7 @@ import com.elgansayer.shimasanpo.core.words.WordToSave
 import com.elgansayer.shimasanpo.data.NativeSettings
 import com.elgansayer.shimasanpo.ui.words.LineShown
 import com.elgansayer.shimasanpo.ui.words.WordLookup
+import com.elgansayer.shimasanpo.ui.screens.IslandExportJobs
 import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.playback.RenderRequest
 import com.elgansayer.shimasanpo.core.playback.SpeechFailure
@@ -69,6 +70,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val player = PlayerConnection(app)
     val preview = PreviewPlayer(app, viewModelScope, this)
+    internal val islandExports = IslandExportJobs(viewModelScope, ::toast)
 
     @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     val learner: StateFlow<UserState> = ready.flatMapLatest { it?.repo?.state ?: flowOf(UserState()) }

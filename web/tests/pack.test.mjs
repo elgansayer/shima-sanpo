@@ -126,6 +126,35 @@ test('an exact native ID cannot replace the truncated ID of another native islan
   assert.deepEqual(Array.from(state.customSentences, s => s.english), ['Good morning.', 'Hello.']);
 });
 
+test('a native repack recognizes an older local island with an exact 90-character ID', () => {
+  const id = 'x'.repeat(90);
+  const first = {id, name:'Greetings', items:[packedLine('greeting', 'Good morning.')]};
+  const olderState = mergeIslands([first], {}, RIPack.APP.id);
+  delete olderState.customIslands[0].packSource;
+  assert.equal(olderState.customSentences[0].origin, undefined);
+
+  const updated = mergeIslands([{...first, items:[packedLine('greeting', 'Hello.')]}], olderState, RIPack.APP.id);
+  assert.equal(updated.added, 0);
+  assert.equal(updated.updated, 1);
+  assert.deepEqual(Array.from(updated.customIslands, i => i.id), [id]);
+  assert.deepEqual(Array.from(updated.customSentences, s => [s.id, s.english]), [['greeting', 'Hello.']]);
+});
+
+test('an exact native ID does not claim an older truncated island that shares a source item ID', () => {
+  const prefix = 'x'.repeat(90);
+  const truncated = {id:prefix + 'a', name:'Morning', items:[packedLine('greeting', 'Good morning.')]};
+  const olderState = mergeIslands([truncated], {}, RIPack.APP.id);
+  delete olderState.customIslands[0].packSource;
+  assert.notEqual(olderState.customSentences[0].id, 'greeting');
+
+  const exact = {id:prefix, name:'Afternoon', items:[packedLine('greeting', 'Hello.')]};
+  const updated = mergeIslands([exact], olderState, RIPack.APP.id);
+  assert.equal(updated.added, 1);
+  assert.equal(updated.updated, 0);
+  assert.deepEqual(Array.from(updated.customIslands, i => i.name), ['Morning', 'Afternoon']);
+  assert.deepEqual(Array.from(updated.customSentences, s => s.english), ['Good morning.', 'Hello.']);
+});
+
 test('a native re-export of an imported island updates that island by its local ID', () => {
   const state = mergeIslands([{id:'greetings', name:'Greetings', items:[packedLine('greeting', 'Good morning.')]}]);
   const [island] = state.customIslands;

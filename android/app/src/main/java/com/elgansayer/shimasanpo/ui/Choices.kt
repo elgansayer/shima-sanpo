@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,16 +50,17 @@ internal fun segmentedFits(labels: List<String>, fontScale: Float): Boolean =
 /**
  * One choice among [options], with radio semantics (TalkBack reads "selected, 2 of 3"). Two or three
  * short options show as an equal-width segmented control. More options, longer labels or a large font
- * switch to chips that wrap onto more lines, so no option is ever hidden or clipped.
+ * switch to chips that wrap onto more lines, so no option is hidden or clipped. [group] gives
+ * repeated option names, such as Off, their visible setting's name for screen readers.
  */
 @Composable
-fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    if (segmentedFits(options.map { it.second }, Ri.fontScale)) Segmented(options, selected, onSelect, modifier)
-    else ChipRow(options, selected, onSelect, modifier)
+fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, group: String? = null) {
+    if (segmentedFits(options.map { it.second }, Ri.fontScale)) Segmented(options, selected, onSelect, modifier, group)
+    else ChoiceChips(options, selected, onSelect, modifier, colors = null, group = group)
 }
 
 @Composable
-private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier) {
+private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier, group: String?) {
     val t = Ri.c
     Row(
         modifier.fillMaxWidth().clip(Radius.md).background(t.surface3).padding(Space.xs).selectableGroup(),
@@ -73,6 +76,7 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
                     .background(if (on) t.primaryContainer else Color.Transparent)
                     .then(if (on) Modifier.border(1.dp, t.primary, Radius.sm) else Modifier)
                     .androidSelectable(on) { onSelect(value) }
+                    .namedIn(group, label)
                     .padding(horizontal = Space.sm, vertical = Space.sm),
                 contentAlignment = Alignment.Center,
             ) {
@@ -90,6 +94,12 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
 fun <T> ChipRow(
     options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier,
     colors: ((T) -> Accent)? = null,
+) = ChoiceChips(options, selected, onSelect, modifier, colors, group = null)
+
+@Composable
+private fun <T> ChoiceChips(
+    options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier,
+    colors: ((T) -> Accent)?, group: String?,
 ) {
     val t = Ri.c
     FlowRow(
@@ -108,6 +118,7 @@ fun <T> ChipRow(
                     .background(accent?.container ?: if (on) t.primaryContainer else t.surface2)
                     .border(if (on && accent != null) 2.dp else 1.dp, if (on) accent?.fg ?: t.primary else t.borderStrong, Radius.sm)
                     .selectable(selected = on, role = Role.RadioButton) { onSelect(value) }
+                    .namedIn(group, label)
                     .padding(horizontal = Space.md),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
@@ -120,6 +131,9 @@ fun <T> ChipRow(
         }
     }
 }
+
+private fun Modifier.namedIn(group: String?, label: String): Modifier =
+    if (group == null) this else semantics { contentDescription = "$group, $label" }
 
 fun Modifier.androidSelectable(selected: Boolean, onClick: () -> Unit): Modifier =
     this.selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
