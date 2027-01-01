@@ -201,6 +201,20 @@ class AiSession(app: Application) : AndroidViewModel(app) {
 
     // ---- Lab ----
 
+    fun hasUnsavedLabText(state: UserState): Boolean =
+        listOf(transcript, topic, ownList, questionTopic).any { it.isNotBlank() } ||
+            answers.values.any { it.isNotBlank() } ||
+            noteDrafts.any { (kana, draft) -> draft != state.mnemonics[kana].orEmpty() }
+
+    fun discardLabText() {
+        transcript = ""
+        topic = ""
+        ownList = ""
+        questionTopic = ""
+        answers.clear()
+        noteDrafts.clear()
+    }
+
     /** `ai-mnemonic` (app.js 784). */
     fun aiMnemonic(model: AppModel, kana: String, meaning: String) {
         withAI(model, { c, a, _ -> c.mnemonic(kana, meaning, a) }) { text ->

@@ -47,8 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.Island
-import com.elgansayer.shimasanpo.core.progress.Progress
 import com.elgansayer.shimasanpo.core.words.WordIslands
+import com.elgansayer.shimasanpo.core.progress.Progress
 import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.playback.PlayerView
 import com.elgansayer.shimasanpo.ui.AppModel
