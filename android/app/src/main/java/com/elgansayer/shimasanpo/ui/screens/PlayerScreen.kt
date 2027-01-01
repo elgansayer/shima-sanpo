@@ -155,7 +155,10 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
         return
     }
 
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.fillMaxSize().then(if (showTimer) Modifier.clearAndSetSemantics { } else Modifier),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         val playerWidth = 1120.dp
         // Align the title and the top of the picture with Your islands on tall phones.
         // Leave shorter windows and large type all their space for the sentence.

@@ -1,6 +1,5 @@
 package com.elgansayer.shimasanpo
 
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -75,17 +74,15 @@ class AccessibilityTest {
         check("Personal island editor")
         val name = "En ruta " + System.nanoTime().toString().takeLast(6)
         if (rule.shows("New island")) rule.onNodeWithText("New island").performScrollTo().performClick()
-        // A persisted draft may reopen in list mode. Normalize to pairs before selecting the
-        // title field, then explicitly return to list mode for this lesson flow.
-        if (rule.shows("Edit as pairs")) rule.onNodeWithText("Edit as pairs").performScrollTo().performClick()
-        val pairedFields = rule.onAllNodes(hasSetTextAction())
-        pairedFields[pairedFields.fetchSemanticsNodes().lastIndex].performTextReplacement(name)
-        rule.onNodeWithText("Edit as list").performScrollTo().performClick()
+        rule.onNodeWithText("Island name").performScrollTo().performTextReplacement(name)
+        // Paste into either an existing pair field or list field; the editor promotes delimiters
+        // to list mode and preserves the pasted bilingual lines.
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("Hola|Hello\nAdiós|Goodbye")
+        rule.waitFor("Text | meaning")
         rule.onNodeWithText("Save").performClick()
-        rule.waitFor("Shima Sanpo")
+        rule.waitFor("Start listening")
         rule.waitFor(name)
-        rule.onNodeWithText(name).performClick()
+        rule.onNodeWithText("Start listening").performClick()
         rule.waitFor("Review")
         check("Personal island reader")
         rule.onNodeWithText("Hola").performClick()
@@ -187,6 +184,7 @@ class AccessibilityTest {
         check("Player")
         rule.onNodeWithText("Sleep timer").performScrollTo().performClick()
         rule.waitFor("When time’s up, the line finishes and your place is saved.")
+        assertEquals(0, rule.onAllNodesWithContentDescription("Text and display options").fetchSemanticsNodes().size)
         check("Sleep timer")
         done()
     }
