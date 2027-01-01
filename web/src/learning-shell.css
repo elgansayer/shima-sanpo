@@ -233,3 +233,47 @@ body[data-ri-view][data-app-appearance="contrast"] {
   --trail: #334;
   --shadow: none;
 }
+
+/* Map the Android high-contrast dark and yellow palettes to web control roles. */
+body[data-ri-view][data-app-appearance="contrast-dark"] {
+  --bg: #000;
+  --panel: #0b0b0b;
+  --panel-soft: #161616;
+  --panel-deep: #242424;
+  --topbar: #0b0b0b;
+  --text: #fff;
+  --muted: #e4e4e4;
+  --faint: #e4e4e4;
+  --border: #8c8c8c;
+  --control-border: #fff;
+  --accent: #8df5ab;
+  --accent-ink: #000;
+  --accent-soft: #0c3a1b;
+  --blue: #a9d2ff;
+  --gold: #ffc98a;
+  --red: #ffb3b5;
+  --sand: #331f08;
+  --trail: #8c8c8c;
+  --shadow: none;
+}
+body[data-ri-view][data-app-appearance="contrast-yellow"] {
+  --bg: #000;
+  --panel: #0c0b00;
+  --panel-soft: #1a1800;
+  --panel-deep: #292600;
+  --topbar: #0c0b00;
+  --text: #ffee33;
+  --muted: #fff29a;
+  --faint: #fff29a;
+  --border: #8f8736;
+  --control-border: #ffee33;
+  --accent: #ffee33;
+  --accent-ink: #000;
+  --accent-soft: #3d3800;
+  --blue: #a9e4ff;
+  --gold: #ffcb8c;
+  --red: #ffb8b8;
+  --sand: #331f08;
+  --trail: #8f8736;
+  --shadow: none;
+}

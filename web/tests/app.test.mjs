@@ -1317,13 +1317,13 @@ test('a learned character follows the chosen line into Walk, recall, word chips 
   const r=runtime({deferredSpeech:true});
   const s=r.context.RI_BOOK.sentences[1];
   await kanjiAct(r,'open');await studyChar(r,'私');await passK(r);
-  assert.match(r.hooks.getUI().kanjiToken(s,0),/<ruby>私<rt>わたし/);
+  assert.match(r.hooks.getUI().kanjiToken(s,0),/<ruby>私<rt lang="ja-Kana">わたし/);
   assert.equal(r.hooks.getUI().kanjiToken(s,1),'は');
   await kanjiAct(r,'jump',s.id);
   assert(r.html.includes('id="example-'+s.id+'"'));assert.equal(r.snapshot().course.line,s.id);
   const run=r.action('walk-start',{id:s.id});await flush();
   await r.action('walk-toggle');await run;
-  assert.match(r.html,/<ruby>私<rt>わたし/);
+  assert.match(r.html,/<ruby>私<rt lang="ja-Kana">わたし/);
   await r.action('walk-study',{id:'recall'});
   assert.doesNotMatch(r.html,/class="kana recall-answer"/);
   await r.setting('autoAudio',false);

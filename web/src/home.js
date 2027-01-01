@@ -195,7 +195,7 @@ function interfaceLanguageControl(parent,refresh=render) {
 function applyLibraryAppearance(legacyDark) {
   const fallback=typeof legacyDark==='boolean'?(legacyDark?'dark':'light'):'system';
   const appearance=get('appearance',fallback);
-  const dark=appearance==='dark'||appearance==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  const dark=['dark','contrast-dark','contrast-yellow'].includes(appearance)||appearance==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   document.body.dataset.appAppearance=appearance;
   document.body.dataset.theme=dark?'dark':'light';
 }
@@ -835,7 +835,14 @@ function settingRange(parent,label,key,fallback) {
   });
 }
 let displayLabelId=0;
-const displayDefaults={scale:100,bold:false,font:'system',japaneseFont:'system',reduceMotion:false,courseMeaning:true,courseMeaningScale:100};
+const coursePartDefaults={courseMeaningScale:100,courseRomajiScale:100,courseFuriganaScale:100};
+const displayDefaults={
+  scale:100,bold:false,font:'system',japaneseFont:'system',reduceMotion:false,
+  courseMeaning:true,playerRomaji:null,playerFurigana:null,...coursePartDefaults
+};
+function validPartScale(value) {
+  return Number.isInteger(value)&&value>=80&&value<=200?value:100;
+}
 function typography() {
   let saved;
   try {saved=JSON.parse(get('typography','null'));} catch {}
@@ -846,7 +853,11 @@ function typography() {
     japaneseFont:saved?.japaneseFont==='biz'?'biz':'system',
     reduceMotion:saved?.reduceMotion===true,
     courseMeaning:saved?.courseMeaning!==false,
-    courseMeaningScale:Number.isInteger(saved?.courseMeaningScale)&&saved.courseMeaningScale>=80&&saved.courseMeaningScale<=200?saved.courseMeaningScale:100
+    courseMeaningScale:validPartScale(saved?.courseMeaningScale),
+    courseRomajiScale:validPartScale(saved?.courseRomajiScale),
+    courseFuriganaScale:validPartScale(saved?.courseFuriganaScale),
+    playerRomaji:typeof saved?.playerRomaji==='boolean'?saved.playerRomaji:null,
+    playerFurigana:typeof saved?.playerFurigana==='boolean'?saved.playerFurigana:null
   };
 }
 function setReaderTypeSize(key,pixels) {
@@ -860,19 +871,27 @@ function applyReaderTypeSizes() {
   }
 }
 function applyTypography(settings=typography()) {
-  const {scale,bold,font,japaneseFont,reduceMotion,courseMeaning,courseMeaningScale}=settings;
+  const {scale,bold,font,japaneseFont,reduceMotion,courseMeaning}=settings;
   const meaningChanged=document.body.dataset.courseMeaning!==String(courseMeaning);
   document.documentElement.style.setProperty('--ri-app-scale',scale/100);
-  setCourseMeaningScale(courseMeaningScale);
+  for(const role of ['meaning','romaji','furigana'])setCoursePartScale(role,settings[coursePartKey(role)]);
+  applyPlayerWriting(settings);
   Object.assign(document.body.dataset,{
     studyBold:String(bold),appFont:font,japaneseFont,reduceMotion:String(reduceMotion),courseMeaning:String(courseMeaning)
   });
   applyReaderTypeSizes();
   if(meaningChanged)syncCourseMeaning(courseMeaning);
 }
-function setCourseMeaningScale(value) {
-  document.documentElement.style.setProperty('--ri-course-meaning-scale',value/100);
+function coursePartKey(role) {return 'course'+role[0].toUpperCase()+role.slice(1)+'Scale';}
+function setCoursePartScale(role,value) {
+  document.documentElement.style.setProperty('--ri-course-'+role+'-scale',value/100);
 }
+function applyPlayerWriting(settings) {
+  const defaults=document.getElementById('app')?.dataset;
+  document.body.dataset.playerRomaji=String(settings.playerRomaji??(defaults?.defaultPlayerRomaji==='true'));
+  document.body.dataset.playerFurigana=String(settings.playerFurigana??(defaults?.defaultPlayerFurigana!=='false'));
+}
+window.RIApplyPlayerWriting=()=>applyPlayerWriting(typography());
 function syncCourseMeaning(shown) {
   for(const disclosure of document.querySelectorAll('[data-course-optional-meaning]'))disclosure.open=shown;
 }
@@ -910,14 +929,18 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
   }
   studyText(example,'p','น้ำ เก้าอี้','th');
   studyText(example,'p','درس ٣ — Island A (12:40)','ar');
-  if(courseText)studyText(example,'p','I read Japanese.','en').dataset.courseMeaningPreview='';
+  if(courseText) {
+    example.dataset.coursePreview='';
+    studyText(example,'p','Nihongo o yomimasu.','ja-Latn').dataset.playerRomajiLine='';
+    studyText(example,'p','I read Japanese.','en').dataset.courseMeaningPreview='';
+  }
   const scale=rangeSetting(parent,m.appTextSize||'App text size',{
     min:85,max:200,step:5,value:value.scale,format:number=>percent.format(number/100),key:'scale',
     preview:next=>applyTypography({...value,scale:next}),apply:next=>set('scale',next)
   });
   const toggles={};
   const switches=[['bold',m.boldStudy||'Bold study text'],['reduceMotion',m.reduceMotion||'Reduce motion']];
-  if(courseText)switches.push(['courseMeaning',m.mean]);
+  if(courseText)switches.push(['courseMeaning',m.mean],['playerRomaji','Rōmaji · '+m.listen],['playerFurigana',m.ruby+' · '+m.listen]);
   for(const [key,label] of switches) {
     const row=el(parent,'label');
     row.className='ri-setting-row';
@@ -926,7 +949,7 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
     input.type='checkbox';
     input.setAttribute('role','switch');
     input.dataset.displayPreference=key;
-    input.checked=value[key];
+    input.checked=value[key]??courseText?.[key]??false;
     input.onchange=()=>set(key,input.checked);
     toggles[key]=input;
   }
@@ -943,10 +966,16 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
     min:30,max:68,step:2,value:courseText.size,format:number=>numberFormat.format(number)+' px',preview:courseText.preview,apply:courseText.apply,key:'courseSize'
   }):null;
   const meaningLabel=m.mean+' · '+(m.textSize||'Text size');
-  const courseMeaningSize=courseText?rangeSetting(parent,meaningLabel,{
-    min:80,max:200,step:10,value:value.courseMeaningScale,key:'courseMeaningScale',
-    format:number=>percent.format(number/100),preview:setCourseMeaningScale,apply:next=>set('courseMeaningScale',next)
-  }):null;
+  const coursePartControls=courseText?[
+    ['meaning',meaningLabel],['romaji','Rōmaji · '+m.textSize],['furigana',m.ruby+' · '+m.textSize]
+  ].map(([role,label])=>{
+    const key=coursePartKey(role);
+    const control=rangeSetting(parent,label,{
+      min:80,max:200,step:10,value:value[key],key,format:number=>percent.format(number/100),
+      preview:next=>setCoursePartScale(role,next),apply:next=>set(key,next)
+    });
+    return {control,key};
+  }):[];
   const sizes=!courseText?[
     settingRange(parent,m.original+' · '+(m.textSize||'Text size'),'size',30),
     settingRange(parent,m.reading+' · '+(m.textSize||'Text size'),'aid',21),
@@ -954,16 +983,18 @@ function mountTextSettings(parent,{japanese=false,compact=false,courseText}={}) 
   ]:[];
   const reset=action(parent,m.resetText||'Reset text preferences',()=>{
     value={...displayDefaults,reduceMotion:value.reduceMotion,...(!courseText?{
-      courseMeaning:value.courseMeaning,courseMeaningScale:value.courseMeaningScale
+      courseMeaning:value.courseMeaning,courseMeaningScale:value.courseMeaningScale,
+      courseRomajiScale:value.courseRomajiScale,courseFuriganaScale:value.courseFuriganaScale,
+      playerRomaji:value.playerRomaji,playerFurigana:value.playerFurigana
     }:{})};
     put('typography',JSON.stringify(value));
     scale.reset(value.scale);
     font.value=value.font;
     if(japaneseFont)japaneseFont.value=value.japaneseFont;
-    for(const [key,input] of Object.entries(toggles))input.checked=value[key];
+    for(const [key,input] of Object.entries(toggles))input.checked=value[key]??courseText?.[key]??false;
     if(courseText){
       bodySize.reset(44);
-      courseMeaningSize.reset(value.courseMeaningScale);
+      for(const {control,key} of coursePartControls)control.reset(value[key]);
       courseText.apply(44);
     }
     if(sizes.length){
@@ -1017,7 +1048,9 @@ function appearanceSetting(parent,fallback='system') {
   const m=messages;
   settingChoice(parent,m.appearance||'Appearance',[
     ['system',m.systemTheme||'System'],['light',m.lightTheme||'Light'],['dark',m.darkTheme||'Dark'],
-    ['cream',m.creamTheme||'Cream'],['contrast',m.contrastTheme||'High contrast']
+    ['cream',m.creamTheme||'Cream'],['contrast',m.contrastTheme||'High contrast'],
+    ['contrast-dark',(m.contrastTheme||'High contrast')+' · '+(m.darkTheme||'Dark')],
+    ['contrast-yellow',m.yellowOnBlackTheme||'Yellow on black']
   ],get('appearance',fallback),window.RISetAppearance);
 }
 function languageSettings(parent,{course=false}={}) {

@@ -401,7 +401,7 @@
   }
   function walkText(s){
     const mark=(i,value)=>'<span data-japanese-at="'+i+'">'+value+'</span>';
-    const jp=s.tokens.map((_,i)=>mark(i,ui.kanjiToken(s,i))).join(S.settings.spacing?' ':'')+
+    const jp=s.tokens.map((_,i)=>mark(i,ui.kanjiToken(s,i,false,true))).join(S.settings.spacing?' ':'')+
       esc(s.end||s.ttsText?.match(/[？！!?]$/)?.[0]||'。');
     const latin=s.tokens.map((t,i)=>mark(i,esc(t.romaji||''))).join(' ');
     let en='',at=0,i=0;
@@ -442,7 +442,7 @@
       <h1>${esc(u.name)}</h1>
       <section class="card walk-card">
         <div class="walk-script">
-        ${hidden?'':`<div class="kana" lang="ja" dir="auto">${script.jp}</div>${S.settings.romaji?`<p class="romaji" lang="ja-Latn" dir="auto">${script.latin}</p>`:''}`}
+        ${hidden?'':`<div class="kana" lang="ja" dir="auto">${script.jp}</div><p class="romaji" data-player-romaji-line lang="ja-Latn" dir="auto">${script.latin}</p>`}
         ${meaning}${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
         <label class="ri-course-seek"><span>Line <output>${n}</output> of ${lines.length}</span>
           <input type="range" data-player-seek data-island="${esc(u.id)}" min="0" max="${lines.length-1}" value="${n-1}" aria-label="Line in this island" aria-valuetext="Line ${n} of ${lines.length}" ${lines.length<2?'disabled':''}>
@@ -785,7 +785,7 @@
     document.documentElement.style.setProperty('--kana-size',pixels/16+'rem');
   }
   function courseTextSetting(){
-    return {size:S.settings.fontSize,preview:applyKanaSize,apply(value){
+    return {size:S.settings.fontSize,playerRomaji:S.settings.romaji,playerFurigana:S.kanji?.ruby!==false,preview:applyKanaSize,apply(value){
       S.settings.fontSize=value;
       applyKanaSize(value);
       save();
@@ -816,6 +816,9 @@
       document.body.classList.toggle('focus',ui.focus);
     }
     applyKanaSize(S.settings.fontSize);
+    app.dataset.defaultPlayerRomaji=String(S.settings.romaji);
+    app.dataset.defaultPlayerFurigana=String(S.kanji?.ruby!==false);
+    window.RIApplyPlayerWriting?.();
     const player=!coursePage&&S.tab==='walk';
     const active=selectedCourseTab();
     app.dataset.riCourseScreen=player?'player':active;

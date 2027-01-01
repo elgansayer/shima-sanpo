@@ -197,6 +197,29 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(courseDisplayAfter.line,courseDisplayBefore.line);
     assert.equal(courseDisplayAfter.speed,courseDisplayBefore.speed);
     assert(Math.abs(courseDisplayAfter.size/courseDisplayBefore.size-1.5)<.001,'the English transcript changes size independently');
+    const aidSwitch=key=>clickSelector('#app [data-display-preference="'+key+'"]');
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('.walk-script [data-player-romaji-line]')).display`),'none');
+    await aidSwitch('playerRomaji');
+    assert.notEqual(await evaluate(`getComputedStyle(document.querySelector('.walk-script [data-player-romaji-line]')).display`),'none');
+    await aidSwitch('playerFurigana');
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-course-preview] rt')).display`),'none');
+    await aidSwitch('playerFurigana');
+    const readingAidSizes=()=>evaluate(`[
+      parseFloat(getComputedStyle(document.querySelector('.walk-script [data-player-romaji-line]')).fontSize),
+      parseFloat(getComputedStyle(document.querySelector('[data-course-preview] rt')).fontSize),
+      parseFloat(getComputedStyle(document.querySelector('.walk-script .kana')).fontSize)
+    ]`);
+    const aidSizesBefore=await readingAidSizes();
+    await evaluate(`(()=>{
+      for(const [key,value] of [['courseRomajiScale','150'],['courseFuriganaScale','180']]){
+        const input=document.querySelector('#app [data-display-control="'+key+'"]');
+        input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+    })()`);
+    const aidSizesAfter=await readingAidSizes();
+    assert.deepEqual(aidSizesAfter,[aidSizesBefore[0]*1.5,aidSizesBefore[1]*1.8,aidSizesBefore[2]]);
+    assert.equal(await evaluate(`document.querySelector('#app [data-player-seek]').value`),courseDisplayBefore.line);
+
 
     await clickSelector('#app .ri-course-player-top [data-page="islands"]');
     assert.match(await evaluate(`document.querySelector('#app .ri-course-card').textContent`),/Line 2 of /);
@@ -204,6 +227,8 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await reloadAndWait();
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&/Line 2 of /.test(document.querySelector('#app .ri-course-card')?.textContent)`,'course entry and line bookmark restored after reload'),true);
     assert.equal(await evaluate(`document.body.dataset.courseMeaning`),'false');
+    assert.equal(await evaluate(`document.body.dataset.playerRomaji`),'true');
+    assert.equal(await evaluate(`document.documentElement.style.getPropertyValue('--ri-course-furigana-scale')`),'1.8');
     assert.equal(await evaluate(`document.documentElement.style.getPropertyValue('--ri-course-meaning-scale')`),'1.5');
     await clickSelector('[data-action="show-library"]');
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&document.querySelector('#app')?.hidden&&document.activeElement?.dataset.courseEntry==='islands'`,'keyboard focus returns to the Japanese course link'),true);

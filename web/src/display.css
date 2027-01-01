@@ -48,6 +48,17 @@ body[data-course-meaning="true"] [data-course-optional-meaning] > summary { disp
 .ri-course-player .walk-script .english, .ri-text-preview [data-course-meaning-preview] {
   font-size: calc(clamp(1.05rem, 2.4vw, 1.4rem) * var(--ri-course-meaning-scale, 1));
 }
+[data-player-romaji-line] {
+  font-size: calc(.875rem * var(--ri-course-romaji-scale, 1));
+}
+body:not([data-player-romaji="true"]) [data-player-romaji-line],
+body[data-player-furigana="false"] :is(.walk-script,[data-course-preview]) rt {
+  display: none;
+}
+:is(#app,[data-course-preview]) rt {
+  font-size: calc(clamp(.9375rem, .55em, 2rem) * var(--ri-course-furigana-scale, 1));
+}
+
 [data-study-text] { overflow-wrap: anywhere; }
 [data-reading-form], .ri-text-preview [data-study-text] {
   line-height: 1.65;

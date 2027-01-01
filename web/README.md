@@ -30,7 +30,11 @@ player while listening. The island reader has independent sizes for original
 text, reading aids and translations. Existing translation sizes follow their
 previous reading-aid size until the reader adjusts either one. The Japanese
 player can hide its optional English transcript behind a disclosure and resize
-it independently. English-only listening and recall keep their prompts.
+it independently. English-only listening and recall keep their prompts. The
+Japanese player also has independent romaji and furigana switches and sizes.
+The initial switches follow the existing Japanese writing preferences. White,
+dark and yellow high-contrast choices follow Shima's Android palettes, and
+Reduce motion works alongside the browser's system preference.
 Regular weight and visible meanings preserve previous rendering.
 Resetting text leaves appearance, playback and progress intact. Japanese
 course line size still round-trips in the existing course backup. The new

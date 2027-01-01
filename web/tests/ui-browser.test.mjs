@@ -327,9 +327,20 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       await change(reading+' [data-display-preference="font"]','atkinson');
       await wait(`document.fonts.load('16px "Atkinson Hyperlegible Next"').then(faces=>faces.some(face=>face.status==="loaded"))`);
       await wait(`caches.match(${JSON.stringify(fontURL)}).then(Boolean)`);
-      await change(reading+' select','contrast');
-      const colors = await evaluate(`[getComputedStyle(document.body).color,getComputedStyle(document.body).backgroundColor]`);
-      assert(contrast(...colors)>=7);
+      for(const theme of ['contrast-dark','contrast-yellow','contrast']) {
+        await change(reading+' select',theme);
+        const colors = await evaluate(`[getComputedStyle(document.body).color,getComputedStyle(document.body).backgroundColor]`);
+        assert(contrast(...colors)>=7,theme+' preserves text contrast');
+      }
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+      const motion=reading+' [data-display-preference="reduceMotion"]';
+      const transition=()=>evaluate(`getComputedStyle(${at(motion)}).transitionDuration`);
+      assert.notEqual(await transition(),'0s');
+      await click(motion);
+      assert.equal(await transition(),'0s');
+      await click(motion);
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      assert.equal(await transition(),'0s');
       await change(reading+' [data-display-control="scale"]','200');
       await viewport(320,740);
       await send('Emulation.setTouchEmulationEnabled',{enabled:true});
