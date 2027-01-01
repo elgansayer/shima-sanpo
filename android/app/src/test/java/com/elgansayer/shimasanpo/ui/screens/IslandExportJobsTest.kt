@@ -38,7 +38,7 @@ class IslandExportJobsTest {
         }
     }
 
-    @Test fun explicitCancellationCleansUpPartialOutput() = runBlocking {
+    @Test fun explicitCancellationCleansUpPartialOutput(): Unit = runBlocking {
         withTimeout(5_000) {
             val messages = mutableListOf<String>()
             val jobs = IslandExportJobs(this) { messages += it }
@@ -51,7 +51,7 @@ class IslandExportJobsTest {
         }
     }
 
-    @Test fun aFailedWriteCleansUpAndAnotherExportCanStart() = runBlocking {
+    @Test fun aFailedWriteCleansUpAndAnotherExportCanStart(): Unit = runBlocking {
         withTimeout(5_000) {
             val messages = mutableListOf<String>()
             val jobs = IslandExportJobs(this) { messages += it }
