@@ -13,12 +13,12 @@ e18cc200b87026c7a31fe95567e75198fe4115eee0cd7f07d514f42108917eeb  ./extract.mjs
 5fffe30130ccb168a3dd6398d3ab6d6641e240150fe69089db1439eba1f80836  ./web/.openai/hosting.json
 4f3f1e76a6d26657c05c93c769cab46c072abb4206d7c938ef6bb140765deda1  ./web/build.mjs
 3616abaeadc7b4146bffe93cd3038a89cfab8f37111ad475180cdc7221bc1cfe  ./web/curriculum.mjs
-b65b8e93e91b0f950e262f9a1df7a5dc23cb7ca0619f3c2423e35379c398ec6e  ./web/dist/index.html
+d03c7258098bb24d9598caf55db7ba1fa7ab5a6b8ed518d1506298b7429a850d  ./web/dist/index.html
 072b6611c6c64baed1cbc78b35e1fcbc987af7168e4df052c135d3ea8ee90e2c  ./web/docs/course-and-assessment.md
 e902b05b9871c65799744709154dbd8ef9a0fc5b20099784de0f138c42a6cc17  ./web/docs/learning-research.md
 6745a065c65d0d47fece287b0c92e0068071c667f4aedcca44c96842165a2942  ./web/docs/release-checklist.md
 517a3181f76986f9f323f037a1ad6a972aac143dfeaacab92c099ed6a4d79a9f  ./web/src/academy.css
-ca2f571372ff8c60eaddb9b8cedb3e652b735128a8542c8f55ba6391199002a8  ./web/src/app.js
+d0f8ccf6d3af91c3f1b36702b485abf11c58866a2d1d177e40f5bf2ff14e4621  ./web/src/app.js
 fa9255a7f180f8acc74a5b1749c0f18ec0ec3da955b4edf70cfa5bea89fc2777  ./web/src/art.js
 8d358528634e8d21bb9af3cae44b81c93329046632e5f4254babfd9e11407b1e  ./web/src/atlas.js
 0ea2bbd58397fbede28e8c3c006e12f5d779a26863d10c9c82dd175f60615dc6  ./web/src/background.js
@@ -56,7 +56,7 @@ c0e79fdf5fb9b8fad4dff30b6253b96cbc009ac462a4c6b81e0684845259d37e  ./web/src/less
 27ae385cc9ede58f13b0c8b47b935b5695a4e98ede17cf544f6bd6ac65bb31fb  ./web/src/lessons/n3.json
 29aab4dd1cebe94c09fe8941388ce1488d9c0161133bdff9108cd24169d3dea1  ./web/src/lessons/n4.json
 647843346031721b4b3f4b792a085a9d28ca6cd9b51e43933367c9b3e41921ba  ./web/src/lessons/n5.json
-c71b73835e99a240980724eed2f319f9a1e72a21be1cf25b738a2f63c19d8976  ./web/src/pack.js
+cdfb1c1d17718068b493a84ef4c4f9130e00b9e809e36f609be12d8a5bda84ab  ./web/src/pack.js
 beb1f3c47884e4b781264ad902f923626044f8b4c5e4e6f702f8aead7348d046  ./web/src/page.html
 84ec53ed0047ec6fe10b90ad15c254c3e45b75195cf2b45f1db487045a545b6e  ./web/src/progress.js
 7f59eedc9c3af1c635f48fe9ef4a55592298fe695768288e48aa0c9c46865c41  ./web/src/style.css
@@ -64,10 +64,10 @@ ae7f4c006053124c2073800be457eb502404047aff76bbe55f8d1a5a0c467751  ./web/src/walk
 4de4aa8dfa1db0155bb8084143258acd92b2cb50657f7ed7f3fad2f5e0732cb7  ./web/tests/app.test.mjs
 6c1aee0fd28e0477812a36e043628cf7ed65db905cd3aea9b7432ce156eeb436  ./web/tests/background.test.mjs
 a7843bde5f38ecfd6ceb47ed1f19d6f701aa7e555f09ea8a42cf98d9476e4b83  ./web/tests/engine.test.mjs
-e19be87ccf99d3f009d047dc96f0c9ba257464e9d69d8a407c495d269aee0414  ./web/tests/pack.test.mjs
+266895523a13b447123f363bc106abf9c6c7f44b0cd4218cd7b2f5022bd57391  ./web/tests/pack.test.mjs
 06afbfa94dae1dc946eed30f0193058de3c4620547fbbec95db1028df03d5b17  ./web/tests/progress.test.mjs
 1f05d27a4b3b0c1953dbdd2be87d13d08590ffe8d4323fc0a4ead4ebaf4878c1  ./.factory/verify.sh
-2d50a151562f3daff25b82ce02a6c7497b3016bac205f2292f76f61a6bf389de  ./web/dist/worker.js
+6af7e8139f1e876eb937d0a09fda086d88f6dbc4516b84c2a4b6a5677eaf19d0  ./web/dist/worker.js
 3e580eda260cdc8384ca161856b55131ee1a59840fe01c2a34abb3ce4f313077  ./web/src/home.js
 03f5ff58b2d69e0553de99d49aad130398becaaa5c50ac68ce2f593ff849271e  ./web/src/library.css
 e1d1c799d1aea906ccab3631d6525d4bc51747c6776b122d866b1d1c1225b495  ./web/src/library.mjs
@@ -108,7 +108,7 @@ aa4367d6a6a251fd9f8f8fbf4cae111ce1af624cd76609246ae3a64c5b582ca9  ./web/src/disp
 a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499  ./spec/display/COPYING
 3eace5576896f489b4927c631bfcac4584abe0fc75dbaf563b985cdd4507fb29  ./spec/display/README.md
 68bd0e2ee052bde19afba496fbc43df4798e902048f963bb8fb51a99abcf92c2  ./spec/display/display-samples.v1.json
-37652301d9c1d0eaa95bb060db2e1579d949ce127ec1cf6038af1b966112ac81  ./web/tests/ui-browser.test.mjs
+c300ba453621ce95f6a18c123a1863fa5d18f87b9b6d5427a188aae9c1bd2f74  ./web/tests/ui-browser.test.mjs
 2f9dfda2573358e7ead83c75c4eec2e30b9030fcf1858eb72ceac3758e040e75  ./web/gallery/gallery.js
 787eaf114830b06ea76c79aab7e37fe39d61dbd6ba26ecb1285603f452210986  ./web/gallery/index.html
 0c23f29c4b0d6be03bca32e1d9ecbf562a182d23cb93269bc7b65a1c70f279a2  ./spec/island-pack/examples/interop/README.md

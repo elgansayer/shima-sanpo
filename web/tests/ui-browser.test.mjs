@@ -220,6 +220,36 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     await wait(`!!${at(manual)}`);
     await shot('wide-dark');
     if (!baseline) {
+      const selector = '[data-action="import-pack"]';
+      const fixture = {format:'island-pack',version:1,language:'ja',app:{id:'test-writer',name:'Test Writer'},
+        islands:[{id:'quota',name:'Quota fixture',items:[{id:'line',kind:'sentence',kana:'とり が います。',
+          translation:{en:'There is a bird.'},extra:{'test-writer':{hint:'x'.repeat(500)}}}]}]};
+      const original = await evaluate("localStorage.getItem('renshuu-islands-v1')");
+      // Fill real browser storage up to quota and simulate one selected pack file.
+      const filled = await evaluate(`(() => {
+        let size=262144, index=0;
+        while(size>=1 && index<256) {
+          try { localStorage.setItem('test-quota-'+index,'x'.repeat(size)); index++; }
+          catch(error) { if(error.name!=='QuotaExceededError')throw error; size=Math.floor(size/2); }
+        }
+        const click=HTMLInputElement.prototype.click;
+        HTMLInputElement.prototype.click=function(){
+          HTMLInputElement.prototype.click=click;
+          const files=new DataTransfer();
+          files.items.add(new File([${JSON.stringify(JSON.stringify(fixture))}],'quota.json',{type:'application/json'}));
+          this.files=files.files;
+          this.dispatchEvent(new Event('change'));
+        };
+        return index;
+      })()`);
+      assert(filled>0);
+      await click(selector);
+      await wait("document.querySelector('#toast.visible')?.textContent === 'This island pack could not be saved on this device. Nothing was changed.'");
+      assert.equal(await evaluate("localStorage.getItem('renshuu-islands-v1')"),original);
+      assert(!await evaluate("document.querySelector('#app').textContent.includes('Quota fixture')"));
+      await evaluate(`for(let i=0;i<${filled};i++)localStorage.removeItem('test-quota-'+i)`);
+    }
+    if (!baseline) {
       const {root} = await send('DOM.getDocument');
       const {nodeId} = await send('DOM.querySelector', {nodeId:root.nodeId,selector:manual});
       const {nodes:[action]} = await send('Accessibility.getPartialAXTree', {nodeId,fetchRelatives:false});
