@@ -268,6 +268,8 @@ internal fun Reader(
                 if (!review) index = schedule.next(requireNotNull(progress), today(), -1)
                 review = !review
             }, Modifier.weight(1f),
+            spoken = if (review) "${label(R.string.lib_close)} · ${label(R.string.lib_review)}"
+                else "${label(R.string.lib_review)} · ${island.name}",
         )
         SecondaryButton("Explore sentence", {
             val activeCue = StudySpeech.state.value.cue
