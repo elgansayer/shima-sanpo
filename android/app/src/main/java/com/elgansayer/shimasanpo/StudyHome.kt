@@ -28,6 +28,7 @@ import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
+import com.elgansayer.shimasanpo.ui.words.StudyText
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.json.jsonObject
@@ -542,12 +543,11 @@ private fun LibraryScreen(
                             if (appendCandidates.isNotEmpty()) {
                                 Column(Modifier.fillMaxWidth().padding(bottom = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                                     Text("Save as a new island or append to a matching personal island.", color = Ri.c.textSecondary)
-                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                                        SecondaryButton("New island", { appendTarget = "new"; draftPrefs.edit { putString("target", "new") } }, selected = appendTarget == "new")
-                                        appendCandidates.forEach { (key, name, _) ->
-                                            SecondaryButton(name, { appendTarget = key; draftPrefs.edit { putString("target", key) } }, selected = appendTarget == key)
-                                        }
-                                    }
+                                    Choices(
+                                        listOf("new" to "New island") + appendCandidates.map { (key, name, _) -> key to name },
+                                        appendTarget,
+                                        { key -> appendTarget = key; draftPrefs.edit { putString("target", key) } },
+                                    )
                                 }
                             }
                             IslandEditor(
@@ -681,7 +681,8 @@ private fun LibraryScreen(
             Dialog(onDismissRequest = { findWord = null }) {
                 RiCard(Modifier.fillMaxWidth().padding(8.dp)) {
                     Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        Heading("Occurrences of ${query.terms.joinToString(" / ")}")
+                        Heading("Occurrences")
+                        StudyText(query.terms.joinToString(" / "), query.studyLanguage, color = Ri.c.textSecondary)
                         if (occurrenceSearchBusy) Text("Searching your ${query.studyLanguage} island lines…", color = Ri.c.textSecondary)
                         else if (occurrenceMatches.isEmpty()) Text("No matching lines were found in your island library.")
                         if (!occurrenceSearchBusy && occurrenceSearchTruncated) {

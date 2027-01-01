@@ -34,6 +34,7 @@ internal fun studyTextStyle(
     return style.copy(
         fontSize = scaledSize,
         lineHeight = if (scaledSize.isSpecified) scaledSize * Ri.display.lineGap.factor else style.lineHeight,
+        fontFamily = if (language.substringBefore('-').equals("ja", true)) Ri.jp.inline.fontFamily else style.fontFamily,
         localeList = LocaleList(language),
         textDirection = TextDirection.Content,
     )

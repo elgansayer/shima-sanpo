@@ -31,6 +31,7 @@ import com.elgansayer.shimasanpo.ui.*
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.words.studyTextStyle
 import kotlinx.coroutines.launch
 
 internal class Phrase(source: String = "", translation: String = "") {
@@ -252,6 +253,7 @@ private fun PhraseField(
     OutlinedTextField(
         state, Modifier.fillMaxWidth(), shape = Radius.md, lineLimits = TextFieldLineLimits.SingleLine,
         label = { Text("$label · $language") },
+        textStyle = studyTextStyle(tag, MaterialTheme.typography.bodyLarge),
         leadingIcon = { Icon(icon, null, tint = accent.fg) },
         trailingIcon = {
             RiIconButton(stringResource(R.string.lib_choose) + " · " + label, Icons.Filled.ArrowDropDown, { change(kind) }, state = language)

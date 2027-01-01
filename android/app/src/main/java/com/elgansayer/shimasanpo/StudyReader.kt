@@ -30,6 +30,7 @@ import com.elgansayer.shimasanpo.explain.JapaneseAnalysisRuntime
 import com.elgansayer.shimasanpo.explain.SentenceExplanationCache
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.theme.Ri
+import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.core.display.KanaReading
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.words.StudyText
@@ -68,9 +69,11 @@ internal fun Reader(
     fun settingKey(key: String) = readerPreference(language, key)
     fun storedSize(key: String, fallback: Int) =
         prefs.getInt(settingKey(key), if (japanese) prefs.getInt(key, fallback) else fallback)
-    var mainSize by remember(language) {
-        mutableIntStateOf(storedSize("mainSize", if (japanese) display.japaneseSp.takeIf { it > 0 } ?: 30 else 30))
+    val originalSizes = 16..(if (japanese) DisplaySettings.JAPANESE_SP.last else 48)
+    var chosenMainSize by remember(language) {
+        mutableStateOf(storedSize("mainSize", 0).takeIf { it in originalSizes })
     }
+    val mainSize = chosenMainSize ?: display.japaneseSp.takeIf { japanese && it > 0 } ?: 30
     var aidSize by remember(language) { mutableIntStateOf(storedSize("aidSize", 21)) }
     var options by rememberSaveable { mutableStateOf(false) }
     var inspect by remember { mutableStateOf<Pair<String, Int>?>(null) }
@@ -284,8 +287,8 @@ internal fun Reader(
                 prefs.edit { putString(primaryKey, key) }
             },
         )
-        SliderRow(label(R.string.lib_original), mainSize, 16..48, 1, { "$it sp" }) {
-            mainSize = it
+        SliderRow(label(R.string.lib_original), mainSize, originalSizes, 1, { "$it sp" }) {
+            chosenMainSize = it
             prefs.edit { putInt(settingKey("mainSize"), it) }
         }
         if (line.forms.size > 1) SliderRow(label(R.string.lib_reading), aidSize, 14..40, 1, { "$it sp" }) {

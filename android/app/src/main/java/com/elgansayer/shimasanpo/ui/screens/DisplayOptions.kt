@@ -218,7 +218,7 @@ private fun JapaneseOptions(model: AppModel, s: UserState) {
     val d = Ri.display
     val kanji = !s.kanaOnly()
     OptionCard("Size") {
-        SliderRow("Japanese text", Ri.jp.heroSp.roundToInt(), DisplaySettings.JAPANESE_SP, 2, { "$it" }) { v ->
+        SliderRow("Japanese text", Ri.jp.chosenSp.roundToInt(), DisplaySettings.JAPANESE_SP, 2, { "$it sp" }) { v ->
             model.display { it.copy(japaneseSp = v) }
             // The website keeps its own, narrower size; follow it as far as it goes.
             model.update { it.withSetting("fontSize", (v / 0.62).roundToInt().coerceIn(30, 68)) }

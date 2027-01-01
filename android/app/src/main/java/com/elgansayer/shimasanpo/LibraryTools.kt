@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,6 +57,7 @@ import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.words.StudyText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -146,9 +148,9 @@ internal fun LibrarySettingsDetail(
     fun boolean(name: String, value: Boolean) {
         prefs.edit { languageTags.forEach { putBoolean(readerPreference(it, name), value) } }
     }
-    val last = remember(learning, packs) {
+    val sample = remember(learning, packs) {
         packs.asSequence().flatMap { it.islands.asSequence() }.flatMap { it.items.asSequence() }
-            .firstOrNull()?.forms?.get("text")?.text
+            .firstOrNull { studyLanguageMatches(it.forms.getValue("text").language, learning) }
     }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
@@ -156,10 +158,23 @@ internal fun LibrarySettingsDetail(
     ) {
         when (tool) {
             LibraryTool.Reading -> {
+                val choices = remember(learning) { mutableStateMapOf<String, Boolean>() }
+                val meaningShown = choices["meaning"] ?: prefs.getBoolean(
+                    key("linemeaning"), !studyLanguageMatches(learning, "ja") || Ri.display.englishShown,
+                )
                 if (model != null) {
                     val native by model.native.collectAsStateWithLifecycle()
                     val learner by model.learner.collectAsStateWithLifecycle()
                     OptionCard(stringResource(R.string.lib_text_size)) {
+                        val original = sample?.forms?.get("text")
+                        StudyText(
+                            original?.text ?: languageName(learning, Locale.forLanguageTag(learning)),
+                            original?.language ?: learning,
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                        if (meaningShown) sample?.forms?.get("@" + meaning.lowercase())?.let { form ->
+                            StudyText(form.text, form.language, style = Ri.english, color = Ri.c.textSecondary)
+                        }
                         SliderRow(stringResource(R.string.lib_text_size), native.textScale, NativeSettings.TEXT_SCALE, 5, { "$it%" }, live = false) { value ->
                             model.native { it.copy(textScale = value) }
                         }
@@ -167,7 +182,7 @@ internal fun LibrarySettingsDetail(
                             model.display { it.copy(bold = value) }
                         }
                     }
-                    ColourOptions(model, learner, sample = last?.take(4) ?: languageName(learning, ui).take(4), localize = true)
+                    ColourOptions(model, learner, sample = "Aa", localize = true)
                 }
                 val aids = remember(packs) {
                     packs.asSequence().flatMap { it.islands.asSequence() }.flatMap { it.items.asSequence() }
@@ -175,9 +190,7 @@ internal fun LibrarySettingsDetail(
                         .filter { it.key != "text" && !it.key.startsWith('@') }
                         .distinctBy { it.key }.map { it.key to it.value.name }.toList()
                 }
-                val choices = remember(learning) { mutableStateMapOf<String, Boolean>() }
                 OptionCard(stringResource(R.string.lib_reading)) {
-                    val meaningShown = choices["meaning"] ?: prefs.getBoolean(key("linemeaning"), true)
                     Toggle(languageName(meaning, ui), meaningShown) {
                         choices["meaning"] = it
                         listOf("line", "word", "sentence").forEach { area -> boolean(area + "meaning", it) }
