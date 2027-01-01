@@ -23,6 +23,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.elgansayer.shimasanpo.Ready
+import com.elgansayer.shimasanpo.PlaybackHandoff
+import com.elgansayer.shimasanpo.StudySpeech
 import com.elgansayer.shimasanpo.core.ai.AiIslands
 import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.backup.UserState
@@ -208,9 +210,15 @@ class PlayerConnection(private val context: Context) {
 
     fun send(cmd: String, args: Bundle = Bundle.EMPTY) = with { it.sendCustomCommand(SessionCommand(cmd, Bundle.EMPTY), args) }
 
-    fun start(lineId: String?, scope: WalkScope?, play: Boolean) = send(Cmd.START, Bundle().apply {
-        putString(Cmd.ARG_LINE, lineId); putString(Cmd.ARG_SCOPE, scope?.web); putBoolean(Cmd.ARG_PLAY, play)
-    })
+    fun start(lineId: String?, scope: WalkScope?, play: Boolean) {
+        if (play) PlaybackHandoff.toLessonPlayer({ StudySpeech.current?.finish() }) {
+            send(Cmd.START, Bundle().apply {
+                putString(Cmd.ARG_LINE, lineId); putString(Cmd.ARG_SCOPE, scope?.web); putBoolean(Cmd.ARG_PLAY, true)
+            })
+        } else send(Cmd.START, Bundle().apply {
+            putString(Cmd.ARG_LINE, lineId); putString(Cmd.ARG_SCOPE, scope?.web); putBoolean(Cmd.ARG_PLAY, false)
+        })
+    }
 
     fun playPause() = with { c ->
         if (view.value.playWhenReady) c.pause() else resume()
@@ -220,9 +228,9 @@ class PlayerConnection(private val context: Context) {
         val v = view.value
         when {
             v.playWhenReady -> Unit
-            v.done -> send(Cmd.RESTART_ROUTE)
-            v.status == "ERROR" -> send(Cmd.RETRY)
-            else -> { c.prepare(); c.play() }
+            v.done -> PlaybackHandoff.toLessonPlayer({ StudySpeech.current?.finish() }) { send(Cmd.RESTART_ROUTE) }
+            v.status == "ERROR" -> PlaybackHandoff.toLessonPlayer({ StudySpeech.current?.finish() }) { send(Cmd.RETRY) }
+            else -> PlaybackHandoff.toLessonPlayer({ StudySpeech.current?.finish() }) { c.prepare(); c.play() }
         }
     }
 
