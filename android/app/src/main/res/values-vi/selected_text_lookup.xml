@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Tra trong Shima Sanpo</string>
+    <string name="selected_text_lookup_title">Tra cứu tiếng Nhật</string>
+    <string name="selected_text_lookup_close">Đóng tra cứu</string>
+    <string name="selected_text_lookup_empty">Chọn một từ hoặc câu tiếng Nhật để tra cứu.</string>
+    <string name="selected_text_lookup_too_long">Chọn một đoạn ngắn hơn để tra cứu.</string>
+    <string name="selected_text_lookup_loading">Đang tra từ điển tiếng Nhật…</string>
+    <string name="selected_text_lookup_unavailable">Không mở được từ điển ngoại tuyến.</string>
+    <string name="selected_text_lookup_no_match">Không tìm thấy nghĩa trong từ điển ngoại tuyến.</string>
+    <string name="selected_text_lookup_words">Các từ trong văn bản đã chọn</string>
+    <string name="selected_text_lookup_dictionary_form">Dạng từ điển · %1$s</string>
+    <string name="selected_text_lookup_source">Nghĩa tiếng Anh từ JMdict / EDRDG và ghi chú ngữ pháp của Shima Sanpo.</string>
+</resources>

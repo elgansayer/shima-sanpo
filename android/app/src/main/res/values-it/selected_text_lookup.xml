@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Cerca in Shima Sanpo</string>
+    <string name="selected_text_lookup_title">Ricerca in giapponese</string>
+    <string name="selected_text_lookup_close">Chiudi ricerca</string>
+    <string name="selected_text_lookup_empty">Seleziona una parola o una frase in giapponese da cercare.</string>
+    <string name="selected_text_lookup_too_long">Seleziona un brano più breve da cercare.</string>
+    <string name="selected_text_lookup_loading">Ricerca nel dizionario giapponese…</string>
+    <string name="selected_text_lookup_unavailable">Impossibile aprire il dizionario offline.</string>
+    <string name="selected_text_lookup_no_match">Nessun significato trovato nel dizionario offline.</string>
+    <string name="selected_text_lookup_words">Parole nel testo selezionato</string>
+    <string name="selected_text_lookup_dictionary_form">Forma da dizionario · %1$s</string>
+    <string name="selected_text_lookup_source">Significati in inglese tratti da JMdict / EDRDG e dalle note grammaticali di Shima Sanpo.</string>
+</resources>
