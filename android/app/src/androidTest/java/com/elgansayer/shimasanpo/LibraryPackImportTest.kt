@@ -7,6 +7,7 @@ import com.elgansayer.shimasanpo.core.interop.StudyPack
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import kotlin.io.path.createTempDirectory
 
 class LibraryPackImportTest {
@@ -60,6 +61,25 @@ class LibraryPackImportTest {
         val restoredLater = StudyPack.read(pack("2026-01-03T10:00:00Z", "Later backup"))
         library.restore(LibraryArchive(listOf(restoredLater), emptyMap()))
         assertTrue(library.archive().packs.any { it == restoredLater })
+    }
+
+    @Test fun failedDirectorySyncKeepsOriginalsAndRollsBackOnlyTheNewFile() = withLibrary { library, recreate ->
+        val old = pack("2026-01-01T10:00:00Z", "Old")
+        val before = StudyPack.read(old)
+        val original = File(library.personal, "previous.json").apply { writeText(old) }
+        val archive = StudyPack.read(old.replace("garden", "park"))
+        library.restore(LibraryArchive(listOf(archive), emptyMap()))
+        val update = pack("2026-01-02T10:00:00Z", "Update")
+        library.syncImportDirectory = { throw IOException("fixture directory sync failure") }
+        assertThrows(IOException::class.java) { library.importDocument(update) }
+        assertEquals(listOf(original.name), library.personal.listFiles().orEmpty().filter { it.extension == "json" }.map { it.name })
+        assertEquals(old, original.readText())
+        assertEquals(listOf(before, archive), recreate().packs().map { it.second })
+
+        val reopened = recreate()
+        assertEquals("ja", reopened.importDocument(update))
+        assertEquals(1, reopened.personal.listFiles().orEmpty().count { it.extension == "json" })
+        assertEquals("Update", reopened.packs().first().second.islands.single().items.single().forms.getValue("@en").text)
     }
 
     private fun pack(time: String, translation: String, rest: String = "") =

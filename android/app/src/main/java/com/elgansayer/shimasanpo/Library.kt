@@ -1,6 +1,8 @@
 package com.elgansayer.shimasanpo
 
 import android.content.Context
+import android.system.Os
+import android.system.OsConstants
 import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.progress.ProgressRecord
 import kotlinx.serialization.json.*
@@ -37,6 +39,10 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     private val cache = File(courses, "catalog")
     private val records = context.getSharedPreferences("library-reviews", Context.MODE_PRIVATE)
     private val restored = File(personal, "archive")
+    internal var syncImportDirectory: (File) -> Unit = { directory ->
+        val descriptor = Os.open(directory.path, OsConstants.O_RDONLY or OsConstants.O_DIRECTORY, 0)
+        try { Os.fsync(descriptor) } finally { Os.close(descriptor) }
+    }
     private fun imported() = if (restored.exists()) LibraryArchive.parse(Json.parseToJsonElement(restored.readText()).jsonObject)
         else LibraryArchive(emptyList(), emptyMap())
 
@@ -124,17 +130,22 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         val prior = matched.sorted().map(ordered::get)
         if (prior.size == 1 && prior.single().first != restored && prior.single().second.source == pack.source) return
 
-        val combined = (prior.map { it.second } + pack).reduce(StudyPack::updateV1)
-        val content = combined.source.toString()
-        require(content.toByteArray().size <= IslandPack.MAX_BYTES) {
+        val combined = StudyPack.mergeV1(prior.map { it.second }, pack)
+        val content = combined.source.toString().toByteArray()
+        require(content.size <= IslandPack.MAX_BYTES) {
             "This update would make the island pack too large. Nothing was changed."
         }
-        val file = prior.lastOrNull { it.first != restored }?.first
-            ?: File(personal, "${java.util.UUID.randomUUID()}.json")
-        replace(file) { it.writeText(content) }
-        // Once the replacement is durable, prune only originals included in it.
-        // If cleanup fails or is interrupted, older copies remain recoverable.
-        prior.filter { it.first != file && it.first != restored }.forEach { (original, _) ->
+        val file = File(personal, "${java.util.UUID.randomUUID()}.json")
+        replaceSynced(file, content)
+        try {
+            syncImportDirectory(personal)
+        } catch (error: Exception) {
+            // This file belongs to the current operation. Never remove an older copy here.
+            if (!file.delete()) android.util.Log.w("Library", "Could not roll back the new island pack.")
+            throw error
+        }
+        // Only prune originals once the replacement data and directory entry are synced.
+        prior.filter { it.first != restored }.forEach { (original, _) ->
             if (!original.delete()) android.util.Log.w("Library", "Could not remove a superseded island pack.")
         }
         val replacedArchiveSources = prior.filter { it.first == restored }.map { it.second.source }.toSet()
@@ -142,7 +153,8 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
             try {
                 val archive = imported()
                 val remaining = LibraryArchive(archive.packs.filterNot { it.source in replacedArchiveSources }, archive.reviews)
-                replace(restored) { it.writeText(remaining.json().toString()) }
+                replaceSynced(restored, remaining.json().toString().toByteArray())
+                syncImportDirectory(personal)
             } catch (_: Exception) {
                 android.util.Log.w("Library", "Could not remove a superseded archived island pack.")
             }
@@ -194,6 +206,15 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
             }
         }
     }
+    private fun replaceSynced(target: File, content: ByteArray) {
+        replace(target) { staged ->
+            staged.outputStream().use { output ->
+                output.write(content)
+                output.fd.sync()
+            }
+        }
+    }
+
     private fun replace(target: File, write: (File) -> Unit) {
         target.parentFile!!.mkdirs()
         val file = File.createTempFile("download", ".part", target.parentFile)

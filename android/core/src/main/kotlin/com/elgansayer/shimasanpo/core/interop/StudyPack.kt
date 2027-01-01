@@ -11,78 +11,88 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
     private val writer get() = source.getValue("app").jsonObject.getValue("id").jsonPrimitive.content
     val v1IslandKeys get() = if (v1Namespace == null) emptySet() else islands.mapTo(mutableSetOf()) { it.key }
 
-    private fun sameV1Source(other: StudyPack) = v1Namespace != null && v1Namespace == other.v1Namespace
+    fun overlapsV1(other: StudyPack) = v1Namespace != null && v1Namespace == other.v1Namespace &&
+        v1IslandKeys.intersect(other.v1IslandKeys).isNotEmpty()
 
-    fun overlapsV1(other: StudyPack) = sameV1Source(other) && v1IslandKeys.intersect(other.v1IslandKeys).isNotEmpty()
+    class V1ImportConflict : IllegalArgumentException("Repeated item origins cannot be merged safely.")
 
     fun checkV1Identities() {
-        if (v1Namespace != null) for (island in islands) {
-            require(island.items.map { it.key }.toSet().size == island.items.size) {
-                "This island pack has repeated item origins. Nothing was changed."
-            }
-        }
+        if (v1Namespace != null && islands.any { island ->
+                island.items.map { it.key }.toSet().size != island.items.size
+            }) throw V1ImportConflict()
     }
 
-    /** Updating an island never discards existing items or changes a known item's local id. */
-    fun updateV1(incoming: StudyPack): StudyPack {
-        require(sameV1Source(incoming))
-        checkV1Identities()
-        incoming.checkV1Identities()
-        val combined = linkedMapOf<String, JsonObject>()
-        for (pack in listOf(this, incoming)) {
-            for (entry in pack.source.getValue("islands").jsonArray) {
-                val next = entry.jsonObject
-                val id = next.getValue("id").jsonPrimitive.content
-                val previous = combined[id]
-                combined[id] = if (previous == null) next else mergeIslandV1(previous, next)
-            }
-        }
-        val envelope = JsonObject(mergeFields(source, incoming.source, listOf("app")) +
-            ("islands" to JsonArray(combined.values.toList())))
-        return read(envelope.toString())
-    }
+    /** Updating an island keeps existing items and their review identities. */
+    fun updateV1(incoming: StudyPack): StudyPack = mergeV1(listOf(this), incoming)
 
-    private fun mergeIslandV1(previous: JsonObject, incoming: JsonObject): JsonObject {
+    private class V1IslandUpdate(var fields: JsonObject) {
         val items = linkedMapOf<String, JsonObject>()
         val reserved = mutableSetOf<String>()
-        for (island in listOf(previous, incoming)) {
-            for (entry in island.getValue("items").jsonArray) {
-                val item = entry.jsonObject
-                val id = item.getValue("id").jsonPrimitive.content
-                val origin = item["origin"]?.jsonObject ?: buildJsonObject {
-                    put("app", writer)
-                    put("id", id)
-                }
-                val key = "${origin.getValue("app").jsonPrimitive.content}/${origin.getValue("id").jsonPrimitive.content}"
-                val old = items[key]
-                val stableId = if (old != null) old.getValue("id").jsonPrimitive.content else {
-                    var candidate = id
-                    var suffix = 2
-                    while (!reserved.add(candidate)) candidate = "${id.take(118)}-${suffix++}"
-                    candidate
-                }
-                val fields = if (old == null) item else mergeFields(old, item, listOf("translation", "context", "extra"))
-                items[key] = if (id == stableId) fields else JsonObject(fields +
-                    ("id" to JsonPrimitive(stableId)) + ("origin" to origin))
+        val nextSuffix = mutableMapOf<String, Int>()
+
+        fun add(key: String, item: JsonObject, writer: String) {
+            val id = item.getValue("id").jsonPrimitive.content
+            val old = items[key]
+            val stableId = if (old != null) old.getValue("id").jsonPrimitive.content else {
+                var candidate = id
+                val prefix = id.take(118)
+                var suffix = nextSuffix[prefix] ?: 2
+                while (!reserved.add(candidate)) candidate = "$prefix-${suffix++}"
+                nextSuffix[prefix] = suffix
+                candidate
+            }
+            val fields = if (old == null) item else mergeFields(old, item, listOf("translation", "context", "extra"))
+            items[key] = if (id == stableId) fields else {
+                val origin = item["origin"] ?: buildJsonObject { put("app", writer); put("id", id) }
+                JsonObject(fields + ("id" to JsonPrimitive(stableId)) + ("origin" to origin))
             }
         }
-        return JsonObject(mergeFields(previous, incoming, listOf("extra")) +
-            ("items" to JsonArray(items.values.toList())))
-    }
-
-    private fun mergeFields(previous: JsonObject, incoming: JsonObject, maps: List<String>): JsonObject {
-        val merged = (previous + incoming).toMutableMap()
-        for (key in maps) {
-            val old = previous[key] as? JsonObject ?: continue
-            val next = incoming[key] as? JsonObject ?: continue
-            // Extension values are opaque. If a writer sends its namespace, its latest value wins.
-            merged[key] = JsonObject(old + next)
-        }
-        return JsonObject(merged)
     }
 
     companion object {
         const val MAX_LINES = 5000
+
+        fun mergeV1(previous: List<StudyPack>, incoming: StudyPack): StudyPack {
+            val namespace = incoming.v1Namespace
+            require(namespace != null)
+            incoming.checkV1Identities()
+            if (previous.isEmpty()) return incoming
+            val combined = linkedMapOf<String, V1IslandUpdate>()
+            var envelope = JsonObject(emptyMap())
+            for (pack in previous + incoming) {
+                require(pack.v1Namespace == namespace)
+                envelope = mergeFields(envelope, JsonObject(pack.source - "islands"), listOf("app"))
+                for ((index, entry) in pack.source.getValue("islands").jsonArray.withIndex()) {
+                    val island = entry.jsonObject
+                    val id = island.getValue("id").jsonPrimitive.content
+                    val fields = JsonObject(island - "items")
+                    val merged = combined.getOrPut(id) { V1IslandUpdate(fields) }
+                    merged.fields = mergeFields(merged.fields, fields, listOf("extra"))
+                    val seen = mutableMapOf<String, JsonObject>()
+                    for ((itemIndex, node) in island.getValue("items").jsonArray.withIndex()) {
+                        val item = node.jsonObject
+                        val key = pack.islands[index].items[itemIndex].key
+                        val first = seen.putIfAbsent(key, item)
+                        if (first == null) merged.add(key, item, pack.writer)
+                        else if (first - "id" - "origin" != item - "id" - "origin") throw V1ImportConflict()
+                        // An equivalent legacy row has the same review key. Keep its first local id.
+                    }
+                }
+            }
+            val merged = combined.values.map { JsonObject(it.fields + ("items" to JsonArray(it.items.values.toList()))) }
+            return read(JsonObject(envelope + ("islands" to JsonArray(merged))).toString())
+        }
+
+        private fun mergeFields(previous: JsonObject, incoming: JsonObject, maps: List<String>): JsonObject {
+            val merged = (previous + incoming).toMutableMap()
+            for (key in maps) {
+                val old = previous[key] as? JsonObject ?: continue
+                val next = incoming[key] as? JsonObject ?: continue
+                // A supplied extension namespace replaces its older opaque value.
+                merged[key] = JsonObject(old + next)
+            }
+            return JsonObject(merged)
+        }
 
         fun tag(value: String): String {
             require(value.isNotBlank())

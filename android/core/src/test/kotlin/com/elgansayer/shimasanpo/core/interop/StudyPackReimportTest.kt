@@ -73,4 +73,24 @@ class StudyPackReimportTest {
         assertEquals(300, old.islands.size)
         assertEquals("Old", old.islands.first().items.first().forms.getValue("@en").text)
     }
+
+    @Test fun equivalentLegacyOriginsCoalesceWithoutLosingTheReviewKey() {
+        val origin = ""","origin":{"app":"sender","id":"same"}"""
+        val old = pack(islands = arrayOf(island("garden", item("a", "Old", origin), item("b", "Old", origin))))
+        val incoming = pack(islands = arrayOf(island("garden", item("incoming", "Updated", origin))))
+        val reviews = StudyReviews(old.islands.single(), "en")
+        assertEquals(reviews.key(0), reviews.key(1))
+        val merged = old.updateV1(incoming)
+        assertEquals("a", merged.islands.single().items.single().id)
+        assertEquals(reviews.key(0), StudyReviews(merged.islands.single(), "en").key(0))
+        assertEquals("Updated", merged.islands.single().items.single().forms.getValue("@en").text)
+    }
+
+    @Test fun conflictingLegacyOriginsAreRefusedWithoutLosingEitherVersion() {
+        val origin = ""","origin":{"app":"sender","id":"same"}"""
+        val old = pack(islands = arrayOf(island("garden", item("a", "First", origin), item("b", "Second", origin))))
+        val incoming = pack(islands = arrayOf(island("garden", item("incoming", "Updated", origin))))
+        assertThrows(StudyPack.V1ImportConflict::class.java) { old.updateV1(incoming) }
+        assertEquals(listOf("First", "Second"), old.islands.single().items.map { it.forms.getValue("@en").text })
+    }
 }
