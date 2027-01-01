@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -423,7 +424,7 @@ private fun LinesTab(
         itemsIndexed(lines, key = { _, l -> l.id }) { i, l ->
             val parked = s.isParked(l.id)
             val origin = link?.label?.takeIf { target == l.id }
-            RiCard(Modifier.widthIn(max = 720.dp), highlighted = s.walk.id == l.id || origin != null) {
+            RiCard(Modifier.widthIn(max = 720.dp).testTag("island-line-${l.id}"), highlighted = s.walk.id == l.id || origin != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Says in words what the card's edge and the dimmer text show.
                     Text(

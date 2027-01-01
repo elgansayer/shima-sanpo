@@ -1,11 +1,15 @@
 package com.elgansayer.shimasanpo
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -137,6 +141,35 @@ class ProductFlowTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync { model.resumeAudio() }
         rule.waitUntil(5_000) { StudySpeech.state.value.cue == null && !StudySpeech.state.value.paused }
         rule.waitUntil(20_000) { model.player.view.value.lineId == activeLessonLine && model.player.view.value.playWhenReady }
+    }
+
+    @Test
+    fun nativeCourseWordOccurrenceOpensTheExactMatchingLine(): Unit = runBlocking<Unit> {
+        rule.finishOnboarding()
+        val content = graph.ready.await().content
+        val island = requireNotNull(content.courseIslands.firstOrNull()) { "The instrumented current Japanese course fixture is missing." }
+        val line = requireNotNull(content.builtinLines(island.id).firstOrNull()) { "The native course fixture has no lines." }
+        val span = com.elgansayer.shimasanpo.explain.JapaneseAnalysisRuntime.analyze(
+            InstrumentationRegistry.getInstrumentation().targetContext, line.ttsText, "ja", "en",
+        ).firstOrNull { !it.grammarPhrase && it.text.any(Char::isLetterOrDigit) }
+            ?: throw AssertionError("The first native course line had no selectable word span: ${line.id}")
+
+        rule.openTab("Islands")
+        rule.onNodeWithText(island.name).performScrollTo().performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("More for line 1").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithContentDescription("More for line 1").performClick()
+        rule.onNodeWithText("Explain sentence").performClick()
+        rule.waitFor("Words and phrases", 20_000)
+        rule.onNode(hasText(span.text, substring = true) and hasClickAction()).performClick()
+        rule.waitFor("Word details")
+        rule.onNodeWithText("Find in islands").performScrollTo().performClick()
+        rule.waitFor("Occurrences", 20_000)
+        val resultTag = "occurrence-native-${line.id}"
+        rule.waitUntil(30_000) { rule.onAllNodesWithTag(resultTag).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag(resultTag).performClick()
+        val openedLineTag = "island-line-${line.id}"
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag(openedLineTag).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag(openedLineTag).assertIsDisplayed()
     }
 
     @Test

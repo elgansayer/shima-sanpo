@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.elgansayer.shimasanpo.core.interop.StudyForm
@@ -134,7 +135,8 @@ class LibraryControlsTest {
         // editor promotes the multi-line bilingual content into list mode without altering it.
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(raw)
         rule.waitFor("Edit as pairs")
-        rule.onAllNodes(hasSetTextAction()).onFirst().assertTextEquals(raw)
+        val pasted = rule.onAllNodes(hasSetTextAction()).onFirst().fetchSemanticsNode()
+        assertEquals(raw, pasted.config[SemanticsProperties.EditableText].text)
         rule.onNodeWithText("Save").performClick()
         rule.runOnIdle { assertEquals(raw, saved) }
     }
