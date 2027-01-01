@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,18 +50,27 @@ internal fun matchesOccurrence(spans: List<com.elgansayer.shimasanpo.core.analys
 private data class OccurrenceQuery(val studyLanguage: String, val terms: List<String>, val maxLines: Int = 500, val maxResults: Int = 100)
 private data class OccurrenceSearchResult(val matches: List<Triple<String, String, Int>>, val truncated: Boolean)
 
+private enum class LibraryTool { Settings, Progress }
+
 @Composable
-fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false, model: com.elgansayer.shimasanpo.ui.AppModel? = null) {
+fun StudyHome(
+    incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false,
+    model: com.elgansayer.shimasanpo.ui.AppModel? = null,
+    startLanguagePicker: Boolean = false, languagePickerOpened: () -> Unit = {},
+) {
     val native by LocalContext.current.graph.native.collectAsState()
     val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme())
     SystemBarIcons(colors.dark)
     ShimaSanpoTheme(colors, display = native.display, textScale = native.textScale / 100f) {
-        LibraryScreen(incoming, clear, japanese, startCreate, model)
+        LibraryScreen(incoming, clear, japanese, startCreate, model, startLanguagePicker, languagePickerOpened)
     }
 }
 
 @Composable
-private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean, model: com.elgansayer.shimasanpo.ui.AppModel?) {
+private fun LibraryScreen(
+    incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean,
+    model: com.elgansayer.shimasanpo.ui.AppModel?, startLanguagePicker: Boolean, languagePickerOpened: () -> Unit,
+) {
     val context = LocalContext.current
     val store = remember { Library(context) }
     val prefs = remember { context.getSharedPreferences("library", Context.MODE_PRIVATE) }
@@ -104,6 +115,13 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
     var creating by rememberSaveable { mutableStateOf(startCreate) }
     var startCreateHandled by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf<LanguageTarget?>(null) }
+    var tool by rememberSaveable { mutableStateOf<LibraryTool?>(null) }
+    LaunchedEffect(startLanguagePicker) {
+        if (startLanguagePicker) {
+            choosing = LanguageTarget.Learning.takeIf { learn.isNotBlank() }
+            languagePickerOpened()
+        }
+    }
     var removal by remember { mutableStateOf<Pair<File, String>?>(null) }
     var recent by remember { mutableStateOf(get("recent", "")) }
     var hasJapanese by remember { mutableStateOf(store.japanese.exists()) }
@@ -139,7 +157,7 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
             val language = withContext(Dispatchers.IO) {
                 store.importDocument(context.contentResolver.openInputStream(uri)!!.use { it.bounded(96 * 1024 * 1024) })
             }
-            if (language != null) {
+            if (language != null && learn.isBlank()) {
                 learn = language
                 put("learn", learn)
             }
@@ -297,6 +315,7 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
             // Leaving the destination is a navigation action. Keep the durable paired-line draft;
             // only a successful save or an explicit discard should clear it.
             creating -> { pages.removeState("editor"); creating = false }
+            tool != null -> tool = null
             else -> browsed = false
         }
     }
@@ -315,10 +334,19 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
             LanguageTarget.Interface -> { ui = tag; put("ui", tag) }
             LanguageTarget.Meanings -> { meaning = tag; put("meaning", tag) }
             else -> {
+                if (tag.isBlank()) return
+                val changed = !learn.equals(tag, true)
                 learn = tag
                 put("learn", tag)
+                if (changed) {
+                    StudySpeech.current?.finish()
+                    selectedKey = null
+                    failure = 0
+                    browsed = false
+                }
                 if (target == LanguageTarget.FindCourses) find()
                 if (target == LanguageTarget.Create) creating = true
+                if (target == LanguageTarget.First && studyLanguageMatches(learn, meaning)) choosing = LanguageTarget.Meanings
             }
         }
     }
@@ -327,13 +355,21 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
         put("recent", id)
     }
     val jp = label(R.string.lib_japan)
+    val selectedPacks = remember(packs, learn) { packs.filter { studyLanguageMatches(learn, it.second.language) } }
+    var catalogChecked by remember { mutableStateOf(false) }
+    LaunchedEffect(ready, learn) {
+        if (ready && learn.isNotBlank() && courses.isEmpty() && !catalogChecked) {
+            catalogChecked = true
+            courses = withContext(Dispatchers.IO) { runCatching { store.refresh() }.getOrDefault(emptyList()) }
+        }
+    }
+    val availableCourses = remember(courses, learn) { courses.filter { studyLanguageMatches(learn, it.language) } }
     val entries = remember(packs, hasJapanese, learn, jp, recent) {
         buildList {
-            if (hasJapanese && (learn.isEmpty() || learn.equals("ja", true))) {
+            if (hasJapanese && studyLanguageMatches(learn, "ja")) {
                 add(LibraryEntry("ja", jp, "ja", { rememberIsland("ja"); japanese() }, { removal = store.japanese to jp }))
             }
-            for ((file, pack) in packs) {
-                if (learn.isNotEmpty() && !pack.language.equals(learn, true)) continue
+            for ((file, pack) in selectedPacks) {
                 for ((i, island) in pack.islands.withIndex()) {
                     val remove = if (i == 0 && file.parentFile == store.courses) {
                         { removal = file to pack.islands.joinToString { it.name } }
@@ -347,12 +383,12 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
         }.sortedByDescending { it.key == recent }
     }
 
-    val picker = choosing
+    val picker = choosing ?: LanguageTarget.First.takeIf { learn.isBlank() && selectedKey == null }
     val open = selected
-    val nested = selectedKey != null || creating || browsed
+    val nested = selectedKey != null || creating || browsed || tool != null
     // An installed island opens in the same postcard. Only move into and out of tools.
     val depth = (if (creating || browsed) 1 else 0) + (if (picker != null) 1 else 0)
-    BackHandler(picker != null || nested, ::close)
+    BackHandler((picker != null && picker != LanguageTarget.First) || nested, ::close)
     val direction = if (strings.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
         LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides direction, LocalResources provides strings.resources) {
@@ -365,7 +401,11 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                             LanguageTarget.Meanings -> meaning
                             else -> learn
                         }
-                        LanguagePicker(picker, locale, value, packs.map { it.second.language }, ::close) { choose(picker, it) }
+                        LanguagePicker(
+                            picker, locale, value, packs.map { it.second.language }, ::close,
+                            onInterface = { choosing = LanguageTarget.Interface },
+                            onImport = { importer.launch(arrayOf("*/*")) },
+                        ) { choose(picker, it) }
                         return@Column
                     }
                     if (selectedKey != null && !ready) {
@@ -376,6 +416,8 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                         open != null -> open.second.name
                         creating -> label(R.string.lib_create)
                         browsed -> languageName(learn, locale)
+                        tool == LibraryTool.Settings -> label(R.string.lib_library_settings)
+                        tool == LibraryTool.Progress -> label(R.string.lib_progress)
                         else -> label(R.string.app_name)
                     }
                     ScreenHeader(
@@ -383,6 +425,7 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                         context = if (browsed) label(R.string.lib_courses) else null,
                     ) {
                         InterfaceLanguage(locale) { choosing = LanguageTarget.Interface }
+                        if (!nested) RiIconButton(label(R.string.lib_library_settings), Icons.Filled.Settings, { tool = LibraryTool.Settings })
                         if (open != null) OverflowMenu(
                             listOf(
                                 MenuItem(label(R.string.lib_export)) { exporter.launch("island-pack.json") },
@@ -512,15 +555,19 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                             }
                         }
                         browsed -> CourseList(
-                            locale, meaning, courses.filter { it.language.equals(learn, true) },
+                            locale, meaning, availableCourses,
                             busy || !ready, failure == R.string.lib_catalog_error, ::find,
                             create = { close(); creating = true },
                         ) { confirm = it }
+                        tool == LibraryTool.Settings -> LibrarySettings(learn, meaning, locale, strings, selectedPacks.map { it.second }, language)
+                        tool == LibraryTool.Progress -> LibraryProgress(learn, meaning, locale, store, selectedPacks.map { it.second })
                         else -> pages.SaveableStateProvider("home") {
                             LibraryLanding(
                                 locale, entries, busy, { LanguagePair(learn, meaning, locale, language) }, ::find,
                                 create = { if (learn.isBlank()) choosing = LanguageTarget.Create else creating = true },
                                 load = { importer.launch(arrayOf("*/*")) }, backup = { backup.launch("island-library.json") },
+                                hasCourses = courses.isEmpty() || availableCourses.isNotEmpty(),
+                                progress = { tool = LibraryTool.Progress },
                             )
                         }
                     }

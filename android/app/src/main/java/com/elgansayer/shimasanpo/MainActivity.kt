@@ -30,9 +30,26 @@ class MainActivity : ComponentActivity() {
     private var routing: Job? = null
     private var sharedPack by mutableStateOf<Uri?>(null)
     private var course by mutableStateOf(false)
+    private var chooseLanguage by mutableStateOf(false)
     private var openPlayer by mutableIntStateOf(0)
     /** A screen to open from a reminder notification, with a counter so repeats still navigate. */
     private var openRoute by mutableStateOf<Pair<String, Int>?>(null)
+
+    private fun canOpenJapaneseCourse(): Boolean {
+        val selection = getSharedPreferences("library", MODE_PRIVATE).getString("learn", "").orEmpty()
+        return studyLanguageMatches(selection, "ja") &&
+            java.io.File(noBackupFilesDir, "content/content.db").isFile
+    }
+
+    private fun openLibrary(choosingLanguage: Boolean = false, pausePlayback: Boolean = choosingLanguage) {
+        openPlayer = 0
+        openRoute = null
+        chooseLanguage = choosingLanguage
+        course = false
+        if (pausePlayback) model.player.pause()
+        model.player.release()
+        model.preview.stop()
+    }
 
     /**
      * Opens the screen a notification asked for, once: the extras are removed after use, and a
@@ -40,8 +57,12 @@ class MainActivity : ComponentActivity() {
      */
     private fun handle(intent: Intent?) {
         if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer++
-        intent.getStringExtra(EXTRA_OPEN_ROUTE)?.takeIf { it in OPENABLE }?.let { openRoute = it to ((openRoute?.second ?: 0) + 1) }
+        if (canOpenJapaneseCourse()) {
+            if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer++
+            intent.getStringExtra(EXTRA_OPEN_ROUTE)?.takeIf { it in OPENABLE }?.let {
+                openRoute = it to ((openRoute?.second ?: 0) + 1)
+            }
+        }
         packIn(intent)?.let { uri ->
             routing?.cancel()
             routing = lifecycleScope.launch {
@@ -50,14 +71,8 @@ class MainActivity : ComponentActivity() {
                 if (course && !withContext(Dispatchers.IO) { usesLibrary(uri) }) {
                     model.incomingPack.value = uri
                 } else {
-                    if (course) {
-                        model.player.release()
-                        model.preview.stop()
-                    }
+                    if (course || openPlayer > 0 || openRoute != null) openLibrary(pausePlayback = true)
                     sharedPack = uri
-                    course = false
-                    openPlayer = 0
-                    openRoute = null
                 }
             }
         }
@@ -93,23 +108,29 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        course = savedInstanceState?.getBoolean("course") ?: java.io.File(noBackupFilesDir, "content/content.sha256").exists() &&
-            java.io.File(noBackupFilesDir, "content/content.db").exists()
+        course = canOpenJapaneseCourse() &&
+            (savedInstanceState?.getBoolean("course") ?: java.io.File(noBackupFilesDir, "content/content.sha256").isFile)
+        chooseLanguage = savedInstanceState?.getBoolean("chooseLanguage") ?: false
         if (savedInstanceState == null) handle(intent)
-        if (!java.io.File(noBackupFilesDir,"content/content.db").isFile) {
-            openRoute = null
-            openPlayer = 0
-        }
         setContent {
-            androidx.activity.compose.BackHandler(course || openPlayer > 0 || openRoute != null) {
-                openPlayer = 0
-                openRoute = null
-                course = false
-                model.player.release()
-                model.preview.stop()
+            androidx.activity.compose.BackHandler(course || openPlayer > 0 || openRoute != null) { openLibrary() }
+            if (course || openPlayer > 0 || openRoute != null) {
+                AppRoot(model, openPlayer, openRoute, changeLanguage = { openLibrary(choosingLanguage = true) })
+            } else {
+                StudyHome(
+                    sharedPack, { sharedPack = null },
+                    japanese = {
+                        if (canOpenJapaneseCourse()) {
+                            StudySpeech.current?.finish()
+                            course = true
+                            model.player.connect()
+                        }
+                    },
+                    model = model,
+                    startLanguagePicker = chooseLanguage,
+                    languagePickerOpened = { chooseLanguage = false },
+                )
             }
-            if (course || openPlayer > 0 || openRoute != null) AppRoot(model, openPlayer, openRoute)
-            else StudyHome(sharedPack, { sharedPack = null }, japanese = { course = true; model.player.connect() }, model = model)
         }
     }
 
@@ -149,6 +170,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("course", course)
+        outState.putBoolean("chooseLanguage", chooseLanguage)
         super.onSaveInstanceState(outState)
     }
 

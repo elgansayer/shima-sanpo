@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const read = name => fs.readFileSync(path.join(root,name),'utf8');
 let html = read('src/page.html');
-const css = ['style','builder','journey','academy','kanji','library','library-detail','course'].map(n=>read('src/'+n+'.css')).join('\n');
+const css = ['style','builder','journey','academy','kanji','library','library-detail','language-chooser','course'].map(n=>read('src/'+n+'.css')).join('\n');
 html = html.replace('@@STYLE@@', () => '<style>\n'+css+'\n</style>');
 const [fields,...rows] = read('locales/interface.txt').trim().split('\n').map(line=>line.split('|'));
 const locales = Object.fromEntries(rows.map(row=>{
@@ -17,7 +17,7 @@ const locales = Object.fromEntries(rows.map(row=>{
 }));
 // The Japanese course uses the same local sources as the Android data exporter.
 const dist = path.join(root,'dist');
-const assets = ['icon.png','island_day.webp','island_night.webp','otter_boat.webp'];
+const assets = ['icon.png','island_day.webp','island_night.webp','otter_boat.webp','otter_book.webp'];
 const dictionarySource = path.resolve(root,'..','dictionary');
 const dictionaryShell = ['manifest.json','ja-teaching.json','packs/index.json','packs/ja-jmdict-common.jsonl.gz'];
 const bundledCourse = [read('src/data.js'),courseScript(),paperScript(),read('src/characters.js')].join('\n;\n');
@@ -51,7 +51,7 @@ const versionHash = createHash('sha256').update(html).update(courseVersion).upda
 for(const name of assets) versionHash.update(fs.readFileSync(path.join(root,'assets',name)));
 for(const name of dictionaryShell) versionHash.update(fs.readFileSync(path.join(dictionarySource,name)));
 const version = versionHash.digest('hex').slice(0,16);
-const shellAssets = [courseUrl,...assets.map(name=>'./assets/'+name)];
+const shellAssets = assets.map(name=>'./assets/'+name);
 const worker = workerTemplate.replace('__BUILD_VERSION__',version)
   .replace('/* __BUILD_ASSETS__ */',shellAssets.map(url=>JSON.stringify(url)).join(','));
 fs.writeFileSync(path.join(dist,'worker.js'),worker);

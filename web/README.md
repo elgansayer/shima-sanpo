@@ -17,9 +17,10 @@ the resources they load.
 - `dist/dictionary/` contains shared dictionary packs and their manifests from
   `../dictionary/`.
 
-The service worker installs the shell, Japanese course, art, and common Japanese
-dictionary for offline use. Online navigation requests the latest shell.
-The app refreshes the service worker cache when a build changes.
+The service worker installs the shell and shared artwork for offline use.
+The Japanese course is cached when a learner first opens it. Dictionaries load
+when used or downloaded, and previously cached learning material stays on the
+device through a shell update. Online navigation requests the latest shell.
 
 If startup island storage fails, Create remains available for local manual
 editing. Saving reports the storage error, and **Retry island loading** retries

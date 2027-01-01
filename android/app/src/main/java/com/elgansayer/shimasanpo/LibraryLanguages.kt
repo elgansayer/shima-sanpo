@@ -24,6 +24,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.interop.StudyPack
 import com.elgansayer.shimasanpo.ui.EmptyNote
+import com.elgansayer.shimasanpo.ui.IslandPostcard
+import com.elgansayer.shimasanpo.ui.PrimaryButton
+import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import com.elgansayer.shimasanpo.ui.ScreenHeader
 import com.elgansayer.shimasanpo.ui.theme.Ri
@@ -33,7 +36,17 @@ import java.util.Locale
 
 internal enum class LanguageTarget(val label: Int) {
     Interface(R.string.lib_ui), Learning(R.string.lib_learn), Meanings(R.string.lib_mean),
-    FindCourses(R.string.lib_learn), Create(R.string.lib_learn),
+    FindCourses(R.string.lib_learn), Create(R.string.lib_learn), First(R.string.lib_choose),
+}
+
+internal fun studyLanguageMatches(selected: String, available: String): Boolean {
+    if (selected.isBlank() || available.isBlank()) return false
+    if (selected.equals(available, true)) return true
+    return when {
+        '-' !in selected -> selected.equals(available.substringBefore('-'), true)
+        '-' !in available -> available.equals(selected.substringBefore('-'), true)
+        else -> false
+    }
 }
 
 internal fun languageName(tag: String, locale: Locale): String =
@@ -67,8 +80,9 @@ private class Language(val tag: String, val name: String, val native: String) {
 @Composable
 internal fun LanguagePicker(
     target: LanguageTarget, ui: Locale, value: String, installed: List<String>,
-    close: () -> Unit, choose: (String) -> Unit,
+    close: () -> Unit, onInterface: (() -> Unit)? = null, onImport: (() -> Unit)? = null, choose: (String) -> Unit,
 ) {
+    val first = target == LanguageTarget.First
     val menu = target == LanguageTarget.Interface
     val translations = stringArrayResource(R.array.library_languages).toList()
     val languages = remember(menu, ui, value, translations, installed) {
@@ -80,11 +94,21 @@ internal fun LanguagePicker(
         tags.map { Language(it, languageName(it, ui), languageName(it, Locale.forLanguageTag(it))) }
     }
     var input by rememberSaveable { mutableStateOf("") }
+    var pending by rememberSaveable { mutableStateOf("") }
     val query = input.trim()
-    val matches = remember(languages, query) {
+    val matches = remember(languages, query, first, ui) {
         val search = searchText(query)
         languages.filter { it.tag.equals(query, true) || it.names.contains(search) }
-            .sortedByDescending { it.tag.equals(query, true) }
+            .let { results ->
+                if (!first) results.sortedByDescending { it.tag.equals(query, true) }
+                else {
+                    val featured = translations.toSet() + installed
+                    val collator = java.text.Collator.getInstance(ui)
+                    results.sortedWith(compareByDescending<Language> { it.tag.equals(query, true) }
+                        .thenByDescending { it.tag in featured }
+                        .thenComparator { a, b -> collator.compare(a.name, b.name) })
+                }
+            }
     }
     val custom = remember(menu, matches, query) {
         val search = searchText(query)
@@ -95,32 +119,57 @@ internal fun LanguagePicker(
     }
     val scroll = rememberLazyListState()
     LaunchedEffect(query) { scroll.scrollToItem(0) }
-    ScreenHeader(stringResource(target.label), onBack = close, backLabel = stringResource(R.string.lib_close))
-    LazyColumn(Modifier.fillMaxWidth(), state = scroll) {
-        item("search") {
-            OutlinedTextField(
-                input, { input = it }, Modifier.fillMaxWidth().padding(bottom = Space.sm),
-                singleLine = true, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false), label = { Text(stringResource(R.string.lib_code)) },
-                leadingIcon = { Icon(Icons.Filled.Search, null) },
-                placeholder = { Text(if (menu) "Français" else "Español · es-MX") },
-                trailingIcon = if (input.isEmpty()) null else {
-                    { RiIconButton(stringResource(R.string.lib_cancel), Icons.Filled.Clear, { input = "" }) }
-                },
+    fun select(tag: String) { if (first) pending = tag else choose(tag) }
+    ScreenHeader(
+        stringResource(if (first) R.string.app_name else target.label),
+        onBack = close.takeUnless { first }, backLabel = stringResource(R.string.lib_close),
+    ) {
+        if (first && onInterface != null) InterfaceLanguage(ui, onInterface)
+    }
+    Column(Modifier.fillMaxWidth().fillMaxHeight()) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), state = scroll) {
+            if (first) item("welcome") {
+                IslandPostcard(progress = 0f, arrive = false) {
+                    Column(Modifier.padding(Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        Text(stringResource(R.string.lib_choose), style = MaterialTheme.typography.headlineSmall)
+                        Text(stringResource(R.string.lib_language_intro), color = Ri.c.textSecondary)
+                    }
+                }
+                Spacer(Modifier.height(Space.sm))
+            }
+            item("search") {
+                OutlinedTextField(
+                    input, { input = it }, Modifier.fillMaxWidth().padding(bottom = Space.sm),
+                    singleLine = true, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false), label = { Text(stringResource(R.string.lib_code)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    placeholder = { Text(if (menu) "Français" else "Español · es-MX") },
+                    trailingIcon = if (input.isEmpty()) null else {
+                        { RiIconButton(stringResource(R.string.lib_cancel), Icons.Filled.Clear, { input = "" }) }
+                    },
+                )
+            }
+            items(matches, key = { "lang/" + it.tag }) { item ->
+                val name = if (menu) item.native else item.name
+                val detail = if (menu) item.name else item.native
+                LanguageRow(name, detail.takeUnless { it == name }, (if (first) pending else value).equals(item.tag, true)) { select(item.tag) }
+            }
+            if (matches.isEmpty() && custom == null) item("empty") {
+                EmptyNote(stringResource(R.string.lib_no_language))
+            }
+            if (custom != null) item("custom") {
+                LanguageRow(languageName(custom, ui), custom, pending == custom) { select(custom) }
+            }
+        }
+        if (first) {
+            HorizontalDivider(color = Ri.c.borderSubtle)
+            if (pending.isNotBlank()) Text(
+                languageName(pending, ui), Modifier.padding(top = Space.sm), color = Ri.c.textSecondary,
             )
-        }
-        if (target == LanguageTarget.Learning && query.isEmpty() && value.isNotEmpty()) {
-            item("all") { LanguageRow(stringResource(R.string.lib_all), null, false) { choose("") } }
-        }
-        items(matches, key = { "lang/" + it.tag }) { item ->
-            val name = if (menu) item.native else item.name
-            val detail = if (menu) item.name else item.native
-            LanguageRow(name, detail.takeUnless { it == name }, item.tag.equals(value, true)) { choose(item.tag) }
-        }
-        if (matches.isEmpty() && custom == null) item("empty") {
-            EmptyNote(stringResource(R.string.lib_no_language))
-        }
-        if (custom != null) item("custom") {
-            LanguageRow(languageName(custom, ui), custom, false) { choose(custom) }
+            PrimaryButton(
+                stringResource(R.string.lib_continue), { choose(pending) },
+                Modifier.fillMaxWidth().padding(top = Space.sm), enabled = pending.isNotBlank(),
+            )
+            if (onImport != null) QuietButton(stringResource(R.string.lib_load), onImport, Modifier.fillMaxWidth())
         }
     }
 }

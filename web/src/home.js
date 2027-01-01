@@ -1,11 +1,11 @@
 const root = document.querySelector('#library');
 const voices = window.speechSynthesis;
-const state = {reviews:new Map(),personal:[],personalKeys:new WeakMap(),courses:[],catalog:[],index:0,createOpen:false,readerMeaningLanguage:null,browsing:false};
+const state = {reviews:new Map(),personal:[],personalKeys:new WeakMap(),courses:[],catalog:[],index:0,createOpen:false,readerMeaningLanguage:null,choosingLanguage:false,languageCandidate:''};
 let messages, notice, active, paused, generation = 0, voicePreviewGeneration = 0, voicePreviewUtterance = null;
 const draftKey='create-draft-v1';
 const viewKey='entry-view-v1';
 const courseLinks=new Set(['#course','#islands','#walk','#exams','#kanji']);
-let createDraft=(()=>{try{return JSON.parse(localStorage.getItem('islands:'+draftKey))||null}catch{return null}})();
+let createDraft=readDraft(selectedLanguage());
 let explanationGeneration=0;
 let activeExplanationRun=null;
 let explanationCancelButton=null;
@@ -22,6 +22,21 @@ function get(key,fallback='') {
 }
 function put(key,value) {
   try { localStorage.setItem('islands:'+key,value); } catch (e) { failure(e); }
+}
+function baseLanguage(code) { return (code||'').toLowerCase().split('-')[0]; }
+function selectedLanguage() { return get('learn'); }
+function inSelectedLanguage(code) { return Boolean(code&&selectedLanguage()&&baseLanguage(code)===baseLanguage(selectedLanguage())); }
+function selectedMeaning() { return get('mean:'+selectedLanguage(),get('mean','en')); }
+window.RICanOpenJapanese=()=>baseLanguage(selectedLanguage())==='ja';
+function readDraft(language) {
+  if(!language)return null;
+  for(const key of [draftKey,draftKey+':'+language]) {
+    try {
+      const draft=JSON.parse(get(key,'null'));
+      if(draft?.study===language)return draft;
+    } catch {}
+  }
+  return null;
 }
 function failure(e) {
   notice.textContent = messages.error+' · '+e.name+' '+e.message;
@@ -92,13 +107,22 @@ function render() {
   }
   root.replaceChildren();
   root.dataset.ready=String(startupReady);
+  root.dataset.studyLanguage=selectedLanguage();
   const header = el(root,'header');
   header.className='library-topbar';
   el(header,'h1','Shima Sanpo').className='library-brand';
-  const menuLanguage=select(header,Object.keys(locales).map(k=>[k,languageName(k,k)]),ui,
+  const interfaceLanguage=el(header,'label');
+  interfaceLanguage.className='library-interface-language';
+  el(interfaceLanguage,'span',messages.uiLanguage||'App language');
+  const menuLanguage=select(interfaceLanguage,Object.keys(locales).map(k=>[k,languageName(k,k)]),ui,
     key=>{put('ui',key);render();root.querySelector('.library-menu-language')?.focus()});
   menuLanguage.className='library-menu-language';
   menuLanguage.ariaLabel=messages.uiLanguage||'App language';
+  if(selectedLanguage()&&!state.choosingLanguage&&!choosingInitialView) {
+    const label=messages.changeStudyLanguage||'Change language';
+    const switcher=action(header,state.pack&&!state.createOpen?label:label+' · '+languageName(selectedLanguage()),changeLanguage,'library-language-switch');
+    switcher.dataset.changeStudyLanguage='';
+  }
   notice = el(root,'output');
   notice.className='library-notice';
   if(choosingInitialView) {
@@ -108,7 +132,10 @@ function render() {
   }
   if(courseLoadError)failure(courseLoadError);
   if(startupFailed)action(header,'Retry island loading',retryLibrary);
-  if(state.createOpen) createView(); else if(state.pack) reader(); else library();
+  if(state.choosingLanguage||!selectedLanguage()) languageChooser();
+  else if(state.createOpen) createView();
+  else if(state.pack) reader();
+  else library();
 }
 async function retryLibrary() {
   try { await reload(); }
@@ -118,16 +145,100 @@ function languageName(code,locale=messages.tag) {
   try { return new Intl.DisplayNames([locale],{type:'language'}).of(code); }
   catch { return code; }
 }
-function languageCode(value) {
-  const query=value.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-  const known=[...Object.keys(locales),get('learn'),get('mean'),...state.personal.map(pack=>pack.language),
-    ...state.courses.map(({course})=>course.language),...state.catalog.map(course=>course.language)].filter(Boolean);
-  const match=known.find(code=>[code,languageName(code),languageName(code,code)].some(name=>
-    name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()===query));
-  return tag(match||value.trim());
+function searchKey(value) {
+  return value.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+}
+function knownLanguages() {
+  return [...new Set([...Object.keys(locales),selectedLanguage(),...state.personal.map(pack=>pack.language),
+    ...state.courses.map(({course})=>course.language)].filter(Boolean))];
+}
+function changeLanguage() {
+  stop();
+  choosingInitialView=false;
+  state.languageCandidate=selectedLanguage();
+  state.choosingLanguage=true;
+  render();
+  window.scrollTo(0,0);
+  root.querySelector('.library-language-search')?.focus();
+}
+function languageChooser() {
+  const m=messages;
+  const chooser=el(root,'section');
+  chooser.className='library-chooser';
+  const copy=el(chooser,'div');
+  copy.className='library-chooser-copy';
+  el(copy,'h2',m.chooseLanguage);
+  const art=el(chooser,'div');
+  art.className='library-chooser-art';
+  art.setAttribute('aria-hidden','true');
+  const searchLabel=el(copy,'label',m.languageSearch||'Search languages');
+  const search=el(searchLabel,'input');
+  search.type='search';
+  search.className='library-language-search';
+  search.placeholder=m.languageCode;
+  search.autocomplete='off';
+  const grid=el(copy,'div');
+  grid.className='library-language-grid';
+  grid.setAttribute('role','group');
+  grid.ariaLabel=m.learn;
+  const selection=el(copy,'p');
+  selection.className='library-selection';
+  selection.setAttribute('role','status');
+  const actions=el(copy,'div');
+  actions.className='library-chooser-actions';
+  const proceed=action(actions,m.continueStudy||'Continue',()=>chooseStudyLanguage(state.languageCandidate),'primary');
+  proceed.dataset.languageContinue='';
+  if(selectedLanguage())action(actions,m.cancel,()=>{state.choosingLanguage=false;render()});
+  function paintSelection(){
+    proceed.disabled=!state.languageCandidate;
+    selection.textContent=state.languageCandidate?languageName(state.languageCandidate):'';
+    for(const button of grid.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.language===state.languageCandidate));
+  }
+  function showChoices() {
+    const query=searchKey(search.value);
+    grid.replaceChildren();
+    const all=knownLanguages().map(code=>({code,name:languageName(code),native:languageName(code,code)}))
+      .filter(row=>[row.code,row.name,row.native].some(value=>searchKey(value).includes(query)))
+      .sort((a,b)=>a.name.localeCompare(b.name,m.tag));
+    if(!all.length)el(grid,'p',m.noLanguage);
+    for(const {code,name,native} of all){
+      const button=action(grid,name,()=>{state.languageCandidate=code;paintSelection()},'library-language-choice');
+      button.dataset.language=code;
+      if(native!==name)el(button,'span',native).lang=code;
+    }
+    paintSelection();
+  }
+  search.addEventListener('input',showChoices);
+  showChoices();
+}
+async function chooseStudyLanguage(language) {
+  if(!language)return;
+  const previous=selectedLanguage();
+  const next=tag(language);
+  if(previous!==next) {
+    stop();
+    invalidateExplanationRun();
+    state.pack=null;
+    state.island=null;
+    state.createOpen=false;
+    state.readerMeaningLanguage=null;
+    createDraft=readDraft(next);
+  }
+  put('learn',next);
+  put(viewKey,'library');
+  state.choosingLanguage=false;
+  state.languageCandidate='';
+  if(!window.RICanOpenJapanese()) {
+    render();
+    window.scrollTo(0,0);
+    root.querySelector('.library-hero h2')?.focus();
+    return;
+  }
+  await startSelectedJapanese();
 }
 async function openBuiltInCourse(mode,{automatic=false}={}) {
   if(openingCourse)return;
+  if(!window.RICanOpenJapanese())return;
   openingCourse=true;
   courseLoadError=undefined;
   notice.textContent='Opening the Japanese course…';
@@ -162,6 +273,7 @@ function showLibrary({mode,remember=true,focus=true}={}) {
   root.hidden=false;
   root.inert=false;
   if(mode==='create')state.createOpen=true;
+  if(mode==='language'){changeLanguage();return;}
   render();
   window.scrollTo(0,0);
   if(focus&&!state.createOpen)root.querySelector('[data-course-entry="islands"]')?.focus();
@@ -169,22 +281,13 @@ function showLibrary({mode,remember=true,focus=true}={}) {
 window.addEventListener('ri:show-library',event=>showLibrary({mode:event.detail?.mode}));
 
 async function startLibrary() {
-  const previousView=get(viewKey);
-  const courseLink=courseLinks.has(location.hash);
-  const savedLibraryPreferences=Boolean(createDraft||get('learn')||get('mean')||get('ui'));
-  const explicitCourse=courseLink||previousView==='course';
-  choosingInitialView=explicitCourse||(!previousView&&!savedLibraryPreferences);
   render();
-  const libraryReady=retryLibrary();
-  if(!choosingInitialView)return;
-  if(!explicitCourse) {
-    await libraryReady;
-    if(!choosingInitialView)return;
-    if(state.personal.length||state.reviews.size||state.courses.some(({course})=>course.id!=='ja')) {
-      showLibrary({remember:false,focus:false});
-      return;
-    }
-  }
+  retryLibrary();
+  if(window.RICanOpenJapanese()&&(get(viewKey)==='course'||courseLinks.has(location.hash)))await startSelectedJapanese();
+}
+async function startSelectedJapanese() {
+  choosingInitialView=true;
+  render();
   try { await openBuiltInCourse('islands',{automatic:true}); }
   catch {
     if(choosingInitialView)showLibrary({remember:false,focus:false});
@@ -212,170 +315,177 @@ async function save(pack) {
     validate(pack);
     if(!state.personal.some(p=>JSON.stringify(p)===JSON.stringify(pack)))
       await storage('personal','put',pack,crypto.randomUUID());
-    put('learn',pack.language);
   }
   await reload();
 }
+function openIsland(pack,island,features) {
+  if(!inSelectedLanguage(pack.language))return;
+  stop();
+  Object.assign(state,{pack,island:{...island,items:island.items.map(item=>studyLine(pack,item))},
+    features,index:0,review:false,answer:false,readerMeaningLanguage:null});
+  const savedIndex=Math.trunc(Number(get(progressKey(),get(oldProgressKey(),0))))||0;
+  state.index=Math.max(0,Math.min(savedIndex,island.items.length-1));
+  render();
+  window.scrollTo(0,0);
+  root.querySelector('[data-library-line]')?.focus();
+}
+async function loadCatalog() {
+  if(catalogRequest)return catalogRequest;
+  catalogStatus='loading';
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),12000);
+  catalogRequest=(async()=>{
+    try {
+      const res=await fetch(origin+'catalog.json',{credentials:'omit',redirect:'error',signal:controller.signal});
+      check(res.ok);
+      const data=await res.json();
+      check(data.version===1 && Array.isArray(data.courses) && data.courses.every(c=>
+        id(c.id) && Boolean(tag(c.language)) && text(c.title) && Array.isArray(c.meanings) && Array.isArray(c.capabilities) &&
+        Number.isSafeInteger((c.web||c).size) && (c.web||c).size>0));
+      state.catalog=data.courses;
+      catalogStatus='ready';
+      storage('catalog','put',data.courses,'latest').catch(()=>{});
+    } catch {
+      catalogStatus='failed';
+    } finally {
+      clearTimeout(timeout);
+      catalogRequest=undefined;
+    }
+  })();
+  return catalogRequest;
+}
+function courseSize(course) {
+  return new Intl.NumberFormat(messages.tag,{style:'unit',unit:'megabyte',unitDisplay:'short',maximumFractionDigits:1})
+    .format((course.web||course).size/1000000);
+}
+function courseTitle(course,name=course.title) {
+  const type=course.id.endsWith('-basics')?messages.courseBasics:course.id.endsWith('-idioms')?messages.courseIdioms:null;
+  return type&&searchKey(type)!==searchKey(name)?type+' · '+name:name;
+}
+async function downloadAndOpen(course,button) {
+  if(button.disabled)return;
+  button.disabled=true;
+  const label=button.textContent;
+  button.textContent=(messages.openingLesson||'Opening lesson')+'…';
+  try {
+    const payload=await fetchCourse(course);
+    await storage('courses','put',{course,payload},course.id);
+    await reload();
+    if(!state.choosingLanguage&&inSelectedLanguage(payload.language))openIsland(payload,payload.islands[0],course.capabilities);
+  } finally {
+    button.disabled=false;
+    button.textContent=label;
+  }
+}
 function library() {
-  const m = messages;
+  const m=messages,study=selectedLanguage(),studyName=languageName(study),japanese=window.RICanOpenJapanese();
   const landing=el(root,'div');
   landing.className='library-landing';
   const hero=el(landing,'section');
   hero.className='library-hero';
   const heroCopy=el(hero,'div');
   heroCopy.className='library-hero-copy';
-  const [japanese,japaneseDescription]=m.japan.split(' · ');
-  el(heroCopy,'h2',japanese);
-  el(heroCopy,'p',japaneseDescription).className='library-course-note';
+  const heading=el(heroCopy,'h2',studyName);
+  heading.tabIndex=-1;
+  const note=el(heroCopy,'p');
+  note.className='library-course-note';
   const heroActions=el(heroCopy,'div');
   heroActions.className='library-hero-actions';
-  action(heroActions,'Browse Japanese islands',()=>openBuiltInCourse('islands'),'primary').dataset.courseEntry='islands';
-  action(heroActions,m.listen,()=>openBuiltInCourse('player')).dataset.courseEntry='player';
   const art=el(hero,'div');
   art.className='library-hero-art';
   art.setAttribute('aria-hidden','true');
-
-  const pair = el(landing,'section');
+  const pair=el(landing,'section');
   pair.className='library-filters';
-  const filters=el(pair,'div');
-  filters.className='library-language-fields';
-  const tags = el(root,'datalist');
-  tags.id = 'languages';
-  const languageOptions=new Set([...Object.keys(locales),...state.personal.map(pack=>pack.language),
-    ...state.courses.map(({course})=>course.language),...state.catalog.map(course=>course.language)]);
-  for(const code of languageOptions) {
-    const option=el(tags,'option');
-    option.value=code;
-    const name=languageName(code,m.tag);
-    const ownName=languageName(code,code);
-    option.label=ownName===name?name:name+' · '+ownName;
-  }
-  let searchWhenSelected=false;
-  let studyField;
-  for(const key of ['learn','mean']) {
-    const selected=get(key,key==='mean'?'en':'');
-    const node = field(filters,m[key],selected?languageName(selected,m.tag):'');
-    if(key==='learn')studyField=node;
-    node.setAttribute('list','languages');
-    node.autocomplete='off';
-    node.spellcheck=false;
-    node.placeholder=key==='learn'?(m.chooseLanguage||'Choose a language'):(m.languageCode||'Language name or code');
-    node.onchange = async()=> {
-      try {
-        const code=node.value.trim()?languageCode(node.value):'';
-        put(key,code);
-        node.value=code?languageName(code,m.tag):'';
-        if(key==='learn' && searchWhenSelected && code) {
-          searchWhenSelected=false;
-          await browseCourses();
-          return;
-        }
-        list();
-      } catch {
-        notice.textContent=m.noLanguage||'No matching language';
-      }
-    };
-  }
-  action(pair,m.courses,browseCourses,'primary').dataset.libraryBrowse='';
-  const tools = el(landing,'section');
+  const meaningLabel=el(pair,'label',m.mean);
+  const meaning=select(meaningLabel,knownLanguages().map(code=>[code,languageName(code)]),selectedMeaning(),key=>{
+    put('mean:'+study,key);
+    list();
+  });
+  meaning.ariaLabel=m.mean;
+
+  const tools=el(landing,'section');
   tools.className='library-tools';
-  const create=action(tools,m.create,()=>{state.createOpen=true;render()});create.disabled=!startupReady;
+  const create=action(tools,m.create,()=>{state.createOpen=true;render()});
+  create.disabled=!startupReady;
   const importer=action(tools,m.load,()=>{
-    const file = document.createElement('input');
-    file.type = 'file';
+    const file=document.createElement('input');
+    file.type='file';
     file.accept='.json,application/json';
-    file.onchange = async()=>{
+    file.onchange=async()=>{
       try {
-        const input = file.files[0];
+        const input=file.files[0];
         if(!input)return;
         check(input.size<=96*1024*1024);
-        const doc = JSON.parse(await input.text());
-        check(doc.format==='island-library' || input.size<=24*1024*1024);
+        const doc=JSON.parse(await input.text());
+        check(doc.format==='island-library'||input.size<=24*1024*1024);
         await save(doc);
-      } catch(e) { failure(e); }
+        if(doc.language&&!inSelectedLanguage(doc.language))notice.textContent=(m.imported||'Imported')+' · '+languageName(doc.language);
+      } catch(error){failure(error);}
     };
     file.click();
   });
   importer.disabled=!startupReady;
-  const backup=action(tools,m.backup,()=>download({format:'island-library',version:1,packs:state.personal,
-    reviews:Object.fromEntries(state.reviews)},'island-library.json'));
+  const backup=action(tools,m.backup,()=>download({format:'island-library',version:1,
+    packs:state.personal,reviews:Object.fromEntries(state.reviews)},'island-library.json'));
   backup.disabled=!startupReady||startupFailed;
-  const shelf = el(landing,'div');
+  const shelf=el(landing,'div');
   shelf.className='library-shelf';
-  const catalog = el(landing,'section');
+  const catalog=el(landing,'section');
   catalog.className='library-catalog';
-  catalog.setAttribute('aria-label',m.courses);
+  catalog.ariaLabel=m.courses;
 
   async function browseCourses() {
-    if(!get('learn')) {
-      searchWhenSelected=true;
-      notice.textContent=m.chooseLanguage||'Choose a language to find courses.';
-      studyField.focus();
-      return;
-    }
-    if(!catalogRequest) {
-      catalogStatus='loading';
-      const controller=new AbortController();
-      const timeout=setTimeout(()=>controller.abort(),12000);
-      catalogRequest=(async()=>{
-        try {
-          const res=await fetch(origin+'catalog.json',{credentials:'omit',redirect:'error',signal:controller.signal});
-          check(res.ok);
-          const data=await res.json();
-          check(data.version===1 && Array.isArray(data.courses) && data.courses.every(c=>
-            id(c.id) && tag(c.language) && text(c.title) && Array.isArray(c.meanings) && Array.isArray(c.capabilities)));
-          state.catalog=data.courses;
-          catalogStatus='ready';
-          storage('catalog','put',data.courses,'latest').catch(()=>{});
-        } catch {
-          catalogStatus='failed';
-        } finally {
-          clearTimeout(timeout);
-          catalogRequest=undefined;
-        }
-      })();
-    }
-    state.browsing=true;
-    notice.textContent='';
+    const task=loadCatalog();
     list();
-    await catalogRequest;
+    await task;
     if(catalog.isConnected)list();
   }
-
   function list() {
+    heroActions.replaceChildren();
     shelf.replaceChildren();
     catalog.replaceChildren();
-    const language = get('learn').toLowerCase();
-    catalog.hidden=!state.browsing||!language;
-    const show = (pack,features)=>{
-      if (language && language!==pack.language.toLowerCase()) return;
+    const installed=state.courses.filter(({course})=>course.id!=='ja'&&inSelectedLanguage(course.language));
+    const matches=state.catalog.filter(course=>course.id!=='ja'&&inSelectedLanguage(course.language));
+    const localStarter=installed.find(({course})=>course.id.endsWith('-basics'))||installed[0];
+    const remoteStarter=matches.find(course=>course.id.endsWith('-basics'))||matches[0];
+    if(japanese){
+      note.textContent=m.japan.split(' · ')[1]||'JLPT';
+      action(heroActions,'Browse Japanese islands',()=>openBuiltInCourse('islands'),'primary').dataset.courseEntry='islands';
+      action(heroActions,m.listen,()=>openBuiltInCourse('player')).dataset.courseEntry='player';
+    } else if(localStarter) {
+      const {course,payload}=localStarter;
+      note.textContent=courseTitle(course,payload.islands[0].name);
+      action(heroActions,m.openLesson||'Open lesson',()=>openIsland(payload,payload.islands[0],course.capabilities),'primary').dataset.startLanguageCourse=course.id;
+    } else if(remoteStarter) {
+      note.textContent=courseTitle(remoteStarter);
+      const start=action(heroActions,(m.startLesson||'Start lesson')+' · '+courseSize(remoteStarter),()=>downloadAndOpen(remoteStarter,start),'primary');
+      start.dataset.startLanguageCourse=remoteStarter.id;
+    } else {
+      note.textContent=catalogStatus==='loading'?(m.loadingCourse||'Finding courses')+'…':
+        catalogStatus==='failed'?(m.catalogError||'Couldn’t load courses'):m.empty;
+      if(catalogStatus!=='loading')action(heroActions,catalogStatus==='failed'?(m.retry||'Try again'):m.courses,browseCourses,'primary');
+    }
+    function show(pack,features,course) {
+      if(!inSelectedLanguage(pack.language))return;
       for(const island of pack.islands) {
         const card=el(shelf,'section');
         card.className='library-island-card';
-        action(card,island.name,()=>{
-          Object.assign(state,{pack,island:{...island,items:island.items.map(item=>studyLine(pack,item))},features,index:0,review:false,answer:false});
-          const savedIndex=Math.trunc(Number(get(progressKey(),0)))||0;
-          state.index=Math.max(0,Math.min(savedIndex,island.items.length-1));
-          render();
+        action(card,course?courseTitle(course,island.name):island.name,()=>openIsland(pack,island,features));
+        el(card,'p',languageName(pack.language)+' · '+island.items.length+' '+m.line);
+        if(course)action(card,m.delete,async()=>{
+          if(confirm(m.delete+' · '+course.title+'?')){await storage('courses','delete',course.id);await reload();}
         });
-        el(card,'p',languageName(pack.language,m.tag)+' · '+island.items.length+' '+m.line);
       }
-    };
-    state.personal.forEach(pack=>show(pack,pack.capabilities||['read','walk','review']));
-    for(const {course,payload} of state.courses) {
-      if (language && language!==course.language) continue;
-      if(course.id!=='ja')show(payload,course.capabilities);
-      action(shelf,m.delete+' · '+course.title,async()=>{
-        if(confirm(m.delete+'?')) { await storage('courses','delete',course.id); await reload(); }
-      });
     }
-    if(startupReady){
+    state.personal.forEach(pack=>show(pack,pack.capabilities||['read','walk','review']));
+    for(const {course,payload} of installed)show(payload,course.capabilities,course);
+    if(startupReady) {
       const starred=el(shelf,'section');
       starred.className='saved-words';
       starred.hidden=true;
       storage('starred','entries').then(records=>{
         if(!starred.isConnected)return;
-        const saved=records.filter(([,record])=>record&&(!language||record.studyLanguage===language));
+        const saved=records.filter(([,record])=>record&&inSelectedLanguage(record.studyLanguage));
         if(!saved.length)return;
         starred.hidden=false;
         el(starred,'h2','Starred words');
@@ -390,39 +500,37 @@ function library() {
         }
       }).catch(()=>{});
     }
-    if(!state.browsing||!language)return;
-    const catalogMessage=el(catalog,'p');
-    catalogMessage.setAttribute('role','status');
-    const meaningLanguage=get('mean','en').toLowerCase();
-    const matches=state.catalog.filter(c=>c.id!=='ja'&&c.language===language)
-      .sort((a,b)=>Number(b.meanings.includes(meaningLanguage))-Number(a.meanings.includes(meaningLanguage)));
-    if(catalogStatus==='loading')catalogMessage.textContent='Finding courses…';
-    if(catalogStatus==='failed') {
-      catalogMessage.textContent=m.catalogError||'Couldn’t load courses.';
-      action(catalog,m.retry||'Try again',browseCourses);
+    const optional=matches.filter(course=>!installed.some(row=>row.course.id===course.id)&&(japanese||localStarter||course.id!==remoteStarter?.id));
+    const preferredMeaning=selectedMeaning().toLowerCase();
+    optional.sort((a,b)=>Number(b.meanings.includes(preferredMeaning))-Number(a.meanings.includes(preferredMeaning)));
+    catalog.hidden=!optional.length&&(!japanese||catalogStatus==='ready');
+    if(japanese&&catalogStatus!=='ready') {
+      const browse=action(catalog,catalogStatus==='failed'?(m.retry||'Try again'):m.courses,browseCourses);
+      browse.disabled=catalogStatus==='loading';
     }
-    if(catalogStatus==='ready'&&!matches.length)catalogMessage.textContent=m.empty;
-    for(const course of matches) {
-      const size = (course.web||course).size.toLocaleString(m.tag)+' B';
-      const card = el(catalog,'article');
-      el(card,'h2',course.title);
-      const preferred=course.meanings.includes(meaningLanguage)?meaningLanguage:course.meanings[0];
+    if(optional.length)el(catalog,'h2',m.courses);
+    for(const course of optional) {
+      const card=el(catalog,'article');
+      el(card,'h3',courseTitle(course));
+      const preferred=course.meanings.includes(preferredMeaning)?preferredMeaning:course.meanings[0];
       const more=course.meanings.length-Number(Boolean(preferred));
-      if(preferred)el(card,'p',m.mean+' · '+languageName(preferred,m.tag)+(more?' +'+more:''));
-      action(card,m.download+' · '+size,async()=>{
-        if(!confirm(m.download+' '+course.title+' · '+size+'?\n'+course.meanings.map(code=>languageName(code,m.tag)).join(', '))) return;
-        const payload = await fetchCourse(course);
-        await storage('courses','put',{course,payload},course.id);
-        await reload();
-      });
+      if(preferred)el(card,'p',m.mean+' · '+languageName(preferred)+(more?' +'+more:''));
+      const start=action(card,(m.startLesson||'Start lesson')+' · '+courseSize(course),()=>downloadAndOpen(course,start));
+      start.dataset.startLanguageCourse=course.id;
     }
   }
+  if(!japanese&&catalogStatus==='idle')browseCourses();
+  else if(catalogRequest)catalogRequest.then(()=>{if(catalog.isConnected)list()});
   list();
 }
 
-function freshDraft() { return {operationId:crypto.randomUUID(),storageKey:crypto.randomUUID(),study:get('learn','ja'),meaning:get('mean','en'),name:'My sentences',source:'',selected:0,rows:[],explanations:{}}; }
+function freshDraft() { return {operationId:crypto.randomUUID(),storageKey:crypto.randomUUID(),study:selectedLanguage(),meaning:selectedMeaning(),name:'My sentences',source:'',selected:0,rows:[],explanations:{}}; }
 function persistDraft() {
-  try { localStorage.setItem('islands:'+draftKey,JSON.stringify(createDraft)); }
+  try {
+    const saved=JSON.stringify(createDraft);
+    localStorage.setItem('islands:'+draftKey,saved);
+    localStorage.setItem('islands:'+draftKey+':'+createDraft.study,saved);
+  }
   catch (e) { failure(e); }
 }
 function invalidateExplanationRun() {
@@ -458,10 +566,12 @@ function createView() {
   el(page,'h2','Create sentences');
   el(page,'p','Paste one sentence or a dialogue. Use one line per sentence; add an optional meaning after |. Your draft stays on this device.');
   const langs=el(page,'div');langs.className='create-languages';
-  const languageChoices=Object.keys(locales).map(code=>[code,new Intl.DisplayNames([messages.tag],{type:'language'}).of(code)+' · '+code]);
+  const languageChoices=knownLanguages().map(code=>[code,languageName(code)+' · '+code]);
   for(const [key,label] of [['study','Study language'],['meaning','Meaning language']]) {
     const wrapper=el(langs,'label');el(wrapper,'span',label);
-    const input=select(wrapper,languageChoices,createDraft[key],value=>{if(createDraft[key]!==value){invalidateExplanationRun();createDraft[key]=value;createDraft.explanations={};persistDraft();paintPreview();refreshDictionary()}});
+    const choices=key==='study'?[[selectedLanguage(),languageName(selectedLanguage())]]:languageChoices;
+    const input=select(wrapper,choices,createDraft[key],value=>{if(createDraft[key]!==value){invalidateExplanationRun();createDraft[key]=value;createDraft.explanations={};persistDraft();paintPreview();refreshDictionary()}});
+    if(key==='study') input.disabled=true;
     input.setAttribute('aria-label',label);
   }
   const dictionaryRow=el(page,'p');dictionaryRow.className='dictionary-availability';
@@ -696,7 +806,7 @@ function previewVoice(text,language) {
     paint();
   } else voices.cancel();
   const utterance=new SpeechSynthesisUtterance(text);utterance.lang=language;
-  const voice=localVoices(language).find(item=>item.voiceURI===get('voice:'+language));if(voice)utterance.voice=voice;
+  const voice=localVoices(language).find(item=>item.voiceURI===readerSetting('voice:'+language));if(voice)utterance.voice=voice;
   const sameCheckpoint=()=>!!place&&paused&&!active&&paused.key===place.key&&paused.offset===place.offset&&paused.time===place.time;
   const finish=()=>{
     if(preview!==voicePreviewGeneration)return;
@@ -715,7 +825,7 @@ function showAnalysis(parent, item, analysis) {
   const entry=item.entry||null;
   el(panel,'h4',item.text+(entry?.headword&&entry.headword!==item.text?' · '+entry.headword:''));
   if(item.reading)el(panel,'p','Reading: '+item.reading);
-  if(item.meaning&&(!analysis.reader||get('wordmean')!=='off'))el(panel,'p','Meaning in this sentence: '+item.meaning);
+  if(item.meaning&&(!analysis.reader||readerSetting('wordmean')!=='off'))el(panel,'p','Meaning in this sentence: '+item.meaning);
   if(item.base&&item.base!==item.text)el(panel,'p','Dictionary form: '+item.base);
   if(item.explanation)el(panel,'p',item.explanation);
   if(!entry)el(panel,'p','No local dictionary entry. The original word stays in the sentence.');
@@ -731,7 +841,7 @@ function showAnalysis(parent, item, analysis) {
         if(teaching.formation)el(details,'p','Formation: '+teaching.formation);
         if(teaching.contrast)el(details,'p','Usage comparison: '+teaching.contrast);
         for(const example of teaching.examples||[]) {
-          const exampleRow=el(details,'div');el(exampleRow,'p',example.ja).lang='ja';if(get('wordmean')!=='off')el(exampleRow,'p',example.en).lang='en';
+          const exampleRow=el(details,'div');el(exampleRow,'p',example.ja).lang='ja';if(readerSetting('wordmean')!=='off')el(exampleRow,'p',example.en).lang='en';
           action(exampleRow,'Play Japanese example',()=>speak({text:example.ja,language:'ja'},0,()=>{},()=>{}));
           action(exampleRow,'Add example to a personal island',()=>addExampleToPersonal(panel,analysis,example.ja,example.en));
         }
@@ -803,7 +913,7 @@ async function addExampleToPersonal(panel,analysis,text,translation='') {
   const name=window.prompt('Personal island for this example','Useful examples');
   if(name===null)return;
   try {
-    const meaningVisible=get('wordmean')!=='off';
+    const meaningVisible=readerSetting('wordmean')!=='off';
     const result=await window.RIWebSentenceTools.addExample(text,meaningVisible?translation:'',analysis.studyLanguage,analysis.meaningLanguage,name);
     if(panel.isConnected)el(panel,'small',result.duplicate?'This example is already in that personal island.':'Example added to your personal island.');
   } catch(error) {
@@ -811,7 +921,14 @@ async function addExampleToPersonal(panel,analysis,text,translation='') {
     failure(error);
   }
 }
-function progressKey() { return JSON.stringify([state.pack.app.id,state.island.id]); }
+function oldProgressKey() { return JSON.stringify([state.pack.app.id,state.island.id]); }
+function progressKey() { return JSON.stringify([state.pack.language,state.pack.app.id,state.island.id]); }
+function readerSetting(key,fallback='') {
+  return get('reader:'+selectedLanguage()+':'+key,get(key,fallback));
+}
+function putReaderSetting(key,value) {
+  put('reader:'+selectedLanguage()+':'+key,value);
+}
 let media;
 function silence() {
   generation++;
@@ -828,14 +945,17 @@ function stop() {
   paint();
 }
 function localVoices(language) {
-  return voices?.getVoices().filter(v=>v.localService &&
-    v.lang.toLowerCase().split(/[-_]/)[0]===language.toLowerCase().split('-')[0]) || [];
+  const match=baseLanguage(language);
+  return voices?.getVoices().filter(voice=>{
+    const code=voice.lang.toLowerCase().replaceAll('_','-');
+    return voice.localService&&baseLanguage(code)===match&&(language!=='zh'||code!=='zh-hk');
+  })||[];
 }
 function speak(form,offset,onEnd,onBoundary,time) {
   silence();
   const n = generation;
   const available = localVoices(form.language);
-  const preferred = available.find(v=>v.voiceURI===get("voice:"+form.language));
+  const preferred = available.find(v=>v.voiceURI===readerSetting("voice:"+form.language));
   function failed() {
     if(n!==generation) return;
     const skip = active?.key.startsWith('@');
@@ -846,7 +966,7 @@ function speak(form,offset,onEnd,onBoundary,time) {
   if(form.audio && !preferred) {
     const marks=form.audio.marks||[];
     const player=media=new Audio('data:audio/mpeg;base64,'+form.audio.data);
-    player.playbackRate=Number(get('rate',1));
+    player.playbackRate=Number(readerSetting('rate',1));
     const start=time ?? (marks.find(([,at])=>at===offset)?.[0]||0)/1000;
     if(start) player.currentTime=start;
     let last;
@@ -875,7 +995,7 @@ function speak(form,offset,onEnd,onBoundary,time) {
   const u = new SpeechSynthesisUtterance(form.text.slice(offset));
   u.lang = form.language;
   u.voice = preferred || available.find(v=>v.lang===form.language) || available[0];
-  u.rate = Number(get('rate',1));
+  u.rate = Number(readerSetting('rate',1));
   u.onboundary = event=>{ if(n===generation && event.name==='word') onBoundary(offset+event.charIndex); };
   u.onend = ()=>{ if(n===generation) onEnd(); };
   u.onerror = failed;
@@ -883,7 +1003,9 @@ function speak(form,offset,onEnd,onBoundary,time) {
 }
 function current() { return state.island.items[state.index]; }
 function visible() { return forms(state.pack,current()); }
-function meaningLanguage() { return state.readerMeaningLanguage||get('mean')||Object.keys(current().translation||{})[0]||'en'; }
+function meaningLanguage() {
+  return state.readerMeaningLanguage||selectedMeaning()||Object.keys(current().translation||{})[0]||'en';
+}
 function meaning() { return '@'+meaningLanguage().toLowerCase(); }
 function walk(key='text',offset=0,time) {
   voicePreviewGeneration++;
@@ -919,12 +1041,12 @@ function paint() {
     const hit = ownWord ? Number(node.dataset.start)<=place.boundary && place.boundary<Number(node.dataset.end)
       : place && (place.span?.[key]?place.span[key][0]===Number(node.dataset.start):
       key===place.key || (!key.startsWith('@')&&!place.key.startsWith('@')));
-    node.style.background = hit && get('highlight')!=='off'?'#ffdf78':'';
+    node.style.background = hit && readerSetting('highlight')!=='off'?'#ffdf78':'';
     node.style.color = node.style.background?'#10191e':'';
   }
 }
 function enabled(area,key,form) {
-  return get(area+(key.startsWith('@')?'mean':form.latin?'latin':'reading'))!=='off';
+  return readerSetting(area+(key.startsWith('@')?'mean':form.latin?'latin':'reading'))!=='off';
 }
 function hasRuby(all) {
   return all.has('kana') && all.get('text').language.split('-')[0]==='ja' &&
@@ -934,8 +1056,8 @@ function display(parent,area,span,reveal=false) {
   const all = visible();
   const primary = get('main:'+state.pack.language,'text');
   const first = all.has(primary) && (!span || span[primary])?primary:'text';
-  const ruby = area==='line' && first==='text' && get('ruby')==='on' &&
-    get('linereading')!=='off' && hasRuby(all);
+  const ruby = area==='line' && first==='text' && readerSetting('ruby')==='on' &&
+    readerSetting('linereading')!=='off' && hasRuby(all);
   for(const key of new Set([first,...all.keys()])) {
     if(ruby && key==='kana') continue;
     const form = all.get(key);
@@ -943,8 +1065,9 @@ function display(parent,area,span,reveal=false) {
     if(key!==first && !enabled(area,key,form) && !(reveal && key===meaning())) continue;
     const row = el(parent,'p');
     row.dir='auto';
-    row.lang=form.language;
-    row.style.fontSize=get(key===first?'size':'aid',key===first?30:21)+'px';
+    row.lang=form.tag||form.language;
+    row.dataset.readingForm=key;
+    row.style.fontSize=readerSetting(key===first?'size':'aid',key===first?30:21)+'px';
     if(area!=='line') {
       row.textContent=span?form.text.slice(...span[key]):form.text;
       continue;
@@ -979,8 +1102,8 @@ function display(parent,area,span,reveal=false) {
     }
     for(const [start,end] of ranges) {
       part(pos,start,false);
-      if(pos && get('markers')==='on') row.append('·');
-      if(pos && get('spacing')==='on') row.append('\u2002');
+      if(pos && readerSetting('markers')==='on') row.append('·');
+      if(pos && readerSetting('spacing')==='on') row.append('\u2002');
       part(start,end,!inferred);
       pos=end;
     }
@@ -990,7 +1113,7 @@ function display(parent,area,span,reveal=false) {
     const gloss = span && state.pack.version===1 && meaning()==='@en' &&
       current().tokens?.[current().spans.indexOf(span)]?.gloss;
     if(!gloss) el(parent,'small',messages.missing+' · '+meaningLanguage());
-    else if(reveal || get(area+'mean')!=='off') el(parent,'p',gloss);
+    else if(reveal || readerSetting(area+'mean')!=='off') el(parent,'p',gloss);
   }
 }
 async function inspect(key,span) {
@@ -1018,9 +1141,9 @@ async function inspect(key,span) {
     for(const item of (span?words.filter(value=>value.start<=start&&value.end>start):words))
       action(choices,item.text,()=>showAnalysis(body,item,analysis),'study');
     for(const phrase of analysis.phrases)action(choices,phrase.text,()=>showAnalysis(body,phrase,analysis),'grammar-chip');
-    el(choices,'small',analysis.dictionaryAvailable?'Dictionary data · '+state.pack.language+' → '+get('mean','en'):'No dictionary data for this pair · AI explanation remains available');
+    el(choices,'small',analysis.dictionaryAvailable?'Dictionary data · '+state.pack.language+' → '+meaningLanguage():'No dictionary data for this pair · AI explanation remains available');
   } catch {}
-  if(get(area+'mean')==='off') action(dialog,messages.show,()=>{body.replaceChildren();display(body,area,span,true)});
+  if(readerSetting(area+'mean')==='off') action(dialog,messages.show,()=>{body.replaceChildren();display(body,area,span,true)});
   let sentenceController=null,explanationRequest=0;
   const sentenceContext={pack:state.pack,island:state.island,index:state.index,id:current().id,source:sourceSentence,study:state.pack.language};
   const sentenceCurrent=()=>dialog.isConnected&&state.pack===sentenceContext.pack&&state.island===sentenceContext.island&&state.index===sentenceContext.index&&current().id===sentenceContext.id&&current().text===sentenceContext.source&&state.pack.language===sentenceContext.study;
@@ -1031,14 +1154,14 @@ async function inspect(key,span) {
     const supplied=visible().get(meaning())?.text||'';
     const study=state.pack.language,meaningLang=meaningLanguage();
     const output=el(dialog,'section');output.className='sentence-explanation';output.setAttribute('aria-live','polite');
-    const stillCurrent=()=>request===explanationRequest&&sentenceCurrent()&&source===sentenceContext.source&&study===sentenceContext.study&&meaningLang===(state.readerMeaningLanguage||get('mean')||Object.keys(current().translation||{})[0]||'en')&&supplied===(visible().get(meaning())?.text||'');
+    const stillCurrent=()=>request===explanationRequest&&sentenceCurrent()&&source===sentenceContext.source&&study===sentenceContext.study&&meaningLang===meaningLanguage()&&supplied===(visible().get(meaning())?.text||'');
     let cached=null;
     try{cached=await cachedExplanation(source,study,meaningLang,supplied)}catch{}
     if(!stillCurrent())return;
     if(cached){
       const result=cached;output.setAttribute('data-source','local AI cache');
       const renderCached=()=>{if(!stillCurrent())return;output.replaceChildren();el(output,'h4','AI explanation · restored from this device');el(output,'p',result.naturalMeaning);el(output,'p',result.structure);for(const point of result.grammar){const row=el(output,'p');el(row,'strong',point.text+' · ');el(row,'span',point.explanation)}if(result.register)el(output,'p','Register: '+result.register);if(result.ambiguity)el(output,'p','Ambiguity: '+result.ambiguity)};
-      if(get('sentencemean')==='off')action(output,messages.show,renderCached);else renderCached();return;
+      if(readerSetting('sentencemean')==='off')action(output,messages.show,renderCached);else renderCached();return;
     }
     if(!RI_AI.hasGeminiKeyForSession()){el(output,'p','Enter a Gemini key in AI-assisted creation above. Manual study and listening remain available.');return;}
     if(!confirm('Send only this sentence, the study and meaning languages, and the supplied meaning (if present) to Gemini?')){output.remove();return;}
@@ -1052,14 +1175,16 @@ async function inspect(key,span) {
       if(controller.signal.aborted||!stillCurrent())return;
       cancel.remove();output.replaceChildren();output.classList.add('sentence-explanation');
       const renderResult=()=>{if(!stillCurrent())return;el(output,'h4','AI explanation');el(output,'p',result.naturalMeaning);el(output,'p',result.structure);for(const point of result.grammar){const row=el(output,'p');el(row,'strong',point.text+' · ');el(row,'span',point.explanation)}if(result.register)el(output,'p','Register: '+result.register);if(result.ambiguity)el(output,'p','Ambiguity: '+result.ambiguity)};
-      if(get('sentencemean')==='off')action(output,messages.show,renderResult);else renderResult();
+      if(readerSetting('sentencemean')==='off')action(output,messages.show,renderResult);else renderResult();
     } catch(error) { if(!controller.signal.aborted&&stillCurrent()){cancel.remove();el(output,'p',error.message+' Listening and manual study remain available.');} }
     finally{if(sentenceController===controller)sentenceController=null;}
   });
-  const form={...visible().get(key)};
-  if(span) {
-    form.text=form.text.slice(...span[key]);
-    const data=form.audio?.words?.[span[key][0]];
+  const allForms=visible(),requested=allForms.get(key);
+  const spokenKey=(requested.latin||requested.tag?.endsWith('-Bopo'))?'text':key;
+  const form={...allForms.get(spokenKey)};
+  if(span?.[spokenKey]) {
+    form.text=form.text.slice(...span[spokenKey]);
+    const data=form.audio?.words?.[span[spokenKey][0]];
     form.audio=data?{data}:null;
   }
   action(dialog,messages.listen+' · '+form.language,()=>speak(form,0,()=>{},()=>{}));
@@ -1093,11 +1218,17 @@ function reader() {
   const m=messages, all=visible();
   const bar=el(root,'section');
   bar.className='library-reader-tools';
-  const create=action(bar,m.create,()=>{state.createOpen=true;render()});create.disabled=!startupReady;
   action(bar,m.close,()=>{stop();state.pack=null;state.readerMeaningLanguage=null;render()});
-  action(bar,m.export,()=>download(state.pack,'island-pack.json'));
-  action(bar,'Export to Anki',()=>downloadText(RIPack.anki(state.pack),'island-anki.txt'));
-  el(root,'h2',state.island.name+' · '+(state.index+1)+' / '+state.island.items.length);
+  const more=el(bar,'details');
+  more.className='library-reader-more';
+  el(more,'summary',m.more);
+  const moreTools=el(more,'div');
+  const create=action(moreTools,m.create,()=>{state.createOpen=true;render()});create.disabled=!startupReady;
+  action(moreTools,m.export,()=>download(state.pack,'island-pack.json'));
+  action(moreTools,'Export to Anki',()=>downloadText(RIPack.anki(state.pack),'island-anki.txt'));
+  const heading=el(root,'h2',state.island.name+' · '+(state.index+1)+' / '+state.island.items.length);
+  heading.dataset.libraryLine='';
+  heading.tabIndex=-1;
   const card=el(root,'article');
   card.className='library-reader';
   if(state.review&&!state.answer) {
@@ -1125,8 +1256,8 @@ function reader() {
           render();
         } else walk(paused?.key,paused?.offset,paused?.time);
       },'primary');
-      select(player,[.75,1,1.25,1.5].map(v=>[v,v+'×']),get('rate',1),value=>{
-        put('rate',value);
+      select(player,[.75,1,1.25,1.5].map(v=>[v,v+'×']),readerSetting('rate',1),value=>{
+        putReaderSetting('rate',value);
         if(media) media.playbackRate=Number(value);
         else if(active) walk(active.key,active.offset);
         else if(paused?.native) {
@@ -1169,6 +1300,7 @@ function reader() {
     state.review=!state.review;state.answer=false;render();
   });
   const options=el(root,'details');
+  options.className='library-reader-options';
   el(options,'summary',m.display);
   const available=[...all].filter(([k])=>!k.startsWith('@'));
   const main='main:'+state.pack.language;
@@ -1176,14 +1308,14 @@ function reader() {
     put(main,key);render();
   }).ariaLabel=m.original;
   for(const key of ['size','aid']) {
-    const range=field(options,key==='size'?m.original:m.reading,get(key,key==='size'?30:21));
+    const range=field(options,key==='size'?m.original:m.reading,readerSetting(key,key==='size'?30:21));
     range.type='range';range.min=14;range.max=48;
-    range.onchange=()=>{put(key,range.value);render()};
+    range.onchange=()=>{putReaderSetting(key,range.value);render()};
   }
   function toggle(parent,key,label) {
     const input=field(parent,label);
-    input.type='checkbox';input.checked=get(key,['markers','spacing','ruby'].includes(key)?'off':'on')!=='off';
-    input.onchange=()=>{put(key,input.checked?'on':'off');render();root.querySelector('details').open=true};
+    input.type='checkbox';input.dataset.readingOption=key;input.checked=readerSetting(key,['markers','spacing','ruby'].includes(key)?'off':'on')!=='off';
+    input.onchange=()=>{putReaderSetting(key,input.checked?'on':'off');render();root.querySelector('.library-reader-options').open=true};
   }
   toggle(options,'highlight',m.highlight);
   if(current().spans?.length>1) {
@@ -1191,17 +1323,20 @@ function reader() {
     toggle(options,'markers',m.markers);
   }
   if(hasRuby(all) && get(main,'text')==='text') toggle(options,'ruby',m.ruby);
-  for(const lang of new Set([state.pack.language,get('mean')].filter(Boolean))) {
+  for(const lang of new Set([state.pack.language,...(all.has(meaning())?[meaningLanguage()]:[])])) {
     const choices=localVoices(lang).map(v=>[v.voiceURI,v.name+' · '+v.lang]);
     if([...all.values()].some(f=>f.language===lang && f.audio)) choices.unshift(['','MP3 · '+lang]);
     if(!choices.length) el(options,'p',m.voice+' · '+lang);
-    else select(options,choices,get('voice:'+lang,choices[0][0]),
-      value=>put('voice:'+lang,value)).ariaLabel=m.listen+' · '+lang;
+    else select(options,choices,readerSetting('voice:'+lang,choices[0][0]),
+      value=>putReaderSetting('voice:'+lang,value)).ariaLabel=m.listen+' · '+lang;
   }
   for(const area of ['line','word','sentence']) {
     const group=el(options,'section');el(group,'strong',m[area]);
-    if(available.some(([k,f])=>k!==get(main,'text')&&!f.latin))toggle(group,area+'reading',m.reading);
-    if(available.some(([k,f])=>k!==get(main,'text')&&f.latin))toggle(group,area+'latin',m.latin);
+    const alternateForms=available.filter(([key])=>key!=='text'&&key!==get(main,'text'));
+    const readings=alternateForms.filter(([,form])=>!form.latin).map(([,form])=>form.system);
+    const latin=alternateForms.filter(([,form])=>form.latin).map(([,form])=>form.system);
+    if(readings.length)toggle(group,area+'reading',readings.join(' / '));
+    if(latin.length)toggle(group,area+'latin',latin.join(' / '));
     if(all.has(meaning()))toggle(group,area+'mean',m.mean+' · '+meaningLanguage());
   }
   paint();

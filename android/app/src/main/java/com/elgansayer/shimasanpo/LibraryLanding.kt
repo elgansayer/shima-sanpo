@@ -64,11 +64,12 @@ private fun RemoveCourse(item: LibraryEntry) {
 internal fun LibraryLanding(
     ui: Locale, entries: List<LibraryEntry>, busy: Boolean, languagePair: @Composable () -> Unit,
     find: () -> Unit, create: () -> Unit, load: () -> Unit, backup: () -> Unit,
+    hasCourses: Boolean = true, progress: (() -> Unit)? = null,
 ) {
     val first = entries.firstOrNull()
     val context = LocalContext.current
     // The same bookmark that Reader restores determines where the boat rests on return.
-    val progress = remember(first) {
+    val bookmarkProgress = remember(first) {
         if (first == null || first.lineCount <= 1) 0f
         else context.getSharedPreferences("study", Context.MODE_PRIVATE).getInt(first.key, 0).toFloat() / (first.lineCount - 1)
     }
@@ -77,13 +78,15 @@ internal fun LibraryLanding(
         contentPadding = PaddingValues(bottom = Space.xl),
     ) {
         item("start") {
-            IslandPostcard(progress) {
+            IslandPostcard(bookmarkProgress) {
                 languagePair()
                 Row(
                     Modifier.fillMaxWidth().padding(start = Space.gutter, end = Space.gutter, bottom = Space.gutter, top = Space.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (first == null) {
+                    if (first == null && !hasCourses) {
+                        PrimaryButton(stringResource(R.string.lib_create), create, Modifier.fillMaxWidth(), Icons.Filled.Add, enabled = !busy)
+                    } else if (first == null) {
                         PrimaryButton(stringResource(R.string.lib_courses), find, Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !busy)
                     } else {
                         PrimaryButton(first.name, first.open, Modifier.weight(1f), Icons.Filled.Landscape)
@@ -102,8 +105,14 @@ internal fun LibraryLanding(
                 }
             }
         }
-        if (first != null) item("discover") {
+        if (first != null && hasCourses) item("discover") {
             TonalButton(stringResource(R.string.lib_courses), find, Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !busy)
+        }
+        if (!hasCourses && first == null) item("no-courses") {
+            Text(stringResource(R.string.lib_empty), color = Ri.c.textSecondary)
+        }
+        if (progress != null) item("progress") {
+            TonalButton(stringResource(R.string.lib_progress), progress, Modifier.fillMaxWidth())
         }
         item("personal") {
             BoxWithConstraints {
@@ -112,7 +121,9 @@ internal fun LibraryLanding(
                     Modifier.fillMaxWidth(), maxItemsInEachRow = if (stack) 1 else 2,
                     horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm),
                 ) {
-                    SecondaryButton(stringResource(R.string.lib_create), create, Modifier.weight(1f).testTag("library-create"), Icons.Filled.Add, enabled = !busy)
+                    if (first != null || hasCourses) {
+                        SecondaryButton(stringResource(R.string.lib_create), create, Modifier.weight(1f).testTag("library-create"), Icons.Filled.Add, enabled = !busy)
+                    }
                     SecondaryButton(stringResource(R.string.lib_load), load, Modifier.weight(1f), Icons.Filled.FolderOpen, enabled = !busy)
                 }
             }

@@ -137,11 +137,19 @@ private fun FieldLabel(text: String) = Text(text, style = MaterialTheme.typograp
 
 /** The Settings tab: one row for each group of settings, with what is chosen now. */
 @Composable
-fun SettingsScreen(model: AppModel, open: (String) -> Unit) {
+fun SettingsScreen(model: AppModel, open: (String) -> Unit, changeLanguage: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     val native by model.native.collectAsStateWithLifecycle()
     val t = Ri.c
     Page("Settings") {
+        Section("Language") {
+            LinkCard {
+                LinkRow(
+                    androidx.compose.ui.res.stringResource(com.elgansayer.shimasanpo.R.string.lib_change_language),
+                    "Japanese", Icons.Filled.Translate, t.blue, onClick = changeLanguage,
+                )
+            }
+        }
         Section("Look") {
             LinkCard {
                 LinkRow(DisplayGroup.TEXT.title, displaySummary(DisplayGroup.TEXT, s, native), Icons.Filled.FormatSize, t.green) { open("settings/text") }

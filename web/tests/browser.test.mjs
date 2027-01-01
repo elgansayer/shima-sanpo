@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {mkdtemp,cp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
@@ -53,9 +54,54 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     const clickSelector=async(selector,label=selector)=>{const expression=`(()=>{const e=document.querySelector(${JSON.stringify(selector)});return !!e&&e.isConnected&&!e.disabled})()`;assert.equal(await waitForPredicate(expression,`enabled control ${label}`),true);await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);};
     const clickScopedButton=async(container,text)=>{const expression=`!![...document.querySelectorAll(${JSON.stringify(container)}+' button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}&&b.isConnected&&!b.disabled)`;assert.equal(await waitForPredicate(expression,`enabled “${text}” button in ${container}`),true);await evaluate(`([...document.querySelectorAll(${JSON.stringify(container)}+' button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}&&b.isConnected&&!b.disabled)).click()`);};
     const waitForStoreReady=async store=>assert.equal(await waitForPredicate(`new Promise(resolve=>{const request=indexedDB.open('shima-library',3);request.onerror=()=>resolve(false);request.onsuccess=()=>{const tx=request.result.transaction(${JSON.stringify(store)},'readonly');const get=tx.objectStore(${JSON.stringify(store)}).get('__readiness_probe__');tx.oncomplete=()=>resolve(get.result===undefined);tx.onabort=()=>resolve(false)}})`,`IndexedDB ${store} transaction readiness`),true);
-    await cdp('Page.enable');await cdp('Runtime.enable');const initialLoad=waitForEvent('Page.loadEventFired');await cdp('Page.navigate',{url:`http://127.0.0.1:${httpPort}/nested/app/`});await initialLoad;
-    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&document.querySelector('#app h1')?.textContent==='Islands'&&window.RI_BOOK?.units?.length===620`,'fresh visit opens the bundled Japanese islands without a download or setup'),true);
+    const chinesePack=JSON.stringify({format:'island-pack',version:2,language:'zh',app:{id:'shima-courses'},islands:[{
+      id:'zh-basics',name:'基础',items:[
+        {id:'zh-1',kind:'sentence',text:'你好！',translation:{en:'Hello!'},forms:{
+          pinyin:{system:'Pinyin',tag:'zh-Latn',latin:true,text:'Nǐ hǎo!'},
+          zhuyin:{system:'Zhuyin',tag:'zh-Bopo',latin:false,text:'ㄋㄧˇ ㄏㄠˇ！'}
+        }},
+        {id:'zh-2',kind:'sentence',text:'谢谢！',translation:{en:'Thank you!'},forms:{
+          pinyin:{system:'Pinyin',tag:'zh-Latn',latin:true,text:'Xièxie!'},
+          zhuyin:{system:'Zhuyin',tag:'zh-Bopo',latin:false,text:'ㄒㄧㄝˋ ˙ㄒㄧㄝ！'}
+        }}
+      ]}]});
+    const chineseCourse={id:'zh-basics',title:'基础',language:'zh',meanings:['en'],capabilities:['read','walk','review'],schema:2,
+      path:'zh-basics-fixture.json',size:Buffer.byteLength(chinesePack),sha256:createHash('sha256').update(chinesePack).digest('hex')};
+    await cdp('Page.enable');await cdp('Runtime.enable');
+    const catalogFixture=await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`
+      const actualFetch=window.fetch.bind(window);
+      window.__courseRequests=[];
+      window.fetch=(input,options)=>{
+        const url=String(input);
+        if(url.endsWith('/catalog.json')||url.endsWith('/zh-basics-fixture.json')) {
+          window.__courseRequests.push(url);
+          return Promise.resolve(new Response(url.endsWith('/catalog.json')?
+            ${JSON.stringify(JSON.stringify({version:1,courses:[chineseCourse]}))}:${JSON.stringify(chinesePack)}));
+        }
+        return actualFetch(input,options);
+      };
+    `});
+    const initialLoad=waitForEvent('Page.loadEventFired');await cdp('Page.navigate',{url:`http://127.0.0.1:${httpPort}/nested/app/`});await initialLoad;
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&!!document.querySelector('.library-chooser')`,'fresh visit asks for a learning language'),true);
     assert.equal(await evaluate(`localStorage.getItem('islands:learn')`),null);
+    assert.equal(await evaluate(`document.querySelector('[data-language-continue]').disabled&&window.__courseRequests.length===0&&!window.RI_BOOK`),true);
+    await waitForPredicate(`!!navigator.serviceWorker?.controller`,'shared service worker controls the app');
+    assert.equal(await evaluate(`!performance.getEntriesByType('resource').some(entry=>entry.name.includes('/course/ja.js'))`),true);
+    await evaluate(`(()=>{const search=document.querySelector('.library-language-search');search.value='中文';search.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    await clickSelector('[data-language="zh"]');
+    await clickSelector('[data-language-continue]');
+    assert.equal(await waitForPredicate(`document.querySelector('.library-course-note')?.textContent==='Basics · 基础'`,'course title explains the localized type'),true);
+    await clickSelector('[data-start-language-course="zh-basics"]');
+    assert.equal(await waitForPredicate(`document.querySelector('#library [data-library-line]')?.textContent.includes('基础')&&document.querySelector('[data-reading-form="pinyin"]')?.textContent==='Nǐ hǎo!'&&document.querySelector('[data-reading-form="zhuyin"]')?.textContent==='ㄋㄧˇ ㄏㄠˇ！'`,'Chinese lesson shows its Pinyin and Zhuyin'),true);
+    assert.equal(await evaluate(`localStorage.getItem('islands:learn')==='zh'&&!window.RI_BOOK&&window.__courseRequests.length===2`),true);
+    await clickSelector('.library-reader-options summary');
+    await clickSelector('[data-reading-option="linelatin"]');
+    assert.equal(await evaluate(`!document.querySelector('[data-reading-form="pinyin"]')&&!!document.querySelector('[data-reading-form="zhuyin"]')&&!document.querySelector('[data-reading-form="kana"]')`),true);
+    await clickSelector('[data-change-study-language]');
+    await clickSelector('[data-language="ja"]');
+    await clickSelector('[data-language-continue]');
+    await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:catalogFixture.identifier});
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&document.querySelector('#app h1')?.textContent==='Islands'&&window.RI_BOOK?.units?.length===620`,'choosing Japanese opens its bundled course'),true);
     assert.equal(await evaluate(`document.querySelector('#library').hidden&&document.querySelector('#library').inert`),true);
     assert.equal(await evaluate(`document.querySelectorAll('#app .ri-course-list-item [lang="ja"]').length`),5);
     await clickSelector('#app .ri-course-card [data-action="walk-island"]');
@@ -91,7 +137,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&document.querySelector('#app')?.hidden&&document.activeElement?.dataset.courseEntry==='islands'`,'keyboard focus returns to the Japanese course link'),true);
     await reloadAndWait();
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&document.querySelector('.library-brand')?.textContent==='Shima Sanpo'&&document.querySelector('#library')?.dataset.ready==='true'&&!!${buttonExpr('Create')}`,'explicit library selection persists after reload'),true);
-    assert.equal(await waitForPredicate(`!!${buttonExpr('Find courses')}`,'course discovery remains on the library page'),true);
+    assert.equal(await evaluate(`localStorage.getItem('islands:learn')`),'ja');
     await clickButton('Create');
     assert.equal(await waitForPredicate(`document.activeElement===document.querySelector('#library textarea')`,'focused sentence paste field'),true);
     await evaluate(`window.__aiRequests=[];window.__consents=[];window.confirm=message=>(window.__consents.push(message),true);window.fetch=async(url,init)=>{if(String(url).includes('/interactions')){window.__aiRequests.push({body:JSON.parse(init.body),key:init.headers['x-goog-api-key']});return new Response(JSON.stringify({steps:[{type:'model_output',content:[{type:'text',text:JSON.stringify({naturalMeaning:'Call me when you get home, okay?',structure:'A time condition followed by a soft request.',grammar:[{text:'帰ったら',explanation:'Marks the time condition.',sourceStart:0,sourceEnd:4},{text:'電話して',explanation:'A casual request.',sourceStart:4,sourceEnd:8},{text:'ね',explanation:'Softens the request.',sourceStart:8,sourceEnd:9}],register:'Casual.',ambiguity:''})}]}]}),{headers:{'Content-Type':'application/json'}})}throw Error('unexpected request')}`);

@@ -1,53 +1,92 @@
-const cacheName = 'renshuu-shell-44e96d00371df984';
-const buildFiles = ["./course/ja.js?v=7cebc771d51a7ba6","./assets/icon.png","./assets/island_day.webp","./assets/island_night.webp","./assets/otter_boat.webp"];
-const shellFiles = [
-  './index.html',
-  './dictionary/manifest.json',
-  './dictionary/ja-teaching.json',
-  './dictionary/packs/index.json',
-  './dictionary/packs/ja-jmdict-common.jsonl.gz',
-  ...buildFiles
-];
-const urlFor = path => new URL(path, self.registration.scope);
+const scope = new URL('./', self.registration.scope);
+const urlFor = path => new URL(path, scope);
+const shellPrefix = 'shima-website-'+encodeURIComponent(scope.pathname)+'-';
+const shellName = shellPrefix+'f1f2bb6fd90045c9';
+const courseCacheName = 'shima-course-v1-'+encodeURIComponent(scope.pathname);
+const dictionaryCacheName = 'shima-dictionaries-v1';
+const coursePath = urlFor('./course/ja.js').pathname;
+const dictionaryPath = urlFor('./dictionary/').pathname;
+const buildFiles = ["./assets/icon.png","./assets/island_day.webp","./assets/island_night.webp","./assets/otter_boat.webp","./assets/otter_book.webp"];
+const shellFiles = ['./index.html', ...buildFiles];
 
 self.addEventListener('install', event => event.waitUntil((async () => {
-  const cache = await caches.open(cacheName);
+  const cache = await caches.open(shellName);
   await cache.addAll(shellFiles.map(path => new Request(urlFor(path), {cache:'reload'})));
-  const index = await (await cache.match('./dictionary/packs/index.json')).json();
-  if(index.schemaVersion !== 1 || !Array.isArray(index.packs)) throw Error('Invalid dictionary pack registry.');
-  const manifests = index.packs.map(pack => {
-    if(!/^[a-z]{2,3}-[a-z]+-en\.manifest\.json$/.test(pack.manifest)) throw Error('Invalid dictionary manifest path.');
-    return new Request(urlFor('./dictionary/packs/'+pack.manifest), {cache:'reload'});
-  });
-  await cache.addAll(manifests);
   await self.skipWaiting();
 })()));
 
+async function migrateShell(name) {
+  const legacy = await caches.open(name);
+  const requests = await legacy.keys();
+  if(!requests.some(request => request.url === urlFor('./index.html').href)) return;
+  for(const request of requests) {
+    const url = new URL(request.url);
+    if(url.origin !== scope.origin) continue;
+    const targetName = url.pathname === coursePath ? courseCacheName
+      : url.pathname.startsWith(dictionaryPath) ? dictionaryCacheName : null;
+    if(!targetName) continue;
+    const target = await caches.open(targetName);
+    if(await target.match(request)) continue;
+    const response = await legacy.match(request);
+    if(response) await target.put(request, response);
+  }
+  await caches.delete(name);
+}
+
 self.addEventListener('activate', event => event.waitUntil((async () => {
   const keys = await caches.keys();
-  await Promise.all(keys.filter(key => key.startsWith('renshuu-shell-') && key !== cacheName).map(key => caches.delete(key)));
+  const oldShells = keys.filter(key => key.startsWith(shellPrefix) && key !== shellName);
+  await Promise.all(oldShells.map(key => caches.delete(key)));
+  for(const name of keys.filter(key => key.startsWith('renshuu-shell-'))) {
+    // Preserve an older shell if cache storage cannot migrate a downloaded asset.
+    try { await migrateShell(name); } catch {}
+  }
   await self.clients.claim();
 })()));
+
+async function navigate(request) {
+  const cache = await caches.open(shellName);
+  try {
+    const response = await fetch(request, {cache:'no-cache'});
+    if(response.ok) await cache.put('./index.html', response.clone()).catch(() => {});
+    return response;
+  } catch {
+    return await cache.match('./index.html') || Response.error();
+  }
+}
+
+async function loadCourse(request) {
+  const cache = await caches.open(courseCacheName).catch(() => null);
+  const exact = await cache?.match(request) || await caches.match(request);
+  if(exact) return exact;
+  try {
+    const response = await fetch(request);
+    if(response.ok && cache) {
+      try {
+        await cache.put(request,response.clone());
+        // Keep the two latest versions for cached pages from a previous release.
+        const versions = await cache.keys();
+        await Promise.all(versions.slice(0,-2).map(version => cache.delete(version)));
+      } catch {}
+    }
+    return response;
+  } catch {
+    return await cache?.match(request,{ignoreSearch:true})
+      || await caches.match(request,{ignoreSearch:true}) || Response.error();
+  }
+}
 
 self.addEventListener('fetch', event => {
   if(event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  const scope = urlFor('./');
   if(url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
   if(event.request.mode === 'navigate' && ['./','./index.html'].some(path => urlFor(path).pathname === url.pathname)) {
+    event.respondWith(navigate(event.request));
+  } else if(url.pathname === coursePath) {
+    event.respondWith(loadCourse(event.request));
+  } else if(buildFiles.some(path => urlFor(path).href === url.href)) {
     event.respondWith((async () => {
-      const cache = await caches.open(cacheName);
-      try {
-        const response = await fetch(event.request, {cache:'no-cache'});
-        if(response.ok) await cache.put('./index.html', response.clone()).catch(() => {});
-        return response;
-      } catch {
-        return await cache.match('./index.html') || Response.error();
-      }
-    })());
-  } else if(buildFiles.some(path => urlFor(path).href === url.href) || url.pathname.startsWith(urlFor('./dictionary/').pathname)) {
-    event.respondWith((async () => {
-      const cache = await caches.open(cacheName);
+      const cache = await caches.open(shellName);
       return await cache.match(event.request) || fetch(event.request);
     })());
   }

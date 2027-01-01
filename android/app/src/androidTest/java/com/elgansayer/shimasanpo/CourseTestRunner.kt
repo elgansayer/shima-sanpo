@@ -26,6 +26,8 @@ class CourseTestRunner : AndroidJUnitRunner() {
             }
             target.parentFile.resolve("content.sha256").writeText(expectedSha)
         }
+        val library = app.getSharedPreferences("library", android.content.Context.MODE_PRIVATE)
+        if (!library.contains("learn")) library.edit().putString("learn", "ja").commit()
         super.callApplicationOnCreate(app)
     }
 }

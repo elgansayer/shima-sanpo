@@ -808,7 +808,10 @@
     if(options)walkOptionsOpen=options.open;
     app.innerHTML=`<a class="skip-link" href="#main">Skip to content</a>
       ${player||ui.focus?'':`<header class="ri-course-top">
-        <button class="btn" data-action="show-library">${icon('arrow-left',18)} Library</button>
+        <div class="ri-course-entry-actions">
+          <button class="btn" data-action="show-library">${icon('arrow-left',18)} Library</button>
+          <button class="btn" data-action="change-study-language">Change language</button>
+        </div>
         <div class="ri-course-brand"><span>Shima Sanpo</span><span class="ri-course-brand-label">Japanese course</span></div>
         <button class="btn icon" data-action="focus" title="Focus mode (F)" aria-label="Enter focus mode">${icon('focus',17)}</button>
       </header>`}
@@ -864,6 +867,7 @@
     window.dispatchEvent(new CustomEvent('ri:show-library',{detail:{mode}}));
   }
   window.RIShowCourse=(mode='islands',{play=false}={})=>{
+    if(window.RICanOpenJapanese&&!window.RICanOpenJapanese())return;
     revealCourse();
     if(!storedRaw&&!S.walk.id){
       S.walk.order='guided';
@@ -993,6 +997,7 @@
   async function preCache(){if(ui.busy)return;stopRun();ui.busy=true;const ctrl=new AbortController();aiAbort=ctrl;const b=document.querySelector('[data-action="precache"]');if(b){b.disabled=true;b.textContent='Saving audio…';}try{const result=await engine.preCache(deck(),(done,total)=>{const el=$('#cache-progress');if(el)el.textContent=`Saved ${done} of ${total} sentences`;},ctrl.signal);if(result.completed)toast('This island’s audio is saved for offline replay.');const stats=await engine.cacheStats();ui.cacheCount=stats.count;ui.cacheBytes=stats.bytes;const el=$('#cache-summary');if(el)el.textContent=`${stats.count} saved clips · ${(stats.bytes/1024/1024).toFixed(1)} MB`;}catch(e){if(!ctrl.signal.aborted)toast(e.message||'Audio could not be saved.');}finally{ui.busy=false;if(aiAbort===ctrl)aiAbort=null;if(b){b.disabled=false;b.innerHTML=icon('download',16)+'Save this island’s audio';}}}
   async function clickAction(e){const button=e.target.closest('[data-action]');if(!button||button.disabled)return;const action=button.dataset.action,idx=Number(button.dataset.index),id=button.dataset.id;
     if(action==='show-library')return showLibrary();
+    if(action==='change-study-language')return showLibrary('language');
     if(action==='nav-course')return setCoursePage(button.dataset.page);
     if(action==='start-due-review'){
       coursePage=null;
@@ -1259,6 +1264,7 @@
   }
   if(courseLink()!==false)revealCourse();
   window.addEventListener('hashchange',()=>{
+    if(window.RICanOpenJapanese&&!window.RICanOpenJapanese())return;
     if(courseLink()!==false){
       revealCourse();
       render();

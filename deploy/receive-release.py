@@ -21,6 +21,7 @@ REQUIRED_FILES = (
     "assets/island_day.webp",
     "assets/island_night.webp",
     "assets/otter_boat.webp",
+    "assets/otter_book.webp",
     "dictionary/manifest.json",
     "dictionary/ja-teaching.json",
     "dictionary/packs/index.json",

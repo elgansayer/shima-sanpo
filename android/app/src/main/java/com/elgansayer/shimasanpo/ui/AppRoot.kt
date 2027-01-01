@@ -127,7 +127,7 @@ private val TABS = listOf(
 )
 
 @Composable
-fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = null) {
+fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = null, changeLanguage: () -> Unit) {
     val learner by model.learner.collectAsStateWithLifecycle()
     val native by model.native.collectAsStateWithLifecycle()
     val nativeReady by model.graph.nativeReady.collectAsStateWithLifecycle()
@@ -152,7 +152,7 @@ fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = nu
                 }
                 else -> WalkStart(welcome = !native.onboardingDone) { first ->
                     if (first) Box(Modifier.safeDrawingPadding()) { VoicesScreen(model, onboarding = true, onBack = {}) }
-                    else Shell(model, openPlayer, openRoute)
+                    else Shell(model, openPlayer, openRoute, changeLanguage)
                 }
             }
             DisplaySheetHost(model)
@@ -174,7 +174,9 @@ internal fun SystemBarIcons(dark: Boolean) {
 }
 
 @Composable
-private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>?) {
+private fun SharedTransitionScope.Shell(
+    model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>?, changeLanguage: () -> Unit,
+) {
     val nav = rememberNavController()
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { model.messages.collect { snack.showSnackbar(it) } }
@@ -248,7 +250,7 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
             },
         ) { pad ->
             Box(Modifier.padding(pad).consumeWindowInsets(pad).trackTouches(model)) {
-                Routes(model, nav, islands) { focus = it }
+                Routes(model, nav, islands, changeLanguage) { focus = it }
             }
         }
     }
@@ -302,7 +304,10 @@ private const val STUDY_TICK_MS = 5_000L
 private const val STUDY_IDLE_MS = 120_000L
 
 @Composable
-private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController, islands: LazyListState, onFocusChange: (Boolean) -> Unit) {
+private fun SharedTransitionScope.Routes(
+    model: AppModel, nav: NavHostController, islands: LazyListState,
+    changeLanguage: () -> Unit, onFocusChange: (Boolean) -> Unit,
+) {
     val back: () -> Unit = { nav.popBackStack() }
     fun chooseIsland(id: String, lineId: String? = null) {
         model.ready.value?.content?.let { c ->
@@ -363,7 +368,7 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
         }
         walkPage("progress") { ProgressScreen(model, onOpen = { r -> nav.navigate(r) }) }
         walkPage("study") { StudyScreen(model, open = { nav.navigate(it) }) }
-        walkPage("settings") { SettingsScreen(model, open = { nav.navigate(it) }) }
+        walkPage("settings") { SettingsScreen(model, open = { nav.navigate(it) }, changeLanguage = changeLanguage) }
         for (g in DisplayGroup.entries) walkPage("settings/${g.name.lowercase()}") { DisplayScreen(model, g, onBack = back) }
         walkPage("settings/practice") { PracticeSettingsScreen(model, onBack = back, openLessons = { nav.navigate("settings/lessons") }) }
         walkPage("settings/lessons") {

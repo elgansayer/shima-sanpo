@@ -97,7 +97,7 @@ gh run download "$run_id" --repo "github.com/$repository" --name "$artifact" --d
 unexpected="$(find "$staging/site" ! -type d ! -type f -print -quit)"
 [[ -z "$unexpected" ]] || fail "Website artifact contains a path that is not a regular file or directory."
 for required in index.html worker.js course/ja.js assets/icon.png assets/island_day.webp \
-  assets/island_night.webp assets/otter_boat.webp dictionary/manifest.json dictionary/ja-teaching.json \
+  assets/island_night.webp assets/otter_boat.webp assets/otter_book.webp dictionary/manifest.json dictionary/ja-teaching.json \
   dictionary/packs/index.json dictionary/packs/ja-jmdict-common.jsonl.gz; do
   [[ -s "$staging/site/$required" ]] || fail "Website artifact is missing $required."
 done

@@ -66,25 +66,39 @@ internal fun Reader(
     var answer by rememberSaveable(index, review) { mutableStateOf(false) }
     val display = Ri.display
     val language = island.items.first().forms.getValue("text").language
+    val japanese = studyLanguageMatches(language, "ja")
     val primaryKey = "main/$language"
-    var mainSize by remember { mutableIntStateOf(prefs.getInt("mainSize", display.japaneseSp.takeIf { it > 0 } ?: 30)) }
-    var aidSize by remember { mutableIntStateOf(prefs.getInt("aidSize", 21)) }
+    fun settingKey(key: String) = "reader/$language/$key"
+    fun storedSize(key: String, fallback: Int) =
+        prefs.getInt(settingKey(key), if (japanese) prefs.getInt(key, fallback) else fallback)
+    var mainSize by remember(language) {
+        mutableIntStateOf(storedSize("mainSize", if (japanese) display.japaneseSp.takeIf { it > 0 } ?: 30 else 30))
+    }
+    var aidSize by remember(language) { mutableIntStateOf(storedSize("aidSize", 21)) }
     var options by rememberSaveable { mutableStateOf(false) }
     var inspect by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var detailsOpen by remember { mutableStateOf(false) }
     var resumeCue by remember { mutableStateOf<String?>(null) }
     val explanationCache = remember(context) { SentenceExplanationCache(java.io.File(context.noBackupFilesDir, "analysis/explanations.json")) }
-    var primary by remember { mutableStateOf(prefs.getString(primaryKey, prefs.getString("main", "text"))!!) }
-    var speed by remember { mutableFloatStateOf(StudySpeech.speed) }
-    val flags = remember { mutableStateMapOf<String, Boolean>() }
-    fun enabled(key: String) = flags[key] ?: prefs.getBoolean(key, when (key) {
-        "ruby" -> display.kanaReading == KanaReading.ABOVE
-        "spacing", "markers" -> false
-        "linereading" -> display.kanaReading != KanaReading.OFF
-        "wordlatin" -> display.wordRomaji
-        "linemeaning" -> display.englishShown
-        else -> true
-    })
+    var primary by remember(language) {
+        mutableStateOf(prefs.getString(primaryKey, if (japanese) prefs.getString("main", "text") else "text") ?: "text")
+    }
+    var speed by remember(language) { mutableFloatStateOf(prefs.getFloat(settingKey("speed"), 1f)) }
+    val flags = remember(language) { mutableStateMapOf<String, Boolean>() }
+    fun enabled(key: String, default: Boolean? = null): Boolean {
+        val fallback = default ?: when (key) {
+            "ruby" -> japanese && display.kanaReading == KanaReading.ABOVE
+            "spacing", "markers" -> false
+            "linereading" -> !japanese || display.kanaReading != KanaReading.OFF
+            "wordlatin" -> !japanese || display.wordRomaji
+            "linemeaning" -> !japanese || display.englishShown
+            else -> true
+        }
+        return flags[key] ?: prefs.getBoolean(settingKey(key), if (japanese) prefs.getBoolean(key, fallback) else fallback)
+    }
+    fun formKey(area: String, form: String) = "$area/form/$form"
+    fun legacyAid(area: String, form: StudyForm) = enabled(area + if (form.latin) "latin" else "reading")
+    fun formEnabled(area: String, key: String, form: StudyForm) = enabled(formKey(area, key), legacyAid(area, form))
     val line = island.items[index]
     val main = primary.takeIf { it in line.forms } ?: "text"
     LaunchedEffect(speaking.cue) { speaking.cue?.let { if (it.line in island.items.indices) index = it.line } }
@@ -97,6 +111,7 @@ internal fun Reader(
             },
             stopLessonSpeech = { StudySpeech.current?.finish() },
             start = {
+                StudySpeech.speed = speed
                 StudySpeech.pending = (start..island.items.lastIndex).flatMap { i ->
                     listOf("text", translation).mapNotNull { key -> island.items[i].forms[key]?.let { Cue(i, key, it) } }
                 }
@@ -117,12 +132,12 @@ internal fun Reader(
         progress = next
         move(schedule.next(next, today(), index) - index)
     }
-    @Composable fun toggle(key: String, title: String) {
-        val checked = enabled(key)
+    @Composable fun toggle(key: String, title: String, default: Boolean? = null) {
+        val checked = enabled(key, default)
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox) {
                 flags[key] = it
-                prefs.edit { putBoolean(key, it) }
+                prefs.edit { putBoolean(settingKey(key), it) }
             },
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -132,17 +147,14 @@ internal fun Reader(
     }
     @Composable fun forms(area: String, token: Map<String, IntRange>? = null, reveal: Boolean = false) {
         val first = if (token == null || main in token) main else token.keys.firstOrNull { !it.startsWith("@") } ?: "text"
-        val ruby = area == "line" && first == "text" && enabled("ruby") && enabled("linereading") && line.canShowRuby()
+        val ruby = japanese && area == "line" && first == "text" && enabled("ruby") && line.canShowRuby() &&
+            line.forms["kana"]?.let { formEnabled(area, "kana", it) } == true
         for (key in (listOf(first) + line.forms.keys).distinct()) {
             if (ruby && key == "kana") continue
             val form = line.forms.getValue(key)
             if (key.startsWith("@") && key != translation || token != null && key !in token) continue
-            val aid = when {
-                key == translation -> "meaning"
-                form.latin -> "latin"
-                else -> "reading"
-            }
-            if (key != first && !enabled(area + aid) && !(reveal && key == translation)) continue
+            val visible = if (key == translation) enabled(area + "meaning") || reveal else formEnabled(area, key, form)
+            if (key != first && !visible) continue
             val text = token?.get(key)?.let { form.text.substring(it) } ?: form.text
             if (area == "line") {
                 val cue = speaking.cue
@@ -150,6 +162,7 @@ internal fun Reader(
                     line.highlight(cue.form, speaking.offset, key) else null
                 val size = when {
                     key == first -> mainSize.sp
+                    !japanese -> aidSize.sp
                     key == translation -> (aidSize * display.englishScale / 100f).sp
                     form.latin -> (aidSize * display.romajiScale / 100f).sp
                     else -> (aidSize * display.readingScale / 100f).sp
@@ -228,6 +241,7 @@ internal fun Reader(
         ) { StudySpeech.current?.seek(it * 100) }
         if (audio != null) StudySpeed(speed, locale) {
             speed = it
+            prefs.edit { putFloat(settingKey("speed"), it) }
             StudySpeech.speed = it
             StudySpeech.current?.rate(it)
         }
@@ -253,7 +267,7 @@ internal fun Reader(
         SecondaryButton(label(R.string.lib_display), { options = !options }, Modifier.weight(1f), selected = options)
     }
     if (detailsOpen) ReaderSentenceDetails(
-        model, line, language, meaning, explanationCache, translationVisible = Ri.display.englishShown && !hidden && enabled("linemeaning"),
+        model, line, language, meaning, explanationCache, translationVisible = (!japanese || Ri.display.englishShown) && !hidden && enabled("linemeaning"),
         onAddExample = onAddExample, onFindWord = onFindWord,
     ) {
         detailsOpen = false
@@ -274,22 +288,22 @@ internal fun Reader(
         }
         SliderRow(label(R.string.lib_original), mainSize, 16..48, 1, { "$it sp" }) {
             mainSize = it
-            prefs.edit { putInt("mainSize", it) }
+            prefs.edit { putInt(settingKey("mainSize"), it) }
         }
-        SliderRow(label(R.string.lib_reading), aidSize, 14..40, 1, { "$it sp" }) {
+        if (line.forms.size > 1) SliderRow(label(R.string.lib_reading), aidSize, 14..40, 1, { "$it sp" }) {
             aidSize = it
-            prefs.edit { putInt("aidSize", it) }
+            prefs.edit { putInt(settingKey("aidSize"), it) }
         }
         toggle("highlight", label(R.string.lib_highlight))
         if (line.spans.size > 1) {
             toggle("spacing", label(R.string.lib_spacing))
             toggle("markers", label(R.string.lib_markers))
         }
-        if (main == "text" && line.canShowRuby()) toggle("ruby", label(R.string.lib_ruby))
+        if (japanese && main == "text" && line.canShowRuby()) toggle("ruby", label(R.string.lib_ruby))
+        val aids = line.forms.filterKeys { it != main && !it.startsWith('@') }
         for (area in listOf("line", "word", "sentence")) {
             Text(label(when(area) { "word" -> R.string.lib_word; "line" -> R.string.lib_line; else -> R.string.lib_sentence }))
-            if (line.forms.any { (k,v) -> k != main && !k.startsWith("@") && !v.latin }) toggle(area+"reading", label(R.string.lib_reading))
-            if (line.forms.any { (k,v) -> k != main && v.latin }) toggle(area+"latin", label(R.string.lib_latin))
+            aids.forEach { (key, form) -> toggle(formKey(area, key), form.name, legacyAid(area, form)) }
             if (translation in line.forms) toggle(area+"meaning", label(R.string.lib_mean) + " · " + meaningName)
         }
     }
