@@ -186,6 +186,35 @@ class LessonEngineTest {
         rig.engine.pause()
     }
 
+    @Test fun refreshingAtZeroOffsetReplacesThePreparedTitleBeforeItPlays() = runTest {
+        val walk = guided.copy(announce = true)
+        val r = route(walk, scope = WalkScope.ISLAND)
+        val island = r.islands.single()
+        val rig = Rig(this, walk, r)
+        rig.load(play = false)
+        advanceTimeBy(500); runCurrent()
+        // Select the prepared title without letting any of it play.
+        rig.engine.play()
+        rig.engine.pause()
+        val prepared = rig.sink.currentItem
+        assertNotNull(prepared)
+        assertEquals(Phase.TITLE, rig.engine.state.value.clip?.phase)
+        assertEquals(0L, rig.engine.positionInItemMs())
+
+        val renamed = island.copy(name = "Morning walk")
+        val section = r.sections.getValue(island.id).copy(island = renamed)
+        rig.engine.refreshRoute(r.copy(islands = listOf(renamed), sections = mapOf(island.id to section), root = renamed))
+        assertEquals(EngineStatus.PAUSED, rig.engine.state.value.status)
+        assertEquals(ClipPlanner.title(renamed), rig.engine.state.value.clip?.text)
+
+        rig.engine.play()
+        advanceTimeBy(51); runCurrent()
+        assertEquals(ClipPlanner.title(renamed), rig.engine.state.value.clip?.text)
+        assertTrue(rig.sink.currentItem != null && rig.sink.currentItem != prepared)
+        assertTrue(rig.rec.heard.isEmpty())
+        rig.engine.pause()
+    }
+
     @Test fun skipDuringFinalSilenceMovesToTheNextLineWithoutDuplicateCredit() = runTest {
         val r = route(guided)
         val rig = Rig(this, guided, r)
