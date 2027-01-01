@@ -1,0 +1,66 @@
+{
+  "colors": {
+    "light": {
+      "textPrimary": "#102D35",
+      "textSecondary": "#315057",
+      "surface2": "#EFFAF8",
+      "borderSubtle": "#CBDFDD",
+      "primary": "#00624D",
+      "onPrimary": "#FFFFFF",
+      "green": "#00624D",
+      "greenContainer": "#C4F5D8",
+      "blue": "#1854AB",
+      "blueContainer": "#DCEBFF",
+      "violet": "#6840AE",
+      "violetContainer": "#EDE3FF",
+      "amber": "#8A4200",
+      "amberContainer": "#FFE5AA",
+      "pink": "#A7255B",
+      "pinkContainer": "#FFDEEB"
+    },
+    "dark": {
+      "textPrimary": "#F3FAF7",
+      "textSecondary": "#C3DCD6",
+      "surface2": "#1A3737",
+      "borderSubtle": "#496867",
+      "primary": "#64E8B6",
+      "onPrimary": "#06291E",
+      "green": "#64E8B6",
+      "greenContainer": "#0B4339",
+      "blue": "#96C9FF",
+      "blueContainer": "#1B3049",
+      "violet": "#D0B3FF",
+      "violetContainer": "#34274B",
+      "amber": "#FFBF75",
+      "amberContainer": "#45311B",
+      "pink": "#FFA1C7",
+      "pinkContainer": "#472131"
+    }
+  },
+  "spacing": {
+    "sm": 8
+  },
+  "rounded": {
+    "md": 12
+  },
+  "web": {
+    "colors": {
+      "light": {
+        "textPrimary": "#21352D",
+        "textSecondary": "#52675E",
+        "surface2": "#EDF1E9",
+        "borderSubtle": "#D4DED2",
+        "primary": "#426B3E"
+      },
+      "dark": {
+        "textPrimary": "#EDF0E5",
+        "textSecondary": "#A0B1B1",
+        "surface2": "#1B2A30",
+        "borderSubtle": "#2C3B40",
+        "primary": "#BAD6A8",
+        "onPrimary": "#1C3225"
+      }
+    },
+    "actionRadius": 8
+  }
+}
