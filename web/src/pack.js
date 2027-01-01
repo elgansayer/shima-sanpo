@@ -73,7 +73,8 @@
 
   /** The origin and context kept on a personal sentence, or undefined. Used by backup validation too. */
   function cleanOrigin(o) {
-    return isObject(o) && APP_ID.test(o.app) && ID.test(o.id) ? {app:o.app, id:o.id} : undefined;
+    return isObject(o) && typeof o.app === 'string' && APP_ID.test(o.app) &&
+      typeof o.id === 'string' && ID.test(o.id) ? {app:o.app, id:o.id} : undefined;
   }
   function cleanContext(c) {
     if (!isObject(c)) return undefined;
@@ -172,10 +173,42 @@
   }
 
   // Import: islands become personal islands. Matching islands and lines are updated, never removed.
-  function islandIdFor(packAppId, id, builtinIslandIds) {
-    let out = (packAppId === APP.id ? id : packAppId + '-' + id).slice(0, 90);
-    if (builtinIslandIds.has(out) || out === 'saved') out = ('my-' + out).slice(0, 90);
-    return out;
+  const originKey = ({app, id}) => app + ':' + id;
+  const itemOrigin = (it, app) => cleanOrigin(it.origin) || {app, id:it.id};
+  const sentenceOrigin = s => cleanOrigin(s.origin) || {app:APP.id, id:s.id};
+  function islandIdFor(source, items, islands, sentences, builtinIslandIds) {
+    const own = source.app === APP.id;
+    const reserved = id => id === 'saved' || builtinIslandIds.has(id);
+    const known = islands.find(i => i.packSource?.app === source.app && i.packSource.id === source.id);
+    if (known) return known.id;
+
+    const origins = new Set(items.map(it => originKey(itemOrigin(it, source.app))));
+    const wasImportedFrom = (islandId, app) => sentences.some(s =>
+      s.islandId === islandId && s.origin?.app === app && origins.has(originKey(s.origin))
+    );
+    if (own && ISLAND_ID.test(source.id) && !reserved(source.id)) {
+      const local = islands.find(i => i.id === source.id);
+      if (local && !local.packSource && source.id.length < 90) return local.id;
+      if (local) {
+        // A native re-export retains both the local sentence ID and its original provenance.
+        const reexported = new Map(items.filter(it => cleanOrigin(it.origin)).map(it => [it.id, originKey(it.origin)]));
+        if (sentences.some(s => s.islandId === local.id && cleanOrigin(s.origin) &&
+          reexported.get(s.id) === originKey(s.origin))) return local.id;
+      }
+    }
+
+    let base = (own ? source.id : source.app + '-' + source.id).slice(0, 90);
+    if (reserved(base)) base = ('my-' + base).slice(0, 90);
+    const previous = islands.find(i => i.id === base);
+    // Older imports saved line provenance but did not save the island's source ID.
+    if (previous && !previous.packSource && base.length < 90 && wasImportedFrom(base, source.app)) return base;
+    const taken = new Set(islands.map(i => i.id));
+    if (!taken.has(base) && !reserved(base)) return base;
+    for (let n = 2; ; n++) {
+      const suffix = '-' + n;
+      const candidate = base.slice(0, 90 - suffix.length) + suffix;
+      if (!taken.has(candidate) && !reserved(candidate)) return candidate;
+    }
   }
   function sentenceIdFor(itemId, islandId, keep, taken) {
     const free = id => SENTENCE_ID.test(id) && !taken.has(id);
@@ -200,7 +233,8 @@
     let added = 0, updated = 0, lines = 0;
     const own = pack.app.id === APP.id;
     for (const src of pack.islands) {
-      const islandId = islandIdFor(pack.app.id, src.id, builtinIslandIds);
+      const source = {app:pack.app.id, id:src.id};
+      const islandId = islandIdFor(source, src.items, islands, sentences, builtinIslandIds);
       const name = [src.name, src.kana, pack.app.name + ' island'].map(v => visible(v, 120)).find(Boolean) || 'Imported island';
       const rows = [];
       for (const it of src.items) {
@@ -210,12 +244,21 @@
         try { rows.push({it, english, ...RIBuilder.splitKana(it.kana)}); } catch { skipped.push(`${label} is not written in plain kana.`); }
       }
       const taken = new Set(builtinSentenceIds);
-      for (const s of sentences) if (s.islandId !== islandId) taken.add(s.id);
+      const existingLines = new Map();
+      for (const s of sentences) {
+        taken.add(s.id);
+        if (s.islandId !== islandId) continue;
+        const key = originKey(sentenceOrigin(s));
+        if (!existingLines.has(key)) existingLines.set(key, []);
+        existingLines.get(key).push(s.id);
+      }
       const gaps = RIBuilder.practice(rows);
       const made = [];
       rows.forEach((row, i) => {
         const {it} = row;
-        const id = sentenceIdFor(it.id, islandId, own && islandId === src.id, taken);
+        const origin = itemOrigin(it, source.app);
+        const matches = existingLines.get(originKey(origin));
+        const id = matches?.[0] ?? sentenceIdFor(it.id, islandId, own && islandId === src.id, taken);
         const tokens = RIBuilder.makeTokens(row, romanise);
         const given = Array.isArray(it.tokens) && it.tokens.length === tokens.length && it.tokens.every((t, j) => t.kana === tokens[j].kana) ? it.tokens : null;
         const ours = isObject(it.extra?.[APP.id]) ? it.extra[APP.id] : {};
@@ -234,7 +277,6 @@
           && Array.isArray(ours.distractors) && ours.distractors.length && ours.distractors.every(x => str(x, 250) && KANA.test(x));
         const text = str(it.text) && nonEmpty(it.text) && !UNSAFE.test(it.text) ? it.text : row.parts.join('') + row.end;
         const level = LEVELS.includes(it.level) ? it.level : LEVELS.includes(src.level) ? src.level : 'N5';
-        const origin = it.origin || {app:pack.app.id, id:it.id};
         const sentence = {id, islandId, level, english:row.english, ttsText:text, tokens,
           blankIndex:ownGap ? ours.blankIndex : gaps[i].blankIndex, distractors:ownGap ? ours.distractors : gaps[i].distractors,
           patternNote:visible(it.note, 1000) || RIBuilder.NOTE};
@@ -243,6 +285,7 @@
         try {
           made.push(validateSentence(sentence, new Set([islandId])));
           taken.add(id);
+          matches?.shift();
         } catch (error) {
           skipped.push(`${name}: “${row.english}” did not pass this app’s checks. ${error.message || ''}`.trim());
         }
@@ -252,6 +295,7 @@
       // Keep a local choice on re-import, as on Android.
       const color = src.extra?.[APP.id]?.color;
       const island = {...(existing >= 0 ? islands[existing] : {icon:'leaf', color:isColour(color) ? color : '#9dbb8d'}), id:islandId, name,
+        packSource:cleanOrigin(islands[existing]?.packSource) || source,
         kana:typeof src.kana === 'string' && KANA.test(src.kana) ? src.kana : 'わたしの しま',
         description:visible(src.description, 300) || made[0].english.slice(0, 150), track:'personal',
         level:LEVELS.includes(src.level) ? src.level : 'Mixed'};
