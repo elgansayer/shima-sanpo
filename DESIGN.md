@@ -139,7 +139,7 @@ components:
 
 Shima Sanpo is a language learning app for a walk. It opens into a multilingual library, with an extended Japanese course for listening, study and review. A learner with one hand free should recognise their conversation, start it and find their place again after an interruption. Give the next sentence the most space. Let a bright island postcard welcome them and a small otter mark their progress.
 
-Start with [the library](android/docs/DESIGN-LIBRARY.md), [Islands](android/docs/images/walk-home.png), [the player](android/docs/images/walk-player.png) and [a completed review](android/docs/images/review-finish.png). These rules describe the native Android app. The version 8 website remains a reference.
+Start with [the library](android/docs/DESIGN-LIBRARY.md), [Islands](android/docs/images/walk-home.png), [the player](android/docs/images/walk-player.png) and [a completed review](android/docs/images/review-finish.png). The current web and Android interfaces share the [cross-platform component guide](docs/learning-interface.md). The [language app survey](docs/language-apps.md) records the comparisons that informed the common learning flow.
 
 ## Colors
 
@@ -183,7 +183,7 @@ Change the action, accessible name and written answer immediately. Let the icon 
 
 ## Voice & Content Strategy
 
-Use sentence case and the learner’s next verb. A new library offers **Choose a language** and **Find courses**. A returning learner sees the name of an island they can open. Name languages in the interface language and include their own names in search. Keep menu language, study language and meanings independent.
+Use sentence case and the learner’s next verb. A fresh installation asks for a learning language once. A returning learner sees the name of an island they can open and their saved place. Name languages in the interface language and include their own names in search. Keep learning language, meanings and app language independent. Put later changes in Settings.
 
 In the Japanese course, start with **Start listening**. Use **Resume audio** only for a paused lesson. An unavailable voice needs **Read island** and **Audio help**. Say **N5 · Lines 3–4** when those lines will open. Prefer a specific next step to praise or a technical status.
 

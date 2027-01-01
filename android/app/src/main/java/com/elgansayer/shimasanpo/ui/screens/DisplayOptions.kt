@@ -254,7 +254,7 @@ private fun JapaneseOptions(model: AppModel, s: UserState) {
 
 /** Every colour theme, each drawn in its own colours. The chosen one also has a tick and a thicker edge. */
 @Composable
-private fun ColourOptions(model: AppModel, s: UserState) {
+internal fun ColourOptions(model: AppModel, s: UserState, sample: String = "あ", localize: Boolean = false) {
     val native by model.native.collectAsStateWithLifecycle()
     val t = Ri.c
     val mode = ThemeMode.of(native.themeMode, s.setting("dark")?.booleanOrNull)
@@ -274,10 +274,11 @@ private fun ColourOptions(model: AppModel, s: UserState) {
                     .padding(horizontal = Space.card, vertical = Space.md),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
             ) {
-                Text("あ", Modifier.clip(Radius.sm).background(c.primaryContainer).padding(horizontal = Space.md, vertical = Space.xs).clearAndSetSemantics {}, style = MaterialTheme.typography.headlineSmall, color = c.onPrimaryContainer)
+                Text(sample, Modifier.clip(Radius.sm).background(c.primaryContainer).padding(horizontal = Space.md, vertical = Space.xs).clearAndSetSemantics {}, style = MaterialTheme.typography.headlineSmall, color = c.onPrimaryContainer)
                 Column(Modifier.weight(1f)) {
-                    Text(m.label, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                    Text(m.help, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                    val label = if (localize) androidx.compose.ui.res.stringResource(m.libraryLabel) else m.label
+                    Text(label, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                    if (!localize) Text(m.help, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
                 }
                 if (on) Icon(Icons.Filled.Check, null, Modifier.size(28.dp), tint = c.primary)
             }
@@ -323,4 +324,14 @@ internal fun displaySummary(group: DisplayGroup, s: UserState, native: NativeSet
         )
         DisplayGroup.COLOURS -> listOf(ThemeMode.of(native.themeMode, s.setting("dark")?.booleanOrNull).label)
     }.joinToString(" · ")
+}
+
+private val ThemeMode.libraryLabel: Int get() = when (this) {
+    ThemeMode.SYSTEM -> com.elgansayer.shimasanpo.R.string.lib_theme_system
+    ThemeMode.LIGHT -> com.elgansayer.shimasanpo.R.string.lib_theme_light
+    ThemeMode.DARK -> com.elgansayer.shimasanpo.R.string.lib_theme_dark
+    ThemeMode.PAPER -> com.elgansayer.shimasanpo.R.string.lib_theme_paper
+    ThemeMode.BLACK -> com.elgansayer.shimasanpo.R.string.lib_theme_black
+    ThemeMode.YELLOW -> com.elgansayer.shimasanpo.R.string.lib_theme_yellow
+    ThemeMode.CREAM -> com.elgansayer.shimasanpo.R.string.lib_theme_cream
 }

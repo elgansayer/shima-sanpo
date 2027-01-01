@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const read = name => fs.readFileSync(path.join(root,name),'utf8');
 let html = read('src/page.html');
-const css = ['style','builder','journey','academy','kanji','library','library-detail','language-chooser','course'].map(n=>read('src/'+n+'.css')).join('\n');
+const css = ['style','builder','journey','academy','kanji','library','library-detail','language-chooser','course','learning-shell','learning-pages','learning-settings','learning-reader'].map(n=>read('src/'+n+'.css')).join('\n');
 html = html.replace('@@STYLE@@', () => '<style>\n'+css+'\n</style>');
 const [fields,...rows] = read('locales/interface.txt').trim().split('\n').map(line=>line.split('|'));
 const locales = Object.fromEntries(rows.map(row=>{
@@ -17,7 +17,11 @@ const locales = Object.fromEntries(rows.map(row=>{
 }));
 // The Japanese course uses the same local sources as the Android data exporter.
 const dist = path.join(root,'dist');
-const assets = ['icon.png','island_day.webp','island_night.webp','otter_boat.webp','otter_book.webp'];
+const assets = [
+  'icon.png','island_day.webp','island_night.webp','otter_boat.webp','otter_book.webp',
+  'nunito-latin.woff2','nunito-latin-ext.woff2','nunito-cyrillic.woff2','nunito-cyrillic-ext.woff2',
+  'nunito-vietnamese.woff2','nunito-OFL.txt'
+];
 const dictionarySource = path.resolve(root,'..','dictionary');
 const dictionaryShell = ['manifest.json','ja-teaching.json','packs/index.json','packs/ja-jmdict-common.jsonl.gz'];
 const bundledCourse = [read('src/data.js'),courseScript(),paperScript(),read('src/characters.js')].join('\n;\n');
@@ -27,11 +31,11 @@ const courseUrl = './course/ja.js?v='+courseVersion;
 const romanizer = read('curriculum.mjs').match(/const syllables =[\s\S]*?function romanise[\s\S]*?\n}/)[0];
 const code = [];
 html = html.replace(/@@([A-Z]+)@@/g,(_,name)=>{
-  if (!['DATA','BOOK','PAPERS','CHARACTERS','PACK','PROGRESS','SENTENCEANALYSIS','ENGINE'].includes(name)) code.push(read('src/'+name.toLowerCase()+'.js'));
+  if (!['DATA','BOOK','PAPERS','CHARACTERS','PACK','PROGRESS','SENTENCEANALYSIS','ENGINE','ART'].includes(name)) code.push(read('src/'+name.toLowerCase()+'.js'));
   return '';
 });
 const script = [
-  read('src/pack.js'),read('src/progress.js'),read('src/sentenceanalysis.js'),read('src/engine.js'),
+  read('src/pack.js'),read('src/progress.js'),read('src/sentenceanalysis.js'),read('src/engine.js'),read('src/art.js'),
   'window.openJapanese = function(data){',
   'for(const k of ["RI_DATA","RI_BOOK","RI_WORDS","RI_PAPERS","RI_CHARACTERS","RI_EXTRA_WORDS"]) window[k]=data[k];',
   romanizer,'window.RIRomanise=romanise;', ...code, '};',

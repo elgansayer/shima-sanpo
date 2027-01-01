@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -52,25 +51,28 @@ class LanguageOnboardingTest {
             rule.waitUntil(15_000) { rule.onAllNodesWithText("Chinese greetings fixture").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithText("Japanese course").assertDoesNotExist()
 
-            rule.onNodeWithText("Chinese greetings fixture").performClick()
+            rule.onNodeWithText("Continue lesson").performClick()
             rule.onNodeWithText("Nǐ hǎo!").assertExists()
             rule.onNodeWithText("ㄋㄧˇ ㄏㄠˇ！").assertExists()
             rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
 
-            rule.onNodeWithContentDescription("Library settings").performClick()
-            rule.onNodeWithText("Pinyin · Zhuyin").performScrollTo().assertExists()
+            rule.onNodeWithText("Settings").performClick()
+            rule.onNodeWithText("Reading and appearance").performScrollTo().performClick()
+            rule.onNodeWithText("Pinyin").performScrollTo().assertExists()
+            rule.onNodeWithText("Zhuyin").performScrollTo().assertExists()
             rule.onNodeWithText("Japanese writing", substring = true).assertDoesNotExist()
+            rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
             rule.onNodeWithText("Learning language").performClick()
             rule.onNode(hasSetTextAction()).performTextReplacement("ja")
             rule.onNodeWithText("Japanese", substring = false).performClick()
             assertEquals("ja", prefs.getString("learn", null))
             rule.onNodeWithText("Chinese greetings fixture").assertDoesNotExist()
-
-            rule.onNodeWithText("Learning language").performClick()
+            rule.waitFor("Change learning language")
+            rule.onNodeWithText("Change learning language").performClick()
             rule.onNode(hasSetTextAction()).performTextReplacement("zh")
             rule.onNodeWithText("Chinese", substring = false).performClick()
             assertEquals("zh", prefs.getString("learn", null))
-            rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+            rule.onNodeWithText("Islands").performClick()
             rule.waitUntil(15_000) { rule.onAllNodesWithText("Chinese greetings fixture").fetchSemanticsNodes().isNotEmpty() }
         } finally {
             prefs.edit { previous.forEach { (key, value) -> putString(key, value) } }

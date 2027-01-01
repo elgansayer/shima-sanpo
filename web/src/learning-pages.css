@@ -1,0 +1,319 @@
+#library .ri-learning-language {
+  max-width: 45%;
+  padding: .4rem .7rem;
+  border-radius: .7rem;
+  background: var(--panel-soft);
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#library :is(.ri-learning-page, .ri-learning-settings) {
+  width: min(100%, 55rem);
+  margin-inline: auto;
+  padding-block: clamp(1.25rem, 4vw, 2.65rem);
+}
+
+#library :is(.ri-learning-heading, .library-landing > h2, .ri-learning-page > h2, .ri-learning-settings > h2) {
+  margin: 0 0 .7rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.15rem, 4.7vw, 3.35rem);
+  font-weight: 830;
+  line-height: 1.04;
+  letter-spacing: -.03em;
+}
+
+#library .ri-learning-page > p { max-width: 64ch; color: var(--muted); }
+
+#library.ri-learning-shell .library-landing {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.1rem, 2.7vw, 1.85rem);
+  padding-block: clamp(1.1rem, 3.5vw, 2.35rem);
+}
+#library.ri-learning-shell .library-landing > h2 { margin-block-end: 0; }
+
+#library.ri-learning-shell .library-hero {
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  min-height: clamp(12.5rem, 27vw, 17.5rem);
+  border-radius: 1.1rem;
+  background: var(--panel);
+}
+#library.ri-learning-shell .library-hero-copy {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  grid-area: 1 / 2;
+  min-width: 0;
+  padding: clamp(1.1rem, 3vw, 2.35rem);
+}
+#library.ri-learning-shell .library-hero-copy :is(h2, h3) {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 4.15vw, 3.25rem);
+  font-weight: 850;
+  line-height: 1.05;
+  letter-spacing: -.03em;
+  margin-block: 0 .5rem;
+  text-wrap: balance;
+}
+#library.ri-learning-shell .library-hero-copy .library-course-note {
+  margin: 0;
+  font-size: .97rem;
+  color: var(--muted);
+}
+#library.ri-learning-shell .library-hero-actions { margin-block-start: 1rem; }
+#library.ri-learning-shell .library-hero-actions:empty { margin-block: 0; }
+#library.ri-learning-shell .library-hero-art {
+  grid-area: 1 / 1;
+  min-height: 0;
+  background-position: 77% center;
+}
+#library.ri-learning-shell .library-hero-art::after {
+  inline-size: clamp(4.75rem, 15vw, 10.2rem);
+  inset-inline-start: 12%;
+  inset-block-end: 5%;
+}
+
+#library :is(button, a)[data-review-due] {
+  background: var(--sand);
+  color: var(--gold);
+  border-color: var(--gold);
+  border-radius: .72rem;
+  font-weight: 700;
+}
+#library :is(button, a)[data-review-due]:hover { background: var(--accent-soft); color: var(--accent); }
+
+#library :is(.ri-learning-trail, .ri-learning-list) {
+  display: grid;
+  align-content: start;
+  gap: 0;
+}
+#library :is(.ri-learning-trail, .ri-learning-list) > h2 { margin-block: .28rem .55rem; }
+#library .ri-learning-list { margin-block: 1rem; }
+
+#library .ri-learning-row {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .25rem .7rem;
+  align-items: center;
+  padding: .6rem 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+#library .ri-learning-row :is(h3, p) { margin-block: 0 .15rem; }
+#library .ri-learning-row p { color: var(--muted); }
+#library .ri-learning-row > :is(button, a):first-of-type { justify-self: start; }
+#library .ri-learning-row > p { grid-column: 1; }
+
+#library .ri-learning-trail {
+  --trail-offset: 1.01rem;
+  --trail-marker-size: 1.9rem;
+}
+#library .ri-learning-trail .ri-learning-row {
+  position: relative;
+  min-height: 4.2rem;
+  padding-inline-start: 2.8rem;
+}
+#library .ri-learning-trail .ri-learning-row:has(+ .ri-learning-row)::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset-inline-start: var(--trail-offset);
+  inset-block: 2.35rem -.6rem;
+  border-inline-start: 2px dashed var(--trail);
+  pointer-events: none;
+}
+#library .ri-learning-trail-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  inset-inline-start: .15rem;
+  inset-block-start: .65rem;
+  width: var(--trail-marker-size);
+  height: var(--trail-marker-size);
+  border-radius: 56% 44% 48% 52%;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+#library .ri-learning-trail .ri-learning-row:nth-of-type(2n) .ri-learning-trail-marker {
+  color: var(--gold);
+  background: var(--sand);
+}
+#library .ri-learning-trail .ri-learning-row > button:first-of-type {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: .2rem .2rem .15rem 0;
+  color: var(--text);
+  font-size: 1.05rem;
+  grid-column: 1;
+  grid-row: 1;
+}
+#library .ri-learning-trail .ri-learning-row > button:first-of-type:hover {
+  text-decoration: underline;
+  text-underline-offset: .2rem;
+  color: var(--accent);
+}
+#library .ri-learning-trail .ri-learning-row > button:not(:first-of-type) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: 2.75rem;
+  font-size: .8rem;
+  border-color: var(--border);
+}
+
+#library .ri-learning-main .library-catalog {
+  display: grid;
+  gap: .25rem;
+}
+#library .ri-learning-main .library-catalog[hidden] { display: none; }
+#library .ri-learning-main .library-catalog > article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .2rem .8rem;
+  margin: 0;
+  padding: .7rem 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+#library .ri-learning-main .library-catalog :is(h3, p) { margin: 0; }
+#library .ri-learning-main .library-catalog p { grid-column: 1; color: var(--muted); }
+#library .ri-learning-main .library-catalog button { grid-column: 2; grid-row: 1 / span 2; }
+
+#library .ri-learning-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 1.3rem;
+  margin-block: 1rem;
+  padding: .9rem 1rem;
+  border-radius: .9rem;
+  background: var(--panel-soft);
+}
+#library .ri-learning-stats strong {
+  display: block;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  font-weight: 830;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 680px) {
+  #library.ri-learning-shell .library-hero { grid-template-columns: minmax(0,1fr); }
+  #library.ri-learning-shell .library-hero-art {
+    grid-area: 1 / 1;
+    min-height: 7rem;
+    aspect-ratio: 2.6 / 1;
+    background-position: 74% 61%;
+  }
+  #library.ri-learning-shell .library-hero-copy { grid-area: 2 / 1; }
+  #library.ri-learning-shell .library-hero-art::after { inline-size: 22%; }
+  #library .ri-learning-main .library-catalog > article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .3rem;
+  }
+  #library .ri-learning-main .library-catalog button { grid-area: auto; justify-self: start; }
+}
+
+#library dl.ri-learning-stats {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: .5rem 1.2rem;
+  align-items: baseline;
+}
+#library dl.ri-learning-stats dd {
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 810;
+  font-variant-numeric: tabular-nums;
+}
+#library .ri-learning-main .library-catalog .ri-learning-download-card {
+  position: relative;
+  min-height: 4.5rem;
+  padding-inline-start: 2.8rem;
+}
+#library .ri-learning-download-card .ri-learning-trail-marker {
+  inset-block-start: .85rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  background: var(--sand);
+  color: var(--gold);
+}
+#library .ri-learning-main .library-catalog .ri-learning-download-card button {
+  border-color: color-mix(in srgb, var(--gold) 64%, var(--border));
+  color: var(--gold);
+  background: var(--sand);
+}
+#library .ri-learning-main .library-catalog .ri-learning-download-card button:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+#library .ri-learning-line-trail {
+  --route-line: color-mix(in srgb, var(--trail) 78%, transparent);
+  display: grid;
+  gap: .15rem;
+}
+#library .ri-learning-line-item {
+  position: relative;
+  min-height: 3.65rem;
+  border-bottom: 1px solid var(--border);
+  padding: .3rem .25rem .3rem 2.5rem;
+}
+[dir="rtl"] #library .ri-learning-line-item {
+  padding: .3rem 2.5rem .3rem .25rem;
+}
+#library .ri-learning-line-item:has(+ .ri-learning-line-item)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: .86rem;
+  inset-block: 1.75rem -.58rem;
+  border-inline-start: 2px dashed var(--route-line);
+  pointer-events: none;
+}
+#library .ri-learning-line-item .ri-learning-trail-marker {
+  inset-inline-start: .05rem;
+  inset-block-start: .75rem;
+  --trail-marker-size: 1.72rem;
+  color: var(--gold);
+  background: var(--sand);
+}
+#library .ri-learning-line-item[data-line-status="current"] .ri-learning-trail-marker {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+#library .ri-learning-line-item [lang] { color: var(--text); }
+
+
+#library .ri-learning-line-trail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#library .ri-learning-line-item,
+[dir="rtl"] #library .ri-learning-line-item { padding: .2rem 0; }
+#library .ri-learning-line-item button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  min-height: 3.15rem;
+  padding: .5rem .65rem;
+  padding-inline-start: 2.5rem;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+#library .ri-learning-line-item button[aria-current="step"] { background: var(--accent-soft); }
+#library .ri-learning-line-item button:hover { background: var(--panel-soft); }

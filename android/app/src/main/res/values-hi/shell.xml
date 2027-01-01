@@ -1,0 +1,34 @@
+<resources>
+    <string name="lib_islands">द्वीप</string>
+    <string name="lib_study">अध्ययन</string>
+    <string name="lib_settings">सेटिंग्स</string>
+    <string name="lib_language">भाषा</string>
+    <string name="lib_reading_appearance">पठन और रूप</string>
+    <string name="lib_playback_voices">प्लेबैक और आवाज़ें</string>
+    <string name="lib_practice">अभ्यास</string>
+    <string name="lib_offline_downloads">डाउनलोड</string>
+    <string name="lib_your_data">आपका डेटा</string>
+    <string name="lib_due_review">समीक्षा बाकी</string>
+    <string name="lib_continue_lesson">पाठ जारी रखें</string>
+    <string name="lib_lesson_position">पंक्ति %1$d / %2$d</string>
+    <string name="lib_ai_translation">एआई और अनुवाद</string>
+    <string name="lib_bold">मोटा पाठ</string>
+    <string name="lib_meaning_then_study">पहले अर्थ, फिर मूल</string>
+    <string name="lib_no_islands">अभी कोई द्वीप सहेजा नहीं गया</string>
+    <string name="lib_original_only">केवल मूल</string>
+    <string name="lib_privacy">गोपनीयता नीति</string>
+    <string name="lib_review_audio">उत्तर दिखाने के बाद ऑडियो चलाएँ</string>
+    <string name="lib_routine">चलाने का क्रम</string>
+    <string name="lib_study_then_meaning">पहले मूल, फिर अर्थ</string>
+    <string name="lib_text_size">पाठ का आकार</string>
+    <string name="lib_theme_black">काले पर सफ़ेद</string>
+    <string name="lib_theme_cream">क्रीम</string>
+    <string name="lib_theme_dark">गहरा</string>
+    <string name="lib_theme_light">हल्का</string>
+    <string name="lib_theme_paper">सफ़ेद पर काला</string>
+    <string name="lib_theme_system">सिस्टम</string>
+    <string name="lib_theme_yellow">काले पर पीला</string>
+    <string name="lib_daily_reminder">दैनिक अनुस्मारक</string>
+    <string name="lib_remind">मुझे अभ्यास की याद दिलाएँ</string>
+    <string name="lib_reminder_time">अनुस्मारक का समय</string>
+</resources>

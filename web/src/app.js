@@ -775,7 +775,7 @@
     </section>`;
   }
   function settingsPage(){
-    return `<section class="ri-course-home ri-course-settings"><h1>Settings</h1>${settingsContent()}</section>`;
+    return `<section class="ri-course-home ri-course-settings"><h1>${esc(window.RINavigationLabel?.('settings')||'Settings')}</h1><div data-shared-learning-settings></div>${settingsContent()}</section>`;
   }
   function legacyScreen(){
     const stop='<button class="btn primary" hidden id="course-stop" data-action="course-stop">Stop audio</button>';
@@ -794,14 +794,15 @@
   }
   function render(){
     if(courseVisible){
-      document.body.dataset.theme=S.settings.dark?'dark':'light';
+      if(window.RIApplyAppearance)window.RIApplyAppearance(S.settings.dark);
+      else document.body.dataset.theme=S.settings.dark?'dark':'light';
       document.body.classList.toggle('focus',ui.focus);
     }
     document.documentElement.style.setProperty('--kana-size',S.settings.fontSize+'px');
     const player=!coursePage&&S.tab==='walk';
     const active=selectedCourseTab();
     app.dataset.riCourseScreen=player?'player':active;
-    const nav=player||ui.focus?'':`<nav class="ri-course-nav" aria-label="Course navigation">${navItems.map(([id,label,art])=>`<button data-action="nav-course" data-page="${id}" ${id===active?'aria-current="page"':''}>${icon(art,20)}<span>${label}</span></button>`).join('')}</nav>`;
+    const nav=player||ui.focus?'':`<nav class="ri-course-nav" aria-label="Course navigation">${navItems.map(([id,label,art])=>`<button data-action="nav-course" data-page="${id}" ${id===active?'aria-current="page"':''}>${icon(art,20)}<span>${esc(window.RINavigationLabel?.(id)||label)}</span></button>`).join('')}</nav>`;
     const content=({islands:islandsHome,study:studyHome,review:reviewHome,settings:settingsPage})[coursePage]?.()||legacyScreen();
     const footer=player||ui.focus?'':`<footer class="bottom-note"><span id="save-status">${saveStatusText()}</span><span id="audio-status" aria-live="polite">${esc(audioStatus)}</span></footer>`;
     const options=app.querySelector('.ri-course-audio-options');
@@ -810,7 +811,6 @@
       ${player||ui.focus?'':`<header class="ri-course-top">
         <div class="ri-course-entry-actions">
           <button class="btn" data-action="show-library">${icon('arrow-left',18)} Library</button>
-          <button class="btn" data-action="change-study-language">Change language</button>
         </div>
         <div class="ri-course-brand"><span>Shima Sanpo</span><span class="ri-course-brand-label">Japanese course</span></div>
         <button class="btn icon" data-action="focus" title="Focus mode (F)" aria-label="Enter focus mode">${icon('focus',17)}</button>
@@ -819,6 +819,8 @@
       ${nav}<main class="shell" id="main" tabindex="-1">${content}${footer}</main>`;
     const newOptions=app.querySelector('.ri-course-audio-options');
     if(newOptions)newOptions.open=walkOptionsOpen;
+    const sharedSettings=app.querySelector('[data-shared-learning-settings]');
+    if(sharedSettings)window.RIMountSharedSettings?.(sharedSettings);
     renderOverlay();
     updateTransport();
     syncBackgroundUI();
@@ -866,6 +868,8 @@
     document.body.dataset.riView='library';
     window.dispatchEvent(new CustomEvent('ri:show-library',{detail:{mode}}));
   }
+  window.RIShowLibrary=showLibrary;
+  window.RIRenderCourse=render;
   window.RIShowCourse=(mode='islands',{play=false}={})=>{
     if(window.RICanOpenJapanese&&!window.RICanOpenJapanese())return;
     revealCourse();
@@ -1174,6 +1178,7 @@
       const k=el.dataset.setting,oldFocus=k,scroll=$('.drawer')?.scrollTop||0;
       const numeric=['fontSize','speed','shadowReps','shadowGap','handsFreeGap','handsFreeJpReps','dailyGoal'];
       S.settings[k]=el.type==='checkbox'?el.checked:numeric.includes(k)?Number(el.value):el.value;
+      if(k==='dark')window.RISetAppearance?.(S.settings.dark?'dark':'light');
       if(['provider','speed','shadowReps','shadowGap','handsFreeGap','handsFreeJpReps','deckFocus','levelFilter','sessionSize','inputOnly'].includes(k))stopRun();
       if(S.tab==='walk'&&['provider','speed','shadowReps','shadowGap','handsFreeGap','handsFreeJpReps'].includes(k))forgetTrack();
       if(k==='provider'){ui.localSpeakers=[];background.clear();}

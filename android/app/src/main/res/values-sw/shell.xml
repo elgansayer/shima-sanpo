@@ -1,0 +1,34 @@
+<resources>
+    <string name="lib_islands">Visiwa</string>
+    <string name="lib_study">Soma</string>
+    <string name="lib_settings">Mipangilio</string>
+    <string name="lib_language">Lugha</string>
+    <string name="lib_reading_appearance">Usomaji na mwonekano</string>
+    <string name="lib_playback_voices">Uchezaji na sauti</string>
+    <string name="lib_practice">Mazoezi</string>
+    <string name="lib_offline_downloads">Vipakuliwa</string>
+    <string name="lib_your_data">Data yako</string>
+    <string name="lib_due_review">Zinahitaji marudio</string>
+    <string name="lib_continue_lesson">Endelea na somo</string>
+    <string name="lib_lesson_position">Mstari %1$d / %2$d</string>
+    <string name="lib_ai_translation">AI na tafsiri</string>
+    <string name="lib_bold">Maandishi mazito</string>
+    <string name="lib_meaning_then_study">Maana kwanza, kisha asili</string>
+    <string name="lib_no_islands">Bado hujahifadhi visiwa</string>
+    <string name="lib_original_only">Maandishi asili pekee</string>
+    <string name="lib_privacy">Sera ya faragha</string>
+    <string name="lib_review_audio">Cheza sauti baada ya kuonyesha jibu</string>
+    <string name="lib_routine">Mpangilio wa kucheza</string>
+    <string name="lib_study_then_meaning">Asili kwanza, kisha maana</string>
+    <string name="lib_text_size">Ukubwa wa maandishi</string>
+    <string name="lib_theme_black">Nyeupe juu ya nyeusi</string>
+    <string name="lib_theme_cream">Krimu</string>
+    <string name="lib_theme_dark">Giza</string>
+    <string name="lib_theme_light">Mwanga</string>
+    <string name="lib_theme_paper">Nyeusi juu ya nyeupe</string>
+    <string name="lib_theme_system">Mfumo</string>
+    <string name="lib_theme_yellow">Njano juu ya nyeusi</string>
+    <string name="lib_daily_reminder">Kikumbusho cha kila siku</string>
+    <string name="lib_remind">Nikumbushe kufanya mazoezi</string>
+    <string name="lib_reminder_time">Wakati wa kikumbusho</string>
+</resources>

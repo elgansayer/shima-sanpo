@@ -1,4 +1,5 @@
 const root = document.querySelector('#library');
+let surface=root;
 const voices = window.speechSynthesis;
 const state = {reviews:new Map(),personal:[],personalKeys:new WeakMap(),courses:[],catalog:[],index:0,createOpen:false,readerMeaningLanguage:null,choosingLanguage:false,languageCandidate:''};
 let messages, notice, active, paused, generation = 0, voicePreviewGeneration = 0, voicePreviewUtterance = null;
@@ -17,6 +18,8 @@ let choosingInitialView=false;
 let courseLoadError;
 let catalogRequest;
 let catalogStatus='idle';
+const learningPages=[['islands','waves'],['create','plus'],['study','book'],['review','repeat'],['progress','check'],['settings','settings']];
+state.page='islands';
 function get(key,fallback='') {
   try { return localStorage.getItem('islands:'+key) ?? fallback; } catch { return fallback; }
 }
@@ -28,6 +31,7 @@ function selectedLanguage() { return get('learn'); }
 function inSelectedLanguage(code) { return Boolean(code&&selectedLanguage()&&baseLanguage(code)===baseLanguage(selectedLanguage())); }
 function selectedMeaning() { return get('mean:'+selectedLanguage(),get('mean','en')); }
 window.RICanOpenJapanese=()=>baseLanguage(selectedLanguage())==='ja';
+window.RINavigationLabel=key=>(locales[get('ui','en')]||locales.en)[key];
 function readDraft(language) {
   if(!language)return null;
   for(const key of [draftKey,draftKey+':'+language]) {
@@ -39,7 +43,9 @@ function readDraft(language) {
   return null;
 }
 function failure(e) {
-  notice.textContent = messages.error+' · '+e.name+' '+e.message;
+  const shared=document.body.dataset.riView==='course'?document.querySelector('[data-shared-settings-notice]'):null;
+  const output=shared||notice;
+  if(output)output.textContent=messages.error+' · '+e.name+' '+e.message;
 }
 function explanationKey(text,study,meaning,supplied='') {
   return JSON.stringify(['ai-explanation-v1',text,study,meaning,supplied,RISentenceAnalysis.version]);
@@ -106,24 +112,39 @@ function render() {
     document.documentElement.dir = ['ar','ur'].includes(ui)?'rtl':'ltr';
   }
   root.replaceChildren();
+  surface=root;
   root.dataset.ready=String(startupReady);
   root.dataset.studyLanguage=selectedLanguage();
+  const shell=Boolean(selectedLanguage()&&!state.choosingLanguage&&!choosingInitialView);
+  const page=state.createOpen?'create':state.page;
+  root.classList.toggle('ri-learning-shell',shell);
+  root.dataset.learningScreen=shell?page:'welcome';
+  if(document.body.dataset.riView==='library')applyLibraryAppearance();
   const header = el(root,'header');
-  header.className='library-topbar';
+  header.className=shell?'library-topbar ri-course-top ri-learning-top':'library-topbar';
   el(header,'h1','Shima Sanpo').className='library-brand';
-  const interfaceLanguage=el(header,'label');
-  interfaceLanguage.className='library-interface-language';
-  el(interfaceLanguage,'span',messages.uiLanguage||'App language');
-  const menuLanguage=select(interfaceLanguage,Object.keys(locales).map(k=>[k,languageName(k,k)]),ui,
-    key=>{put('ui',key);render();root.querySelector('.library-menu-language')?.focus()});
-  menuLanguage.className='library-menu-language';
-  menuLanguage.ariaLabel=messages.uiLanguage||'App language';
-  if(selectedLanguage()&&!state.choosingLanguage&&!choosingInitialView) {
-    const label=messages.changeStudyLanguage||'Change language';
-    const switcher=action(header,state.pack&&!state.createOpen?label:label+' · '+languageName(selectedLanguage()),changeLanguage,'library-language-switch');
-    switcher.dataset.changeStudyLanguage='';
-  }
-  notice = el(root,'output');
+  if(shell) {
+    el(header,'span',languageName(selectedLanguage())).className='ri-learning-language';
+    const nav=el(root,'nav');
+    nav.className='ri-course-nav ri-learning-nav';
+    nav.ariaLabel=messages.learningNavigation||'Learning navigation';
+    for(const [destination,icon] of learningPages){
+      const button=action(nav,'',()=>goLearningPage(destination));
+      button.dataset.learningPage=destination;
+      if(page===destination)button.setAttribute('aria-current','page');
+      const image=el(button,'span');
+      image.className='ri-learning-tab-icon';
+      image.dataset.icon=icon;
+      image.setAttribute('aria-hidden','true');
+      image.innerHTML=window.RIArt?.icon(icon,20)||'';
+      el(button,'span',messages[destination]||destination);
+    }
+    surface=el(root,'div');
+    surface.className='ri-learning-main';
+    surface.id='library-main';
+    surface.tabIndex=-1;
+  } else interfaceLanguageControl(header);
+  notice = el(surface,'output');
   notice.className='library-notice';
   if(choosingInitialView) {
     notice.textContent='Opening your islands…';
@@ -134,8 +155,47 @@ function render() {
   if(startupFailed)action(header,'Retry island loading',retryLibrary);
   if(state.choosingLanguage||!selectedLanguage()) languageChooser();
   else if(state.createOpen) createView();
-  else if(state.pack) reader();
+  else if(state.pack&&state.readerPage===page) reader();
+  else if(page==='study')studyView();
+  else if(page==='review')reviewView();
+  else if(page==='progress')progressView();
+  else if(page==='settings')settingsView();
   else library();
+}
+function interfaceLanguageControl(parent,refresh=render) {
+  const labelText=messages.uiLanguage||'App language';
+  const label=el(parent,'label');
+  label.className='library-interface-language ri-setting-row';
+  el(label,'span',labelText);
+  const menu=select(label,Object.keys(locales).map(code=>[code,languageName(code,code)]),get('ui','en'),code=>{
+    put('ui',code);
+    refresh();
+    document.querySelector('.library-menu-language')?.focus();
+  });
+  menu.className='library-menu-language';
+  menu.ariaLabel=labelText;
+}
+function applyLibraryAppearance(legacyDark) {
+  const fallback=typeof legacyDark==='boolean'?(legacyDark?'dark':'light'):'system';
+  const appearance=get('appearance',fallback);
+  const dark=appearance==='dark'||appearance==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  document.body.dataset.appAppearance=appearance;
+  document.body.dataset.theme=dark?'dark':'light';
+}
+window.RIApplyAppearance=applyLibraryAppearance;
+window.RISetAppearance=value=>{put('appearance',value);applyLibraryAppearance();};
+function goLearningPage(page) {
+  if(page!=='create')stop();
+  invalidateExplanationRun();
+  if(page==='create') state.createOpen=true;
+  else {
+    state.createOpen=false;
+    if(state.page===page&&state.pack&&state.readerPage===page)state.pack=null;
+    state.page=page;
+  }
+  render();
+  window.scrollTo(0,0);
+  surface.focus({preventScroll:true});
 }
 async function retryLibrary() {
   try { await reload(); }
@@ -181,14 +241,22 @@ function languageChooser() {
   grid.className='library-language-grid';
   grid.setAttribute('role','group');
   grid.ariaLabel=m.learn;
-  const selection=el(copy,'p');
+  const confirm=el(copy,'div');
+  confirm.className='library-chooser-confirm';
+  const selection=el(confirm,'p');
   selection.className='library-selection';
   selection.setAttribute('role','status');
-  const actions=el(copy,'div');
+  const actions=el(confirm,'div');
   actions.className='library-chooser-actions';
   const proceed=action(actions,m.continueStudy||'Continue',()=>chooseStudyLanguage(state.languageCandidate),'primary');
   proceed.dataset.languageContinue='';
-  if(selectedLanguage())action(actions,m.cancel,()=>{state.choosingLanguage=false;render()});
+  if(selectedLanguage())action(actions,m.cancel,()=>{
+    state.choosingLanguage=false;
+    const returnToCourse=state.languageReturnToCourse;
+    state.languageReturnToCourse=false;
+    render();
+    if(returnToCourse)return openBuiltInCourse('settings');
+  });
   function paintSelection(){
     proceed.disabled=!state.languageCandidate;
     selection.textContent=state.languageCandidate?languageName(state.languageCandidate):'';
@@ -228,10 +296,12 @@ async function chooseStudyLanguage(language) {
   put(viewKey,'library');
   state.choosingLanguage=false;
   state.languageCandidate='';
+  state.languageReturnToCourse=false;
+  state.page='islands';
   if(!window.RICanOpenJapanese()) {
     render();
     window.scrollTo(0,0);
-    root.querySelector('.library-hero h2')?.focus();
+    root.querySelector('.library-hero h3')?.focus();
     return;
   }
   await startSelectedJapanese();
@@ -273,7 +343,8 @@ function showLibrary({mode,remember=true,focus=true}={}) {
   root.hidden=false;
   root.inert=false;
   if(mode==='create')state.createOpen=true;
-  if(mode==='language'){changeLanguage();return;}
+  else {state.createOpen=false;state.page=mode==='settings'?'settings':'islands';}
+  if(mode==='language'){state.languageReturnToCourse=true;changeLanguage();return;}
   render();
   window.scrollTo(0,0);
   if(focus&&!state.createOpen)root.querySelector('[data-course-entry="islands"]')?.focus();
@@ -318,13 +389,26 @@ async function save(pack) {
   }
   await reload();
 }
-function openIsland(pack,island,features) {
+function storedIslandBookmark(pack,island) {
+  const key=JSON.stringify([pack.language,pack.app.id,island.id]);
+  const old=JSON.stringify([pack.app.id,island.id]);
+  return get(key,get(old));
+}
+function islandBookmark(pack,island) {
+  const index=Math.trunc(Number(storedIslandBookmark(pack,island)))||0;
+  return Math.max(0,Math.min(index,island.items.length-1));
+}
+function rememberIsland() {
+  if(!state.pack||!state.island)return;
+  put('recent-island:'+selectedLanguage(),JSON.stringify([state.pack.app.id,state.island.id]));
+}
+function openIsland(pack,island,features,{page=state.page,index,reviewRound=null}={}) {
   if(!inSelectedLanguage(pack.language))return;
   stop();
   Object.assign(state,{pack,island:{...island,items:island.items.map(item=>studyLine(pack,item))},
-    features,index:0,review:false,answer:false,readerMeaningLanguage:null});
-  const savedIndex=Math.trunc(Number(get(progressKey(),get(oldProgressKey(),0))))||0;
-  state.index=Math.max(0,Math.min(savedIndex,island.items.length-1));
+    features,page,readerPage:page,review:Boolean(reviewRound),reviewRound,reviewReport:null,answer:false,readerMeaningLanguage:null});
+  state.index=index??islandBookmark(pack,island);
+  if(!reviewRound)rememberIsland();
   render();
   window.scrollTo(0,0);
   root.querySelector('[data-library-line]')?.focus();
@@ -377,15 +461,74 @@ async function downloadAndOpen(course,button) {
     button.textContent=label;
   }
 }
+function importLibrary() {
+  const file=document.createElement('input');
+  file.type='file';
+  file.accept='.json,application/json';
+  file.onchange=async()=>{
+    try {
+      const input=file.files[0];
+      if(!input)return;
+      check(input.size<=96*1024*1024);
+      const doc=JSON.parse(await input.text());
+      check(doc.format==='island-library'||input.size<=24*1024*1024);
+      await save(doc);
+      if(doc.language&&!inSelectedLanguage(doc.language))notice.textContent=(messages.imported||messages.load)+' · '+languageName(doc.language);
+    } catch(error){failure(error);}
+  };
+  file.click();
+}
+function libraryDataActions(parent) {
+  const importer=action(parent,messages.load,importLibrary);
+  importer.disabled=!startupReady;
+  const backup=action(parent,messages.backup,()=>download({format:'island-library',version:1,
+    packs:state.personal,reviews:Object.fromEntries(state.reviews)},'island-library.json'));
+  backup.disabled=!startupReady||startupFailed;
+}
+function selectedPacks() {
+  return [
+    ...state.personal.filter(pack=>inSelectedLanguage(pack.language)).map(pack=>({pack,features:pack.capabilities||['read','walk','review']})),
+    ...state.courses.filter(({course})=>course.id!=='ja'&&inSelectedLanguage(course.language))
+      .map(({course,payload})=>({pack:payload,features:course.capabilities,course}))
+  ];
+}
+function selectedIslands() {
+  return selectedPacks().flatMap(row=>row.pack.islands.map(island=>({...row,island})));
+}
+function recentIsland(islands=selectedIslands()) {
+  const saved=get('recent-island:'+selectedLanguage());
+  const explicit=saved&&islands.find(({pack,island})=>JSON.stringify([pack.app.id,island.id])===saved);
+  if(explicit)return explicit;
+  const bookmarks=islands.filter(({pack,island})=>storedIslandBookmark(pack,island)!=='');
+  return bookmarks.length===1?bookmarks[0]:null;
+}
+function lessonLineTrail(parent,{pack,island,features}){
+  const index=islandBookmark(pack,island);
+  const list=el(parent,'ol');
+  list.className='ri-learning-line-trail';
+  list.ariaLabel=messages.line;
+  const start=Math.max(0,Math.min(index-1,island.items.length-4));
+  for(let position=start;position<Math.min(start+4,island.items.length);position++){
+    const item=island.items[position],line=forms(pack,item).get('text');
+    const row=el(list,'li');
+    row.className='ri-learning-line-item';
+    row.dataset.lineStatus=position===index?'current':position<index?'previous':'upcoming';
+    const button=action(row,'',()=>openIsland(pack,island,features,{index:position}));
+    if(position===index)button.setAttribute('aria-current','step');
+    el(button,'span',String(position+1)).className='ri-learning-trail-marker';
+    el(button,'span',line.text).lang=line.language;
+  }
+}
 function library() {
-  const m=messages,study=selectedLanguage(),studyName=languageName(study),japanese=window.RICanOpenJapanese();
-  const landing=el(root,'div');
+  const m=messages,studyName=languageName(selectedLanguage()),japanese=window.RICanOpenJapanese();
+  const landing=el(surface,'div');
   landing.className='library-landing';
+  el(landing,'h2',m.islands).className='ri-learning-heading';
   const hero=el(landing,'section');
   hero.className='library-hero';
   const heroCopy=el(hero,'div');
   heroCopy.className='library-hero-copy';
-  const heading=el(heroCopy,'h2',studyName);
+  const heading=el(heroCopy,'h3',studyName);
   heading.tabIndex=-1;
   const note=el(heroCopy,'p');
   note.className='library-course-note';
@@ -394,42 +537,8 @@ function library() {
   const art=el(hero,'div');
   art.className='library-hero-art';
   art.setAttribute('aria-hidden','true');
-  const pair=el(landing,'section');
-  pair.className='library-filters';
-  const meaningLabel=el(pair,'label',m.mean);
-  const meaning=select(meaningLabel,knownLanguages().map(code=>[code,languageName(code)]),selectedMeaning(),key=>{
-    put('mean:'+study,key);
-    list();
-  });
-  meaning.ariaLabel=m.mean;
-
-  const tools=el(landing,'section');
-  tools.className='library-tools';
-  const create=action(tools,m.create,()=>{state.createOpen=true;render()});
-  create.disabled=!startupReady;
-  const importer=action(tools,m.load,()=>{
-    const file=document.createElement('input');
-    file.type='file';
-    file.accept='.json,application/json';
-    file.onchange=async()=>{
-      try {
-        const input=file.files[0];
-        if(!input)return;
-        check(input.size<=96*1024*1024);
-        const doc=JSON.parse(await input.text());
-        check(doc.format==='island-library'||input.size<=24*1024*1024);
-        await save(doc);
-        if(doc.language&&!inSelectedLanguage(doc.language))notice.textContent=(m.imported||'Imported')+' · '+languageName(doc.language);
-      } catch(error){failure(error);}
-    };
-    file.click();
-  });
-  importer.disabled=!startupReady;
-  const backup=action(tools,m.backup,()=>download({format:'island-library',version:1,
-    packs:state.personal,reviews:Object.fromEntries(state.reviews)},'island-library.json'));
-  backup.disabled=!startupReady||startupFailed;
   const shelf=el(landing,'div');
-  shelf.className='library-shelf';
+  shelf.className='library-shelf ri-learning-trail';
   const catalog=el(landing,'section');
   catalog.className='library-catalog';
   catalog.ariaLabel=m.courses;
@@ -448,16 +557,30 @@ function library() {
     const matches=state.catalog.filter(course=>course.id!=='ja'&&inSelectedLanguage(course.language));
     const localStarter=installed.find(({course})=>course.id.endsWith('-basics'))||installed[0];
     const remoteStarter=matches.find(course=>course.id.endsWith('-basics'))||matches[0];
+    const recent=recentIsland();
+    let preview=null;
+    heading.textContent=studyName;
+    note.textContent='';
     if(japanese){
       note.textContent=m.japan.split(' · ')[1]||'JLPT';
       action(heroActions,'Browse Japanese islands',()=>openBuiltInCourse('islands'),'primary').dataset.courseEntry='islands';
       action(heroActions,m.listen,()=>openBuiltInCourse('player')).dataset.courseEntry='player';
+    } else if(recent) {
+      const {pack,island,features,course}=recent;
+      heading.textContent=course?courseTitle(course,island.name):island.name;
+      note.textContent=m.line+' '+(islandBookmark(pack,island)+1)+' / '+island.items.length;
+      const resume=action(heroActions,m.continueLesson||'Continue lesson',()=>openIsland(pack,island,features),'primary');
+      resume.dataset.startLanguageCourse=course?.id||island.id;
+      resume.dataset.continueLesson='';
+      preview=recent;
     } else if(localStarter) {
       const {course,payload}=localStarter;
-      note.textContent=courseTitle(course,payload.islands[0].name);
+      heading.textContent=courseTitle(course,payload.islands[0].name);
+      note.textContent=m.line+' 1 / '+payload.islands[0].items.length;
       action(heroActions,m.openLesson||'Open lesson',()=>openIsland(payload,payload.islands[0],course.capabilities),'primary').dataset.startLanguageCourse=course.id;
+      preview={pack:payload,island:payload.islands[0],features:course.capabilities};
     } else if(remoteStarter) {
-      note.textContent=courseTitle(remoteStarter);
+      heading.textContent=courseTitle(remoteStarter);
       const start=action(heroActions,(m.startLesson||'Start lesson')+' · '+courseSize(remoteStarter),()=>downloadAndOpen(remoteStarter,start),'primary');
       start.dataset.startLanguageCourse=remoteStarter.id;
     } else {
@@ -465,11 +588,23 @@ function library() {
         catalogStatus==='failed'?(m.catalogError||'Couldn’t load courses'):m.empty;
       if(catalogStatus!=='loading')action(heroActions,catalogStatus==='failed'?(m.retry||'Try again'):m.courses,browseCourses,'primary');
     }
+    const due=reviewEntries().filter(row=>row.due).length;
+    if(due) {
+      const review=action(heroActions,m.review+' · '+new Intl.NumberFormat(m.tag).format(due),()=>goLearningPage('review'));
+      review.dataset.reviewDue=String(due);
+    }
+    if(preview)lessonLineTrail(shelf,preview);
+    if(selectedIslands().some(row=>row.island!==recent?.island))el(shelf,'h2',m.islands);
     function show(pack,features,course) {
       if(!inSelectedLanguage(pack.language))return;
       for(const island of pack.islands) {
+        if(recent?.pack===pack&&recent.island===island)continue;
         const card=el(shelf,'section');
-        card.className='library-island-card';
+        card.className='library-island-card ri-learning-row';
+        const marker=el(card,'span');
+        marker.className='ri-learning-trail-marker';
+        marker.setAttribute('aria-hidden','true');
+        marker.innerHTML=window.RIArt?.icon('leaf',18)||'';
         action(card,course?courseTitle(course,island.name):island.name,()=>openIsland(pack,island,features));
         el(card,'p',languageName(pack.language)+' · '+island.items.length+' '+m.line);
         if(course)action(card,m.delete,async()=>{
@@ -511,6 +646,11 @@ function library() {
     if(optional.length)el(catalog,'h2',m.courses);
     for(const course of optional) {
       const card=el(catalog,'article');
+      card.className='ri-learning-download-card ri-learning-row';
+      const marker=el(card,'span');
+      marker.className='ri-learning-trail-marker';
+      marker.setAttribute('aria-hidden','true');
+      marker.innerHTML=window.RIArt?.icon('download',18)||'';
       el(card,'h3',courseTitle(course));
       const preferred=course.meanings.includes(preferredMeaning)?preferredMeaning:course.meanings[0];
       const more=course.meanings.length-Number(Boolean(preferred));
@@ -522,6 +662,261 @@ function library() {
   if(!japanese&&catalogStatus==='idle')browseCourses();
   else if(catalogRequest)catalogRequest.then(()=>{if(catalog.isConnected)list()});
   list();
+}
+
+function learningPage(title) {
+  const page=el(surface,'section');
+  page.className='ri-learning-page';
+  el(page,'h2',title).className='ri-learning-heading';
+  return page;
+}
+function learningRow(parent,title,detail,run,{primary=false,icon='book'}={}) {
+  const row=el(parent,'article');
+  row.className='ri-learning-row';
+  const button=action(row,'',run,primary?'primary':'');
+  const image=el(button,'span');
+  image.className='ri-learning-trail-marker';
+  image.setAttribute('aria-hidden','true');
+  image.innerHTML=window.RIArt?.icon(icon,18)||'';
+  el(button,'span',title);
+  if(detail)el(row,'p',detail);
+  return row;
+}
+function studyView() {
+  const m=messages,page=learningPage(m.study);
+  const list=el(page,'div');
+  list.className='ri-learning-list';
+  const entries=selectedIslands();
+  if(!entries.length) {
+    el(page,'p',m.empty);
+    action(page,m.courses,()=>goLearningPage('islands'),'primary');
+    return;
+  }
+  for(const [index,row] of entries.entries()) {
+    const {pack,island,features,course}=row;
+    const title=course?courseTitle(course,island.name):island.name;
+    const count=m.line+' '+(islandBookmark(pack,island)+1)+' / '+island.items.length;
+    learningRow(list,title,count,()=>openIsland(pack,island,features,{page:'study'}),{primary:index===0});
+    if(index===0&&features.includes('review'))action(list,m.recallCards||m.review,()=>startReview(reviewEntries().filter(item=>item.island===island)));
+  }
+}
+function today() {
+  const date=new Date();
+  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function reviewEntries() {
+  const day=today(),meaningCode=selectedMeaning();
+  return selectedIslands().filter(({features})=>features.includes('review')).flatMap(row=>row.island.items.map((item,index)=>{
+    const key=reviewKey(row.pack,row.island,item,meaningCode);
+    const record=state.reviews.get(key);
+    return {...row,index,key,record,due:Boolean(!record?.parked&&record?.nextReview&&record.nextReview<=day)};
+  }));
+}
+function startReview(entries) {
+  const size=Number(readerSetting('review-size','5'));
+  if(!entries.length)return;
+  const round={entries:entries.slice(0,size),position:0,correct:0,missed:[]};
+  showReviewEntry(round);
+}
+function showReviewEntry(round) {
+  const {pack,island,features,index}=round.entries[round.position];
+  openIsland(pack,island,features,{page:'review',index,reviewRound:round});
+}
+function reviewView() {
+  const m=messages,page=learningPage(m.review);
+  const entries=reviewEntries(),due=entries.filter(row=>row.due);
+  if(state.reviewReport) {
+    const report=el(page,'article');
+    report.className='ri-learning-stats';
+    el(report,'strong',m.roundComplete||'Review complete');
+    el(report,'p',state.reviewReport.correct+' / '+state.reviewReport.entries.length+' · '+(m.known||'Remembered'));
+    if(state.reviewReport.missed.length)action(report,m.again||'Try again',()=>startReview(state.reviewReport.missed),'primary');
+  }
+  const count=el(page,'p',due.length+' · '+(m.dueReview||'Due for review'));
+  count.dataset.reviewDue=String(due.length);
+  if(due.length)action(page,m.startReview||m.review,()=>startReview(due),'primary');
+  else if(entries.length)action(page,m.recallCards||m.review,()=>startReview(entries),'primary');
+  else action(page,m.study,()=>goLearningPage('study'),'primary');
+}
+function progressView() {
+  const m=messages,page=learningPage(m.progress),entries=reviewEntries(),day=today();
+  const stats=el(page,'dl');
+  stats.className='ri-learning-stats';
+  const heard=entries.filter(row=>row.record?.listens>0).length;
+  const reviewed=entries.filter(row=>row.record?.attempts>0).length;
+  const due=entries.filter(row=>row.due).length;
+  const practiced=entries.filter(row=>row.record?.lastSeen===day).length;
+  const goal=readerSetting('daily-goal','2');
+  for(const [label,value] of [[m.todayProgress||'Today',practiced+' / '+goal],[m.linesHeard||'Lines listened to',heard],
+    [m.reviewedLines||'Lines reviewed',reviewed],[m.dueReview||'Due for review',due]]) {
+    el(stats,'dt',label);el(stats,'dd',String(value));
+  }
+  if(due)action(page,m.review,()=>goLearningPage('review'),'primary').dataset.reviewDue=String(due);
+  else action(page,m.study,()=>goLearningPage('study'),'primary');
+}
+function settingsSection(parent,group,title) {
+  const section=el(parent,'section');
+  section.className='ri-settings-section';
+  section.dataset.settingsGroup=group;
+  el(section,'h3',title);
+  return section;
+}
+function settingChoice(parent,label,choices,value,change) {
+  const row=el(parent,'label');
+  row.className='ri-setting-row';
+  el(row,'span',label);
+  return select(row,choices,value,change);
+}
+function settingToggle(parent,label,key,on='on') {
+  const row=el(parent,'label');
+  row.className='ri-setting-row';
+  el(row,'span',label);
+  const input=el(row,'input');
+  input.type='checkbox';
+  input.checked=readerSetting(key,on)==='on';
+  input.onchange=()=>putReaderSetting(key,input.checked?'on':'off');
+}
+function settingRange(parent,label,key,fallback) {
+  const row=el(parent,'label');
+  row.className='ri-setting-row';
+  el(row,'span',label);
+  const output=el(row,'output');
+  const range=el(row,'input');
+  range.type='range';range.min=14;range.max=48;range.value=readerSetting(key,fallback);
+  function update(){output.value=range.value+' px';range.setAttribute('aria-valuetext',output.value);}
+  range.oninput=update;
+  range.onchange=()=>putReaderSetting(key,range.value);
+  update();
+}
+function writingAssistance(parent) {
+  const m=messages,ai=el(parent,'details');
+  el(ai,'summary',m.aiTranslation||'AI and translation');
+  const key=field(ai,m.geminiSessionKey||'Gemini key for this session','');
+  key.type='password';
+  key.autocomplete='off';
+  const status=el(ai,'output');
+  function update() {
+    status.textContent=RI_AI.hasGeminiKeyForSession()?(m.geminiReady||'AI explanations are ready for this session'):'';
+  }
+  key.oninput=()=>{RI_AI.setGeminiKeyForSession(key.value.trim());update();};
+  action(ai,m.clearAIKey||'Forget key',()=>{key.value='';RI_AI.setGeminiKeyForSession('');update();});
+  update();
+}
+function dictionarySettings(parent) {
+  const m=messages,study=baseLanguage(selectedLanguage()),meaningCode=baseLanguage(selectedMeaning());
+  const row=el(parent,'div');
+  row.className='ri-setting-row';
+  row.hidden=true;
+  async function update() {
+    const info=await RISentenceAnalysis.availability(study,meaningCode);
+    if(!row.isConnected||!info.dictionaryAvailable)return;
+    row.replaceChildren();
+    row.hidden=false;
+    el(row,'span',(m.offlineDictionary||'Offline dictionary')+' · '+languageName(study));
+    if(info.bundled)el(row,'small',m.offlineReady||'Available offline');
+    else action(row,info.offlineInstalled?(m.removeDictionary||'Remove dictionary'):
+      (m.downloadDictionary||m.download)+' · '+new Intl.NumberFormat(m.tag,{style:'unit',unit:'megabyte',maximumFractionDigits:1}).format(info.bytes/1000000),async()=>{
+      if(info.offlineInstalled)await RISentenceAnalysis.removeDictionary(study,meaningCode);
+      else await RISentenceAnalysis.downloadDictionary(study,meaningCode);
+      await update();
+    });
+  }
+  update().catch(()=>{});
+}
+function appearanceSetting(parent,fallback='system') {
+  const m=messages;
+  settingChoice(parent,m.appearance||'Appearance',[
+    ['system',m.systemTheme||'System'],['light',m.lightTheme||'Light'],['dark',m.darkTheme||'Dark'],
+    ['cream',m.creamTheme||'Cream'],['contrast',m.contrastTheme||'High contrast']
+  ],get('appearance',fallback),window.RISetAppearance);
+}
+function languageSettings(parent,{course=false}={}) {
+  const ui=get('ui','en'),m=locales[ui]||locales.en;
+  const group=settingsSection(parent,'language',m.languageSettings||m.learn);
+  const switcher=action(group,m.changeStudyLanguage+' · '+languageName(selectedLanguage(),ui),
+    ()=>course?window.RIShowLibrary('language'):changeLanguage());
+  switcher.dataset.changeStudyLanguage='';
+  settingChoice(group,m.mean,knownLanguages().map(code=>[code,languageName(code,ui)]),selectedMeaning(),
+    code=>put('mean:'+selectedLanguage(),code));
+  interfaceLanguageControl(group,course?()=>window.RIRenderCourse?.():render);
+}
+window.RIMountSharedSettings=parent=>{
+  messages=locales[get('ui','en')]||locales.en;
+  const status=el(parent,'output');
+  status.dataset.sharedSettingsNotice='';
+  languageSettings(parent,{course:true});
+  appearanceSetting(settingsSection(parent,'reading',messages.readingAppearance||messages.display),document.body.dataset.theme);
+  writingAssistance(settingsSection(parent,'analysis',messages.practice||messages.study));
+  dictionarySettings(settingsSection(parent,'downloads',messages.downloads||messages.download));
+  libraryDataActions(settingsSection(parent,'data',messages.yourData||messages.backup));
+};
+function settingsView() {
+  const m=messages,page=learningPage(m.settings);
+  page.classList.add('ri-learning-settings');
+  const packs=selectedPacks(),study=selectedLanguage(),meaningCode=selectedMeaning();
+  languageSettings(page);
+  const reading=settingsSection(page,'reading',m.readingAppearance||m.display);
+  appearanceSetting(reading);
+  settingRange(reading,m.original+' · '+(m.textSize||'Text size'),'size',30);
+  settingRange(reading,m.reading+' · '+(m.textSize||'Text size'),'aid',21);
+  settingToggle(reading,m.highlight,'highlight');
+  const installedForms=new Map();
+  for(const {pack} of packs)for(const island of pack.islands)for(const item of island.items) {
+    for(const [key,detail] of forms(pack,item))
+      if(key!=='text'&&!key.startsWith('@'))installedForms.set(key,detail);
+    if(installedForms.size>10)break;
+  }
+  if(baseLanguage(study)==='zh'&&!installedForms.size) {
+    installedForms.set('pinyin',{system:'Pinyin',latin:true});
+    installedForms.set('zhuyin',{system:'Zhuyin',latin:false});
+  }
+  for(const [key,detail] of installedForms)settingToggle(reading,detail.system,'line'+(detail.latin?'latin':'reading'));
+  settingToggle(reading,m.mean,'linemean');
+  if(installedForms.has('kana'))settingToggle(reading,m.ruby,'ruby','off');
+  settingToggle(reading,m.spacing,'spacing','off');
+  settingToggle(reading,m.markers,'markers','off');
+
+  const playback=settingsSection(page,'playback',m.playbackVoices||m.listen);
+  settingChoice(playback,m.playbackSpeed||'Playback speed',[.75,1,1.25,1.5].map(rate=>[rate,rate+'×']),
+    readerSetting('rate',1),value=>putReaderSetting('rate',value));
+  settingToggle(playback,m.playMeanings||m.mean,'walk-meaning');
+  const firstLine=(language)=>{
+    for(const {pack} of packs)for(const island of pack.islands)for(const item of island.items) {
+      const options=forms(pack,item);
+      const match=baseLanguage(language)===baseLanguage(pack.language)?options.get('text'):options.get('@'+language);
+      if(match)return match;
+    }
+    return null;
+  };
+  for(const code of new Set([study,meaningCode])) {
+    const line=firstLine(code);
+    const voices=localVoices(code).map(voice=>[voice.voiceURI,voice.name]);
+    if(line?.audio)voices.unshift(['',m.recordedVoice||'Recorded voice']);
+    if(voices.length)settingChoice(playback,languageName(code),voices,readerSetting('voice:'+code,voices[0][0]),
+      value=>putReaderSetting('voice:'+code,value));
+    else el(playback,'p',m.voice+' · '+languageName(code));
+    if(line&&voices.length)action(playback,m.listen+' · '+languageName(code),()=>speak(line,0,()=>{},()=>{}));
+  }
+
+  const practice=settingsSection(page,'practice',m.practice||m.study);
+  settingChoice(practice,m.dailyGoal||'Daily goal',[2,5,10,20].map(count=>[count,String(count)]),
+    readerSetting('daily-goal','2'),value=>putReaderSetting('daily-goal',value));
+  settingChoice(practice,m.reviewSize||'Review round size',[2,5,10,20].map(count=>[count,String(count)]),
+    readerSetting('review-size','5'),value=>putReaderSetting('review-size',value));
+  writingAssistance(practice);
+
+  const downloads=settingsSection(page,'downloads',m.downloads||m.download);
+  dictionarySettings(downloads);
+  for(const {course} of packs)if(course)action(downloads,m.delete+' · '+courseTitle(course),async()=>{
+    if(confirm(m.delete+' · '+course.title+'?')){await storage('courses','delete',course.id);await reload();}
+  });
+  action(downloads,m.courses,()=>goLearningPage('islands'));
+  const data=settingsSection(page,'data',m.yourData||m.backup);
+  libraryDataActions(data);
+  if(typeof navigator.storage?.persist==='function')action(data,m.protectStorage||'Protect saved data',async()=>{
+    const protectedStorage=await navigator.storage.persist();
+    notice.textContent=protectedStorage?(m.storageProtected||'Storage protection enabled'):(m.storageUnprotected||'Keep a backup of your learning data');
+  });
 }
 
 function freshDraft() { return {operationId:crypto.randomUUID(),storageKey:crypto.randomUUID(),study:selectedLanguage(),meaning:selectedMeaning(),name:'My sentences',source:'',selected:0,rows:[],explanations:{}}; }
@@ -560,7 +955,7 @@ function createView() {
   if(!createDraft) createDraft=freshDraft();
   if(!createDraft.operationId)createDraft.operationId=createDraft.id||crypto.randomUUID();
   parseDraft();
-  const page=el(root,'section');
+  const page=el(surface,'section');
   const bar=el(page,'nav');bar.setAttribute('aria-label','Create navigation');
   action(bar,'Back to islands',()=>{clearTimeout(assistTimer);invalidateExplanationRun();if(voicePreviewUtterance){voicePreviewGeneration++;voices?.cancel();voicePreviewUtterance=null;}state.createOpen=false;render()});
   el(page,'h2','Create sentences');
@@ -784,7 +1179,7 @@ function createView() {
     const savedIsland=saved.islands.find(i=>i.id===island.id)||saved.islands.at(-1);
     state.savedDestination={pack:saved,island:savedIsland};
     status.textContent='Saved. Your current walk and bookmark are unchanged until you choose Start listening.';
-    action(page,'Start listening to '+savedIsland.name,()=>{stop();state.createOpen=false;state.readerMeaningLanguage=meaning;state.pack=saved;state.island=savedIsland;state.features=saved.capabilities||['read','walk','review'];state.index=0;render();walk()},'primary');
+    action(page,'Start listening to '+savedIsland.name,()=>{stop();state.createOpen=false;state.readerMeaningLanguage=meaning;state.pack=saved;state.island=savedIsland;state.page=state.readerPage='islands';state.review=false;state.reviewRound=null;rememberIsland();state.features=saved.capabilities||['read','walk','review'];state.index=0;render();walk()},'primary');
     createDraft=freshDraft();persistDraft();source.value='';name.value=createDraft.name;
     for(const [index,key] of ['study','meaning'].entries())langs.querySelectorAll('select')[index].value=createDraft[key];
     paintPreview();
@@ -921,7 +1316,6 @@ async function addExampleToPersonal(panel,analysis,text,translation='') {
     failure(error);
   }
 }
-function oldProgressKey() { return JSON.stringify([state.pack.app.id,state.island.id]); }
 function progressKey() { return JSON.stringify([state.pack.language,state.pack.app.id,state.island.id]); }
 function readerSetting(key,fallback='') {
   return get('reader:'+selectedLanguage()+':'+key,get(key,fallback));
@@ -1014,7 +1408,14 @@ function walk(key='text',offset=0,time) {
   paused = null;
   render();
   speak(visible().get(key),offset,()=>{
-    if(key==='text' && visible().has(meaning())) walk(meaning());
+    if(key==='text') {
+      const {day,keys,ids,progress}=schedule();
+      const index=state.index,recordKey=keys[index];
+      const record=RIProgress.recordListen(progress,ids[index],day).records[ids[index]];
+      state.reviews.set(recordKey,record);
+      storage('reviews','put',{key:recordKey,record},recordKey).catch(failure);
+    }
+    if(key==='text'&&readerSetting('walk-meaning','on')==='on'&&visible().has(meaning()))walk(meaning());
     else if(state.index+1<state.island.items.length) { move(1); walk(); }
     else { stop(); render(); }
   },at=>{
@@ -1026,6 +1427,7 @@ function move(delta) {
   stop();
   state.index=(state.index+delta+state.island.items.length)%state.island.items.length;
   put(progressKey(),state.index);
+  rememberIsland();
   state.answer=false;
   render();
 }
@@ -1193,8 +1595,7 @@ async function inspect(key,span) {
   dialog.showModal();
 }
 function schedule() {
-  const date=new Date();
-  const day=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const day=today();
   const keys=state.island.items.map(item=>reviewKey(state.pack,state.island,item,meaningLanguage()));
   const ids=keys.map((_,i)=>String(i));
   const records=Object.fromEntries(keys.map((key,i)=>[ids[i],state.reviews.get(key)]));
@@ -1205,10 +1606,37 @@ async function grade(correct) {
   const {day,keys,ids,progress}=schedule();
   const at=state.index;
   const key=keys[at];
+  const round=state.reviewRound;
+  if(round?.saving)return;
   const next=RIProgress.recordCheck(progress,ids[at],{day,correct,mode:'recall',hinted:false});
   const record=next.records[ids[at]];
-  await storage('reviews','put',{key,record},key);
+  if(round)round.saving=true;
+  try { await storage('reviews','put',{key,record},key); }
+  finally { if(round)round.saving=false; }
   state.reviews.set(key,record);
+  if(round) {
+    if(state.reviewRound!==round||state.page!=='review'||state.createOpen||!state.pack||state.index!==at||schedule().keys[at]!==key) {
+      if(document.body.dataset.riView==='library'&&!state.createOpen&&!state.choosingLanguage&&
+        ['islands','review','progress'].includes(state.page)&&(!state.pack||state.readerPage!==state.page)) {
+        const focused=document.activeElement?.dataset.learningPage;
+        render();
+        if(focused)root.querySelector('[data-learning-page="'+focused+'"]')?.focus({preventScroll:true});
+      }
+      return;
+    }
+    if(correct)round.correct++;
+    else round.missed.push(round.entries[round.position]);
+    round.position++;
+    if(round.position<round.entries.length)showReviewEntry(round);
+    else {
+      state.reviewReport=round;
+      state.reviewRound=null;
+      state.pack=null;
+      render();
+      surface.focus({preventScroll:true});
+    }
+    return;
+  }
   if(state.pack && state.review && state.index===at && schedule().keys[at]===key) {
     const order=ids.slice(at+1).concat(ids.slice(0,at+1));
     move(Number(RIProgress.rank(next,order,day)[0])-at);
@@ -1216,9 +1644,9 @@ async function grade(correct) {
 }
 function reader() {
   const m=messages, all=visible();
-  const bar=el(root,'section');
+  const bar=el(surface,'section');
   bar.className='library-reader-tools';
-  action(bar,m.close,()=>{stop();state.pack=null;state.readerMeaningLanguage=null;render()});
+  action(bar,m.close,()=>{stop();state.pack=null;state.reviewRound=null;state.readerMeaningLanguage=null;render()});
   const more=el(bar,'details');
   more.className='library-reader-more';
   el(more,'summary',m.more);
@@ -1226,11 +1654,17 @@ function reader() {
   const create=action(moreTools,m.create,()=>{state.createOpen=true;render()});create.disabled=!startupReady;
   action(moreTools,m.export,()=>download(state.pack,'island-pack.json'));
   action(moreTools,'Export to Anki',()=>downloadText(RIPack.anki(state.pack),'island-anki.txt'));
-  const heading=el(root,'h2',state.island.name+' · '+(state.index+1)+' / '+state.island.items.length);
+  const heading=el(surface,'h2',state.island.name+' · '+(state.index+1)+' / '+state.island.items.length);
   heading.dataset.libraryLine='';
   heading.tabIndex=-1;
-  const card=el(root,'article');
+  const card=el(surface,'article');
   card.className='library-reader';
+  const position=el(card,'progress');
+  position.className='ri-reading-progress';
+  position.value=state.index+1;
+  position.max=state.island.items.length;
+  position.ariaLabel=m.line+' '+position.value+' / '+position.max;
+  if(state.reviewRound)el(card,'p',(state.reviewRound.position+1)+' / '+state.reviewRound.entries.length).className='ri-learning-stats';
   if(state.review&&!state.answer) {
     el(card,'p',(all.get(meaning())||all.get('text')).text).dir='auto';
     action(card,m.show,()=>{state.answer=true;render()});
@@ -1288,10 +1722,12 @@ function reader() {
       }
     }
   }
-  const nav=el(root,'section');
-  action(nav,'←',()=>move(-1));
-  action(nav,m.next,()=>move(1));
-  if(state.features.includes('review')) action(nav,state.review?m.close:m.review,()=>{
+  const nav=el(surface,'section');
+  if(!state.reviewRound) {
+    action(nav,'←',()=>move(-1));
+    action(nav,m.next,()=>move(1));
+  }
+  if(state.features.includes('review')&&!state.reviewRound) action(nav,state.review?m.close:m.review,()=>{
     stop();
     if(!state.review) {
       const {progress,ids,day}=schedule();
@@ -1299,7 +1735,7 @@ function reader() {
     }
     state.review=!state.review;state.answer=false;render();
   });
-  const options=el(root,'details');
+  const options=el(surface,'details');
   options.className='library-reader-options';
   el(options,'summary',m.display);
   const available=[...all].filter(([k])=>!k.startsWith('@'));

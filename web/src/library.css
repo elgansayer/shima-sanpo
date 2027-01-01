@@ -1,23 +1,28 @@
 /* Android's day and night palette extends to the library and Japanese course. */
 body[data-ri-view] {
   color-scheme: light;
-  --bg: #f2fbf7;
-  --panel: #fff;
-  --panel-soft: #effaf8;
-  --panel-deep: #dff0ef;
-  --topbar: #fff;
-  --text: #102d35;
-  --muted: #315057;
-  --faint: #526d71;
-  --border: #cbdfdd;
-  --control-border: #607d7c;
-  --accent: #00624d;
+  --bg: #f8f4e8;
+  --panel: #fffdf7;
+  --panel-soft: #ebf7ee;
+  --panel-deep: #dfefe6;
+  --topbar: #fffdf7;
+  --text: #142f39;
+  --muted: #37535c;
+  --faint: #506970;
+  --border: #c8dbd2;
+  --control-border: #667f79;
+  --accent: #00665c;
   --accent-ink: #fff;
-  --accent-soft: #c4f5d8;
+  --accent-soft: #cceee1;
   --blue: #1854ab;
   --gold: #7a4a00;
   --red: #a12a2a;
-  --shadow: 0 12px 35px #102d3514;
+  --shadow: 0 12px 35px #142f3914;
+  --sand: #fff0c8;
+  --sun: #f3bf52;
+  --coral: #a95341;
+  --trail: #8cb9ae;
+  --font-display: Nunito, var(--font-app);
   --cover-bay: url("./assets/island_day.webp");
   --cover-otter: url("./assets/otter_boat.webp");
   --font-app: system-ui, -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
@@ -25,7 +30,7 @@ body[data-ri-view] {
   font-family: var(--font-app);
 }
 
-body[data-ri-view="course"][data-theme="dark"] {
+body[data-ri-view][data-theme="dark"] {
   color-scheme: dark;
   --bg: #071b1c;
   --panel: #112e2f;
@@ -44,11 +49,15 @@ body[data-ri-view="course"][data-theme="dark"] {
   --gold: #ffbf75;
   --red: #ff9da0;
   --shadow: 0 12px 35px #0004;
+  --sand: #483821;
+  --sun: #ffcc69;
+  --coral: #ffa98d;
+  --trail: #5f958b;
   --cover-bay: url("./assets/island_night.webp");
 }
 
 @media (prefers-color-scheme: dark) {
-  body[data-ri-view="library"] {
+  body[data-ri-view]:not([data-theme]) {
     color-scheme: dark;
     --bg: #071b1c;
     --panel: #112e2f;
@@ -67,6 +76,10 @@ body[data-ri-view="course"][data-theme="dark"] {
     --gold: #ffbf75;
     --red: #ff9da0;
     --shadow: 0 12px 35px #0004;
+    --sand: #483821;
+    --sun: #ffcc69;
+    --coral: #ffa98d;
+    --trail: #5f958b;
     --cover-bay: url("./assets/island_night.webp");
   }
 }

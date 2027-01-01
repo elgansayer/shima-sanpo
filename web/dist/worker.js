@@ -1,12 +1,12 @@
 const scope = new URL('./', self.registration.scope);
 const urlFor = path => new URL(path, scope);
 const shellPrefix = 'shima-website-'+encodeURIComponent(scope.pathname)+'-';
-const shellName = shellPrefix+'f1f2bb6fd90045c9';
+const shellName = shellPrefix+'9a097e3ef8447977';
 const courseCacheName = 'shima-course-v1-'+encodeURIComponent(scope.pathname);
 const dictionaryCacheName = 'shima-dictionaries-v1';
 const coursePath = urlFor('./course/ja.js').pathname;
 const dictionaryPath = urlFor('./dictionary/').pathname;
-const buildFiles = ["./assets/icon.png","./assets/island_day.webp","./assets/island_night.webp","./assets/otter_boat.webp","./assets/otter_book.webp"];
+const buildFiles = ["./assets/icon.png","./assets/island_day.webp","./assets/island_night.webp","./assets/otter_boat.webp","./assets/otter_book.webp","./assets/nunito-latin.woff2","./assets/nunito-latin-ext.woff2","./assets/nunito-cyrillic.woff2","./assets/nunito-cyrillic-ext.woff2","./assets/nunito-vietnamese.woff2","./assets/nunito-OFL.txt"];
 const shellFiles = ['./index.html', ...buildFiles];
 
 self.addEventListener('install', event => event.waitUntil((async () => {

@@ -44,7 +44,7 @@ private fun Action(label: String, run: () -> Unit) = SecondaryButton(label, run)
 @Composable
 internal fun Reader(
     island: StudyIsland, meaning: String, strings: Context, activities: Set<String>,
-    startListeningOffered: Boolean = false, onStartListening: () -> Unit = {},
+    startListeningOffered: Boolean = false, onStartListening: () -> Unit = {}, startInReview: Boolean = false,
     model: AppModel? = null, onFindWord: (String, List<String>) -> Unit = { _, _ -> }, onAddExample: (String, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
@@ -58,17 +58,19 @@ internal fun Reader(
     val library = remember { Library(context) }
     val schedule = remember(island, meaning) { StudyReviews(island, meaning) }
     var progress by remember(schedule) { mutableStateOf<ProgressState?>(null) }
-    LaunchedEffect(schedule) {
-        progress = withContext(Dispatchers.IO) { schedule.load(library.reviews()) }
-    }
     fun today() = Days.of(System.currentTimeMillis())
-    var review by rememberSaveable { mutableStateOf(false) }
+    var review by rememberSaveable { mutableStateOf(startInReview && "review" in activities) }
+    LaunchedEffect(schedule) {
+        val loaded = withContext(Dispatchers.IO) { schedule.load(library.reviews()) }
+        progress = loaded
+        if (startInReview && review) index = schedule.next(loaded, today(), -1)
+    }
     var answer by rememberSaveable(index, review) { mutableStateOf(false) }
     val display = Ri.display
     val language = island.items.first().forms.getValue("text").language
     val japanese = studyLanguageMatches(language, "ja")
     val primaryKey = "main/$language"
-    fun settingKey(key: String) = "reader/$language/$key"
+    fun settingKey(key: String) = readerPreference(language, key)
     fun storedSize(key: String, fallback: Int) =
         prefs.getInt(settingKey(key), if (japanese) prefs.getInt(key, fallback) else fallback)
     var mainSize by remember(language) {
@@ -102,7 +104,7 @@ internal fun Reader(
     val line = island.items[index]
     val main = primary.takeIf { it in line.forms } ?: "text"
     LaunchedEffect(speaking.cue) { speaking.cue?.let { if (it.line in island.items.indices) index = it.line } }
-    LaunchedEffect(index) { prefs.edit { putInt(island.key, index) } }
+    LaunchedEffect(index, review) { if (!review) prefs.edit { putInt(island.key, index) } }
     fun walk(start: Int) {
         PlaybackHandoff.toStudySpeech(
             pauseLesson = {
@@ -112,8 +114,9 @@ internal fun Reader(
             stopLessonSpeech = { StudySpeech.current?.finish() },
             start = {
                 StudySpeech.speed = speed
+                val order = LibraryPlayback.read(prefs.getString(settingKey("playback-order"), null))
                 StudySpeech.pending = (start..island.items.lastIndex).flatMap { i ->
-                    listOf("text", translation).mapNotNull { key -> island.items[i].forms[key]?.let { Cue(i, key, it) } }
+                    order.forms(translation).mapNotNull { key -> island.items[i].forms[key]?.let { Cue(i, key, it) } }
                 }
                 context.startForegroundService(Intent(context, StudySpeech::class.java))
             },
@@ -125,6 +128,14 @@ internal fun Reader(
         index = (index + delta + island.items.size) % island.items.size
         answer = false
         if (playing) walk(index)
+    }
+    fun revealAnswer() {
+        answer = true
+        if (prefs.getBoolean(settingKey("review-audio"), false)) {
+            StudySpeech.speed = speed
+            StudySpeech.pending = listOf(Cue(index, "text", line.forms.getValue("text")))
+            context.startForegroundService(Intent(context, StudySpeech::class.java))
+        }
     }
     fun grade(correct: Boolean) {
         val next = schedule.grade(progress ?: return, index, correct, today())
@@ -208,7 +219,7 @@ internal fun Reader(
             if (hidden) {
                 ReadingOtter(Modifier.size(72.dp))
                 Text(line.forms[translation]?.text ?: line.forms.getValue("text").text, fontSize = 26.sp)
-                if (total == 1) PrimaryButton(label(R.string.lib_show), { answer = true }, Modifier.fillMaxWidth())
+                if (total == 1) PrimaryButton(label(R.string.lib_show), ::revealAnswer, Modifier.fillMaxWidth())
             } else {
                 forms("line")
                 if (review) FlowRow(
@@ -228,7 +239,7 @@ internal fun Reader(
         else -> R.string.lib_pause
     })
     if (total > 1 || audio != null) RiCard {
-        StudyTransport(index, total, audio, playing, ::move, reveal = if (hidden) { { answer = true } } else null, review = review) {
+        StudyTransport(index, total, audio, playing, ::move, reveal = if (hidden) ::revealAnswer else null, review = review) {
             when {
                 speaking.cue == null -> walk(index)
                 speaking.paused -> StudySpeech.current?.play()

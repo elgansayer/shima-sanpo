@@ -1,7 +1,7 @@
 #library .library-chooser {
   display: grid;
-  grid-template-columns: minmax(0, 1.13fr) minmax(0, .87fr);
-  width: min(100%, 69rem);
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 63rem);
   margin: clamp(1rem, 4vw, 2.75rem) auto 0;
   overflow: clip;
   background: var(--panel);
@@ -11,7 +11,7 @@
 
 #library .library-chooser-copy {
   min-width: 0;
-  padding: clamp(1.1rem, 3.6vw, 3rem);
+  padding: clamp(1rem, 2.8vw, 2rem);
 }
 
 #library .library-chooser-copy h2 {
@@ -31,18 +31,20 @@
 
 #library .library-chooser-art {
   position: relative;
+  grid-row: 1;
   min-width: 0;
-  min-height: 24rem;
+  min-height: 0;
+  height: clamp(9rem, 17vw, 13rem);
   overflow: clip;
-  background: #65dbcc var(--cover-bay) 81% center / cover no-repeat;
+  background: #65dbcc var(--cover-bay) center 56% / cover no-repeat;
 }
 
 #library .library-chooser-art::after {
   content: "";
   position: absolute;
-  inline-size: clamp(7.5rem, 20vw, 15rem);
+  inline-size: clamp(6.3rem, 13vw, 10.2rem);
   aspect-ratio: 1;
-  inset-inline-start: 10%;
+  inset-inline-start: 12%;
   inset-block-end: 6%;
   background: url("./assets/otter_book.webp") center / contain no-repeat;
   filter: drop-shadow(0 9px 7px #0d292448);
@@ -63,10 +65,10 @@
 
 #library .library-language-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-content: start;
   gap: .44rem;
-  block-size: clamp(13.5rem, 33svh, 18rem);
+  max-block-size: clamp(11.3rem, 29svh, 15.5rem);
   min-width: 0;
   overflow: auto;
   scrollbar-width: thin;
@@ -79,11 +81,12 @@
 #library .library-language-choice {
   position: relative;
   min-width: 0;
-  min-height: 3.35rem;
+  min-height: 3.25rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: .45rem 1.5rem .45rem .65rem;
+  padding: .45rem .65rem;
+  padding-inline-end: 1.85rem;
   border-color: var(--border);
   background: var(--panel);
   color: var(--text);
@@ -91,7 +94,6 @@
   font-size: .96rem;
   font-weight: 710;
 }
-[dir="rtl"] #library .library-language-choice { padding: .45rem .65rem .45rem 1.5rem; }
 #library .library-language-choice span {
   display: block;
   font-size: .82rem;
@@ -103,21 +105,49 @@
   background: var(--accent-soft);
   border-color: var(--accent);
 }
+#library .library-language-choice::before {
+  content: "";
+  position: absolute;
+  inset-inline-end: .62rem;
+  inset-block-start: calc(50% - .55rem);
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+}
+#library .library-language-choice[aria-pressed="true"]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
 #library .library-language-choice[aria-pressed="true"]::after {
   content: "";
   position: absolute;
-  inset-inline-end: .55rem;
+  inset-inline-end: .99rem;
   inset-block-start: calc(50% - .35rem);
-  width: .34rem;
-  height: .6rem;
-  border: solid var(--accent);
+  width: .29rem;
+  height: .53rem;
+  border: solid var(--accent-ink);
   border-width: 0 2px 2px 0;
   transform: rotate(43deg);
 }
 
+#library .library-chooser-confirm {
+  position: sticky;
+  z-index: 3;
+  inset-block-end: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: .6rem;
+  min-height: 4rem;
+  margin-block-start: .65rem;
+  padding-block-start: .65rem;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+}
 #library .library-selection {
   min-height: 1.2rem;
-  margin: .45rem 0 .18rem;
+  margin: 0;
   color: var(--accent);
   font-size: .87rem;
   font-weight: 700;
@@ -140,8 +170,13 @@
   font-weight: 650;
 }
 
-@media (max-width: 740px) {
-  #library .library-chooser { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 790px) {
+  #library .library-language-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+
+@media (max-width: 570px) {
+  #library .library-chooser-confirm { grid-template-columns: minmax(0,1fr); gap: .25rem; }
+  #library .library-chooser-confirm .library-selection:empty { display: none; }
   #library .library-chooser-art {
     grid-row: 1;
     min-height: 0;
@@ -154,7 +189,7 @@
   }
   #library .library-chooser-copy > p:not(.library-selection) { margin-block-end: .9rem; }
   #library .library-chooser-copy h2 { font-size: clamp(1.9rem, 6.6vw, 2.65rem); }
-  #library .library-language-grid { block-size: clamp(10rem, 28svh, 14rem); }
+  #library .library-language-grid { grid-template-columns: repeat(2, minmax(0,1fr)); max-block-size: clamp(9rem, 26svh, 13rem); }
   #library .library-chooser-actions .primary { flex: 1 1 8rem; }
 }
 

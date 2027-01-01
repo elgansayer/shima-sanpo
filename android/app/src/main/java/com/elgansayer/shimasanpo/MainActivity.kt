@@ -34,11 +34,22 @@ class MainActivity : ComponentActivity() {
     private var openPlayer by mutableIntStateOf(0)
     /** A screen to open from a reminder notification, with a counter so repeats still navigate. */
     private var openRoute by mutableStateOf<Pair<String, Int>?>(null)
+    private var libraryTab by mutableStateOf<Pair<String, Int>?>(null)
 
     private fun canOpenJapaneseCourse(): Boolean {
         val selection = getSharedPreferences("library", MODE_PRIVATE).getString("learn", "").orEmpty()
         return studyLanguageMatches(selection, "ja") &&
             java.io.File(noBackupFilesDir, "content/content.db").isFile
+    }
+
+    private fun openJapanese(settings: Boolean = false) {
+        if (!canOpenJapaneseCourse()) return
+        StudySpeech.current?.finish()
+        course = true
+        chooseLanguage = false
+        libraryTab = null
+        if (settings) openRoute = "settings" to ((openRoute?.second ?: 0) + 1)
+        model.player.connect()
     }
 
     private fun openLibrary(choosingLanguage: Boolean = false, pausePlayback: Boolean = choosingLanguage) {
@@ -61,6 +72,10 @@ class MainActivity : ComponentActivity() {
             if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer++
             intent.getStringExtra(EXTRA_OPEN_ROUTE)?.takeIf { it in OPENABLE }?.let {
                 openRoute = it to ((openRoute?.second ?: 0) + 1)
+            }
+        } else {
+            intent.getStringExtra(EXTRA_OPEN_ROUTE)?.takeIf { it in setOf("study", "review", "progress") }?.let {
+                libraryTab = it to ((libraryTab?.second ?: 0) + 1)
             }
         }
         packIn(intent)?.let { uri ->
@@ -115,20 +130,21 @@ class MainActivity : ComponentActivity() {
         setContent {
             androidx.activity.compose.BackHandler(course || openPlayer > 0 || openRoute != null) { openLibrary() }
             if (course || openPlayer > 0 || openRoute != null) {
-                AppRoot(model, openPlayer, openRoute, changeLanguage = { openLibrary(choosingLanguage = true) })
+                CourseMenuLocale {
+                    AppRoot(model, openPlayer, openRoute, changeLanguage = { openLibrary(choosingLanguage = true) })
+                }
             } else {
                 StudyHome(
                     sharedPack, { sharedPack = null },
-                    japanese = {
-                        if (canOpenJapaneseCourse()) {
-                            StudySpeech.current?.finish()
-                            course = true
-                            model.player.connect()
-                        }
-                    },
+                    japanese = { openJapanese() },
                     model = model,
                     startLanguagePicker = chooseLanguage,
                     languagePickerOpened = { chooseLanguage = false },
+                    openTab = libraryTab,
+                    learningChanged = { tag, first ->
+                        if (studyLanguageMatches(tag, "ja")) openJapanese(settings = !first)
+                    },
+                    japaneseSettings = { openJapanese(settings = true) },
                 )
             }
         }
