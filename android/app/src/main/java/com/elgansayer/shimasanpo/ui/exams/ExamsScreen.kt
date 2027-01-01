@@ -19,6 +19,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +63,7 @@ fun ExamsScreen(
     onStudyKanji: (chars: List<String>, title: String, missedLevel: String?) -> Unit = { _, _, _ -> },
     /** Opens a suggested island (web `course-open`). */
     onOpenIsland: (String) -> Unit = {},
+    onFocusChange: (Boolean) -> Unit = {},
 ) {
     val ready by model.ready.collectAsState()
     val content = ready?.content
@@ -110,6 +112,10 @@ fun ExamsScreen(
     val view = ctl.view(exams)
     val examRun = (view as? ExamView.Running)?.run
     val runningQuestion = examRun?.takeUnless { it.pause }
+    val focusChanged by rememberUpdatedState(onFocusChange)
+    val readingQuestion = runningQuestion != null
+    LaunchedEffect(readingQuestion) { focusChanged(readingQuestion) }
+    DisposableEffect(Unit) { onDispose { focusChanged(false) } }
     if (runningQuestion?.timed == true) {
         val androidView = LocalView.current
         DisposableEffect(androidView) {

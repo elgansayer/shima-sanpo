@@ -74,7 +74,8 @@ class LearningFlowTest {
     private fun state(): UserState = runBlocking { graph.ready.await().repo.state.value }
 
     @Before fun start(): Unit = runBlocking {
-        graph.ready.await().repo.replaceAll(UserState(), "test")
+        val learner = LessonRules.withSetting(UserState(), "autoAudio", false)
+        graph.ready.await().repo.replaceAll(learner, "test")
         graph.prefs.update { it.copy(onboardingDone = true, display = DisplaySettings(), textScale = 100, examTime = 100) }
     }
 
@@ -100,7 +101,10 @@ class LearningFlowTest {
         tab("Quiz")
         rule.waitFor("Question 1 of 2")
         answer()
-        rule.onNodeWithText("Next").performScrollTo().performClick()
+        val next = rule.onNodeWithText("Next")
+        next.performScrollTo().assertIsDisplayed()
+        rule.waitForIdle()
+        next.performClick()
         rule.waitFor("Question 2 of 2")
         rule.onNodeWithText("Question 2 of 2").assertIsFocused()
         tab("Lines")
@@ -110,7 +114,10 @@ class LearningFlowTest {
         rule.activityRule.scenario.recreate()
         rule.waitFor("Question 2 of 2")
         answer()
-        rule.onNodeWithText("See results").performScrollTo().performClick()
+        val results = rule.onNodeWithText("See results")
+        results.performScrollTo().assertIsDisplayed()
+        rule.waitForIdle()
+        results.performClick()
         rule.waitFor("Start another round")
     }
 
@@ -249,7 +256,9 @@ class LearningFlowTest {
         rule.waitUntil(15_000) { rule.onAllNodes(opens).fetchSemanticsNodes().isNotEmpty() }
         // The way on is always in reach, and the app's own tabs have made room for the paper.
         rule.onNodeWithText("Next question").assertIsDisplayed()
-        assertEquals(0, rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes().size)
+        rule.waitUntil(5_000) {
+            rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes().isEmpty()
+        }
         rule.onAllNodes(opens).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         rule.waitFor("In this line", 60_000)
         rule.onNodeWithContentDescription("Next word").performClick()
@@ -260,6 +269,8 @@ class LearningFlowTest {
         rule.waitFor("Finish and see the result")
         assertTrue("other papers stay closed while an attempt is active", !rule.shows("Practice, paper 1"))
         rule.onNodeWithText("Finish and see the result").performScrollTo().performClick()
+        rule.waitFor("Finish paper?")
+        rule.onNodeWithText("Finish paper now").performClick()
         rule.waitFor("Review answers")
     }
 
