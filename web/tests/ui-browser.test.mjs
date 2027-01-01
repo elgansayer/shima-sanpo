@@ -57,13 +57,14 @@ async function connect(browser, profile) {
     assert(!reply.exceptionDetails, `${expression}\n${reply.exceptionDetails?.exception?.description}`);
     return reply.result.value;
   };
+  const onEvent = method => new Promise(resolve => listeners.set(method,resolve));
   const navigate = async url => {
-    const loaded = new Promise(resolve => listeners.set('Page.loadEventFired', resolve));
+    const loaded = onEvent('Page.loadEventFired');
     await send('Page.navigate', {url});
     await loaded;
   };
   await send('Page.enable');
-  return {socket, send, evaluate, navigate};
+  return {socket, send, evaluate, navigate, onEvent};
 }
 
 function contrast(first, second) {
@@ -112,7 +113,7 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     const profile = path.join(run, 'profile');
     browser = spawn(chrome, ['--headless=new','--disable-gpu','--lang=en-GB','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'], {stdio:'ignore'});
     session = await connect(browser, profile);
-    const {send, evaluate, navigate} = session;
+    const {send, evaluate, navigate, onEvent} = session;
     const at = selector => `document.querySelector(${JSON.stringify(selector)})`;
     const wait = expression => poll(() => evaluate(expression), expression);
     const click = selector => evaluate(`${at(selector)}.click()`);
@@ -430,6 +431,93 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       assert.equal(await evaluate('document.activeElement.className'),'library-menu-language');
       assert.equal(await evaluate(`${at('[data-reset-text]')}.textContent`),'إعادة ضبط إعدادات النص');
       await noOverflow();
+
+      await send('Network.enable');
+      await send('Network.setBlockedURLs',{urls:['https://*']});
+      const fixtureFile=name=>fileURLToPath(new URL('../../spec/island-pack/examples/interop/'+name,import.meta.url));
+      const fixtureJSON=async name=>JSON.parse(await readFile(fixtureFile(name),'utf8'));
+      const originalPath=fixtureFile('kanapanel-ja-v1.json');
+      const original=await fixtureJSON('kanapanel-ja-v1.json');
+      const thai=await fixtureJSON('kanapanel-th-v2-probe.json');
+      const expectedAnki=await readFile(fixtureFile('kanapanel-ja-v1.anki.txt'),'utf8');
+      const startLibrary=async language=>{
+        await evaluate(`localStorage.setItem('islands:learn',${JSON.stringify(language)});
+          localStorage.setItem('islands:entry-view-v1','library');
+          localStorage.setItem('islands:ui','en');`);
+        await navigate(scopeURL);
+        await wait("document.querySelector('#library')?.dataset.ready === 'true'");
+        await click('#library [data-learning-page="settings"]');
+      };
+      await startLibrary('ja');
+      await send('Page.setInterceptFileChooserDialog',{enabled:true});
+      const importFile=async(filename,expected)=>{
+        const watchdog=new AbortController();
+        const opening=Promise.race([
+          onEvent('Page.fileChooserOpened'),
+          delay(5000,null,{signal:watchdog.signal}).then(()=>{throw new Error('Import did not open the file picker');})
+        ]);
+        await focus('#library [data-library-import]');
+        await key('Enter','Enter',13);
+        let backendNodeId;
+        try {({backendNodeId}=await opening);} finally {watchdog.abort();}
+        await send('DOM.setFileInputFiles',{backendNodeId,files:[filename]});
+        await wait(`document.querySelector('#library .library-notice').textContent.includes(${JSON.stringify(expected)})`);
+      };
+      const packs = () => evaluate(`window.RIWebSentenceTools.storage('personal','getAll').then(rows=>rows.filter(pack=>pack.app.id==='kanapanel'))`);
+      const rejected=async(name,message)=>{
+        const before=await packs();
+        await importFile(name,message);
+        assert.deepEqual(await packs(),before,'rejected or interrupted import preserves every existing pack');
+      };
+      const invalidVersion=path.join(run,'future-pack.json');
+      await writeFile(invalidVersion,JSON.stringify({...original,version:99}));
+      const invalidStructure=path.join(run,'broken-pack.json');
+      await writeFile(invalidStructure,JSON.stringify({...original,islands:[]}));
+      await importFile(originalPath,'Imported into your library.');
+      assert.deepEqual(await packs(),[original]);
+      await importFile(fixtureFile('kanapanel-ja-replay-v1.json'),'already in your library');
+      assert.deepEqual(await packs(),[original]);
+      await rejected(fixtureFile('kanapanel-th-v1.json'),'not for learning Japanese');
+      await rejected(invalidVersion,'version is not supported');
+      await rejected(invalidStructure,'Nothing was changed');
+      assert.equal(await evaluate(`RIPack.anki(${JSON.stringify(original)})`),expectedAnki);
+      await click('#library [data-learning-page="islands"]');
+      const openImported = name => evaluate(`[...document.querySelectorAll('#library .library-island-card button')]
+        .find(button=>button.textContent===${JSON.stringify(name)}).click()`);
+      await openImported(original.islands[0].name);
+      assert.equal(await evaluate(`document.querySelector('.library-reader [data-reading-form="text"]').textContent`),original.islands[0].items[0].text);
+      await shot('import-japanese-reader');
+      await click('#library [data-learning-page="settings"]');
+      await evaluate(`window.__testOriginalAdd=IDBObjectStore.prototype.add;
+        IDBObjectStore.prototype.add=function(...args){
+          if(this.name==='personal'){this.transaction.abort();return;}
+          return window.__testOriginalAdd.apply(this,args);
+        }`);
+      await rejected(fixtureFile('kanapanel-ja-amended-v1.json'),'Transaction aborted');
+      await evaluate('IDBObjectStore.prototype.add=window.__testOriginalAdd');
+      await importFile(fixtureFile('kanapanel-ja-amended-v1.json'),'Imported into your library.');
+      const revisions=await packs();
+      assert.equal(revisions.length,2);
+      assert(revisions.some(pack=>JSON.stringify(pack)===JSON.stringify(original)));
+      assert(revisions.some(pack=>pack.islands[0].items[0].translation.en!==original.islands[0].items[0].translation.en));
+      await importFile(fixtureFile('kanapanel-th-v2-probe.json'),'Imported into your library.');
+      assert.deepEqual((await packs()).find(pack=>pack.language==='th'),thai);
+      await startLibrary('th');
+      await click('#library [data-learning-page="islands"]');
+      await openImported(thai.islands[0].name);
+      const thaiLine=thai.islands[0].items[0];
+      assert.equal(await evaluate(`document.querySelector('.library-reader [data-reading-form="text"]').lang`),'th');
+      assert.equal(await evaluate(`document.querySelector('.library-reader [data-reading-form="text"]').textContent`),thaiLine.text);
+      assert.equal(await evaluate(`document.querySelector('.library-reader [data-reading-form="@en"]').textContent`),thaiLine.translation.en);
+      assert.equal(await evaluate(`document.querySelector('.library-reader [lang=th-Latn]').textContent`),Object.values(thaiLine.forms)[0].text);
+      assert.equal(await evaluate(`(()=>{
+        const range=document.createRange();
+        range.selectNodeContents(document.querySelector('.library-line-actions button:last-child'));
+        return range.getClientRects().length;
+      })()`),1,'the Review action label fits its control');
+      await shot('import-thai-v2-reader');
+      await send('Page.setInterceptFileChooserDialog',{enabled:false});
+      await send('Network.setBlockedURLs',{urls:[]});
 
       await navigate(origin + appPath + 'gallery/');
       assert(!await evaluate("document.querySelector('h1')?.textContent.includes('component gallery')"));

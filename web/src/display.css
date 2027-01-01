@@ -174,3 +174,13 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
     padding-inline: max(.45rem, env(safe-area-inset-left), env(safe-area-inset-right));
   }
 }
+
+@media (max-width: 440px) {
+  #library .library-reader + .library-line-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+  }
+  #library .library-reader + .library-line-actions > button {
+    min-inline-size: 0;
+  }
+}

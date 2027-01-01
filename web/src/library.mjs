@@ -32,7 +32,9 @@ export function forms(pack, item) {
 }
 
 export function validate(pack) {
-  check(pack.format === 'island-pack' && [1,2].includes(pack.version) && id(pack.app.id));
+  check(pack?.format === 'island-pack');
+  if(![1,2].includes(pack.version))throw new Error('This Island Pack version is not supported.');
+  check(id(pack.app?.id));
   tag(pack.language);
   if (pack.version === 1) window.RIPack.check(pack);
   function entries(list, max) {
@@ -146,11 +148,41 @@ export function storage(store, operation, ...args) {
     tx=>operation==='entries'?[tx.objectStore(store).getAllKeys(),tx.objectStore(store).getAll()]:tx.objectStore(store)[operation](...args));
 }
 
+// Export times do not identify a new copy. Keep every other field, including
+// unknown fields and unchanged original writing, when comparing content.
+export function packContentKey(pack) {
+  const {exportedAt,...content}=pack;
+  return JSON.stringify(content);
+}
+
+export async function importPersonalPack(pack) {
+  validate(pack);
+  const incoming=packContentKey(pack);
+  let inserted=false;
+  await transaction('personal','readwrite',tx=>{
+    const store=tx.objectStore('personal');
+    const scan=store.openCursor();
+    scan.onsuccess=()=>{
+      const cursor=scan.result;
+      if(!cursor) {
+        store.add(pack,crypto.randomUUID());
+        inserted=true;
+        return;
+      }
+      const existing=cursor.value;
+      if(existing?.version===pack.version&&existing.language===pack.language&&existing.app?.id===pack.app.id
+        &&packContentKey(existing)===incoming)return;
+      cursor.continue();
+    };
+  });
+  return inserted;
+}
+
 export function restoreArchive(document,existing,local) {
   check(document.format==='island-library' && document.version===1 && Array.isArray(document.packs));
-  const seen = new Set(existing.map(pack=>JSON.stringify(pack)));
+  const seen = new Set(existing.map(packContentKey));
   const packs = document.packs.map(validate).filter(pack=>{
-    const key=JSON.stringify(pack);
+    const key=packContentKey(pack);
     if(seen.has(key)) return false;
     seen.add(key);
     return true;

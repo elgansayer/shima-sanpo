@@ -104,7 +104,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await waitForPredicate(`document.querySelector('#library [data-library-line]')?.textContent.includes('基础')&&document.querySelector('[data-reading-form="pinyin"]')?.textContent==='Nǐ hǎo!'&&document.querySelector('[data-reading-form="zhuyin"]')?.textContent==='ㄋㄧˇ ㄏㄠˇ！'`,'Chinese lesson shows its Pinyin and Zhuyin'),true);
     assert.equal(await evaluate(`localStorage.getItem('islands:learn')==='zh'&&!window.RI_BOOK&&window.__courseRequests.length===2`),true);
     await clickSelector('.library-reader-options summary');
-    await clickSelector('[data-reading-option="linelatin"]');
+    await clickSelector('[data-reading-option="line/form/pinyin"]');
     assert.equal(await evaluate(`!document.querySelector('[data-reading-form="pinyin"]')&&!!document.querySelector('[data-reading-form="zhuyin"]')&&!document.querySelector('[data-reading-form="kana"]')`),true);
     assert.equal(await evaluate(`document.querySelectorAll('#library [data-learning-page]').length===6&&!document.querySelector('[data-change-study-language]')`),true);
     await clickButton('Next');
@@ -428,10 +428,32 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await waitForPredicate(`document.querySelector('#library h2')?.textContent==='My sentences · 1 / 5'`,'occurrence opened at matching island line'),true);
     await evaluate(`window.prompt=()=> 'My sentences'`);
     await evaluate(`localStorage.setItem('islands:wordmean','off')`);
+    await evaluate(`(()=>{
+      window.__savedAnalyze=RISentenceAnalysis.analyze;
+      document.querySelector('.study').focus();
+      RISentenceAnalysis.analyze=(...args)=>new Promise(resolve=>{
+        window.__releaseLookup=()=>resolve(window.__savedAnalyze(...args));
+      });
+    })()`);
+    const inspectionStart=performance.now();
+    await clickSelector('.study','open lookup while dictionary result is held');
+    assert.equal(await waitForPredicate(`!!document.querySelector('#library dialog[open]') && !!window.__releaseLookup`,'inspection opens before dictionary lookup resolves'),true);
+    t.diagnostic('Inspection ready in '+(performance.now()-inspectionStart).toFixed(1)+' ms with the lookup held');
+    assert.match(await evaluate(`document.querySelector('#library dialog [role="status"]').textContent`),/Looking up words/);
+    await cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    assert.equal(await waitForPredicate(`!document.querySelector('#library dialog') && document.activeElement.matches('.study')`,'Escape restores the original word action while lookup is pending'),true);
+    await evaluate(`(async()=>{RISentenceAnalysis.analyze=window.__savedAnalyze;window.__releaseLookup();await new Promise(resolve=>setTimeout(resolve,0))})()`);
+    assert.equal(await evaluate(`!!document.querySelector('#library dialog')`),false);
     await clickSelector('.study','course reader line for teaching example');
     assert.equal(await waitForPredicate(`!!document.querySelector('#library dialog[open]')`,'course analysis dialog for example'),true);
     await clickSelector('.grammar-chip','course grammar phrase');
     assert.equal(await evaluate(`!document.querySelector('.analysis-detail')?.innerText.includes('Call me when you get home.')`),true,'hidden translation setting hides bilingual teaching example text');
+    await clickButton('Star word with source sentence');
+    assert.equal(await waitForPredicate(`document.querySelector('.analysis-detail [role="status"]')?.textContent.includes('Saved with its source')`,'saved item announces durable success'),true);
+    assert.equal(await evaluate(`window.RIWebSentenceTools.storage('starred','getAll').then(records=>records.some(record=>record.sourceContext?.item&&record.sourceSentence.trim()==='帰ったら電話してね。'&&record.meaning===''))`),true,'star keeps source identity but excludes hidden meanings');
+    await clickScopedButton('.analysis-detail','Remove star');
+    assert.equal(await waitForPredicate(`document.querySelector('.analysis-detail [role="status"]')?.textContent==='Star removed.'`,'star deletion is complete'),true);
     await clickButton('Add this example to a personal island');
     assert.equal(await waitForPredicate(`new Promise(resolve=>{const r=indexedDB.open('shima-library',3);r.onsuccess=()=>{const q=r.result.transaction('personal','readonly').objectStore('personal').getAll();q.onsuccess=()=>resolve(q.result.some(p=>p.islands.some(i=>i.name==='My sentences'&&i.items.length===6)));q.onerror=()=>resolve(false)}})`,'teaching example appended to matching personal island'),true);
     assert.equal(await evaluate(`new Promise(resolve=>{const r=indexedDB.open('shima-library',3);r.onsuccess=()=>{const q=r.result.transaction('personal','readonly').objectStore('personal').getAll();q.onsuccess=()=>{const item=q.result.flatMap(p=>p.islands).find(i=>i.name==='My sentences').items.at(-1);resolve(!item.translation?.en)};q.onerror=()=>resolve(false)}})`),true,'hidden translation is not copied into the personal example');
