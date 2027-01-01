@@ -274,7 +274,7 @@ class WordsAndIslandsTest {
         open(assets.open("island-pack/examples/interop/$name").bufferedReader().use { it.readText() })
     }
 
-    /** Hands the app a file the way another app does: a content link in a VIEW intent. */
+    /** Reuses a content URI the way a document provider does when the same file is revised. */
     private fun open(text: String) {
         val file = File(File(context.cacheDir, "shared").apply { mkdirs() }, "test.island-pack.json").apply { writeText(text) }
         val uri: Uri = FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".files", file)

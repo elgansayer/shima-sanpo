@@ -15,6 +15,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import com.elgansayer.shimasanpo.IslandPackRequest
 import com.elgansayer.shimasanpo.playback.spokenFrame
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -98,7 +99,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Whether the display options are open over the current screen. */
     val displayOpen = MutableStateFlow(false)
     /** An island pack another app sent, waiting for the learner to accept it. */
-    val incomingPack = MutableStateFlow<android.net.Uri?>(null)
+    internal val incomingPack = MutableStateFlow<IslandPackRequest?>(null)
 
     /** Opens the word of [line] that starts at [at] in its kana. */
     fun openWord(line: LineShown, at: Int = 0) { lookup.value = WordLookup(line, at) }

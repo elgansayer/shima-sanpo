@@ -1,6 +1,7 @@
 package com.elgansayer.shimasanpo
 
 import android.content.Context
+import android.net.Uri
 import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.progress.ProgressRecord
@@ -36,6 +37,9 @@ private fun StudyPack.importKey(): JsonObject = JsonObject(source - "exportedAt"
 
 private val personalLibraryWriteLock = Any()
 private const val examplesName = "Examples"
+
+/** Two deliveries from the same content provider can refer to different revisions. */
+internal class IslandPackRequest(val uri: Uri)
 
 internal data class LibraryImportResult(val language: String?, val added: Boolean, val firstIslandKey: String? = null)
 

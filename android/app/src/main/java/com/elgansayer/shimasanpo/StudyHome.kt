@@ -53,8 +53,8 @@ private data class OccurrenceSearchResult(val matches: List<Triple<String, Strin
 internal enum class LibraryTool { Reading, Playback, Practice, Downloads, Data, Ai }
 
 @Composable
-fun StudyHome(
-    incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false,
+internal fun StudyHome(
+    incoming: IslandPackRequest?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false,
     model: com.elgansayer.shimasanpo.ui.AppModel? = null,
     startLanguagePicker: Boolean = false, languagePickerOpened: () -> Unit = {},
     openTab: Pair<String, Int>? = null, learningChanged: (String, Boolean) -> Unit = { _, _ -> },
@@ -70,7 +70,7 @@ fun StudyHome(
 
 @Composable
 private fun LibraryScreen(
-    incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean,
+    incoming: IslandPackRequest?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean,
     model: com.elgansayer.shimasanpo.ui.AppModel?, startLanguagePicker: Boolean, languagePickerOpened: () -> Unit,
     openTab: Pair<String, Int>?, learningChanged: (String, Boolean) -> Unit, japaneseSettings: (() -> Unit)?,
     closeLibraryData: (() -> Unit)?,
@@ -684,7 +684,7 @@ private fun LibraryScreen(
                 },
                 confirmButton = {
                     if (!busy) when {
-                        !finished -> PrimaryButton(label(R.string.lib_load), { importPack(incoming, fromShare = true) })
+                        !finished -> PrimaryButton(label(R.string.lib_load), { importPack(incoming.uri, fromShare = true) })
                         openKey != null -> PrimaryButton(label(R.string.lib_open_imported_island), {
                             go("islands")
                             offerStartListening = true

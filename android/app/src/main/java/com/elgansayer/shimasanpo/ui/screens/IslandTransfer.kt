@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.withResumed
 import com.elgansayer.shimasanpo.BuildConfig
+import com.elgansayer.shimasanpo.IslandPackRequest
 import com.elgansayer.shimasanpo.core.audio.Wav
 import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.backup.UserState
@@ -85,7 +86,9 @@ private val PACK_TYPES = arrayOf("application/json", "text/plain", "application/
 /** Opens the phone's file picker; the chosen pack then shows in [IslandImportHost]. */
 @Composable
 fun rememberPackPicker(model: AppModel): () -> Unit {
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) model.incomingPack.value = uri }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.incomingPack.value = IslandPackRequest(uri)
+    }
     return { pick.launch(PACK_TYPES) }
 }
 
@@ -119,18 +122,18 @@ private sealed interface ImportStep {
 @Composable
 fun IslandImportHost(model: AppModel, openIsland: (String) -> Unit) {
     val incoming by model.incomingPack.collectAsStateWithLifecycle()
-    val uri = incoming ?: return
+    val request = incoming ?: return
     val ready by model.ready.collectAsStateWithLifecycle()
     val r = ready ?: return
     val context = LocalContext.current.applicationContext
-    var step by remember(uri) { mutableStateOf<ImportStep>(ImportStep.Reading) }
+    var step by remember(request) { mutableStateOf<ImportStep>(ImportStep.Reading) }
     val scope = rememberCoroutineScope()
-    val close: () -> Unit = { if (step != ImportStep.Saving) model.incomingPack.value = null }
+    val close: () -> Unit = { if (step != ImportStep.Saving) model.incomingPack.compareAndSet(request, null) }
     val ids = r.content.contentIds
     fun merge(st: UserState, pack: JsonObject) = IslandPack.merge(pack, st.customIslands, st.customSentences, ids)
-    LaunchedEffect(uri) {
+    LaunchedEffect(request) {
         step = try {
-            val pack = BackupManager(context, r, model.graph.prefs, model.graph.clock).readPack(uri)
+            val pack = BackupManager(context, r, model.graph.prefs, model.graph.clock).readPack(request.uri)
             withContext(Dispatchers.Default) {
                 val now = model.learner.value
                 val m = merge(now, pack)
