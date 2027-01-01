@@ -96,12 +96,16 @@ repository variables.
 | `VPS_DEPLOY_ENABLED` | `true` once the VPS and DNS are ready |
 
 Run `make deploy` from the repository root with GitHub CLI authenticated
-(`gh auth login`) as a user with write access to the repository. This queues the
-same workflow as **Website → Run workflow** on `main` and uses the revision on
-GitHub. Check the run with `gh run list --workflow deploy-web.yml --branch main`.
-For SSH deployments, the workflow checks the active revision at `/deployment.txt`
-and checks that the page and dictionary manifest load over HTTPS. For a private
-VPS using the timer below, the workflow supplies the artifact for its next pull.
+(`gh auth login`) as a user with write access to the repository. It runs the
+Website workflow on GitHub's `main` branch and waits for it to finish. It then
+waits up to ten minutes for [the live site](https://shima.elgansayer.com) to serve
+that run's revision at `/deployment.txt` and checks that the home page and
+dictionary manifest load over HTTPS. Use `make deploy WEB_URL=https://example.com`
+to verify a different host.
+
+On a private VPS, the workflow publishes the artifact and the timer described
+below activates it. If the workflow succeeds but the live revision stays the
+same, check the timer and service logs on the VPS.
 
 ## Pull releases from a private VPS
 
