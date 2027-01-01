@@ -108,8 +108,8 @@ fun japanese(text: String): AnnotatedString = AnnotatedString(text, SpanStyle(lo
 private val JAPANESE_RUN = Regex("[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}ー々。、！？「」…〜]+")
 
 /** English text whose Japanese runs are tagged as Japanese, for labels and notes that mix the two. */
-fun tagged(text: String): AnnotatedString = buildAnnotatedString {
-    append(text)
+fun tagged(text: String, language: String? = null): AnnotatedString = buildAnnotatedString {
+    append(if (language == null) AnnotatedString(text) else languageText(text, language))
     for (run in JAPANESE_RUN.findAll(text)) addStyle(SpanStyle(localeList = JA), run.range.first, run.range.last + 1)
 }
 
@@ -155,7 +155,11 @@ internal fun LineText(
 
 @Composable
 internal fun Romaji(text: String, modifier: Modifier = Modifier, center: Boolean = false, active: IntRange? = null) {
-    Text(accented(AnnotatedString(text), active), modifier, style = Ri.romaji, color = Ri.c.textSecondary, textAlign = if (center) TextAlign.Center else TextAlign.Start)
+    Text(
+        accented(languageText(text, "ja-Latn"), active), modifier,
+        style = studyTextStyle("ja-Latn", Ri.romaji), color = Ri.c.textSecondary,
+        textAlign = if (center) TextAlign.Center else TextAlign.Start,
+    )
 }
 
 /**
@@ -170,7 +174,11 @@ internal fun EnglishText(
     var shown by rememberSaveable(key, always) { mutableStateOf(false) }
     if (always || shown) {
         val mapping = remember(text) { SpokenPosition.english(text) }
-        Text(accented(tagged(text), spokenRange(key, text, Lang.EN, mapping)), modifier, style = Ri.english, color = Ri.c.textSecondary, textAlign = if (center) TextAlign.Center else TextAlign.Start)
+        Text(
+            accented(tagged(text, Lang.EN.tag), spokenRange(key, text, Lang.EN, mapping)), modifier,
+            style = studyTextStyle(Lang.EN.tag, Ri.english), color = Ri.c.textSecondary,
+            textAlign = if (center) TextAlign.Center else TextAlign.Start,
+        )
     } else {
         val button = if (lineNumber == null) Modifier else Modifier.semantics { contentDescription = "Show English for line $lineNumber" }
         QuietButton("Show English", { shown = true }, button, icon = Icons.Filled.Visibility)

@@ -31,10 +31,12 @@ internal fun studyTextStyle(
     size: TextUnit = TextUnit.Unspecified,
 ): TextStyle {
     val scaledSize = if (size.isSpecified) size * LocalTextScale.current else style.fontSize
+    val japaneseScript = language.substringBefore('-').equals("ja", true) &&
+        !language.substringAfter('-', "").substringBefore('-').equals("Latn", true)
     return style.copy(
         fontSize = scaledSize,
         lineHeight = if (scaledSize.isSpecified) scaledSize * Ri.display.lineGap.factor else style.lineHeight,
-        fontFamily = if (language.substringBefore('-').equals("ja", true)) Ri.jp.inline.fontFamily else style.fontFamily,
+        fontFamily = if (japaneseScript) Ri.jp.inline.fontFamily else style.fontFamily,
         localeList = LocaleList(language),
         textDirection = TextDirection.Content,
     )
