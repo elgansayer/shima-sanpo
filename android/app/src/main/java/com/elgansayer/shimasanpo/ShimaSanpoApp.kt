@@ -2,8 +2,11 @@ package com.elgansayer.shimasanpo
 
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
+import android.os.Build
+import android.os.Process
 import com.elgansayer.shimasanpo.ai.AiHelper
 import com.elgansayer.shimasanpo.ai.AiPrefs
 import com.elgansayer.shimasanpo.core.ai.AiFailure
@@ -45,9 +48,15 @@ class ShimaSanpoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG && currentProcessName() == "$packageName:ui_gallery") return
         // Re-arms the optional daily reminder (after a restore, or if Android dropped the alarm).
         graph.scope.launch { com.elgansayer.shimasanpo.notify.Reminders.scheduleDaily(this@ShimaSanpoApp, graph.prefs.current()) }
     }
+
+    private fun currentProcessName(): String? =
+        if (Build.VERSION.SDK_INT >= 28) getProcessName()
+        else getSystemService(ActivityManager::class.java)?.runningAppProcesses
+            ?.firstOrNull { it.pid == Process.myPid() }?.processName
 }
 
 val Context.graph: AppGraph get() = (applicationContext as ShimaSanpoApp).graph
