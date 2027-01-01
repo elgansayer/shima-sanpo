@@ -745,7 +745,7 @@ class WalkUiTest {
         rule.waitFor("Today's quiz results", 30_000)
         tap("Today's quiz results")
         rule.waitFor("Daily word quiz results")
-        val retryRain = hasContentDescription("Retry 雨")
+        val retryRain = hasText("Retry 雨")
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(retryRain)
         rule.onNode(retryRain).performScrollTo().performClick()
         rule.waitFor("How do you read this?")
