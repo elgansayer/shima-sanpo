@@ -1,4 +1,4 @@
-# Shima Sanpo: one entry point to test, build, install over adb and publish to Google Play.
+# Shima Sanpo: one entry point for Android tools and website deployment.
 # `make` or `make help` lists the targets. Variables go on the command line:
 #   make install SERIAL=R5CT1234        make bundle VERSION=1.0.0
 #   make prepare                        make release TRACK=alpha
@@ -39,7 +39,7 @@ BUNDLETOOL_JAR ?= $(HOME)/.local/opt/bundletool/bundletool.jar
 SIGNING  := $(or $(GRADLE_USER_HOME),$(HOME)/.gradle)/gradle.properties
 
 .PHONY: help test test-device test-publish build install install-release install-bundle uninstall devices \
-        pair connect logs screenshots changelog prepare release bundle publish listing art tag clean need-version
+        pair connect logs screenshots changelog prepare release bundle publish listing art tag deploy clean need-version
 
 help: ## List the targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "  make %-16s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -140,6 +140,11 @@ release: need-version ## Publish VERSION to TRACK: bundle, notes, listing and sc
 	$(MAKE) --no-print-directory listing IMAGES=1
 	$(MAKE) --no-print-directory tag VERSION=$(VERSION)
 	echo "Released $(VERSION) ($(VERSION_CODE)) to $(TRACK)."
+
+# ---- Website --------------------------------------------------------------------------------
+
+deploy: ## Deploy GitHub's main branch and verify the live website
+	./deploy/deploy-website.sh
 
 # ---- Google Play ----------------------------------------------------------------------------
 

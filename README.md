@@ -58,6 +58,10 @@ They need JDK 21 and the Android SDK: set `ANDROID_HOME`, or put
 `sdk.dir=/path/to/android-sdk` in `android/local.properties`. `./install.sh [SERIAL]` still works
 on its own.
 
+Run `make deploy` from the repository root to publish GitHub's `main` branch and
+wait for the live site to serve that revision. It uses the GitHub CLI. See the
+[website deployment guide](deploy/README.md) for setup and status checks.
+
 ## Install on your phone
 
 Over USB: turn on Developer options > USB debugging, plug the phone in, accept the prompt, then

@@ -232,6 +232,7 @@ private fun WordBody(
             SecondaryButton("Hear the word", { model.say("sheet:word", word.kana.ifBlank { word.written }, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
             if (meaning.isNotEmpty()) SecondaryButton("Hear the English", { model.say("sheet:en", meaning, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
         }
+        PitchAccentDetails(word.written, word.kana)
         if (meaning.isNotBlank()) ShareWord(model, word.written, word.kana, meaning)
         val list = @Composable {
             if (inside.isNotEmpty()) RiCard {

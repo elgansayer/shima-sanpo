@@ -47,4 +47,4 @@ done
 "$adb_cmd" shell chown -R "$owner" "$content"
 "$adb_cmd" shell restorecon -R "$content"
 
-timeout --kill-after=15s 5m python3 "$walk" "$serial" --shots "$out/shots" | tee "$out/walk.txt"
+timeout --kill-after=15s 10m python3 "$walk" "$serial" --shots "$out/shots" | tee "$out/walk.txt"
