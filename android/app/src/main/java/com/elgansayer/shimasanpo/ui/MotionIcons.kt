@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -13,9 +14,11 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
@@ -31,10 +34,15 @@ import com.elgansayer.shimasanpo.ui.theme.Ri
 import kotlin.math.PI
 import kotlin.math.sin
 
+/** Keep the settled appearance immediately when app motion is reduced. */
+@Composable
+internal fun animateDecoration(value: Float, spec: AnimationSpec<Float>, label: String): State<Float> =
+    if (Ri.display.reduceMotion) rememberUpdatedState(value) else animateFloatAsState(value, spec, label = label)
+
 /** Split the play triangle into two bars. The button owns the current action, tooltip and focus. */
 @Composable
 internal fun PlayPauseMark(playing: Boolean, size: Dp) {
-    val pause by animateFloatAsState(if (playing) 1f else 0f, tween(180), label = "Play or pause")
+    val pause by animateDecoration(if (playing) 1f else 0f, tween(180), label = "Play or pause")
     val ink = LocalContentColor.current
     val shape = remember { Path() }
     Canvas(Modifier.size(size * Ri.iconScale)) {
@@ -71,7 +79,7 @@ internal fun FavouriteButton(lineId: String, saved: Boolean, subject: String = "
 /** Settle a newly saved mark. Opening a saved item or undoing the save stays quiet. */
 @Composable
 internal fun SaveMark(saved: Boolean, icon: ImageVector) {
-    val progress by animateFloatAsState(
+    val progress by animateDecoration(
         if (saved) 1f else 0f, if (saved) tween(320) else snap(), label = "Saved",
     )
     Icon(icon, null, Modifier.size(24.dp * Ri.iconScale).graphicsLayer {

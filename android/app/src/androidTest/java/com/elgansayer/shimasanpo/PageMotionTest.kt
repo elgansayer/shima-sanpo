@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,10 +31,13 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.ui.WalkNavHost
 import com.elgansayer.shimasanpo.ui.libraryTurn
+import com.elgansayer.shimasanpo.ui.rememberEntrance
 import com.elgansayer.shimasanpo.ui.rememberTabMarker
 import com.elgansayer.shimasanpo.ui.walkPage
+import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,6 +50,30 @@ class PageMotionTest {
     @get:Rule val rule = createComposeRule(ComposeUiTestConfig(effectContext = speed))
 
     private fun left(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.left
+
+    @Test fun anAppPreferenceSettlesAnEntranceAlreadyInMotion() {
+        var reduce by mutableStateOf(false)
+        var frame = 0f
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            ShimaSanpoTheme(display = DisplaySettings(reduceMotion = reduce)) {
+                val entrance by rememberEntrance(duration = 850)
+                SideEffect { frame = entrance }
+            }
+        }
+        rule.mainClock.advanceTimeBy(96)
+        rule.runOnIdle {
+            assertTrue(frame > 0f && frame < 1f)
+            reduce = true
+        }
+        rule.mainClock.advanceTimeBy(64)
+        rule.runOnIdle {
+            assertEquals(1f, frame, 0.001f)
+            reduce = false
+        }
+        rule.mainClock.advanceTimeBy(64)
+        rule.runOnIdle { assertEquals(1f, frame, 0.001f) }
+    }
 
     @Test fun settingsStepInAndBackWithoutDimmingOrPrintingTheOldPage() {
         lateinit var nav: NavHostController

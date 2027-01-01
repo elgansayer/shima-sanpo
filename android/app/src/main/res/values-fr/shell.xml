@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Rappel quotidien</string>
     <string name="lib_remind">Me rappeler de pratiquer</string>
     <string name="lib_reminder_time">Heure du rappel</string>
+    <string name="lib_reduce_motion">Réduire les animations</string>
 </resources>

@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">تذكير يومي</string>
     <string name="lib_remind">ذكّرني بالتدرّب</string>
     <string name="lib_reminder_time">وقت التذكير</string>
+    <string name="lib_reduce_motion">تقليل الحركة</string>
 </resources>

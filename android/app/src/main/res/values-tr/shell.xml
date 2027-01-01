@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Günlük hatırlatma</string>
     <string name="lib_remind">Pratik yapmayı hatırlat</string>
     <string name="lib_reminder_time">Hatırlatma saati</string>
+    <string name="lib_reduce_motion">Hareketi azalt</string>
 </resources>

@@ -46,6 +46,7 @@ import com.elgansayer.shimasanpo.ui.screens.LinkCard
 import com.elgansayer.shimasanpo.ui.screens.OptionCard
 import com.elgansayer.shimasanpo.ui.screens.OptionChoice
 import com.elgansayer.shimasanpo.ui.screens.ReminderCard
+import com.elgansayer.shimasanpo.ui.screens.ReduceMotionOption
 import com.elgansayer.shimasanpo.ui.Toggle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -181,6 +182,7 @@ internal fun LibrarySettingsDetail(
                         Toggle(stringResource(R.string.lib_bold), native.display.bold) { value ->
                             model.display { it.copy(bold = value) }
                         }
+                        ReduceMotionOption(model)
                     }
                     ColourOptions(model, learner, sample = "Aa", localize = true)
                 }

@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">দৈনিক অনুস্মারক</string>
     <string name="lib_remind">অনুশীলনের কথা মনে করিয়ে দিন</string>
     <string name="lib_reminder_time">অনুস্মারকের সময়</string>
+    <string name="lib_reduce_motion">অ্যানিমেশন কমান</string>
 </resources>

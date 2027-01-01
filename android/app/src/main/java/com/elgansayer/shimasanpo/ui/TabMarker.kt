@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
+import com.elgansayer.shimasanpo.ui.theme.Ri
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -41,7 +42,8 @@ private data class TabPose(val index: Float, val lift: Float = 0f) {
 @Composable
 internal fun rememberTabMarker(selected: Int?): TabMarker {
     val marker = remember { TabMarker() }
-    LaunchedEffect(selected) { if (selected != null) marker.moveTo(selected) }
+    val reduceMotion = Ri.display.reduceMotion
+    LaunchedEffect(selected, reduceMotion) { if (selected != null) marker.moveTo(selected, reduceMotion) }
     return marker
 }
 
@@ -51,11 +53,11 @@ internal class TabMarker {
     private var origin by mutableStateOf(Offset.Zero)
     private var pose by mutableStateOf<TabPose?>(null)
 
-    suspend fun moveTo(selected: Int) {
+    suspend fun moveTo(selected: Int, reduceMotion: Boolean = false) {
         // Wait for the restored back stack before choosing our first resting place.
         val end = TabPose(selected.toFloat())
         val start = pose
-        if (start == null) {
+        if (start == null || reduceMotion) {
             pose = end
             return
         }

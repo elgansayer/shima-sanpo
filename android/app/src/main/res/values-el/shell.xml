@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Καθημερινή υπενθύμιση</string>
     <string name="lib_remind">Υπενθύμισέ μου να εξασκηθώ</string>
     <string name="lib_reminder_time">Ώρα υπενθύμισης</string>
+    <string name="lib_reduce_motion">Μείωση κίνησης</string>
 </resources>

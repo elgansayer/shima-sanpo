@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Lembrete diário</string>
     <string name="lib_remind">Lembrar de praticar</string>
     <string name="lib_reminder_time">Horário do lembrete</string>
+    <string name="lib_reduce_motion">Reduzir movimento</string>
 </resources>

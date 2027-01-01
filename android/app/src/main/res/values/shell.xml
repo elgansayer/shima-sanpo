@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Daily reminder</string>
     <string name="lib_remind">Remind me to practise</string>
     <string name="lib_reminder_time">Reminder time</string>
+    <string name="lib_reduce_motion">Reduce motion</string>
 </resources>

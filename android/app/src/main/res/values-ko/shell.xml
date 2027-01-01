@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">매일 알림</string>
     <string name="lib_remind">연습 알림 받기</string>
     <string name="lib_reminder_time">알림 시간</string>
+    <string name="lib_reduce_motion">동작 줄이기</string>
 </resources>

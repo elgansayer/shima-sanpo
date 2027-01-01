@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Nhắc nhở hằng ngày</string>
     <string name="lib_remind">Nhắc tôi luyện tập</string>
     <string name="lib_reminder_time">Giờ nhắc</string>
+    <string name="lib_reduce_motion">Giảm chuyển động</string>
 </resources>

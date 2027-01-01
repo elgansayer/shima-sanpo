@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Щоденне нагадування</string>
     <string name="lib_remind">Нагадувати про практику</string>
     <string name="lib_reminder_time">Час нагадування</string>
+    <string name="lib_reduce_motion">Зменшити анімацію</string>
 </resources>

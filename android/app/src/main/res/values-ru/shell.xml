@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Ежедневное напоминание</string>
     <string name="lib_remind">Напоминать о практике</string>
     <string name="lib_reminder_time">Время напоминания</string>
+    <string name="lib_reduce_motion">Уменьшить движение</string>
 </resources>

@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Pengingat harian</string>
     <string name="lib_remind">Ingatkan saya untuk berlatih</string>
     <string name="lib_reminder_time">Waktu pengingat</string>
+    <string name="lib_reduce_motion">Kurangi gerakan</string>
 </resources>

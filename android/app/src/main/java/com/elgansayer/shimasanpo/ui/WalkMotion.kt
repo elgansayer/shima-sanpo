@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.round
 import com.elgansayer.shimasanpo.ui.theme.Radius
+import com.elgansayer.shimasanpo.ui.theme.Ri
 
 private val tuckAway = CubicBezierEasing(.28f, 0f, .12f, 1f)
 private val travel = BoundsTransform { start, end ->
@@ -76,6 +77,7 @@ internal fun SharedTransitionScope.WalkDestination(page: AnimatedVisibilityScope
 /** Carry the caption in beside the trailing edge, always at full contrast. */
 @Composable
 internal fun Modifier.walkCaption(thumbnailWidth: Dp): Modifier {
+    if (Ri.display.reduceMotion) return this
     val walk = LocalWalk.current ?: return this
     val direction = LocalLayoutDirection.current
     return graphicsLayer {
@@ -98,6 +100,7 @@ private class VisiblePicture : SharedTransitionScope.SharedContentConfig {
 @Composable
 internal fun Modifier.sharedIsland(islandId: String?, frameHeight: Dp?): Modifier {
     val inset = if (frameHeight == null) Modifier else Modifier.height(frameHeight)
+    if (Ri.display.reduceMotion) return this.then(inset)
     val walk = LocalWalk.current ?: return this.then(inset)
     if (islandId == null) return this.then(inset)
     val picture = remember { VisiblePicture() }

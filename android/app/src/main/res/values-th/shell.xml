@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">เตือนทุกวัน</string>
     <string name="lib_remind">เตือนให้ฉันฝึก</string>
     <string name="lib_reminder_time">เวลาเตือน</string>
+    <string name="lib_reduce_motion">ลดการเคลื่อนไหว</string>
 </resources>

@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">दैनिक अनुस्मारक</string>
     <string name="lib_remind">मुझे अभ्यास की याद दिलाएँ</string>
     <string name="lib_reminder_time">अनुस्मारक का समय</string>
+    <string name="lib_reduce_motion">ऐनिमेशन कम करें</string>
 </resources>

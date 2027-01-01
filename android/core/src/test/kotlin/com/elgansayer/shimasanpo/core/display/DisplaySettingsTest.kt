@@ -11,7 +11,7 @@ class DisplaySettingsTest {
     private val changed = DisplaySettings(
         japaneseSp = 60, readingScale = 180, romajiScale = 90, englishScale = 200, letterGap = LetterGap.WIDEST, wordGap = WordGap.NONE,
         lineGap = LineGap.EXTRA, kanaReading = KanaReading.ABOVE, playerRomaji = false, wordRomaji = false, englishShown = false,
-        colourWords = true, underlineWords = true, japaneseFont = JapaneseFont.CLEAR, appFont = AppFont.CLEAR, bold = true,
+        colourWords = true, underlineWords = true, japaneseFont = JapaneseFont.CLEAR, appFont = AppFont.CLEAR, bold = true, reduceMotion = true,
     )
 
     @Test fun `every setting survives saving and loading`() {
@@ -23,7 +23,7 @@ class DisplaySettingsTest {
 
     @Test fun `unknown values keep the current choice and sizes stay in range`() {
         val d = DisplaySettings.from(buildJsonObject {
-            put("letterGap", "huge"); put("wordGap", 3); put("japaneseSp", 900); put("englishScale", 1); put("bold", "yes"); put("kanaReading", "sideways")
+            put("letterGap", "huge"); put("wordGap", 3); put("japaneseSp", 900); put("englishScale", 1); put("bold", "yes"); put("reduceMotion", "never"); put("kanaReading", "sideways")
         }, changed)
         assertEquals(LetterGap.WIDEST, d.letterGap)
         assertEquals(WordGap.NONE, d.wordGap)
@@ -31,6 +31,7 @@ class DisplaySettingsTest {
         assertEquals(DisplaySettings.JAPANESE_SP.last, d.japaneseSp)
         assertEquals(DisplaySettings.PART_SCALE.first, d.englishScale)
         assertTrue(d.bold)
+        assertTrue(d.reduceMotion)
         assertEquals(0, DisplaySettings.from(buildJsonObject { put("japaneseSp", 0) }, changed).japaneseSp)
     }
 

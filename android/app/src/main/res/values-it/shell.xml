@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Promemoria giornaliero</string>
     <string name="lib_remind">Ricordami di esercitarmi</string>
     <string name="lib_reminder_time">Ora del promemoria</string>
+    <string name="lib_reduce_motion">Riduci le animazioni</string>
 </resources>

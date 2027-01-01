@@ -1,6 +1,5 @@
 package com.elgansayer.shimasanpo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -430,7 +429,7 @@ private fun SliderThumb(interaction: InteractionSource) {
     val pressed by interaction.collectIsPressedAsState()
     val dragging by interaction.collectIsDraggedAsState()
     val focused by interaction.collectIsFocusedAsState()
-    val grip by animateFloatAsState(if (pressed || dragging) 1f else 0f, tween(140), label = "Slider grip")
+    val grip by animateDecoration(if (pressed || dragging) 1f else 0f, tween(140), label = "Slider grip")
     Canvas(Modifier.size(26.dp)) {
         val f = grip
         if (f > 0f) drawCircle(t.primary.copy(alpha = .18f * f), 22.dp.toPx())

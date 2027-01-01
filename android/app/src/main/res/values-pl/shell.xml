@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Codzienne przypomnienie</string>
     <string name="lib_remind">Przypominaj mi o ćwiczeniu</string>
     <string name="lib_reminder_time">Godzina przypomnienia</string>
+    <string name="lib_reduce_motion">Ogranicz ruch</string>
 </resources>

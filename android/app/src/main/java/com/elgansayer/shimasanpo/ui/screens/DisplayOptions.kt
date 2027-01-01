@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.R
 import com.elgansayer.shimasanpo.ui.RiSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -204,6 +206,7 @@ private fun TextOptions(model: AppModel) {
         }
         Toggle("Bold text", d.bold) { on -> model.display { it.copy(bold = on) } }
     }
+    OptionCard("Motion") { ReduceMotionOption(model) }
     OptionCard("Letters") {
         OptionChoice("Font for English", AppFont.entries.map { it to it.label }, d.appFont) { v -> model.display { it.copy(appFont = v) } }
     }
@@ -211,6 +214,13 @@ private fun TextOptions(model: AppModel) {
         Toggle("Show English", d.englishShown) { on -> model.display { it.copy(englishShown = on) } }
     }
     Presets(model)
+}
+
+@Composable
+internal fun ReduceMotionOption(model: AppModel) {
+    Toggle(stringResource(R.string.lib_reduce_motion), Ri.display.reduceMotion) { enabled ->
+        model.display { it.copy(reduceMotion = enabled) }
+    }
 }
 
 @Composable

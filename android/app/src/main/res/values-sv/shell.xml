@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">Daglig påminnelse</string>
     <string name="lib_remind">Påminn mig att öva</string>
     <string name="lib_reminder_time">Påminnelsetid</string>
+    <string name="lib_reduce_motion">Minska rörelse</string>
 </resources>

@@ -31,4 +31,5 @@
     <string name="lib_daily_reminder">روزانہ یاد دہانی</string>
     <string name="lib_remind">مجھے مشق کی یاد دلائیں</string>
     <string name="lib_reminder_time">یاد دہانی کا وقت</string>
+    <string name="lib_reduce_motion">حرکت کم کریں</string>
 </resources>
