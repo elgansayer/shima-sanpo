@@ -106,6 +106,21 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
       document.body.dataset.density==='large'&&parseFloat(getComputedStyle(document.querySelector('.ri-appearance-preview')).fontSize)>20&&
       localStorage.getItem('islands:accent')===null`),true);
     assert.ok(await evaluate(`document.querySelector('.ri-appearance-preview-action').getBoundingClientRect().height`)>compactHeight);
+    await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:640,deviceScaleFactor:1,mobile:true});
+    await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');
+      language.value='ar';language.dispatchEvent(new Event('change',{bubbles:true}));
+      const size=document.querySelector('[data-appearance-setting="app-text-size"]');
+      size.value='200';size.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    assert.equal(await evaluate(`document.documentElement.dir==='rtl'&&
+      document.querySelector('.ri-appearance-setup h2').textContent==='المظهر'&&
+      document.documentElement.scrollWidth===320&&document.querySelector('[data-setup-finish]').getBoundingClientRect().left>=0`),true);
+    await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');
+      language.value='en';language.dispatchEvent(new Event('change',{bubbles:true}));
+      const size=document.querySelector('[data-appearance-setting="app-text-size"]');
+      size.value='130';size.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await cdp('Emulation.clearDeviceMetricsOverride');
     await clickSelector('[data-setup-finish]');
     assert.equal(await waitForPredicate(`document.querySelector('.library-hero-copy h3')?.textContent==='Basics · 基础'`,'course title explains the localized type'),true);
     await clickSelector('[data-start-language-course="zh-basics"]');
@@ -419,6 +434,17 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.match(restoredStatus,/restored from this device/i,'expected an explanation cache hit after a completed offline reload');
     assert.equal(await evaluate(`window.__offlineConsents`),0);
     assert.equal(await evaluate(`window.__offlineRequests`),0);
+    await evaluate(`['learn','appearance','accent','density','app-text-size'].forEach(key=>localStorage.removeItem('islands:'+key))`);
+    await reloadAndWait();
+    await clickSelector('[data-language="ja"]');
+    await clickSelector('[data-language-continue]');
+    await evaluate(`(()=>{const density=document.querySelector('[data-appearance-setting="density"]');
+      density.value='large';density.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    await clickSelector('[data-setup-skip]');
+    assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&document.body.dataset.density==='compact'&&
+      document.body.dataset.appAppearance==='system'&&localStorage.getItem('islands:learn')==='ja'&&
+      localStorage.getItem('islands:density')===null`,'skipping preview uses compact defaults in the Japanese course'),true);
     t.diagnostic('screenshots: '+path.join(cache,'create-desktop.png')+' and create-mobile.png');
   } finally {
     try{ws?.close()}catch{};

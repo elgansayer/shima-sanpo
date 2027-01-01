@@ -26,7 +26,13 @@ function get(key,fallback='') {
   try { return localStorage.getItem('islands:'+key) ?? fallback; } catch { return fallback; }
 }
 function put(key,value) {
-  try { localStorage.setItem('islands:'+key,value); } catch (e) { failure(e); }
+  try {
+    localStorage.setItem('islands:'+key,value);
+    return true;
+  } catch(e) {
+    failure(e);
+    return false;
+  }
 }
 function baseLanguage(code) { return (code||'').toLowerCase().split('-')[0]; }
 function selectedLanguage() { return get('learn'); }
@@ -333,7 +339,8 @@ function setupAppearance() {
   const actions=el(section,'div');
   actions.className='library-chooser-actions';
   async function finish(save) {
-    if(save)for(const [key,value] of Object.entries(setupDraft))put(key,value);
+    const preferences=save?setupDraft:{appearance:savedAppearance('appearance')};
+    for(const [key,value] of Object.entries(preferences))if(!put(key,value))return;
     setupDraft=null;
     await chooseStudyLanguage(state.languageCandidate);
   }
