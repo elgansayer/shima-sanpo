@@ -207,6 +207,17 @@ class LessonEngine(
         reposition(idx, 0, playRequested && !done)
     }
 
+    /** Refreshes learner edits without resetting the current clip when the route order is unchanged. */
+    fun refreshRoute(newRoute: Route): Boolean {
+        val old = route ?: return false
+        if (old.lines.size != newRoute.lines.size || old.lines.indices.any { i ->
+            old.lines[i].id != newRoute.lines[i].id || old.lines[i].islandId != newRoute.lines[i].islandId
+        }) return false
+        route = newRoute
+        publish()
+        return true
+    }
+
     // ---------------------------------------------------------------- commands
 
     fun play() {

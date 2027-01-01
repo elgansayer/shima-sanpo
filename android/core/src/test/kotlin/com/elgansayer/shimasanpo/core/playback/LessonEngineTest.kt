@@ -60,6 +60,37 @@ class LessonEngineTest {
 
     private fun dur(t: String) = FakeRenderer.durationFor(t)
 
+    @Test fun renamedIslandUpdatesPlayerWithoutInterruptingTheCurrentClip() = runTest {
+        val walk = guided.copy(announce = true)
+        val original = route(walk)
+        val rig = Rig(this, walk, original)
+        rig.load()
+        advanceTimeBy(50)
+        runCurrent()
+        val before = rig.engine.state.value
+        val island = before.island!!
+        val section = original.sections.getValue(island.id)
+        val renamed = island.copy(name = "Renamed island")
+        val updated = original.copy(
+            islands = original.islands.map { if (it.id == renamed.id) renamed else it },
+            sections = original.sections + (renamed.id to section.copy(island = renamed)),
+            root = renamed,
+        )
+        val pos = rig.engine.positionInItemMs()
+        val events = rig.sink.log.toList()
+
+        assertTrue(rig.engine.refreshRoute(updated))
+        assertEquals(before.copy(island = renamed), rig.engine.state.value)
+        assertEquals(pos, rig.engine.positionInItemMs())
+        assertEquals(events, rig.sink.log)
+        assertFalse(rig.engine.refreshRoute(updated.copy(lines = updated.lines.drop(1))))
+        assertEquals(updated, rig.engine.routeOrNull)
+
+        rig.engine.replayLine()
+        runCurrent()
+        assertEquals(ClipPlanner.title(renamed), rig.renderer.requests.last { it.text.startsWith("Level") }.text)
+    }
+
     @Test fun guidedLineTimelineIsExactToTheMillisecond() = runTest {
         val r = route(guided)
         val rig = Rig(this, guided, r)
