@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import {japanese} from '../../spec/courses/japanese.mjs';
 
 const web = fileURLToPath(new URL('..', import.meta.url));
-const chrome = spawnSync('which', ['google-chrome'], {encoding:'utf8'}).stdout.trim();
+const chrome = spawnSync('which', ['google-chrome'], {encoding:'utf8'}).stdout?.trim();
 const baseline = process.env.RI_UI_BASE_DIST;
 const capture = process.env.RI_UI_CAPTURE;
 const appPath = '/nested/app/';
@@ -99,7 +99,8 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
         const relative = folder === dist ? pathname.slice(appPath.length) : pathname.slice(1);
         const file = path.resolve(folder, relative.endsWith('/') || !relative ? relative + 'index.html' : relative);
         if (!file.startsWith(path.resolve(folder) + path.sep) || folder === web && !/^\/(?:gallery|src)\//.test(pathname)) throw Error('unexpected path');
-        response.writeHead(200, {'Content-Type':media.get(path.extname(file)) || 'text/plain'}).end(await readFile(file));
+        const bytes = await readFile(file);
+        response.writeHead(200, {'Content-Type':media.get(path.extname(file)) || 'text/plain'}).end(bytes);
       } catch {
         response.writeHead(404).end();
       }
@@ -117,7 +118,8 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     const focus = selector => evaluate(`${at(selector)}.focus()`);
     const key = async (name, code, number) => {
       const options = {key:name, code, windowsVirtualKeyCode:number};
-      await send('Input.dispatchKeyEvent', {type:'rawKeyDown', ...options});
+      const text = name === 'Enter' ? '\r' : name === ' ' ? ' ' : '';
+      await send('Input.dispatchKeyEvent', {type:text ? 'keyDown' : 'rawKeyDown', text, ...options});
       await send('Input.dispatchKeyEvent', {type:'keyUp', ...options});
     };
     const viewport = (width,height,deviceScaleFactor = 1) => send('Emulation.setDeviceMetricsOverride', {width,height,deviceScaleFactor,mobile:false});
@@ -164,6 +166,13 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     await openJapanese();
     await wait(`!!${at(manual)}`);
     await shot('wide-dark');
+    if (!baseline) {
+      const {root} = await send('DOM.getDocument');
+      const {nodeId} = await send('DOM.querySelector', {nodeId:root.nodeId,selector:manual});
+      const {nodes:[action]} = await send('Accessibility.getPartialAXTree', {nodeId,fetchRelatives:false});
+      assert.equal(action.role.value, 'button');
+      assert.equal(action.name.value, 'Add sentence');
+    }
     const pressed = '[data-action="hub"][data-mode="personal"]';
     assert.equal(await evaluate(`${at(pressed)}.getAttribute('aria-pressed')`), 'true');
     await focus('#island-search');
@@ -175,8 +184,10 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineWidth"), '3px');
     await key('Enter', 'Enter', 13);
     await wait("!!document.querySelector('#overlay [role=dialog]')?.contains(document.activeElement)");
+    assert.equal(await evaluate('document.activeElement.getAttribute("aria-label")'), 'Close island builder');
     await key('Escape', 'Escape', 27);
-    await wait("!document.querySelector('#overlay [role=dialog]') && document.activeElement.id === 'main'");
+    await wait("!document.querySelector('#overlay [role=dialog]')");
+    assert(await evaluate(`document.activeElement === ${baseline ? 'document.body' : at(builder)}`));
 
     await click('[data-action="settings"]');
     await click('[data-setting="dark"]');
@@ -207,6 +218,9 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     await shot('narrow-dark-extra');
     for (const theme of ['dark','light']) {
       await evaluate(`document.body.dataset.theme = '${theme}'`);
+      await focus(manual);
+      await key('Tab', 'Tab', 9);
+      assert(await evaluate(`${at(builder)}.matches(':focus-visible')`));
       const styles = selector => evaluate(`(() => { const style = getComputedStyle(${at(selector)}); return [style.color, style.backgroundColor, style.outlineColor]; })()`);
       assert(contrast(...(await styles(manual)).slice(0,2)) >= 6);
       assert(contrast(...(await styles(builder)).slice(0,2)) >= 6);
@@ -215,6 +229,14 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       assert(contrast(outline, (await styles('body'))[1]) >= 3);
     }
     await evaluate("document.body.dataset.theme = 'dark'");
+    await viewport(390, 520);
+    await key('Enter', 'Enter', 13);
+    const dialog = '#overlay [role=dialog]';
+    await wait(`!!${at(dialog)}?.contains(document.activeElement)`);
+    assert(await evaluate(`(() => { const modal = ${at(dialog)}; modal.scrollTop = modal.scrollHeight; return modal.scrollTop > 0; })()`));
+    await key('Escape', 'Escape', 27);
+    assert(await evaluate(`!${at(dialog)} && document.activeElement === ${baseline ? 'document.body' : at(builder)}`));
+    await viewport(390, 844);
     await focus(manual);
     await key('Enter', 'Enter', 13);
     await wait("!!document.querySelector('#manual-form') && document.querySelector('#overlay').contains(document.activeElement)");
@@ -239,12 +261,13 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       assert(!await evaluate("document.querySelector('h1')?.textContent.includes('component gallery')"));
       await navigate(origin + '/gallery/');
       await wait(`!!${at('#pin-island')}`);
+      const learnerState = await evaluate('JSON.stringify(localStorage)');
       await focus('#theme');
       await key('Tab', 'Tab', 9);
       assert(await evaluate("document.activeElement.id === 'open-island'"));
       await key('Tab', 'Tab', 9);
       assert(await evaluate("document.activeElement.id === 'pin-island' && document.activeElement.matches(':focus-visible')"));
-      await key('Space', 'Space', 32);
+      await key(' ', 'Space', 32);
       assert.equal(await evaluate(`${at('#pin-island')}.getAttribute('aria-pressed')`), 'true');
       assert.equal(await evaluate(`${at('#action-status')}.value`), 'Island pinned in the example.');
       await key('Tab', 'Tab', 9);
@@ -256,6 +279,7 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       await evaluate(`${at('#theme')}.value = 'light'; ${at('#theme')}.dispatchEvent(new Event('change'))`);
       assert.equal(await evaluate('document.body.dataset.theme'), 'light');
       assert(await evaluate('!navigator.serviceWorker.controller'));
+      assert.equal(await evaluate('JSON.stringify(localStorage)'), learnerState);
       await shot('gallery-light');
     }
   } finally {

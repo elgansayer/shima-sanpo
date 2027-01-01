@@ -43,7 +43,7 @@ LevelChoices(
 )
 ```
 
-On the web shelf, the existing `open-modal` handler receives the same attributes. The button's visible text provides its name. [app.js](../../web/src/app.js)
+On the web shelf, the feature's `open-modal` handler receives the action attributes. The button's visible text provides its name. Closing the dialog returns focus to its opening button when it is still on screen. [app.js](../../web/src/app.js)
 
 ```html
 <button type="button" class="ri-action primary" data-action="open-modal" data-modal="builder">
@@ -63,9 +63,9 @@ adb -s "$SERIAL" install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb -s "$SERIAL" shell am start -n com.elgansayer.shimasanpo/.ui.gallery.UiGalleryActivity
 ```
 
-Use the fixture controls to switch between Light and White on black, then try longer labels at 150% app text size. Use `make test` from the root for the unit tests and lint. Use `make test-device SERIAL="$SERIAL"` only after confirming the isolated target because Gradle uninstalls the app and its data. The debug gallery is separate from release navigation.
+Use the fixture controls to switch between Light and White on black, then try longer labels at 150% app text size. Use `make test` from the root for the unit tests and lint, including `ThemeContrastTest`, `DesignRulesTest` and `ChoicesTest`. Use `make test-device SERIAL="$SERIAL"` only after confirming the isolated target because Gradle uninstalls the app and its data. `IslandsComponentsTest` checks the level filter and the personal-island builder action. The debug gallery is separate from release navigation.
 
-**Web.** In `web/` with Python 3, run `python3 -m http.server 17644 --bind 127.0.0.1` and open [the local gallery](http://127.0.0.1:17644/gallery/). Use the theme selector and Tab through the controls. The gallery lives in the source tree and is excluded from the published `dist/`. With Node.js, run `node --test tests/*.mjs` and `node build.mjs` from `web/`.
+**Web.** In `web/` with Python 3, run `python3 -m http.server 17644 --bind 127.0.0.1` and open [the local gallery](http://127.0.0.1:17644/gallery/). Use the theme selector and Tab through the controls. The gallery lives in the source tree and is excluded from the published `dist/`. With Node.js, run `node --test tests/*.mjs` and `node build.mjs` from `web/`. Run `node --test tests/ui-browser.test.mjs` there for the focused pilot and gallery checks. The browser checks need Node.js with built-in WebSocket support and `google-chrome` on PATH.
 
 **Repository gate.** In the repository root with Node.js, Python 3 and Bash, run `.factory/verify.sh`. Update listed checksums in `SHA256SUMS` after intentional tracked changes.
 
