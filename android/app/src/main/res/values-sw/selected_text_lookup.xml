@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Tafuta kwenye Shima Sanpo</string>
+    <string name="selected_text_lookup_title">Kamusi ya Kijapani</string>
+    <string name="selected_text_lookup_close">Funga utafutaji</string>
+    <string name="selected_text_lookup_empty">Chagua neno au sentensi ya Kijapani ili kuitafuta.</string>
+    <string name="selected_text_lookup_too_long">Chagua kifungu kifupi zaidi cha kutafuta.</string>
+    <string name="selected_text_lookup_loading">Inatafuta kwenye kamusi ya Kijapani…</string>
+    <string name="selected_text_lookup_unavailable">Kamusi ya nje ya mtandao haikuweza kufunguliwa.</string>
+    <string name="selected_text_lookup_no_match">Hakuna maana iliyopatikana kwenye kamusi ya nje ya mtandao.</string>
+    <string name="selected_text_lookup_words">Maneno katika maandishi uliyochagua</string>
+    <string name="selected_text_lookup_dictionary_form">Umbo la kamusi · %1$s</string>
+    <string name="selected_text_lookup_source">Maana kwa Kiingereza kutoka JMdict / EDRDG na maelezo ya sarufi ya Shima Sanpo.</string>
+</resources>

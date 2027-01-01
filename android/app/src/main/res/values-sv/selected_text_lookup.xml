@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Slå upp i Shima Sanpo</string>
+    <string name="selected_text_lookup_title">Japansk ordlista</string>
+    <string name="selected_text_lookup_close">Stäng uppslagningen</string>
+    <string name="selected_text_lookup_empty">Markera ett japanskt ord eller en mening att slå upp.</string>
+    <string name="selected_text_lookup_too_long">Markera ett kortare avsnitt att slå upp.</string>
+    <string name="selected_text_lookup_loading">Slår upp japanska…</string>
+    <string name="selected_text_lookup_unavailable">Offlineordlistan kunde inte öppnas.</string>
+    <string name="selected_text_lookup_no_match">Inga betydelser hittades i offlineordlistan.</string>
+    <string name="selected_text_lookup_words">Ord i den markerade texten</string>
+    <string name="selected_text_lookup_dictionary_form">Grundform · %1$s</string>
+    <string name="selected_text_lookup_source">Engelska betydelser från JMdict / EDRDG och grammatikanteckningar från Shima Sanpo.</string>
+</resources>

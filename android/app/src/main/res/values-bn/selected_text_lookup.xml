@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Shima Sanpo-তে খুঁজুন</string>
+    <string name="selected_text_lookup_title">জাপানি অভিধান</string>
+    <string name="selected_text_lookup_close">অনুসন্ধান বন্ধ করুন</string>
+    <string name="selected_text_lookup_empty">অর্থ খুঁজতে একটি জাপানি শব্দ বা বাক্য নির্বাচন করুন।</string>
+    <string name="selected_text_lookup_too_long">অর্থ খুঁজতে আরও ছোট একটি অংশ নির্বাচন করুন।</string>
+    <string name="selected_text_lookup_loading">জাপানি অভিধানে খোঁজা হচ্ছে…</string>
+    <string name="selected_text_lookup_unavailable">অফলাইন অভিধানটি খোলা যায়নি।</string>
+    <string name="selected_text_lookup_no_match">অফলাইন অভিধানে কোনো অর্থ পাওয়া যায়নি।</string>
+    <string name="selected_text_lookup_words">নির্বাচিত লেখার শব্দ</string>
+    <string name="selected_text_lookup_dictionary_form">অভিধান রূপ · %1$s</string>
+    <string name="selected_text_lookup_source">ইংরেজি অর্থ JMdict / EDRDG এবং Shima Sanpo-র ব্যাকরণ নোট থেকে নেওয়া।</string>
+</resources>
