@@ -458,7 +458,7 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       const fixtureJSON=async name=>JSON.parse(await readFile(fixtureFile(name),'utf8'));
       const originalPath=fixtureFile('kanapanel-ja-v1.json');
       const original=await fixtureJSON('kanapanel-ja-v1.json');
-      const thai=await fixtureJSON('kanapanel-th-v2-probe.json');
+      const thai=await fixtureJSON('kanapanel-th-v2.json');
       const expectedAnki=await readFile(fixtureFile('kanapanel-ja-v1.anki.txt'),'utf8');
       const startLibrary=async language=>{
         await evaluate(`localStorage.setItem('islands:learn',${JSON.stringify(language)});
@@ -520,7 +520,7 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       assert.equal(revisions.length,2);
       assert(revisions.some(pack=>JSON.stringify(pack)===JSON.stringify(original)));
       assert(revisions.some(pack=>pack.islands[0].items[0].translation.en!==original.islands[0].items[0].translation.en));
-      await importFile(fixtureFile('kanapanel-th-v2-probe.json'),'Imported into your library.');
+      await importFile(fixtureFile('kanapanel-th-v2.json'),'Imported into your library.');
       assert.deepEqual((await packs()).find(pack=>pack.language==='th'),thai);
       await startLibrary('th');
       await click('#library [data-learning-page="islands"]');
@@ -529,13 +529,27 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       assert.equal(await evaluate(`document.querySelector('.library-reader [data-reading-form="text"]').lang`),'th');
       assert.equal(await evaluate(`document.querySelector('.library-reader [data-reading-form="text"]').textContent`),thaiLine.text);
       assert.equal(await evaluate(`document.querySelector('.library-reader [data-reading-form="@en"]').textContent`),thaiLine.translation.en);
-      assert.equal(await evaluate(`document.querySelector('.library-reader [lang=th-Latn]').textContent`),Object.values(thaiLine.forms)[0].text);
+      for(const [id,form] of Object.entries(thaiLine.forms)) {
+        const selector=JSON.stringify('.library-reader [data-reading-form="'+id+'"]');
+        assert.deepEqual(await evaluate(`(()=>{const row=document.querySelector(${selector});return [row.lang,row.textContent]})()`),
+          [form.tag,form.text]);
+      }
       assert.equal(await evaluate(`(()=>{
         const range=document.createRange();
         range.selectNodeContents(document.querySelector('.library-line-actions button:last-child'));
         return range.getClientRects().length;
       })()`),1,'the Review action label fits its control');
       await shot('import-thai-v2-reader');
+      await click('.library-line-actions button:last-child');
+      assert.equal(await evaluate("document.querySelector('.library-reader > p').textContent"),thaiLine.translation.en);
+      await click('.library-reader > button');
+      assert.equal(await evaluate(`document.querySelector('.library-reader [data-reading-form="text"]').textContent`),thaiLine.text);
+      await click('.library-reader > button:last-of-type');
+      const reviewKey=[thai.app.id,thai.islands[0].id,thaiLine.origin?.app||thai.app.id,thaiLine.origin?.id||thaiLine.id,'th','en'].join('/');
+      const reviewed=`RIWebSentenceTools.storage('reviews','get',${JSON.stringify(reviewKey)}).then(row=>row?.record.correct===1)`;
+      await wait(reviewed);
+      await startLibrary('th');
+      assert.equal(await evaluate(reviewed),true,'the exact exported line retains its grade after reopening');
       await send('Page.setInterceptFileChooserDialog',{enabled:false});
       await send('Network.setBlockedURLs',{urls:[]});
 

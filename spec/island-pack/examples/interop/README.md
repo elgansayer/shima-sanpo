@@ -1,4 +1,4 @@
-# KanaPanel interchange probes
+# KanaPanel interchange fixtures
 
 The Japanese and Thai version 1 fixtures come from KanaPanel's production
 `toIslandPacks` and `stringifyIslandPack` functions. They contain original
@@ -17,6 +17,11 @@ entries. The tests exercise the copied files without a sibling checkout.
 - `kanapanel-ja-amended-v1.json` preserves the IDs and changes a meaning.
 - `kanapanel-th-v1.json` is a real Thai v1 export. Japanese-only v1 readers
   should reject the complete file and preserve the library.
-- `kanapanel-th-v2-probe.json` is a test-only version 2 writer probe with
-  Thai original text, a marked Latin representation and an English meaning.
-  The version 1 production export remains available.
+- `kanapanel-th-v2-probe.json` is the original test-only writer probe.
+- `kanapanel-th-v2.json` comes from the production `toStudyIslandPacks`
+  and `stringifyIslandPack` functions at
+  [`c08b4a7d`](https://github.com/elgansayer/KanaPanel/commit/c08b4a7d897cefaf276b6c14ad4b5ef857fc01f5).
+  Run the same generator command at that revision to reproduce this file.
+  It carries Thai original text, word spacing, a Latin representation
+  tagged `th-Latn`, and an English meaning. Its SHA-256 is
+  `d63b033995c776bfbc69d430d7fcef03fdea561eb6bf11255baddd8bad87e6e1`.
