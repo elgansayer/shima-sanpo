@@ -49,6 +49,7 @@
     <string name="lib_highlight">강조</string>
     <string name="lib_missing">번역 없음</string>
     <string name="lib_voice">기기 음성 없음</string>
+    <string name="lib_pack_origin_conflict">출처가 같은 항목을 합칠 수 없습니다. 저장된 섬은 변경되지 않았습니다. 다시 가져오기 전에 라이브러리를 백업하고 중복 항목을 수정하세요.</string>
     <string name="lib_error">실패</string>
     <string name="lib_original">원문</string>
     <string name="lib_close">닫기</string>

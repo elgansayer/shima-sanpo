@@ -49,6 +49,7 @@
     <string name="lib_highlight">Markeren</string>
     <string name="lib_missing">Geen vertaling</string>
     <string name="lib_voice">Geen lokale stem</string>
+    <string name="lib_pack_origin_conflict">Items met dezelfde herkomst konden niet worden samengevoegd. Je opgeslagen eilanden zijn niet gewijzigd. Maak een back-up van je bibliotheek en corrigeer de dubbele items voordat je opnieuw importeert.</string>
     <string name="lib_error">Mislukt</string>
     <string name="lib_original">Origineel</string>
     <string name="lib_close">Sluiten</string>

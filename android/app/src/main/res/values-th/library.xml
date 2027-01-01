@@ -49,6 +49,7 @@
     <string name="lib_highlight">เน้น</string>
     <string name="lib_missing">ไม่มีคำแปล</string>
     <string name="lib_voice">ไม่มีเสียงในเครื่อง</string>
+    <string name="lib_pack_origin_conflict">ไม่สามารถรวมรายการที่มีแหล่งที่มาเดียวกันได้ เกาะที่บันทึกไว้ไม่ได้เปลี่ยนแปลง โปรดสำรองคลังของคุณและแก้ไขรายการที่ซ้ำกันก่อนนำเข้าอีกครั้ง</string>
     <string name="lib_error">ไม่สำเร็จ</string>
     <string name="lib_original">ต้นฉบับ</string>
     <string name="lib_close">ปิด</string>

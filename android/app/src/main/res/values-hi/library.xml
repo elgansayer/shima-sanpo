@@ -49,6 +49,7 @@
     <string name="lib_highlight">हाइलाइट</string>
     <string name="lib_missing">अनुवाद नहीं है</string>
     <string name="lib_voice">स्थानीय आवाज़ उपलब्ध नहीं</string>
+    <string name="lib_pack_origin_conflict">एक ही स्रोत वाले आइटम को जोड़ा नहीं जा सका। आपके सहेजे गए द्वीपों में कोई बदलाव नहीं हुआ है। फिर से आयात करने से पहले अपनी लाइब्रेरी का बैकअप लें और दोहराए गए आइटम ठीक करें।</string>
     <string name="lib_error">कार्य विफल</string>
     <string name="lib_original">मूल</string>
     <string name="lib_close">बंद करें</string>

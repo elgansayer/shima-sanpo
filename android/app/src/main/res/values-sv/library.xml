@@ -49,6 +49,7 @@
     <string name="lib_highlight">Markera</string>
     <string name="lib_missing">Ingen översättning</string>
     <string name="lib_voice">Lokal röst saknas</string>
+    <string name="lib_pack_origin_conflict">Det gick inte att slå ihop objekt med samma ursprung. Dina sparade öar är oförändrade. Säkerhetskopiera biblioteket och rätta till dubbletterna innan du importerar igen.</string>
     <string name="lib_error">Misslyckades</string>
     <string name="lib_original">Original</string>
     <string name="lib_close">Stäng</string>

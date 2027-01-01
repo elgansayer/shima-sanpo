@@ -49,6 +49,7 @@
     <string name="lib_highlight">Surligner</string>
     <string name="lib_missing">Traduction indisponible</string>
     <string name="lib_voice">Voix locale indisponible</string>
+    <string name="lib_pack_origin_conflict">Impossible de fusionner les éléments de même origine. Tes îles enregistrées sont intactes. Sauvegarde ta bibliothèque et corrige les doublons avant de relancer l’importation.</string>
     <string name="lib_error">Action impossible</string>
     <string name="lib_original">Original</string>
     <string name="lib_close">Fermer</string>

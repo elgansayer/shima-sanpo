@@ -49,6 +49,7 @@
     <string name="lib_highlight">Amlygu</string>
     <string name="lib_missing">Dim cyfieithiad</string>
     <string name="lib_voice">Dim llais lleol</string>
+    <string name="lib_pack_origin_conflict">Ni fu modd cyfuno eitemau o’r un tarddiad. Mae eich ynysoedd a gadwyd heb eu newid. Gwnewch gopi wrth gefn o’ch llyfrgell a chywirwch yr eitemau dyblyg cyn mewnforio eto.</string>
     <string name="lib_error">Methiant</string>
     <string name="lib_original">Gwreiddiol</string>
     <string name="lib_close">Cau</string>

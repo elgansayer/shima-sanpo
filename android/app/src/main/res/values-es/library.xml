@@ -49,6 +49,7 @@
     <string name="lib_highlight">Resaltar</string>
     <string name="lib_missing">Sin traducción</string>
     <string name="lib_voice">Voz local no disponible</string>
+    <string name="lib_pack_origin_conflict">No se pudieron combinar los elementos con el mismo origen. Tus islas guardadas no han cambiado. Haz una copia de seguridad de tu biblioteca y corrige los elementos duplicados antes de volver a importar.</string>
     <string name="lib_error">Error</string>
     <string name="lib_original">Original</string>
     <string name="lib_close">Cerrar</string>

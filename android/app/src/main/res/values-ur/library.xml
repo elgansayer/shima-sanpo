@@ -49,6 +49,7 @@
     <string name="lib_highlight">نمایاں کریں</string>
     <string name="lib_missing">ترجمہ نہیں</string>
     <string name="lib_voice">مقامی آواز دستیاب نہیں</string>
+    <string name="lib_pack_origin_conflict">ایک ہی ماخذ والے آئٹمز کو یکجا نہیں کیا جا سکا۔ آپ کے محفوظ جزیرے جوں کے توں ہیں۔ دوبارہ درآمد کرنے سے پہلے اپنی لائبریری کا بیک اپ لیں اور نقل شدہ آئٹمز درست کریں۔</string>
     <string name="lib_error">ناکام</string>
     <string name="lib_original">اصل</string>
     <string name="lib_close">بند کریں</string>

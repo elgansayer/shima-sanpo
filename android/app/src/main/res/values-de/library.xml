@@ -49,6 +49,7 @@
     <string name="lib_highlight">Hervorheben</string>
     <string name="lib_missing">Keine Übersetzung</string>
     <string name="lib_voice">Lokale Stimme fehlt</string>
+    <string name="lib_pack_origin_conflict">Einträge mit derselben Herkunft konnten nicht zusammengeführt werden. Deine gespeicherten Inseln wurden nicht geändert. Sichere deine Bibliothek und korrigiere die doppelten Einträge vor dem erneuten Import.</string>
     <string name="lib_error">Fehlgeschlagen</string>
     <string name="lib_original">Original</string>
     <string name="lib_close">Schließen</string>
