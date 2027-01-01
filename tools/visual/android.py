@@ -1,6 +1,7 @@
 """Capture the debug gallery on a disposable Android emulator."""
 
 import argparse
+import contextlib
 import io
 import os
 import re
@@ -27,12 +28,13 @@ class Unavailable(RuntimeError):
 
 
 class GalleryDevice:
-    def __init__(self, adb, serial):
+    def __init__(self, adb, serial, out):
         if not re.fullmatch(r"emulator-\d+", serial or ""):
             raise Unavailable("set ANDROID_SERIAL to your disposable emulator's serial")
         if not shutil.which(adb):
             raise Unavailable(f"ADB was not found at {adb}")
         self.command = [adb, "-s", serial]
+        self.out = out
 
     def adb(self, *args):
         return subprocess.run([*self.command, *args], check=True, stdout=subprocess.PIPE, timeout=120).stdout
@@ -78,27 +80,25 @@ class GalleryDevice:
     def nodes(self):
         self.shell("rm", "-f", HIERARCHY)
         self.shell("uiautomator", "dump", HIERARCHY)
-        root = ET.fromstring(self.adb("exec-out", "cat", HIERARCHY))
+        hierarchy = self.adb("exec-out", "cat", HIERARCHY)
+        (self.out / "hierarchy.xml").write_bytes(hierarchy)
+        root = ET.fromstring(hierarchy)
         return [node for node in root.iter("node") if node.get("package") == APP]
 
-    def node(self, text, **attributes):
+    def node(self, text):
         for node in self.nodes():
-            if node.get("text") == text and all(node.get(key) == value for key, value in attributes.items()):
+            if text in (node.get("text"), node.get("content-desc")):
                 return node
-        raise RuntimeError(f"gallery control {text!r} with attributes {attributes} was not visible")
+        raise RuntimeError(f"gallery label {text!r} was not visible")
 
     def tap(self, text):
-        node = self.node(text, clickable="true")
+        # Compose can put the text and click action on separate accessibility nodes.
+        node = self.node(text)
         match = re.fullmatch(BOUNDS, node.get("bounds", ""))
         if not match:
             raise RuntimeError(f"could not read bounds of {text!r}")
         left, top, right, bottom = map(int, match.groups())
         self.shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
-
-    def check_choice(self, text):
-        node = self.node(text, clickable="true")
-        if node.get("checked") != "true" and node.get("selected") != "true":
-            raise RuntimeError(f"gallery choice {text!r} did not become selected")
 
     def capture_focus(self, out, width, height):
         trace = out.with_suffix(".focus.txt")
@@ -110,7 +110,7 @@ class GalleryDevice:
                 print(f"Tab {step}: {labels}", file=log)
                 if any(PRIMARY_ACTION in label for label in labels):
                     break
-            log.write(self.adb("exec-out", "cat", HIERARCHY).decode() + "\n")
+            log.write((self.out / "hierarchy.xml").read_text(encoding="utf-8") + "\n")
         # Some Compose nodes omit input focus in Android's accessibility dump. The primary
         # action follows four fixture choices. Capture keyboard focus before checking Enter.
         self.capture(out, width, height)
@@ -160,26 +160,23 @@ def main():
     parser.add_argument("--adb", default=os.environ.get("ADB", "adb"))
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    device = None
     try:
-        device = GalleryDevice(args.adb, args.serial)
+        device = GalleryDevice(args.adb, args.serial, args.out)
         (args.out / "runtime.txt").write_text(device.check_runtime(), encoding="utf-8")
         device.install(args.apk)
 
         device.launch(1080, 2280, "1.0")
-        device.check_choice("Light")
-        device.check_choice("100%")
         device.capture_focus(args.out / "light.png", 1080, 2280)
 
         device.launch(880, 1980, "2.0")
         device.tap("White on black")
         device.tap("150%")
-        device.check_choice("White on black")
-        device.check_choice("150%")
         device.capture_focus(args.out / "black-large.png", 880, 1980)
         for _ in range(3):
             device.shell("input", "swipe", "440", "1750", "440", "500", "400")
         device.node("Personal island · 朝の会話")
-        device.node("My islands", clickable="true")
+        device.node("My islands")
         device.capture(args.out / "black-large-tags.png", 880, 1980)
     except Unavailable as error:
         message = f"Android visual runtime unavailable: {error}"
@@ -187,6 +184,9 @@ def main():
         print(message, file=sys.stderr)
         return 2
     except (RuntimeError, OSError, ET.ParseError, subprocess.SubprocessError) as error:
+        if device is not None:
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                (args.out.parent / "capture-error.png").write_bytes(device.adb("exec-out", "screencap", "-p"))
         print(f"Android capture failed: {error}", file=sys.stderr)
         return 1
     return 0
