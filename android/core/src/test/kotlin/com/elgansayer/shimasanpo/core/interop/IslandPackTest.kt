@@ -37,6 +37,15 @@ class IslandPackTest {
         }
     }
 
+    @Test fun `live KanaPanel export keeps its Anki notes and rejects Thai v1`() {
+        val japanese = IslandPack.parse(example("interop/kanapanel-ja-v1.json"))
+        assertEquals(example("interop/kanapanel-ja-v1.anki.txt"), IslandPack.anki(japanese))
+        val rejected = assertThrows(BackupException::class.java) {
+            IslandPack.parse(example("interop/kanapanel-th-v1.json"))
+        }
+        assertEquals(IslandPack.NOT_JAPANESE, rejected.message)
+    }
+
     @Test fun `files that are not usable version 1 Japanese packs are refused whole`() {
         val ok = example("kanapanel.json")
         IslandPack.parse("\uFEFF" + ok)

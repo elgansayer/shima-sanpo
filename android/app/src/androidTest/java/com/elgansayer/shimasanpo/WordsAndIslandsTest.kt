@@ -8,7 +8,10 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -24,6 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.display.DisplaySettings
+import com.elgansayer.shimasanpo.core.interop.IslandPack
 import com.elgansayer.shimasanpo.core.words.WordIslands
 import androidx.lifecycle.ViewModelProvider
 import com.elgansayer.shimasanpo.ui.AppModel
@@ -141,6 +145,78 @@ class WordsAndIslandsTest {
         rule.waitFor("The stars are beautiful.")
     }
 
+    @Test fun realKanapanelV1ExportsPreviewImportReplayUpdateAndRejectByLanguage() {
+        rule.finishOnboarding()
+        openExport("kanapanel-ja-v1.json")
+        rule.waitFor("Import 1 island?")
+        assertTrue(state().customIslands.isEmpty())
+        rule.onNodeWithText("Import").performClick()
+        rule.waitFor("Imported")
+        val installed = state()
+        assertEquals(listOf("灯台のノート"), installed.islands.map { it.name })
+        assertEquals(listOf("灯台でひと休みしましょう。", "灯台"), installed.sentences.map { it.ttsText })
+        rule.onNodeWithText("Open island").performClick()
+        rule.waitFor("Let’s rest at the lighthouse.")
+
+        openExport("kanapanel-ja-replay-v1.json")
+        rule.waitFor("Nothing new")
+        rule.onNodeWithText("Close").performClick()
+        assertEquals(installed.customSentences, state().customSentences)
+        openExport("kanapanel-th-v1.json")
+        rule.waitFor("Not imported")
+        rule.onNodeWithText(IslandPack.NOT_JAPANESE).assertExists()
+        rule.onNodeWithText("Close").performClick()
+        assertEquals(installed.customIslands, state().customIslands)
+        assertEquals(installed.customSentences, state().customSentences)
+
+        openExport("kanapanel-ja-amended-v1.json")
+        rule.waitFor("Import 1 island?")
+        assertEquals(installed.customSentences, state().customSentences)
+        rule.onNodeWithText("Import").performClick()
+        rule.waitFor("Imported")
+        assertEquals(installed.islands.map { it.id }, state().islands.map { it.id })
+        assertEquals(installed.sentences.map { it.id }, state().sentences.map { it.id })
+        assertEquals(listOf("Let’s take a break at the lighthouse.", "lighthouse"), state().sentences.map { it.english })
+        assertEquals(installed.progress, state().progress)
+        rule.onNodeWithText("Open island").performClick()
+        rule.waitFor("Let’s take a break at the lighthouse.")
+    }
+
+    @Test fun realKanapanelThaiV2ImportsAndReadsThroughTheMultilingualLibrary() {
+        rule.finishOnboarding()
+        openExport("kanapanel-th-v2-probe.json")
+        rule.waitFor("Import island into Shima Sanpo")
+        val library = Library(context)
+        fun imported() = library.packs().firstOrNull { (_, pack) ->
+            pack.islands.any { it.key == "kanapanel/series_9d65a5a612f61173" }
+        }
+        assertEquals(null, imported())
+        rule.onNode(hasText("Import") and hasAnyAncestor(isDialog())).performClick()
+        rule.waitUntil(20_000) { imported() != null }
+        val (file, pack) = requireNotNull(imported())
+        try {
+            val line = pack.islands.single().items.single()
+            assertEquals("th", line.forms.getValue("text").language)
+            assertEquals("th-latn", line.forms.getValue("latin").language)
+            assertEquals("en", line.forms.getValue("@en").language)
+            assertTrue(line.forms.values.all { it.audio == null })
+            assertTrue(state().customIslands.isEmpty())
+            rule.openTab("Settings")
+            rule.waitFor("Learning language")
+            rule.onNodeWithText("Learning language").performClick()
+            rule.waitFor("Language name or code")
+            rule.onNode(hasSetTextAction()).performTextInput("th")
+            rule.onNodeWithText("Thai").performScrollTo().performClick()
+            rule.openTab("Islands")
+            rule.waitFor("สมุดริมทะเล")
+            rule.onNodeWithText("Continue lesson").performScrollTo().performClick()
+            rule.waitFor("เราพักที่ท่าเรือกันเถอะ")
+            rule.waitFor("Let’s rest at the pier.")
+        } finally {
+            if (file.parentFile == library.personal) file.delete()
+        }
+    }
+
     @Test fun aSharedV2PackOpensTheLibraryEvenFromJapaneseStudy() {
         rule.finishOnboarding()
         open("""{"format":"island-pack","version":2,"language":"fi","app":{"id":"example"},"islands":[
@@ -159,6 +235,11 @@ class WordsAndIslandsTest {
         rule.onNodeWithText("Close").performClick()
         rule.waitUntil(15_000) { !rule.shows("Not imported") }
         assertTrue(state().customIslands.isEmpty())
+    }
+
+    private fun openExport(name: String) {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        open(assets.open("island-pack/examples/interop/$name").bufferedReader().use { it.readText() })
     }
 
     /** Hands the app a file the way another app does: a content link in a VIEW intent. */
