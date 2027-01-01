@@ -27,8 +27,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.elgansayer.shimasanpo.core.backup.UserState
+import com.elgansayer.shimasanpo.core.words.WordIslands
+import com.elgansayer.shimasanpo.core.words.WordToSave
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -103,33 +108,36 @@ class LargestTextTest {
 
     /** The soft keyboard's own room: a focused field stays above it, as in #38's largest-text job. */
     @Test fun focusedFieldsStayAboveTheKeyboard() {
+        val ready = runBlocking { graph.ready.await() }
+        val saved = WordIslands.save(
+            UserState(),
+            WordToSave("はじめまして", "はじめまして", "Nice to meet you"),
+            "keyboard",
+        )
+        runBlocking { ready.repo.replaceAll(saved.state, "test") }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val ui = instrumentation.uiAutomation
         val originalFlags = ui.serviceInfo.flags
         ui.serviceInfo = ui.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
         try {
             rule.finishOnboarding()
+
             rule.openFromStudy("New personal island")
             rule.waitFor("Island name")
-            checkFieldAboveKeyboard(
-                "Island name",
-                hasSetTextAction() and hasText("Island name"),
-                ui,
-            )
+            checkFieldAboveKeyboard("Island name", hasSetTextAction() and hasText("Island name"), ui)
             rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
             rule.openTab("Islands")
             rule.waitFor("Your islands")
             rule.waitUntil(10_000) { keyboardTop(ui) == null }
 
-            rule.openFromStudy("Lab (optional AI)")
-            rule.waitFor("What would you like to talk about?")
-            checkFieldAboveKeyboard(
-                "Topic",
-                hasSetTextAction() and hasText("What would you like to talk about?"),
-                ui,
-            )
-            rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-            rule.waitUntil(10_000) { keyboardTop(ui) == null }
+            rule.onNodeWithText("My islands").performScrollTo().performClick()
+            rule.waitFor("Words island")
+            rule.onNodeWithText("Words island").performScrollTo().performClick()
+            rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Island options").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithContentDescription("Island options").performClick()
+            rule.onNodeWithText("Edit island").performClick()
+            rule.waitFor("Island category")
+            checkFieldAboveKeyboard("Island category", hasSetTextAction() and hasText("Island category"), ui)
         } finally {
             ui.serviceInfo = ui.serviceInfo.apply { flags = originalFlags }
         }
@@ -161,10 +169,25 @@ class LargestTextTest {
         throw AssertionError("$name: the keyboard did not open")
     }
 
-    private fun keyboardTop(ui: UiAutomation): Int? = ui.windows
-        .firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
-        ?.let { window -> Rect().also(window::getBoundsInScreen).top }
-        ?.takeIf { it > 0 }
+    private fun keyboardTop(ui: UiAutomation): Int? {
+        val windowTop = ui.windows
+            .firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            ?.let { window -> Rect().also(window::getBoundsInScreen).top }
+            ?.takeIf { it > 0 }
+        if (windowTop != null) return windowTop
+        var insetTop: Int? = null
+        rule.runOnIdle {
+            val decor = rule.activity.window.decorView
+            val insets = ViewCompat.getRootWindowInsets(decor) ?: return@runOnIdle
+            if (!insets.isVisible(WindowInsetsCompat.Type.ime())) return@runOnIdle
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            if (ime <= 0) return@runOnIdle
+            val where = IntArray(2)
+            decor.getLocationOnScreen(where)
+            insetTop = where[1] + decor.height - ime
+        }
+        return insetTop
+    }
 
     @Test fun everyToolAndSettingCanBeReached() {
         rule.finishOnboarding()

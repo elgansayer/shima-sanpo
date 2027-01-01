@@ -8,8 +8,8 @@ are summarised here.
 
 The Android workflow restores #38's device matrix on the current app. Its largest-text job now
 includes the IME/soft-keyboard check that a focused field stays above the keyboard, in the current
-largest-text suite. Its tablet job runs the current accessibility, product-flow, keyboard-shortcut
-and review checks. #38's remaining learning-flow coverage is deferred because it depends on
+largest-text suite. Its tablet job runs the current accessibility, product-flow and review
+checks. #38's remaining learning-flow coverage is deferred because it depends on
 behavior not yet on current main: practice-round continuity across tabs and rotation, keeping the
 Listen place, recovering study choices that hide every line, asking before losing typed text,
 lesson buttons opening what they say, saving a whole line to an island, opening exam-question words

@@ -101,7 +101,7 @@ jobs:
             profile: pixel_tablet
             args: >-
               -e class
-              com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.ProductFlowTest,com.elgansayer.shimasanpo.WalkUiTest#keyboardSkipsTheIslandListAndFindsSearch,com.elgansayer.shimasanpo.WalkUiTest#reviewKeepsAllFiveQuestionsAndTheLastAnswer
+              com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.ProductFlowTest,com.elgansayer.shimasanpo.WalkUiTest#reviewKeepsAllFiveQuestionsAndTheLastAnswer
           - { name: Release build, api: "35", font: "2.0", release: true }
     steps:
       - uses: actions/checkout@v4

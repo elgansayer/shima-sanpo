@@ -30,6 +30,14 @@ trap collect_results EXIT
 "$adb_cmd" install -r "$apks/app-debug-androidTest.apk"
 "$adb_cmd" shell settings put system font_scale "$font"
 "$adb_cmd" shell settings put secure show_ime_with_hard_keyboard 1
+"$adb_cmd" shell wm dismiss-keyguard >/dev/null 2>&1 || true
+# Android 15 pre-starts the default IME at boot, which then ignores show_ime_with_hard_keyboard
+# being set afterwards. Restart it there so the keyboard opens when a test focuses a field.
+sdk=$("$adb_cmd" shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || true)
+ime=$("$adb_cmd" shell ime list -s 2>/dev/null | head -n1 | tr -d '\r' || true)
+if [[ ${sdk:-0} -eq 35 && -n $ime ]]; then
+  "$adb_cmd" shell am force-stop "${ime%%/*}" >/dev/null 2>&1 || true
+fi
 # Some API 26 emulators refuse to clear logd over adb (exit 1); stale logcat is harmless.
 "$adb_cmd" logcat -c >/dev/null 2>&1 || "$adb_cmd" shell logcat -b all -c >/dev/null 2>&1 || true
 

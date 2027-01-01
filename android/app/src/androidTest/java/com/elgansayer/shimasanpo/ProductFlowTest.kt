@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -270,7 +272,9 @@ class ProductFlowTest {
         assertEquals(activeCue?.line, StudySpeech.state.value.cue?.line)
         assertEquals(activeCue?.form, StudySpeech.state.value.cue?.form)
         assertEquals(activeCue?.speech?.text, StudySpeech.state.value.cue?.speech?.text)
-        rule.onNodeWithText("Explore sentence").performScrollTo().assertIsDisplayed().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Explore sentence").performScrollTo().assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
         rule.waitFor("Close")
         rule.onNodeWithText("Close").performClick()
         assertTrue(StudySpeech.state.value.paused)
