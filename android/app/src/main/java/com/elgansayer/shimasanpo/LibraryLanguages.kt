@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.edit
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -22,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
@@ -35,8 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.interop.StudyPack
@@ -44,8 +43,10 @@ import com.elgansayer.shimasanpo.ui.EmptyNote
 import com.elgansayer.shimasanpo.ui.IslandScene
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.PrimaryButton
+import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import com.elgansayer.shimasanpo.ui.ScreenHeader
+import com.elgansayer.shimasanpo.ui.androidSelectable
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
@@ -77,11 +78,7 @@ internal fun InterfaceLanguage(ui: Locale, onClick: () -> Unit) {
     if (Ri.fontScale > 1.3f) {
         RiIconButton(title, Icons.Filled.Language, onClick, state = name)
     } else {
-        TextButton(onClick, Modifier.heightIn(min = 48.dp).widthIn(max = 158.dp)) {
-            Icon(Icons.Filled.Language, title, Modifier.size(20.dp))
-            Spacer(Modifier.width(Space.sm))
-            Text(name, style = MaterialTheme.typography.labelLarge)
-        }
+        QuietButton(name, onClick, Modifier.widthIn(max = 158.dp).semantics { contentDescription = title }, Icons.Filled.Language)
     }
 }
 
@@ -156,7 +153,7 @@ internal fun LanguagePicker(
             val cellWidth = if (showArt) 136.dp else 210.dp
             LazyVerticalGrid(
                 GridCells.Adaptive(cellWidth),
-                Modifier.fillMaxWidth().weight(1f),
+                Modifier.fillMaxWidth().weight(1f).selectableGroup(),
                 state = grid,
                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
@@ -189,7 +186,7 @@ internal fun LanguagePicker(
         } else {
             val scroll = rememberLazyListState()
             LaunchedEffect(query) { scroll.scrollToItem(0) }
-            LazyColumn(Modifier.fillMaxWidth().weight(1f), state = scroll) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f).selectableGroup(), state = scroll) {
                 item("search") { LanguageSearch(input, { input = it }, menu) }
                 items(matches, key = { "lang/" + it.tag }) { item ->
                     val name = if (menu) item.native else item.name
@@ -222,7 +219,7 @@ private fun LanguageSearch(input: String, change: (String) -> Unit, menu: Boolea
 private fun LanguageTile(name: String, native: String?, active: Boolean, choose: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)
-            .semantics { selected = active }.clickable(role = Role.RadioButton, onClick = choose),
+            .androidSelectable(active, choose),
         shape = Radius.lg,
         color = if (active) Ri.c.primaryContainer else Ri.c.surface1,
         border = BorderStroke(1.dp, if (active) Ri.c.primary else Ri.c.borderSubtle),
@@ -244,8 +241,7 @@ private fun LanguageTile(name: String, native: String?, active: Boolean, choose:
 @Composable
 private fun LanguageRow(name: String, detail: String?, active: Boolean, choose: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { selected = active }
-            .clickable(role = Role.Button, onClick = choose).padding(Space.md),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).androidSelectable(active, choose).padding(Space.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

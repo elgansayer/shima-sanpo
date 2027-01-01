@@ -205,8 +205,8 @@ fun Dot(color: Color, size: Dp = 8.dp) {
 fun RowScope.Grow() = Spacer(Modifier.weight(1f))
 
 @Composable
-fun EmptyNote(text: String) {
-    Text(text, Modifier.fillMaxWidth().padding(Space.xl), style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary, textAlign = TextAlign.Center)
+fun EmptyNote(text: String, modifier: Modifier = Modifier.padding(Space.xl)) {
+    Text(text, modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary, textAlign = TextAlign.Center)
 }
 
 @Composable

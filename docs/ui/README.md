@@ -55,14 +55,16 @@ On the web shelf, the feature's `open-modal` handler receives the action attribu
 
 | Family | Android | Multilingual web |
 |---|---|---|
-| Actions | The Library uses the shared primary, secondary and quiet actions. The initial language picker uses a compact quiet action for App language and keeps the explicitly named icon at larger text sizes. | The language picker, opening and resuming lessons, finding courses, downloading and removing courses, and saved-word actions use native buttons with `.ri-action`. Download actions in the catalog keep the Library's amber treatment. |
+| Actions | The Library uses shared primary, secondary, tonal and quiet actions. The initial language picker uses a compact quiet action for App language and keeps the explicitly named icon at larger text sizes. | The language picker, opening and resuming lessons, finding courses, downloading and removing courses, and saved-word actions use native buttons with `.ri-action`. Download actions in the catalog keep the Library's amber treatment. |
 | Passive tags | Meaning languages in the course download confirmation use `Tag`. | Course meaning languages and shelf language and line counts use `.ri-tag`. |
-| Choices | Language rows and tiles share radio selection semantics and retain search, bilingual labels and the picker layout. Confirming the choice and opening a course remain separate actions. | Language choices use `.ri-action` with `aria-pressed`. The chooser keeps the visible check mark, bilingual labels and separate confirmation. The lesson trail uses `aria-current="step"` to mark the saved line. |
-| Empty states | Library and download notices use `EmptyNote`. | The chooser and course hero use a compact `.empty-state` presentation within the existing layout. |
+| Choices | Language rows and tiles share radio selection semantics and retain search, bilingual labels and the picker layout. Onboarding keeps its separate confirmation, and opening a course is still an action. | Language choices use `.ri-action` with `aria-pressed`. The chooser keeps the visible check mark, bilingual labels and separate confirmation. The lesson trail uses `aria-current="step"` to mark the saved line. |
+| Empty states | The Library landing, course catalog and offline downloads use `EmptyNote`. The catalog keeps its artwork and retry action. | The chooser and course hero use a compact `.empty-state` presentation within the existing layout. |
 
 The multilingual web Library keeps its own palette, scalable text, visible focus ring and native selects. Its reader puts focus on the lesson heading when a course opens and on Continue lesson when the reader closes from the Islands screen. Course labels, download handlers, bookmarks and learner data stay with each platform's feature.
 
 Deferred callers include Android's detailed Library rows, editor destination controls and island detail, and the web Library's lesson trail actions, native settings controls and reader toolbar. The web Japanese Course route actions and Study sentence tags remain separate candidates.
+
+See the matched screenshots and keyboard course journey in the [web Library evidence](web/library/README.md).
 
 ## Open the galleries and run checks
 
