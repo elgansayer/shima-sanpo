@@ -108,7 +108,7 @@ private fun SelectedTextLookup(input: LookupInput, close: () -> Unit) {
             RiIconButton(stringResource(R.string.selected_text_lookup_close), Icons.Filled.Close, close)
         }
         when (input) {
-            is LookupInput.Error -> LookupMessage(input.message)
+            is LookupInput.Error -> LookupMessage(input.message, Modifier.padding(Space.gutter))
             is LookupInput.Text -> LookupResults(input.source)
         }
     }
@@ -138,13 +138,13 @@ private fun LookupResults(source: String) {
             item { Text(tagged(source), style = Ri.jp.body, color = Ri.c.textPrimary) }
         }
         when (state) {
-            LookupResult.Loading -> item { LookupMessage(R.string.selected_text_lookup_loading, Modifier) }
-            LookupResult.Failed -> item { LookupMessage(R.string.selected_text_lookup_unavailable, Modifier) }
+            LookupResult.Loading -> item { LookupMessage(R.string.selected_text_lookup_loading) }
+            LookupResult.Failed -> item { LookupMessage(R.string.selected_text_lookup_unavailable) }
             is LookupResult.Entries -> items(state.entries) { entry ->
                 LookupCard(entry.written, entry.reading, entry.senses.take(4))
             }
             is LookupResult.Words -> {
-                if (state.words.isEmpty()) item { LookupMessage(R.string.selected_text_lookup_no_match, Modifier) }
+                if (state.words.isEmpty()) item { LookupMessage(R.string.selected_text_lookup_no_match) }
                 else {
                     item { Heading(stringResource(R.string.selected_text_lookup_words)) }
                     items(state.words) { word ->
@@ -181,7 +181,7 @@ private fun LookupCard(written: String, reading: String?, senses: List<String>, 
 }
 
 @Composable
-private fun LookupMessage(@StringRes message: Int, modifier: Modifier = Modifier.padding(Space.gutter)) {
+private fun LookupMessage(@StringRes message: Int, modifier: Modifier = Modifier) {
     Text(
         stringResource(message),
         modifier.semantics { liveRegion = LiveRegionMode.Polite },

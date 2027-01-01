@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Opzoeken in Shima Sanpo</string>
+    <string name="selected_text_lookup_title">Japans woordenboek</string>
+    <string name="selected_text_lookup_close">Zoekvenster sluiten</string>
+    <string name="selected_text_lookup_empty">Selecteer een Japans woord of een Japanse zin om op te zoeken.</string>
+    <string name="selected_text_lookup_too_long">Selecteer een korter fragment om op te zoeken.</string>
+    <string name="selected_text_lookup_loading">Zoeken in het Japanse woordenboek…</string>
+    <string name="selected_text_lookup_unavailable">Het offline woordenboek kon niet worden geopend.</string>
+    <string name="selected_text_lookup_no_match">Geen betekenissen gevonden in het offline woordenboek.</string>
+    <string name="selected_text_lookup_words">Woorden in de geselecteerde tekst</string>
+    <string name="selected_text_lookup_dictionary_form">Woordenboekvorm · %1$s</string>
+    <string name="selected_text_lookup_source">Engelse betekenissen uit JMdict / EDRDG en de grammaticatoelichtingen van Shima Sanpo.</string>
+</resources>
