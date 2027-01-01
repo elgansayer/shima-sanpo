@@ -13,18 +13,20 @@ class WordDetailsTest {
             {"h":"3","k":["熱い"],"r":["あつい"],"s":[{"i":1,"g":["hot"]}]}
             {"h":"4","k":["本"],"r":["ほん","もと"],"s":[{"i":1,"r":["ほん"],"g":["counter for long things"],"p":["ctr"]},{"i":2,"r":["もと"],"g":["basis"]}]}
             {"h":"5","k":["架空"],"r":["かくう"],"s":[{"i":1,"g":["imagined"],"a":[{"h":"999"},{"h":"2","i":3}]}]}
+            {"h":"6","k":["想像"],"r":["そうぞう"],"s":[{"i":1,"g":["imagination"],"a":[{"h":"4","k":"本"}]}]}
         """.trimIndent()
         val kanji = """{"u":"学","m":["learning"],"o":["ガク"],"k":["まな.ぶ"]}"""
         val details = WordDetails(words.byteInputStream(), kanji.byteInputStream())
         val thick = details.lookup("厚い", "アツイ").single()
         assertEquals("1", thick.id)
-        assertEquals(listOf(WordOpposite(DictionaryWord("2", "薄い", "うすい", listOf("thin")), "thick")), thick.opposites)
+        assertEquals(listOf(WordOpposite(DictionaryWord("2", "薄い", "うすい", listOf("thin")), "thick", "1")), thick.opposites)
         assertTrue(details.lookup("厚い", "あちい").isEmpty())
         assertTrue(details.lookup("篤い", "あちい").single().opposites.isEmpty())
         assertTrue(details.lookup("熱い", "あつい").single().opposites.isEmpty())
         assertEquals(listOf("counter for long things"), details.lookup("本", "ほん").single().counters)
         assertTrue(details.lookup("本", "もと").single().counters.isEmpty())
         assertTrue(details.lookup("架空", "かくう").single().opposites.isEmpty())
+        assertEquals("ほん", details.lookup("想像", "そうぞう").single().opposites.single().word.reading)
         assertEquals(KanjiDetail(listOf("learning"), listOf("ガク"), listOf("まな.ぶ")), details.kanji["学"])
     }
 

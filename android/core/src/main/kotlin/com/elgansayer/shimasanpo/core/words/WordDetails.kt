@@ -11,7 +11,7 @@ import java.io.InputStream
 import java.util.zip.GZIPInputStream
 
 data class DictionaryWord(val id: String, val written: String, val reading: String, val glosses: List<String>)
-data class WordOpposite(val word: DictionaryWord, val sense: String)
+data class WordOpposite(val word: DictionaryWord, val sense: String, val sourceId: String)
 data class DictionaryDetail(val id: String, val counters: List<String>, val opposites: List<WordOpposite>)
 data class KanjiDetail(val meanings: List<String>, val on: List<String>, val kun: List<String>)
 
@@ -73,7 +73,7 @@ class WordDetails(words: InputStream, characters: InputStream) {
             val counters = senses.filter { it.counter }.flatMap { it.glosses }.distinct()
             val opposites = senses.flatMap { sense ->
                 val gloss = sense.glosses.firstOrNull() ?: return@flatMap emptyList()
-                sense.opposites.mapNotNull { target -> resolve(target)?.let { WordOpposite(it, gloss) } }
+                sense.opposites.mapNotNull { target -> resolve(target)?.let { WordOpposite(it, gloss, entry.id) } }
             }.distinct()
             DictionaryDetail(entry.id, counters, opposites)
         }
@@ -82,6 +82,8 @@ class WordDetails(words: InputStream, characters: InputStream) {
     private fun resolve(reference: Reference): DictionaryWord? {
         val entry = entries[reference.id] ?: return null
         val senses = entry.senses.filter { reference.sense == null || it.number == reference.sense }
+        // A reference can identify a sense without specifying how its spelling is read.
+        // Use the first reading in the source that meets all the reference and sense restrictions.
         val form = entry.forms().firstOrNull { (w, r) ->
             (reference.written == null || w == reference.written) &&
                 (reference.reading == null || r == reference.reading) &&

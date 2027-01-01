@@ -22,13 +22,11 @@ class LessonExamples(lines: Sequence<Pair<Sentence, CutLine>>) {
                 add(surface, LessonExample(line, cut.start, inflected = false))
 
                 val gloss = cut.gloss?.let(cutLine.glosses::get) ?: continue
-                val base = key(gloss.base, gloss.kana)
                 // The gloss table can pick the first reading of a homograph. Only offer an
                 // inflected example when the written and spoken stems both support that reading.
-                if (base.first.length < 2 || base.second.length < 2 || base.first == surface.first ||
-                    !surface.first.startsWith(base.first.dropLast(1)) || !surface.second.startsWith(base.second.dropLast(1))
-                ) continue
-                add(base, LessonExample(line, cut.start, inflected = true))
+                if (gloss.matchesInflection(surface.first, surface.second)) {
+                    add(key(gloss.base, gloss.kana), LessonExample(line, cut.start, inflected = true))
+                }
             }
         }
     }
@@ -51,6 +49,13 @@ class LessonExamples(lines: Sequence<Pair<Sentence, CutLine>>) {
             return eligible.sortedBy { it.inflected }.distinctBy { it.sentenceKey() }.take(limit)
         }
     }
+}
+
+fun WordGloss.matchesInflection(written: String, reading: String): Boolean {
+    val surface = key(written, reading)
+    val base = key(base, kana)
+    return base.first.length >= 2 && base.second.length >= 2 && base.first != surface.first &&
+        surface.first.startsWith(base.first.dropLast(1)) && surface.second.startsWith(base.second.dropLast(1))
 }
 
 private fun key(written: String, reading: String): Pair<String, String> =

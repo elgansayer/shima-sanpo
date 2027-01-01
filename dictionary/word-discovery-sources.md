@@ -11,7 +11,9 @@ The counts below use the 22,685 entries and 3,548 distinct CJK ideographs in the
 | Kanji meanings and on/kun readings | KANJIDIC2, EDRDG and Jim Breen, via scriptin/jmdict-simplified, CC BY-SA 4.0. [Project and downloads](https://www.edrdg.org/wiki/KANJIDIC_Project.html), [KANJIDIC2 format](https://www.edrdg.org/kanjidic/kanjidic2_dtdh.html), [licence](https://www.edrdg.org/edrdg/licence.html) | The project covers 13,108 JIS kanji. The audited English archive contains 10,384 records. Of the app's 3,548 ideographs, 3,533 have English meanings, 3,490 have on readings, and 3,067 have kun readings. Match by the exact Unicode character and show only the fields present. Preserve okurigana and affix markers. |
 | Stroke order | KanjiVG © Ulrich Apel, CC BY-SA 3.0. [Project and attribution](https://kanjivg.tagaini.net/), [coverage](https://kanjivg.tagaini.net/files.html), [SVG format](https://kanjivg.tagaini.net/svg-format.html), [licence](https://creativecommons.org/licenses/by-sa/3.0/) | The main archive contains ordered paths for 3,488 of the app's 3,548 ideographs. The coverage check used exact Unicode filenames and excluded variant forms. Stroke order is deferred. An import should keep the original ordered paths and their licence together, or identify and license any adaptations. A stroke count cannot determine order. |
 
-Lesson examples come from installed lessons. Keep the lesson and line identifiers with the example so playback uses the original line audio and learners can return to its source.
+When an antonym link omits the target reading, discovery displays the first applicable reading in JMdict source order. A link that supplies a reading uses that reading.
+
+Lesson examples come from installed lessons. Discovery keeps the lesson and line identifiers so a learner can return to the source. Playback uses the app's existing lesson voice and cache.
 
 ## Audited releases
 

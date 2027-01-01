@@ -60,6 +60,7 @@ import com.elgansayer.shimasanpo.core.words.WordIslands
 import com.elgansayer.shimasanpo.core.words.WordToSave
 import com.elgansayer.shimasanpo.core.words.WordConnections
 import com.elgansayer.shimasanpo.core.words.connections
+import com.elgansayer.shimasanpo.core.words.matchesInflection
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
@@ -146,7 +147,8 @@ private fun WordSheet(
     }
     var place by remember { mutableIntStateOf(open.at) }
     val at = words.indexOfLast { it.start <= place }.coerceAtLeast(0)
-    val word = words.getOrNull(at) ?: return
+    val selected = words.getOrNull(at) ?: return
+    val word = selected.copy(form = selected.form?.takeIf { it.matchesInflection(selected.written, selected.kana) })
     val inside = remember(word, data) { if (word.meaning.isEmpty()) data?.vocab?.inside(word.written, word.kana).orEmpty() else emptyList() }
     var translated by remember(word.start) { mutableStateOf("") }
     val meaning = word.meaning

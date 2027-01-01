@@ -123,7 +123,7 @@ internal fun DictionaryDetailCards(model: AppModel, state: UserState, details: L
     if (counters.isNotEmpty()) RiCard {
         Heading("Counters", style = MaterialTheme.typography.titleSmall)
         counters.forEach { gloss -> Text(gloss, style = Ri.english, color = Ri.c.textSecondary) }
-        DictionaryCredit("JMdict")
+        DictionaryCredit("JMdict", "EDRDG", "https://www.edrdg.org/jmdict/j_jmdict.html")
     }
     val opposites = details.flatMap { it.opposites }.groupBy { wordKey(it.word.written, it.word.reading) }.values
     if (opposites.isNotEmpty()) RiCard {
@@ -143,10 +143,12 @@ internal fun DictionaryDetailCards(model: AppModel, state: UserState, details: L
                     RiIconButton("Hear ${word.reading}", Icons.AutoMirrored.Filled.VolumeUp, { model.say("jmdict:${word.id}", word.reading, Lang.JA) })
                     SaveWordIcon(model, state, WordToSave(word.written, word.reading, meaning))
                 }
-                FlagDictionaryEntry(model, word.written, word.reading, options.map { "JMdict ${it.word.id}" }.distinct())
+                FlagDictionaryEntry(model, word.written, word.reading, options.flatMap {
+                    listOf("JMdict ${it.word.id}", "JMdict source ${it.sourceId}")
+                }.distinct())
             }
         }
-        DictionaryCredit("JMdict")
+        DictionaryCredit("JMdict", "EDRDG", "https://www.edrdg.org/jmdict/j_jmdict.html")
     }
 }
 
@@ -166,13 +168,14 @@ internal fun KanjiDetailCard(model: AppModel, details: WordDetails?, written: St
             if (detail.kun.isNotEmpty()) Text(tagged("Kun readings · ${detail.kun.joinToString("、")}"), color = Ri.c.textSecondary)
             FlagDictionaryEntry(model, char, "", listOf("KANJIDIC2 U+${char.codePointAt(0).toString(16).uppercase()}"))
         }
-        DictionaryCredit("KANJIDIC2")
+        DictionaryCredit("KANJIDIC2", "EDRDG and Jim Breen", "https://www.edrdg.org/wiki/KANJIDIC_Project.html")
     }
 }
 
 @Composable
-private fun DictionaryCredit(source: String) {
-    Text("$source · EDRDG · CC BY-SA 4.0", style = MaterialTheme.typography.labelMedium, color = Ri.c.textSecondary)
+private fun DictionaryCredit(source: String, credit: String, url: String) {
+    val context = LocalContext.current
+    QuietButton("$source · $credit · CC BY-SA 4.0", { WebPages.open(context, url) })
 }
 
 @Composable
