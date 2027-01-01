@@ -13,7 +13,7 @@ npm run prepare:ios
 npm run open
 ```
 
-In Xcode, select the `App` scheme and an iPhone or iPad simulator, then click Run. The deployment target is iOS 15. Re-run `npm run prepare:ios` after website changes to rebuild the bundled files.
+In Xcode, select the `App` scheme and an iPhone or iPad simulator, then click Run. The deployment target is iOS 16.4. Re-run `npm run prepare:ios` after website changes to rebuild the bundled files.
 
 The iOS GitHub Actions workflow publishes a zipped simulator build. Unzip it on a Mac, boot an iOS simulator, and install it with `xcrun simctl install booted App.app`.
 

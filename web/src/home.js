@@ -283,6 +283,7 @@ function createView() {
     const aiState=RI_AI.hasGeminiKeyForSession()?'AI explanations ready for this session':'AI needs Gemini setup in this session';
     if(pairStudy==='ja'&&pairMeaning==='en') {el(dictionaryRow,'span','Dictionary: Japanese common entries available offline · '+aiState);return;}
     if(!info.dictionaryAvailable) {el(dictionaryRow,'span','Dictionary: unavailable for this language pair · '+aiState);return;}
+    if(info.bundled) {el(dictionaryRow,'span','Dictionary: '+info.entryCount.toLocaleString()+' entries available offline · '+aiState);return;}
     el(dictionaryRow,'span','Dictionary: '+info.entryCount.toLocaleString()+' entries · '+aiState);
     const button=action(dictionaryRow,info.offlineInstalled?'Remove offline dictionary':'Download offline dictionary · '+info.bytes.toLocaleString()+' bytes',async()=>{
       if(info.offlineInstalled)await RISentenceAnalysis.removeDictionary(pairStudy,pairMeaning);

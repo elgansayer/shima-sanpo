@@ -1129,18 +1129,21 @@ rt{color:var(--accent);font-size:clamp(15px,.55em,32px);letter-spacing:.02em;lin
   const teaching = new Map();
   const analyses = new Map();
   let optionalIndex = null;
+  const bundled = location.protocol === 'capacitor:';
   const normalise = (value, language) => String(value || '').normalize('NFKC').toLocaleLowerCase(language || 'en');
   const assetUrl = path => new URL('./dictionary/'+path,location.href);
 
   async function asset(url, allowNetwork) {
     let cache = null;
-    try {
-      cache = await caches.open('shima-dictionaries-v1');
-      const hit = await cache.match(url);
-      if (hit) return hit;
-    } catch {}
-    try {const shell=await caches.open('renshuu-shell-v2');const hit=await shell.match(url);if(hit)return hit;} catch {}
-    if (!allowNetwork) return null;
+    if (!bundled) {
+      try {
+        cache = await caches.open('shima-dictionaries-v1');
+        const hit = await cache.match(url);
+        if (hit) return hit;
+      } catch {}
+      try {const shell=await caches.open('renshuu-shell-v2');const hit=await shell.match(url);if(hit)return hit;} catch {}
+      if (!allowNetwork) return null;
+    }
     const response = await fetch(url,{credentials:'same-origin',cache:'force-cache'});
     if (!response.ok) return null;
     try { await cache?.put(url,response.clone()); } catch {}
@@ -1254,6 +1257,7 @@ rt{color:var(--accent);font-size:clamp(15px,.55em,32px);letter-spacing:.02em;lin
   async function downloadDictionary(language, meaningLanguage='en') {
     const info = await manifest(language,meaningLanguage);
     if (!info) return {available:false,installed:false};
+    if (bundled) return {available:true,installed:true,bytes:info.compressedBytes,manifest:info};
     const url = assetUrl(info.path);
     const response = await fetch(url,{credentials:'same-origin',cache:'no-store'});
     if (!response.ok) throw new Error('Dictionary pack could not be downloaded.');
@@ -1271,6 +1275,7 @@ rt{color:var(--accent);font-size:clamp(15px,.55em,32px);letter-spacing:.02em;lin
   }
 
   async function removeDictionary(language,meaningLanguage='en') {
+    if (bundled) return false;
     const info=await manifest(language,meaningLanguage);
     if(!info)return false;
     try {
@@ -1285,9 +1290,9 @@ rt{color:var(--accent);font-size:clamp(15px,.55em,32px);letter-spacing:.02em;lin
   async function availability(language,meaningLanguage='en') {
     const info=await manifest(language,meaningLanguage);
     if(!info)return {dictionaryAvailable:false,offlineInstalled:false,aiExplanationAvailable:true};
-    let offlineInstalled=false;
-    try {offlineInstalled=!!await asset(assetUrl(info.path),false)} catch {}
-    return {dictionaryAvailable:true,offlineInstalled,aiExplanationAvailable:true,entryCount:info.entryCount,bytes:info.compressedBytes,source:info.source||'Kaikki / Wiktionary'};
+    let offlineInstalled=bundled;
+    if (!bundled) try {offlineInstalled=!!await asset(assetUrl(info.path),false)} catch {}
+    return {dictionaryAvailable:true,offlineInstalled,bundled,aiExplanationAvailable:true,entryCount:info.entryCount,bytes:info.compressedBytes,source:info.source||'Kaikki / Wiktionary'};
   }
 
   async function grammar(language) {
@@ -6066,6 +6071,7 @@ function createView() {
     const aiState=RI_AI.hasGeminiKeyForSession()?'AI explanations ready for this session':'AI needs Gemini setup in this session';
     if(pairStudy==='ja'&&pairMeaning==='en') {el(dictionaryRow,'span','Dictionary: Japanese common entries available offline · '+aiState);return;}
     if(!info.dictionaryAvailable) {el(dictionaryRow,'span','Dictionary: unavailable for this language pair · '+aiState);return;}
+    if(info.bundled) {el(dictionaryRow,'span','Dictionary: '+info.entryCount.toLocaleString()+' entries available offline · '+aiState);return;}
     el(dictionaryRow,'span','Dictionary: '+info.entryCount.toLocaleString()+' entries · '+aiState);
     const button=action(dictionaryRow,info.offlineInstalled?'Remove offline dictionary':'Download offline dictionary · '+info.bytes.toLocaleString()+' bytes',async()=>{
       if(info.offlineInstalled)await RISentenceAnalysis.removeDictionary(pairStudy,pairMeaning);

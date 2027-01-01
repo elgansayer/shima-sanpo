@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
 
-async function analyzer(offline=false) {
+async function analyzer(offline=false, bundled=false) {
   const base=new URL('../../dictionary/',import.meta.url);
   const files=new Map();
   const fixed=['manifest.json','ja-teaching.json','packs/index.json','packs/ja-jmdict-common.jsonl.gz'];
@@ -18,8 +18,9 @@ async function analyzer(offline=false) {
   }
   const stored=new Map();
   const cache={match:async key=>stored.get(String(key))?.clone(),put:async(key,value)=>stored.set(String(key),value.clone()),delete:async key=>stored.delete(String(key))};
-  const context={window:{},location:{href:'https://local.test/nested/app/'},URL,Intl,Map,Set,Promise,Response,Blob,TextDecoderStream,DecompressionStream,crypto:webcrypto,
-    caches:{open:async()=>cache},TextEncoder,fetch:async url=>{if(offline)throw Error('offline');const bytes=files.get(new URL(url).pathname);return bytes?new Response(bytes):new Response('',{status:404})}};
+  const location=new URL(bundled?'capacitor://localhost/nested/app/':'https://local.test/nested/app/');
+  const context={window:{},location,URL,Intl,Map,Set,Promise,Response,Blob,TextDecoderStream,DecompressionStream,crypto:webcrypto,
+    caches:bundled?undefined:{open:async()=>cache},TextEncoder,fetch:async url=>{if(offline&&!bundled)throw Error('offline');const bytes=files.get(new URL(url).pathname);return bytes?new Response(bytes):new Response('',{status:404})}};
   vm.runInNewContext(await readFile(new URL('../src/sentenceanalysis.js',import.meta.url),'utf8'),context);
   return {api:context.window.RISentenceAnalysis,stored};
 }
@@ -63,4 +64,14 @@ test('optional dictionaries are manifest-listed, explicit, removable and reloada
   assert.equal(await reloaded.api.removeDictionary('fr','en'),true);
   assert.equal((await reloaded.api.analyze('parlé','fr','en')).dictionaryAvailable,false);
   assert.equal((await api.availability('xx','en')).dictionaryAvailable,false);
+});
+
+test('the iOS bundle opens packaged optional dictionaries offline without the Cache API',async()=>{
+  const {api,stored}=await analyzer(true,true);
+  const info=await api.availability('fr','en');
+  assert.equal(info.bundled,true);
+  assert.equal(info.offlineInstalled,true);
+  assert.equal((await api.analyze('parlé','fr','en')).tokens[0].base,'parler');
+  assert.equal(await api.removeDictionary('fr','en'),false);
+  assert.equal(stored.size,0);
 });
