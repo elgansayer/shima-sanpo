@@ -23,6 +23,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.interop.*
 import com.elgansayer.shimasanpo.ui.*
+import com.elgansayer.shimasanpo.ui.screens.IslandExportProgress
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import com.elgansayer.shimasanpo.ui.theme.Space
@@ -649,7 +650,9 @@ private fun LibraryScreen(
 
         }
         if (learn.isBlank() || startCreate || closeLibraryData != null) content(PaddingValues(0.dp))
-        else LearningScaffold(tab, ::go, content = content)
+        else LearningScaffold(
+            tab, ::go, bottomContent = { if (model != null) IslandExportProgress(model) }, content = content,
+        )
 
         val cancel = label(R.string.lib_cancel)
         if (incoming != null && !busy) RiDialog(clear, label(R.string.lib_load),

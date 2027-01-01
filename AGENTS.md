@@ -1,5 +1,19 @@
 # AGENTS.md
 
+## Finish goals and pull requests
+
+Own each goal and pull request through completion. After publishing a PR,
+monitor required CI and reviews on its latest revision. Diagnose failures, fix
+them, push the fixes, rerun the affected checks, and address review feedback.
+Keep following up while checks or reviews are pending.
+
+Once checks and reviews pass, merge when authorized and verify the merge and
+the disposition of linked issues. Keep goals open until every requested
+deliverable is verified, including merge and issue closure where required.
+If an external blocker prevents progress, record the exact blocker and what
+will let work resume. Keep the affected goal or PR open and respect all
+review, merge, release, and authorization gates.
+
 ## Design context
 
 For interface work, [DESIGN.md](DESIGN.md) describes the current Android UI.

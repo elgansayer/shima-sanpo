@@ -1,10 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
-import android.content.Context
-import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -67,22 +63,19 @@ import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.ai.AiIslands
 import com.elgansayer.shimasanpo.core.ai.AiReport
-import com.elgansayer.shimasanpo.core.audio.Wav
 import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.Island
 import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.interop.StudyPack
 import com.elgansayer.shimasanpo.core.lesson.LessonRules
-import com.elgansayer.shimasanpo.core.playback.RenderRequest
 import com.elgansayer.shimasanpo.core.progress.Progress
 import com.elgansayer.shimasanpo.core.session.Study
-import com.elgansayer.shimasanpo.core.walk.ClipPlanner
 import com.elgansayer.shimasanpo.core.walk.Lang
-import com.elgansayer.shimasanpo.core.walk.Section
 import com.elgansayer.shimasanpo.core.words.WordIslands
 import com.elgansayer.shimasanpo.offline.OfflineDownloads
 import com.elgansayer.shimasanpo.ui.AppModel
+import com.elgansayer.shimasanpo.ui.ChipRow
 import com.elgansayer.shimasanpo.ui.ConfirmDialog
 import com.elgansayer.shimasanpo.ui.EmptyNote
 import com.elgansayer.shimasanpo.ui.Heading
@@ -126,10 +119,10 @@ import com.elgansayer.shimasanpo.ui.words.Jp
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.words.asShown
 import com.elgansayer.shimasanpo.ui.words.tagged
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 
@@ -175,14 +168,10 @@ fun IslandScreen(
     val patterns = rememberPatternsUi()
     val runner = rememberLessonRunner(model)
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var deleting by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
     var exporting by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
-    val wavLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
-        if (uri != null) scope.launch { exportAudio(model, context, uri, island, lines.filterNot { s.isParked(it.id) }) }
-    }
 
     fun selectTab(i: Int) {
         if (i == tab) return
@@ -260,11 +249,10 @@ fun IslandScreen(
                     listOfNotNull(
                         // app.js:604 `focus`: hide the page chrome and keep the practice.
                         MenuItem("Focus mode") { focus = true },
-                        if (island.custom) MenuItem("Edit name and colour") { editing = true } else null,
+                        if (island.custom) MenuItem("Edit island") { editing = true } else null,
                         MenuItem("Export or share island") {
                             if (lines.isEmpty()) model.toast("This island has no lines to export yet.") else exporting = true
                         },
-                        MenuItem("Export island audio (WAV)") { wavLauncher.launch("Shima-Sanpo-${island.id}.wav") },
                         MenuItem("Download island audio") {
                             model.graph.offline.start(context, listOf(OfflineDownloads.ISLAND + island.id), island.name)
                             model.toast("Downloading this island's audio. The notification shows progress.")
@@ -552,29 +540,32 @@ private fun LinesTab(
     }
 }
 
-/** Renames a personal island and picks its colour. */
+/** Edits the name, colour and category of a personal island. */
 @Composable
 private fun IslandEditDialog(model: AppModel, island: Island, close: () -> Unit) {
     val t = Ri.c
     var name by rememberSaveable { mutableStateOf(island.name) }
     var colour by rememberSaveable { mutableStateOf(island.color) }
+    var category by rememberSaveable { mutableStateOf(island.category.orEmpty()) }
+    val categories = remember { (WordIslands.CATEGORIES + WordIslands.categories(model.learner.value.islands)).distinct() }
     var problem by remember { mutableStateOf<String?>(null) }
     RiDialog(
         onDismiss = close,
-        title = "Name and colour",
+        title = "Edit island",
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                problem?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = t.danger) }
                 OutlinedTextField(
                     name, { name = it.take(120); problem = null }, Modifier.fillMaxWidth(), label = { Text("Island name") }, singleLine = true,
-                    isError = problem != null, supportingText = problem?.let { why -> { Text(why, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = t.danger) } },
                 )
+                Heading("Colour", style = MaterialTheme.typography.titleMedium)
                 FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     for ((hex, label) in WordIslands.COLOURS) {
                         val on = hex == colour
                         Row(
                             Modifier.heightIn(min = 48.dp).clip(Radius.sm).background(if (on) t.primaryContainer else t.surface2)
                                 .border(if (on) 2.dp else 1.dp, if (on) t.primary else t.borderStrong, Radius.sm)
-                                .selectable(on, role = Role.RadioButton) { colour = hex }.padding(horizontal = Space.md),
+                                .selectable(on, role = Role.RadioButton) { colour = hex; problem = null }.padding(horizontal = Space.md),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
                         ) {
                             Box(Modifier.size(24.dp).clip(CircleShape).background(Color(hex.toColorInt())).border(1.dp, t.borderStrong, CircleShape))
@@ -583,13 +574,29 @@ private fun IslandEditDialog(model: AppModel, island: Island, close: () -> Unit)
                         }
                     }
                 }
+                Heading("Category", style = MaterialTheme.typography.titleMedium)
+                ChipRow(listOf("" to "None") + categories.map { it to it }, category.trim(), {
+                    category = it
+                    problem = null
+                })
+                OutlinedTextField(
+                    category, { category = it; problem = null }, Modifier.fillMaxWidth(),
+                    label = { Text("Island category") }, singleLine = true,
+                )
             }
         },
         confirmButton = {
             PrimaryButton("Save", {
                 try {
-                    WordIslands.edit(model.learner.value, island.id, name, colour)
-                    model.update { st -> runCatching { WordIslands.edit(st, island.id, name, colour) }.getOrDefault(st) }
+                    WordIslands.edit(model.learner.value, island.id, name, colour, category)
+                    model.update { st ->
+                        try {
+                            WordIslands.edit(st, island.id, name, colour, category)
+                        } catch (e: BackupException) {
+                            model.toast(e.message.orEmpty())
+                            st
+                        }
+                    }
                     close()
                 } catch (e: BackupException) { problem = e.message }
             })
@@ -597,32 +604,3 @@ private fun IslandEditDialog(model: AppModel, island: Island, close: () -> Unit)
         dismissButton = { QuietButton("Cancel", close) },
     )
 }
-
-internal suspend fun writeText(context: Context, uri: Uri, text: String) = withContext(Dispatchers.IO) {
-    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-}
-
-/** Renders the island into a finite WAV file (speech plus timed pauses) for use in other players. */
-private suspend fun exportAudio(model: AppModel, context: Context, uri: Uri, island: Island, lines: List<Sentence>) {
-    val s = model.learner.value
-    try {
-        model.toast("Preparing island audio…")
-        val rate = 24_000
-        val parts = ArrayList<Pair<ShortArray?, Long>>()
-        lines.forEachIndexed { i, l ->
-            val clips = ClipPlanner.clips(s.walk, s.practice, l, Section(island, lines.first()), i == 0)
-            for (c in clips) {
-                val r = model.graph.renderer.render(RenderRequest(c.text, c.lang, s.speed))
-                val pcm = withContext(Dispatchers.IO) { val f = File(java.net.URI(r.uri)); Wav.readMono(f, Wav.inspect(f), rate) }
-                parts += pcm to c.gapMs.toLong()
-            }
-        }
-        withContext(Dispatchers.IO) {
-            context.contentResolver.openOutputStream(uri, "wt")?.use { out -> Wav.writeLesson(out, rate, parts) }
-        }
-        model.toast("Island audio saved.")
-    } catch (e: Exception) {
-        model.toast(e.message ?: "Audio export failed.")
-    }
-}
-

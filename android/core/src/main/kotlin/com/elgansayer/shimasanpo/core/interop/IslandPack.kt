@@ -29,6 +29,7 @@ object IslandPack {
     const val APP_ID = "renshuu-islands"
     const val APP_NAME = "Shima Sanpo"
     const val MAX_BYTES = 24 * 1024 * 1024
+    const val MAX_CATEGORY = 40
     const val NOT_PACK = "This file is not an island pack."
     const val NEWER = "This island pack needs a newer version of $APP_NAME."
     const val NOT_JAPANESE = "This island pack is not for learning Japanese."
@@ -147,6 +148,11 @@ object IslandPack {
         return buildJsonObject { put("app", app); put("id", id) }
     }
 
+    /** The category a learner assigned to a personal island. */
+    fun cleanCategory(e: JsonElement?): String? =
+        e.text()?.let { Normalizer.normalize(clip(it), Normalizer.Form.NFC) }
+            ?.takeIf { it.isNotEmpty() && it.length <= MAX_CATEGORY && !UNSAFE.containsMatchIn(it) }
+
     /** Where a personal sentence came from (series, chapter, panel), or null. */
     fun cleanContext(e: JsonElement?): JsonObject? {
         val c = e as? JsonObject ?: return null
@@ -178,9 +184,12 @@ object IslandPack {
                 if (island.description.isNotEmpty()) put("description", island.description)
                 if (island.level.isNotEmpty()) put("level", island.level)
                 put("items", JsonArray(sentences.map(::item)))
-                // The colour a learner gave a personal island travels with it.
-                island.color?.takeIf { island.custom && COLOUR.matches(it) }?.let { c ->
-                    put("extra", buildJsonObject { put(APP_ID, buildJsonObject { put("color", c) }) })
+                if (island.custom) {
+                    val appearance = buildJsonObject {
+                        island.color.takeIf(COLOUR::matches)?.let { put("color", it) }
+                        island.category?.let { put("category", it) }
+                    }
+                    if (appearance.isNotEmpty()) put("extra", buildJsonObject { put(APP_ID, appearance) })
                 }
             }
         }))
@@ -311,6 +320,32 @@ object IslandPack {
         return lines.joinToString("\n") + "\n"
     }
 
+    /** A UTF-8 spreadsheet with one row per item and formula-like cells escaped as text. */
+    fun csv(pack: JsonObject): String = buildString {
+        append('\uFEFF')
+        fun row(vararg values: String) {
+            append(values.joinToString(",") { value ->
+                val formula = value.trimStart().firstOrNull()?.let { it in "=+-@" } == true ||
+                    value.firstOrNull()?.let { it in "\t\r\n" } == true
+                val text = if (formula) "'$value" else value
+                "\"${text.replace("\"", "\"\"")}\""
+            }).append("\r\n")
+        }
+        row("Island", "Category", "Japanese", "Kana", "Romaji", "English", "Level", "Note")
+        for (island in pack.a("islands")!!.map { it as JsonObject }) {
+            val category = cleanCategory(island.o("extra")?.o(APP_ID)?.get("category")).orEmpty()
+            for (item in island.a("items")!!.map { it as JsonObject }) {
+                val kana = item["kana"].text().orEmpty()
+                val translations = item.o("translation")!!
+                row(
+                    island["name"].text().orEmpty(), category, item["text"].text().orEmpty().ifEmpty { kana }, kana,
+                    item["romaji"].text().orEmpty(), (englishOf(translations) ?: translations.values.firstOrNull()).text().orEmpty(),
+                    item["level"].text() ?: island["level"].text().orEmpty(), item["note"].text().orEmpty(),
+                )
+            }
+        }
+    }
+
     // ---- Import: islands become personal islands. Matching ones are updated, never removed. ---
 
     data class Merge(
@@ -428,9 +463,15 @@ object IslandPack {
             }
             if (made.isEmpty()) continue
             val existing = islands.indexOfFirst { it["id"].text() == islandId }
-            val colour = src.o("extra")?.o(APP_ID)?.get("color").text()?.takeIf(COLOUR::matches) ?: "#9dbb8d"
+            val appearance = src.o("extra")?.o(APP_ID)
             val island = buildJsonObject {
-                (if (existing >= 0) islands[existing] else buildJsonObject { put("icon", "leaf"); put("color", colour) }).forEach { (k, v) -> put(k, v) }
+                if (existing >= 0) {
+                    islands[existing].forEach { (k, v) -> put(k, v) }
+                } else {
+                    put("icon", "leaf")
+                    put("color", appearance?.get("color").text()?.takeIf(COLOUR::matches) ?: "#9dbb8d")
+                    cleanCategory(appearance?.get("category"))?.let { put("category", it) }
+                }
                 put("id", islandId)
                 put("name", name)
                 put("kana", src["kana"].text()?.takeIf(KANA::matches) ?: "わたしの しま")

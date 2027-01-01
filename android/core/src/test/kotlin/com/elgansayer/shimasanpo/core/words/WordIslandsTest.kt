@@ -63,12 +63,28 @@ class WordIslandsTest {
 
     @Test fun `an island can be renamed and recoloured but not to a name in use`() {
         val s = WordIslands.save(UserState(), train, "a").state
-        val e = WordIslands.edit(s, WordIslands.ID, "  My trip  ", "#e59ab4")
+        val e = WordIslands.edit(s, WordIslands.ID, "  My trip  ", "#e59ab4", "")
         assertEquals("My trip", e.islands.single().name)
         assertEquals("#e59ab4", e.islands.single().color)
-        assertThrows(BackupException::class.java) { WordIslands.edit(s, WordIslands.ID, " ", "#e59ab4") }
-        assertThrows(BackupException::class.java) { WordIslands.edit(s, WordIslands.ID, "Trip", "red") }
+        val other = WordIslands.saveToNew(s, sea, "Trip", "b").state
+        assertThrows(BackupException::class.java) { WordIslands.edit(other, WordIslands.ID, " trip ", "#e59ab4", "") }
+        assertThrows(BackupException::class.java) { WordIslands.edit(s, WordIslands.ID, " ", "#e59ab4", "") }
+        assertThrows(BackupException::class.java) { WordIslands.edit(s, WordIslands.ID, "Trip", "red", "") }
         assertThrows(BackupException::class.java) { WordIslands.save(s, train.copy(written = "汽車", kana = "きしゃ"), "c", islandId = "gone") }
         assertThrows(BackupException::class.java) { WordIslands.save(s, train.copy(written = "x", kana = "abc"), "d") }
+    }
+
+    @Test fun `a category can be assigned cleared and reused`() {
+        val s = WordIslands.save(UserState(), train, "a").state
+        assertEquals("Words", s.islands.single().category)
+        fun edit(state: UserState, category: String) = WordIslands.edit(state, WordIslands.ID, "Trip", "#e59ab4", category)
+        val edited = edit(s, "  旅行  計画  ")
+        assertEquals("旅行 計画", edited.islands.single().category)
+        assertEquals(s.customSentences, edited.customSentences)
+        assertNull(edit(edited, " ").islands.single().category)
+        val available = listOf("Zoo", "Travel", "", "Words", "Travel").map { edit(s, it).islands.single() }
+        assertEquals(listOf("Words", "Travel", "Zoo"), WordIslands.categories(available))
+        assertThrows(BackupException::class.java) { edit(s, "<invalid>") }
+        assertThrows(BackupException::class.java) { edit(s, "x".repeat(IslandPack.MAX_CATEGORY + 1)) }
     }
 }

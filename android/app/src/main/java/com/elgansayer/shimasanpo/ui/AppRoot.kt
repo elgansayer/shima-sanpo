@@ -95,6 +95,7 @@ import com.elgansayer.shimasanpo.ui.screens.BuilderScreen
 import com.elgansayer.shimasanpo.ui.screens.DisplayGroup
 import com.elgansayer.shimasanpo.ui.screens.DisplayScreen
 import com.elgansayer.shimasanpo.ui.screens.DisplaySheetHost
+import com.elgansayer.shimasanpo.ui.screens.IslandExportProgress
 import com.elgansayer.shimasanpo.ui.screens.IslandImportHost
 import com.elgansayer.shimasanpo.ui.screens.IslandScreen
 import com.elgansayer.shimasanpo.ui.screens.IslandSearchScreen
@@ -232,6 +233,7 @@ private fun SharedTransitionScope.Shell(
         tab, go, hideTabs,
         modifier = Modifier.onPreviewKeyEvent { activity?.handleShortcut(it.nativeKeyEvent) == true },
         snack = snack,
+        bottomContent = { IslandExportProgress(model) },
     ) { pad ->
         Box(Modifier.padding(pad).consumeWindowInsets(pad).trackTouches(model)) {
             Routes(model, nav, islands, changeLanguage) { focus = it }
@@ -247,6 +249,7 @@ private fun SharedTransitionScope.Shell(
 internal fun LearningScaffold(
     tab: String, go: (String) -> Unit, hideTabs: Boolean = false,
     modifier: Modifier = Modifier, snack: SnackbarHostState? = null,
+    bottomContent: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -265,6 +268,7 @@ internal fun LearningScaffold(
             snackbarHost = { if (snack != null) SnackbarHost(snack) },
             bottomBar = {
                 Column(if (wide || hideTabs) Modifier.navigationBarsPadding() else Modifier) {
+                    bottomContent()
                     if (!wide && !hideTabs) marker.BottomTabs(tab, go)
                 }
             },
