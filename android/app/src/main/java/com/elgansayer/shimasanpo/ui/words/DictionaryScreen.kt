@@ -373,7 +373,7 @@ private fun Examples(model: AppModel, data: WordsData, w: VocabWord, spacing: Bo
                 AudioButton("Japanese", { model.preview.line(s, Lang.JA) }, spoken = "Hear example ${i + 1} in Japanese")
                 if (s.english.isNotBlank()) AudioButton("English", { model.preview.line(s, Lang.EN) }, spoken = "Hear example ${i + 1} in English")
                 data.content.islandOf(learner, s.islandId)?.let { u ->
-                    SecondaryButton(u.name, { model.preview.stop(); onOpenIsland(u.id, s.id) }, spoken = "Open example ${i + 1} in ${u.name}")
+                    SecondaryButton(u.name, { model.preview.stop(); onOpenIsland(u.id, s.id) }, spoken = "${u.name}: ${s.english}")
                 }
             }
         }

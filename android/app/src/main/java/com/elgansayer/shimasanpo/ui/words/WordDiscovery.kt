@@ -110,7 +110,7 @@ internal fun LessonExampleCard(
                 if (line.english.isNotBlank()) EnglishText(line.english, line.id, lineNumber = index + 1)
                 Actions {
                     AudioButton("Hear example", { model.preview.line(line, Lang.JA) }, spoken = "Hear example ${index + 1}")
-                    if (island != null) QuietButton("Open line in ${island.name}", { open(line) })
+                    if (island != null) QuietButton("Open line in ${island.name}", { open(line) }, spoken = "Open example ${index + 1} in ${island.name}")
                 }
             }
         }
@@ -183,9 +183,9 @@ internal fun FlagDictionaryEntry(model: AppModel, written: String, reading: Stri
     if (sourceIds.isEmpty()) return
     val context = LocalContext.current
     var open by remember(written, reading) { mutableStateOf(false) }
-    QuietButton("Flag incorrect entry", { open = true }, icon = Icons.Outlined.Flag, spoken = "Flag incorrect entry for $written")
-    if (!open) return
     val name = if (reading.isBlank() || reading == written) written else "$written ($reading)"
+    QuietButton("Flag incorrect entry", { open = true }, icon = Icons.Outlined.Flag, spoken = "Flag incorrect entry for $name")
+    if (!open) return
     val source = sourceIds.joinToString("\n")
     val report = "$name\n\nSource IDs\n$source\n\nApp version ${BuildConfig.VERSION_NAME}\n\nWhat needs correcting?"
     RiDialog(
