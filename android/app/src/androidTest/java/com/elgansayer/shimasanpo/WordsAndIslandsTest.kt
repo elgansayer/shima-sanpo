@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
@@ -191,7 +192,7 @@ class WordsAndIslandsTest {
             pack.islands.any { it.key == "kanapanel/series_9d65a5a612f61173" }
         }
         assertEquals(null, imported())
-        rule.onNode(hasText("Import") and hasAnyAncestor(isDialog())).performClick()
+        rule.onNode(hasText("Import") and hasAnyAncestor(isDialog()) and hasClickAction()).performClick()
         rule.waitUntil(20_000) { imported() != null }
         val (file, pack) = requireNotNull(imported())
         try {

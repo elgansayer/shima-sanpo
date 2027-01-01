@@ -423,7 +423,7 @@ object IslandPack {
     private fun visible(e: JsonElement?, max: Int): String {
         val raw = e.text() ?: return ""
         val text = Normalizer.normalize(SPACE.replace(raw, " ").trim(' '), Normalizer.Form.NFC)
-        return if (text.isNotEmpty() && text.length <= max && !HAN.containsMatchIn(text) && !UNSAFE.containsMatchIn(text)) text else ""
+        return if (text.isNotEmpty() && text.length <= max && !UNSAFE.containsMatchIn(text)) text else ""
     }
 
     private fun englishOf(t: JsonObject): JsonElement? = t["en"] ?: t.entries.firstOrNull { it.key.startsWith("en-") }?.value
@@ -480,7 +480,7 @@ object IslandPack {
                 for (j in tokens.indices) {
                     var token = tokens[j]
                     given?.get(j)?.let { t ->
-                        visible(t["romaji"], 300).takeIf(String::isNotEmpty)?.let { v -> token = token.with("romaji", v) }
+                        visible(t["romaji"], 300).takeIf { it.isNotEmpty() && !HAN.containsMatchIn(it) }?.let { v -> token = token.with("romaji", v) }
                         visible(t["gloss"], 500).takeIf(String::isNotEmpty)?.let { v -> token = token.with("meaning", v) }
                         visible(t["pos"], 80).takeIf(String::isNotEmpty)?.let { v -> token = token.with("pos", v) }
                         t["surface"].text()?.takeIf { v -> HAN.containsMatchIn(v) && v.length <= 500 }?.let { v -> token = token.with("tts", v) }
