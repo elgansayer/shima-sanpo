@@ -5,6 +5,9 @@ This tracks [issue #89](https://github.com/elgansayer/shima-sanpo/issues/89), th
 sign-off. Add the reviewer's name or handle, app revision, device and Android version, and an
 evidence link when a review lands. Record each correction with its resource key and proposed wording.
 
+**Sign-off status:** 0 of 24 locales signed off. Every locale still needs review by a fluent
+speaker; none has a reviewer assigned yet.
+
 ## Locale tracker
 
 Each qualifier identifies its `android/app/src/main/res/<qualifier>/selected_text_lookup.xml`.
@@ -81,3 +84,17 @@ lookup activity was already tested directly.
   characters. The Chinese headings and `词典形` therefore receive Japanese language tagging along
   with the Japanese results. English definitions also lack an explicit English tag. Review the actual
   voices on a device before marking TalkBack language switching complete.
+
+## Recorded checks
+
+- 2027-01-01: XML audit of the 24 `values-*/selected_text_lookup.xml` files found 264 nonempty
+  strings, the same 11 keys as the English fallback in `values/strings.xml`, and matching `%1$s`
+  placeholders. The Japanese source strings are unchanged by this review task.
+- 2027-01-01: `./gradlew testDebugUnitTest lintDebug` on JDK 21 with Android SDK 37.2 passed. Local
+  unit tests: 79 run, 0 failed. Lint reported 24 `UnusedTranslation` warnings (one per locale,
+  because the locale is present but not declared in `xml/locales_config`) plus 12 unrelated
+  warnings/notes, with no string-format or missing-translation errors.
+- 2027-01-01: `.factory/verify.sh` passed (`FACTORY VERIFY PASS`).
+- Android device jobs in CI still fail in `KeyboardTest`, `StudyHomeTest`, and `WalkUiTest`; the
+  same failures occur on `main`, and this review change touches documentation only. Device sign-off
+  for the selected-text lookup therefore remains outstanding for all locales.
