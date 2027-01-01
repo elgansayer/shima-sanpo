@@ -163,8 +163,8 @@ fun ReviewScreen(model: AppModel, openIsland: (Sentence) -> Unit, openIslands: (
                     Column {
                         LineSummary(model, s, l, tappable = true)
                         FlowRow(Modifier.fillMaxWidth().padding(start = Space.sm, end = Space.sm, bottom = Space.sm)) {
-                            QuietButton("Japanese", { model.preview.line(l, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-                            QuietButton("Open island", { openIsland(l) })
+                            QuietButton("Japanese", { model.preview.line(l, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = "Hear in Japanese: ${l.english}")
+                            QuietButton("Open island", { openIsland(l) }, spoken = "Open island of: ${l.english}")
                         }
                     }
                 }

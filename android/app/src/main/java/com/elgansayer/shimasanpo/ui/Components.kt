@@ -226,10 +226,13 @@ fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = Ri.c.pr
 private val ButtonPadding = PaddingValues(horizontal = Space.lg, vertical = Space.sm)
 
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
+fun PrimaryButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    icon: ImageVector? = null, enabled: Boolean = true, spoken: String = text,
+) {
     Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        Text(tagged(text), spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 

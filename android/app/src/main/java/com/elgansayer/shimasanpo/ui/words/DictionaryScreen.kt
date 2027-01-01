@@ -307,9 +307,9 @@ private fun WordRow(
             if (evidence.isNotEmpty()) Text(evidence, style = MaterialTheme.typography.labelMedium, color = Ri.c.textSecondary)
             Spacer(Modifier.height(Space.xs))
             Actions {
-                AudioButton("Japanese", { model.say("word:${w.id}:ja", w.k, Lang.JA) })
-                AudioButton("English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) })
-                SecondaryButton("Examples", onExamples, selected = expanded)
+                AudioButton("Japanese", { model.say("word:${w.id}:ja", w.k, Lang.JA) }, spoken = "Hear in Japanese, ${w.k}")
+                AudioButton("English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) }, spoken = "Hear in English, ${w.k}")
+                SecondaryButton("Examples", onExamples, selected = expanded, spoken = "Examples, ${w.k}")
             }
             if (expanded) Examples(model, data, w, spacing, onOpenIsland)
         }
@@ -335,9 +335,9 @@ private fun Examples(model: AppModel, data: WordsData, w: VocabWord, spacing: Bo
             EnglishText(s.english, s.id)
             Spacer(Modifier.height(Space.sm))
             Actions {
-                AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) })
-                AudioButton("English", { model.sayLine(s.id, Lang.EN) })
-                data.content.island(s.islandId)?.let { u -> SecondaryButton(u.name, { model.preview.stop(); onOpenIsland(u.id, s.id) }) }
+                AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) }, spoken = "Hear example ${i + 1} in Japanese")
+                AudioButton("English", { model.sayLine(s.id, Lang.EN) }, spoken = "Hear example ${i + 1} in English")
+                data.content.island(s.islandId)?.let { u -> SecondaryButton(u.name, { model.preview.stop(); onOpenIsland(u.id, s.id) }, spoken = "${u.name}: ${s.english}") }
             }
         }
     }

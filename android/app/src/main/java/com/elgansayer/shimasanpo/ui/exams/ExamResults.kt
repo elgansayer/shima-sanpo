@@ -104,6 +104,7 @@ internal fun ExamResults(ctl: ExamController, e: ExamsState, index: Int) {
             SecondaryButton(
                 if (ctl.audio == "replay-$i") "Playing…" else if (q.listening) "Listen again" else "Read aloud",
                 { ctl.speak("replay-$i", listOf(q.script to Lang.JA)) }, icon = Icons.AutoMirrored.Filled.VolumeUp,
+                spoken = if (q.listening) "Listen to question ${i + 1} again" else "Read question ${i + 1} aloud",
             )
             // A cross and a tick mark the two answers as well as their wording.
             if (a > 0) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,6 +121,7 @@ internal fun ExamResults(ctl: ExamController, e: ExamsState, index: Int) {
             if (e.active?.timed != true) SecondaryButton(
                 if (ctl.audio == "explain-$i") "Playing…" else "Hear explanation",
                 { ctl.speak("explain-$i", ExamCentre.explanation(q)) }, icon = Icons.AutoMirrored.Filled.VolumeUp,
+                spoken = "Hear explanation for question ${i + 1}",
             )
         }
     }

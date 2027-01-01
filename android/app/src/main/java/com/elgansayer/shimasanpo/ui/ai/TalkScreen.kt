@@ -178,13 +178,16 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
     var words by rememberSaveable { mutableStateOf(false) }
     var sayBack by rememberSaveable { mutableStateOf(false) }
 
+    // Every card has the same buttons, so what they are called says whose they are.
+    val which = "translation ${turn.id + 1}"
+
     @Composable
     fun Listen(lang: Lang) {
         val on = playing == session.key(turn, lang)
         val name = if (lang == Lang.JA) "Japanese" else "English"
         SecondaryButton(
             if (on) "Stop" else name, { if (on) model.preview.stop() else session.play(model, turn, lang) },
-            Modifier.semantics { contentDescription = if (on) "Stop" else "Hear the $name" },
+            spoken = if (on) "Stop $which" else "Hear the $name of $which",
             icon = if (on) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp, selected = on,
         )
     }
@@ -200,10 +203,10 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Listen(Lang.JA)
             Listen(Lang.EN)
-            SecondaryButton("Say it back", { sayBack = !sayBack }, icon = Icons.Filled.RecordVoiceOver, selected = sayBack)
-            if (turn.words.isNotEmpty()) SecondaryButton("Words", { words = !words }, icon = Icons.Filled.Translate, selected = words)
-            if (made.kana != null) SecondaryButton("Save", { session.save(model, turn) }, Modifier.semantics { contentDescription = "Save to my island" }, icon = Icons.Filled.Add)
-            if (turn.fromAi) ReportAiButton(model, AiReport.Feature.TRANSLATION, { "${made.japanese}\n${made.english}\n${made.note}" }, "this translation", { session.remove(model, turn) })
+            SecondaryButton("Say it back", { sayBack = !sayBack }, icon = Icons.Filled.RecordVoiceOver, selected = sayBack, spoken = "Say it back: $which")
+            if (turn.words.isNotEmpty()) SecondaryButton("Words", { words = !words }, icon = Icons.Filled.Translate, selected = words, spoken = "Words of $which")
+            if (made.kana != null) SecondaryButton("Save", { session.save(model, turn) }, icon = Icons.Filled.Add, spoken = "Save $which to my island")
+            if (turn.fromAi) ReportAiButton(model, AiReport.Feature.TRANSLATION, { "${made.japanese}\n${made.english}\n${made.note}" }, which, { session.remove(model, turn) })
         }
         if (sayBack) SpeakingCheck(model, made.japanese)
         if (words) turn.words.distinctBy { it.text }.forEachIndexed { i, w ->
@@ -215,7 +218,7 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
                     if (w.base != w.text) Text(tagged("From ${w.base}"), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
                     if (meaning != null) Text(meaning, style = Ri.english, color = t.textSecondary)
                 }
-                if (meaning == null) QuietButton("Look it up", { session.lookUp(model, turn, w) }, Modifier.semantics { contentDescription = "Look up ${w.text}" })
+                if (meaning == null) QuietButton("Look it up", { session.lookUp(model, turn, w) }, spoken = "Look it up: ${w.text} in $which")
             }
         }
     }

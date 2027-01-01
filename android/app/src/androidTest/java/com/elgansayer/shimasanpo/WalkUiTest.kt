@@ -241,8 +241,8 @@ class WalkUiTest {
         rule.waitFor("Find a word", 30_000)
         rule.onNode(hasSetTextAction()).performTextInput("医者")
         rule.onNode(hasSetTextAction()).performImeAction()
-        rule.waitFor("Examples")
-        rule.onAllNodesWithText("Examples").onFirst().performScrollTo().performClick()
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Examples,", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodesWithText("Examples,", substring = true).onFirst().performScrollTo().performClick()
         rule.waitFor("Meeting your neighbours")
         rule.onAllNodesWithText("Meeting your neighbours").onFirst().performScrollTo().performClick()
         rule.waitFor("Line 13 · example")
@@ -260,7 +260,7 @@ class WalkUiTest {
         rule.onNodeWithText("mountain").assertExists()
         rule.onNodeWithText("Kanji meaning").assertDoesNotExist()
         rule.onNodeWithText("Hear meaning").assertDoesNotExist()
-        rule.onAllNodesWithText("English").onFirst().assertExists()
+        rule.onAllNodesWithText("English", substring = true).onFirst().assertExists()
     }
 
     private fun openCharacter(character: String) {
@@ -278,8 +278,8 @@ class WalkUiTest {
         openCharacter("医")
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Kanji meaning"))
         rule.onNodeWithText("Kanji meaning").assertExists()
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Open island"))
-        rule.onAllNodesWithText("Open island").onFirst().performScrollTo().performClick()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Open island", substring = true))
+        rule.onAllNodesWithText("Open island", substring = true).onFirst().performScrollTo().performClick()
         rule.waitFor("Line 13 · example")
         rule.onNodeWithText("My older brother is a doctor.").assertIsDisplayed()
         assertEquals(before, model.player.view.value.lineId)
@@ -292,8 +292,8 @@ class WalkUiTest {
             model.graph.ready.await().repo.update { it.copy(favorites = listOf("n5-hello-13")) }
         }
         rule.openTab("Review")
-        rule.waitFor("Open island")
-        tap("Open island")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Open island", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodesWithText("Open island", substring = true).onFirst().performScrollTo().performClick()
         rule.waitFor("Line 13 · from review")
         rule.onNodeWithText("My older brother is a doctor.").assertIsDisplayed()
         assertEquals(before, model.player.view.value.lineId)

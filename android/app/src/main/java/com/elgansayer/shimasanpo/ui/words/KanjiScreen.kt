@@ -382,8 +382,9 @@ private fun Tile(k: String, cue: String, meta: String, onClick: () -> Unit) {
 /** Japanese and English audio for one of a character's words (`wordMedia`). */
 @Composable
 private fun WordMedia(model: AppModel, w: VocabWord) {
-    AudioButton("Japanese", { model.say("kanji-word:${w.jp}:ja", w.k, Lang.JA) })
-    AudioButton("English", { model.say("kanji-word:${w.jp}:en", w.meaning, Lang.EN) })
+    val name = if (w.jp == w.k) w.jp else "${w.jp} (${w.k})"
+    AudioButton("Japanese", { model.say("kanji-word:${w.jp}:ja", w.k, Lang.JA) }, spoken = "Hear $name in Japanese")
+    AudioButton("English", { model.say("kanji-word:${w.jp}:en", w.meaning, Lang.EN) }, spoken = "Hear $name in English")
 }
 
 private fun LazyListScope.study(
@@ -468,7 +469,7 @@ private fun LazyListScope.study(
                     Spacer(Modifier.height(Space.sm))
                     Actions {
                         WordMedia(model, x)
-                        SecondaryButton("Study this word", { act { journey.choose(page, bank, k, n) } })
+                        SecondaryButton("Study this word", { act { journey.choose(page, bank, k, n) } }, spoken = "Study ${x.jp} · ${x.k}")
                     }
                 }
                 Spacer(Modifier.height(Space.sm))
@@ -494,10 +495,10 @@ private fun LazyListScope.study(
                     EnglishText(s.english, s.id)
                     Spacer(Modifier.height(Space.sm))
                     Actions {
-                        AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) })
-                        AudioButton("English", { model.sayLine(s.id, Lang.EN) })
+                        AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) }, spoken = "Hear in Japanese: ${s.english}")
+                        AudioButton("English", { model.sayLine(s.id, Lang.EN) }, spoken = "Hear in English: ${s.english}")
                         if (s.islandId in learner.retired) Small("Island set aside", Modifier.padding(vertical = Space.md))
-                        else SecondaryButton("Open island", { model.preview.stop(); onOpenIsland(s.islandId, s.id) })
+                        else SecondaryButton("Open island", { model.preview.stop(); onOpenIsland(s.islandId, s.id) }, spoken = "Open island of: ${s.english}")
                     }
                 }
                 if (lines.isEmpty()) Body("This character has no island sentence yet. Use the words above for practice.", muted = true)

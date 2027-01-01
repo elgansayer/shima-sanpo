@@ -281,7 +281,7 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
                 if (lang == Lang.JA) it.copy(jaVoice = "", jaEngine = "")
                 else it.copy(enVoice = "", enEngine = "")
             }
-        })
+        }, spoken = "Use automatic $title selection")
         if (voice != null) {
             Spacer(Modifier.height(Space.md))
             FlowRow(
@@ -310,11 +310,11 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
                             if (lang == Lang.JA) it.copy(jaVoice = voice.name, jaEngine = st.engine)
                             else it.copy(enVoice = voice.name, enEngine = st.engine)
                         }
-                    })
+                    }, spoken = "Use this $title voice")
                     QuietButton("Cancel", {
                         model.preview.stop()
                         candidate = st.chosen
-                    })
+                    }, spoken = "Cancel choosing a $title voice")
                 }
             }
         }

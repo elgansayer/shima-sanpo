@@ -249,7 +249,10 @@ class AccessibilityTest {
         }
         rule.disableAccessibilityChecks()
         val min = 48 * rule.density.density - 1
-        for (n in rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()) {
+        val controls = rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()
+        controls.map(::named).filter { it.isNotBlank() }.groupingBy { it }.eachCount().filter { it.value > 1 }
+            .forEach { (name, n) -> problems += "$screen: $n buttons are called “$name”" }
+        for (n in controls) {
             if (named(n).isBlank()) problems += "$screen: a control at ${n.boundsInRoot} has no name"
             val t = n.touchBoundsInRoot
             val whole = n.boundsInRoot.width >= n.size.width && n.boundsInRoot.height >= n.size.height

@@ -151,9 +151,9 @@ class AiFlowTest {
         }
         assertEquals("the same text is not paid for twice", 1, server.requests.size)
 
-        rule.onAllNodesWithText("Words").onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Words of translation", substring = true).onFirst().performScrollTo().performClick()
         rule.waitUntil(5_000) { has("station") }
-        rule.onAllNodesWithContentDescription("Save to my island").onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Save translation", substring = true).onFirst().performScrollTo().performClick()
         rule.waitUntil(15_000) { state().customSentences.isNotEmpty() }
         assertEquals("駅はどこですか。", (state().customSentences.single()["ttsText"] as JsonPrimitive).content)
     }
