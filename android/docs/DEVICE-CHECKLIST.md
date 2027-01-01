@@ -56,6 +56,7 @@ gap holds for 30 s without auto-resume, that play resumes the same sentence, and
 of previous. It does not replace pressing a real headset button (see the manual steps).
 
 ## Manual steps
+For the selected-text lookup, use the [translation review checklist](SELECTED-TEXT-LOOKUP-REVIEW.md).
 
 ### 1. First run and voices
 - [ ] On a fresh installation, open **Check your voices** and check the Japanese and English
