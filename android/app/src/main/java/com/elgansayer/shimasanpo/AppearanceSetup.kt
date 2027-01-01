@@ -90,7 +90,7 @@ internal fun AppearanceSetup(
                         Modifier.padding(horizontal = Space.card, vertical = Ri.density.rowPadding),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(stringResource(R.string.setup_preview_line), style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.lib_listen), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }

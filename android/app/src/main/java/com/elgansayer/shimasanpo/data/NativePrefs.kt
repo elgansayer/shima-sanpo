@@ -149,7 +149,10 @@ class NativePrefs(private val context: Context) {
             p[K.cache] = n.cacheCapMb; p[K.longTime] = n.longSentenceTime; p[K.announce] = n.announcePhases
             p[K.reminderOn] = n.reminderOn; p[K.reminderMinute] = n.reminderMinute
             p[K.listeningEndsAt] = n.listeningEndsAt; p[K.listeningMinutes] = n.listeningMinutes
-            if (n.themeMode in NativeSettings.THEME_MODES) p[K.themeMode] = n.themeMode
+            when (n.themeMode) {
+                "" -> p.remove(K.themeMode)
+                in NativeSettings.THEME_MODES -> p[K.themeMode] = n.themeMode
+            }
             if (n.textScale in NativeSettings.TEXT_SCALE) p[K.textScale] = n.textScale
             p[K.display] = n.display.toJson().toString()
             p[K.uiDensity] = n.uiDensity.key

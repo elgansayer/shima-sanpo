@@ -1,8 +1,7 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="setup_appearance">Set up your display</string>
     <string name="setup_help">You can change these choices in Settings.</string>
     <string name="setup_preview">Preview</string>
-    <string name="setup_preview_line">Start listening</string>
     <string name="setup_finish">Finish setup</string>
     <string name="setup_skip">Skip display setup</string>
     <string name="setup_save_error">Couldn’t save display settings. Try again.</string>
