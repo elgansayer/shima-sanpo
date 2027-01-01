@@ -222,6 +222,7 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       await key('Tab', 'Tab', 9);
       assert(await evaluate(`${at(builder)}.matches(':focus-visible')`));
       const styles = selector => evaluate(`(() => { const style = getComputedStyle(${at(selector)}); return [style.color, style.backgroundColor, style.outlineColor]; })()`);
+      assert(contrast(...(await styles('body')).slice(0,2)) >= 6);
       assert(contrast(...(await styles(manual)).slice(0,2)) >= 6);
       assert(contrast(...(await styles(builder)).slice(0,2)) >= 6);
       assert(contrast(...(await styles(tag)).slice(0,2)) >= 4.5);
@@ -272,23 +273,27 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       assert.equal(await evaluate(`${at('#action-status')}.value`), 'Island pinned in the example.');
       await key('Tab', 'Tab', 9);
       assert(await evaluate("document.activeElement.id === 'long-action'"));
-      await key('Enter', 'Enter', 13);
-      assert.equal(await evaluate(`${at('#action-status')}.value`), 'Island opened in the example.');
       await noOverflow();
       await shot('gallery-dark');
+      await key('Enter', 'Enter', 13);
+      assert.equal(await evaluate(`${at('#action-status')}.value`), 'Island opened in the example.');
       await evaluate(`${at('#theme')}.value = 'light'; ${at('#theme')}.dispatchEvent(new Event('change'))`);
       assert.equal(await evaluate('document.body.dataset.theme'), 'light');
       assert(await evaluate('!navigator.serviceWorker.controller'));
       assert.equal(await evaluate('JSON.stringify(localStorage)'), learnerState);
       await shot('gallery-light');
+      await evaluate("document.body.removeAttribute('data-theme')");
+      assert.equal(await evaluate('getComputedStyle(document.body).colorScheme'), 'dark');
     }
   } finally {
     session?.socket.close();
     if (browser?.exitCode === null) {
+      const exited = once(browser, 'exit');
       browser.kill();
-      await once(browser, 'exit');
+      await exited;
     }
     server?.close();
-    await rm(run, {recursive:true, force:true});
+    server?.closeAllConnections();
+    await rm(run, {recursive:true, force:true, maxRetries:10, retryDelay:100});
   }
 });

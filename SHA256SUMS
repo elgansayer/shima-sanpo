@@ -75,4 +75,4 @@ d155ded1585ed3d587a8735710f8403522ac6287e3e964bacbbe2547f84d88de  ./web/src/libr
 d5c5b74b2dd0f7ccf26d300b7ad9ac508d353b7bde95239abad5f78032910406  ./web/src/sentenceanalysis.js
 d4fd96f66b791bd0a8ba3bdfc7abe3048fb2e26a8a91df1f4cfc6c8110bd947f  ./web/tests/browser.test.mjs
 7ed6ccb5a3977d56d71c6463bad21e45cd756817dfc0d27c57bebda043244b77  ./web/tests/sentenceanalysis.test.mjs
-aabbc5e4e987ea562751dd80d2318e471e8bba85b27bf4fb85da27dbd1129beb  ./web/README.md
+850718cb9fb5f39f9ce5daf383c51d2ebc9187388bb358ba6de2a4f734590b90  ./web/README.md
