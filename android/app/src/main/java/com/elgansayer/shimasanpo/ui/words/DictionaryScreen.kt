@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.HorizontalDivider
@@ -110,16 +111,21 @@ private fun dictSaver(vocab: Vocabulary) = listSaver<DictUi, Any?>(
             d?.skill?.key, d?.words?.map { it.id }?.let { ArrayList(it) }, d?.at, d?.misses?.map { it.id }?.let { ArrayList(it) }, d?.unit,
             d?.options?.let { ArrayList(it) }, d?.answer, d?.choice, d?.heard, d?.review?.let { arrayListOf(it.due, it.step.toString(), it.last) },
             u.kanji?.chars?.let { ArrayList(it) }, u.kanji?.title,
+            d?.dailySkills?.let { skills -> ArrayList(skills.flatMap { (id, skill) -> listOf(id, skill.key) }) },
         )
     },
     restore = { l ->
         fun words(i: Int) = (l[i] as List<String>?)?.mapNotNull { vocab.byId[it] } ?: emptyList()
         val drill = (l[5] as String?)?.let { key ->
             val r = l[14] as List<String>?
+            val dailySkills = (l.getOrNull(17) as List<String>?).orEmpty().chunked(2)
             WordDrill(
                 Skill.entries.first { it.key == key }, words(6), l[7] as Int, words(8), l[9] as String?,
                 l[10] as List<String>, l[11] as String, l[12] as Int?, l[13] as Boolean,
                 r?.let { Review(it[0], it[1].toInt(), it[2]) },
+                dailySkills = dailySkills.mapNotNull { pair ->
+                    Skill.entries.firstOrNull { it.key == pair.getOrNull(1) }?.let { pair[0] to it }
+                }.toMap(),
             )
         }
         DictUi(
@@ -136,6 +142,7 @@ private fun DictionaryContent(model: AppModel, data: WordsData, onBack: () -> Un
     var ui by rememberSaveable(stateSaver = dictSaver(vocab)) { mutableStateOf(DictUi()) }
     val bank = remember(learner.dictionary) { WordBank.from(learner.dictionary) }
     val today = model.today()
+    val list = rememberLazyListState()
 
     val open = ui.kanji
     if (open != null) {
@@ -173,7 +180,6 @@ private fun DictionaryContent(model: AppModel, data: WordsData, onBack: () -> Un
         val d = vocab.startDrill(skill, matches, bank, ui.filter, model.today(), Random)
         if (d == null) model.toast(Vocabulary.NONE_DUE) else ui = ui.copy(drill = d, example = null)
     }
-    val list = rememberLazyListState()
     ScrollTopOn(list, "page:$page")
     val levels = listOf("all" to "All levels") + data.content.levels.map { it to it }
 
@@ -198,6 +204,15 @@ private fun DictionaryContent(model: AppModel, data: WordsData, onBack: () -> Un
                         PickerRow { each ->
                             Picker("Level", levels, level, { ui = ui.copy(level = it, page = 0) }, each)
                             Picker("Show", WordFilter.entries.map { it to it.label }, ui.filter, { ui = ui.copy(filter = it, page = 0) }, each)
+                        }
+                    }
+                    LinkRow("Daily word quiz", "Up to ${Vocabulary.DAILY_QUESTIONS} readings and meanings · $levelName", Icons.Filled.Quiz, Ri.c.violet) {
+                        val daily = vocab.startDailyQuiz(level, bank, model.today(), Random)
+                        if (daily == null) {
+                            model.toast("No readings or meanings due in this level.")
+                        } else {
+                            model.preview.stop()
+                            ui = ui.copy(drill = daily, example = null)
                         }
                     }
                     FlowRow(
@@ -358,8 +373,9 @@ private fun DrillView(
     var tries by remember { mutableIntStateOf(0) }
     val list = rememberLazyListState()
     ScrollTopOn(list, "${d.skill}:${d.at}:${d.words.joinToString(",") { it.id }}")
+    val label = if (d.dailySkills.isEmpty()) d.skill.title else "Daily word quiz"
     Column(Modifier.fillMaxSize()) {
-        WordsTopBar("Vocabulary", "Back to word list", close, context = "${d.skill.title} · ${minOf(d.at + 1, d.words.size)} / ${d.words.size}")
+        WordsTopBar("Vocabulary", "Back to word list", close, context = "$label · ${minOf(d.at + 1, d.words.size)} / ${d.words.size}")
         LazyColumn(Modifier.fillMaxWidth().weight(1f), list, contentPadding = PaddingValues(top = Space.sm, bottom = Space.xl), horizontalAlignment = Alignment.CenterHorizontally) {
             item {
                 Column(Narrow.padding(horizontal = Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.md)) {
@@ -403,8 +419,9 @@ private fun Question(
 ) {
     val vocab = data.vocab
     val w = d.word ?: return
-    val audio = d.skill == Skill.LISTENING
-    val reading = d.skill == Skill.READING
+    val skill = d.skillFor(w)
+    val audio = skill == Skill.LISTENING
+    val reading = skill == Skill.READING
     RiCard {
         Heading(
             when { reading -> "How do you read this?"; audio -> "Which meaning did you hear?"; else -> "What does it mean?" },
@@ -436,7 +453,7 @@ private fun Question(
                     val right = next.correct
                     val today = model.today()
                     setDrill(next)
-                    model.update { s -> s.copy(dictionary = WordBank.answer(s.dictionary, w.id, d.skill, right, today)) }
+                    model.update { s -> s.copy(dictionary = WordBank.answer(s.dictionary, w.id, skill, right, today)) }
                 }
             }
         }

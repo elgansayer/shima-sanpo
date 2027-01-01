@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Cari di Shima Sanpo</string>
+    <string name="selected_text_lookup_title">Pencarian bahasa Jepang</string>
+    <string name="selected_text_lookup_close">Tutup pencarian</string>
+    <string name="selected_text_lookup_empty">Pilih kata atau kalimat bahasa Jepang untuk dicari.</string>
+    <string name="selected_text_lookup_too_long">Pilih bagian teks yang lebih pendek untuk dicari.</string>
+    <string name="selected_text_lookup_loading">Mencari di kamus bahasa Jepang…</string>
+    <string name="selected_text_lookup_unavailable">Kamus luring tidak dapat dibuka.</string>
+    <string name="selected_text_lookup_no_match">Arti tidak ditemukan dalam kamus luring.</string>
+    <string name="selected_text_lookup_words">Kata dalam teks yang dipilih</string>
+    <string name="selected_text_lookup_dictionary_form">Bentuk kamus · %1$s</string>
+    <string name="selected_text_lookup_source">Arti dalam bahasa Inggris dari JMdict / EDRDG dan catatan tata bahasa Shima Sanpo.</string>
+</resources>

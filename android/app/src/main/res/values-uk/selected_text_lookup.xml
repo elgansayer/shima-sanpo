@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Знайти в Shima Sanpo</string>
+    <string name="selected_text_lookup_title">Японський словник</string>
+    <string name="selected_text_lookup_close">Закрити пошук</string>
+    <string name="selected_text_lookup_empty">Виберіть японське слово або речення для пошуку.</string>
+    <string name="selected_text_lookup_too_long">Виберіть коротший уривок для пошуку.</string>
+    <string name="selected_text_lookup_loading">Пошук у японському словнику…</string>
+    <string name="selected_text_lookup_unavailable">Не вдалося відкрити офлайн-словник.</string>
+    <string name="selected_text_lookup_no_match">В офлайн-словнику не знайдено значень.</string>
+    <string name="selected_text_lookup_words">Слова у вибраному тексті</string>
+    <string name="selected_text_lookup_dictionary_form">Словникова форма · %1$s</string>
+    <string name="selected_text_lookup_source">Англійські значення з JMdict / EDRDG і граматичних приміток Shima Sanpo.</string>
+</resources>

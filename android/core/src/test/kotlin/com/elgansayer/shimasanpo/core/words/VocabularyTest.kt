@@ -127,6 +127,48 @@ class VocabularyTest {
     }
 
     @Test
+    fun `daily quiz puts missed due skills first and keeps the skill when retrying`() {
+        val rain = word("雨")
+        val me = word("私")
+        val parked = word("あなた")
+        var rows = WordBank.answer(JsonObject(emptyMap()), rain.id, Skill.READING, false, today)
+        rows = WordBank.answer(rows, rain.id, Skill.READING, false, today)
+        rows = WordBank.answer(rows, me.id, Skill.MEANING, false, today)
+        rows = WordBank.togglePark(rows, parked.id)
+        val bank = WordBank.from(rows)
+        val random = Random(17)
+        val drill = vocab.startDailyQuiz("N5", bank, today, random)!!
+
+        assertEquals(Vocabulary.DAILY_QUESTIONS, drill.words.distinct().size)
+        assertTrue(drill.words.all { it.level == "N5" && it != parked })
+        assertEquals(listOf(rain, me), drill.words.take(2))
+        assertEquals(rain.k, drill.answer)
+        val missed = vocab.answer(drill, drill.options.indexOfFirst { it != drill.answer }, bank, today)!!
+        assertEquals(listOf(rain), missed.misses)
+        val next = vocab.next(missed, random)
+        assertEquals(me.meaning, next.answer)
+        val retry = vocab.retry(next, bank, today, random)!!
+        assertEquals(listOf(rain), retry.words)
+        assertEquals(Skill.READING, retry.skillFor(rain))
+        assertEquals(rain.k, retry.answer)
+    }
+
+    @Test
+    fun `daily quiz skips future skills and words outside the selected level`() {
+        val rain = word("雨")
+        val sample = Vocabulary(listOf(rain), emptyList())
+        var rows = WordBank.answer(JsonObject(emptyMap()), rain.id, Skill.READING, true, today)
+        val random = Random(17)
+
+        val drill = sample.startDailyQuiz("N5", WordBank.from(rows), today, random)!!
+        assertEquals(Skill.MEANING, drill.skillFor(rain))
+        assertEquals(rain.meaning, drill.answer)
+        rows = WordBank.answer(rows, rain.id, Skill.MEANING, true, today)
+        assertNull(sample.startDailyQuiz("N5", WordBank.from(rows), today, random))
+        assertNull(sample.startDailyQuiz("N4", empty, today, random))
+    }
+
+    @Test
     fun `drills take ten words with reviews first and four distinct options from the same level`() {
         val n5 = vocab.matches(empty, "", "N5", WordFilter.ACTIVE, today)
         val due = n5.filter { vocab.eligible(it, Skill.READING) }.take(3)

@@ -111,6 +111,10 @@ class JapaneseSentenceAnalyzer(entries: Collection<DictionaryEntry>, private val
     private val byWritten = entries.groupBy { it.written }
     private val byReading = entries.filter { it.reading.isNotEmpty() }.groupBy { hiragana(it.reading) }
 
+    /** Spelling matches take precedence, followed by homophones when queried by reading. */
+    fun lookupWord(word: String): List<DictionaryEntry> =
+        (byWritten[word].orEmpty() + byReading[hiragana(word)].orEmpty()).distinct()
+
     fun analyze(sentence: String): List<AnalysisSpan> {
         if (sentence.isEmpty()) return emptyList()
         val out = ArrayList<AnalysisSpan>()

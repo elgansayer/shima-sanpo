@@ -5,4 +5,15 @@
     <string name="cmd_replay_line">Replay line</string>
     <string name="cmd_next_island">Next island</string>
     <string name="import_pack">Import island into Shima Sanpo</string>
+    <string name="lookup_selected_text">Look up in Shima Sanpo</string>
+    <string name="selected_text_lookup_title">Japanese lookup</string>
+    <string name="selected_text_lookup_close">Close lookup</string>
+    <string name="selected_text_lookup_empty">Select a Japanese word or sentence to look it up.</string>
+    <string name="selected_text_lookup_too_long">Select a shorter passage to look up.</string>
+    <string name="selected_text_lookup_loading">Looking up Japanese…</string>
+    <string name="selected_text_lookup_unavailable">The offline dictionary couldn’t be opened.</string>
+    <string name="selected_text_lookup_no_match">No meanings found in the offline dictionary.</string>
+    <string name="selected_text_lookup_words">Words in this selection</string>
+    <string name="selected_text_lookup_dictionary_form">Dictionary form · %1$s</string>
+    <string name="selected_text_lookup_source">English meanings from JMdict / EDRDG and Shima Sanpo grammar notes.</string>
 </resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Shima Sanpo에서 찾기</string>
+    <string name="selected_text_lookup_title">일본어 사전 검색</string>
+    <string name="selected_text_lookup_close">검색 닫기</string>
+    <string name="selected_text_lookup_empty">찾아볼 일본어 단어나 문장을 선택하세요.</string>
+    <string name="selected_text_lookup_too_long">더 짧은 구절을 선택하세요.</string>
+    <string name="selected_text_lookup_loading">일본어를 검색하는 중…</string>
+    <string name="selected_text_lookup_unavailable">오프라인 사전을 열 수 없습니다.</string>
+    <string name="selected_text_lookup_no_match">오프라인 사전에서 뜻을 찾지 못했습니다.</string>
+    <string name="selected_text_lookup_words">선택한 텍스트의 단어</string>
+    <string name="selected_text_lookup_dictionary_form">사전형 · %1$s</string>
+    <string name="selected_text_lookup_source">영어 뜻은 JMdict / EDRDG와 Shima Sanpo의 문법 설명에서 가져옵니다.</string>
+</resources>

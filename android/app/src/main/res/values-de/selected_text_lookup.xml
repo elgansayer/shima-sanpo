@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">In Shima Sanpo nachschlagen</string>
+    <string name="selected_text_lookup_title">Japanisch nachschlagen</string>
+    <string name="selected_text_lookup_close">Suche schließen</string>
+    <string name="selected_text_lookup_empty">Wähle ein japanisches Wort oder einen Satz zum Nachschlagen aus.</string>
+    <string name="selected_text_lookup_too_long">Wähle einen kürzeren Textabschnitt zum Nachschlagen aus.</string>
+    <string name="selected_text_lookup_loading">Japanischer Text wird nachgeschlagen …</string>
+    <string name="selected_text_lookup_unavailable">Das Offline-Wörterbuch konnte nicht geöffnet werden.</string>
+    <string name="selected_text_lookup_no_match">Im Offline-Wörterbuch wurden keine Bedeutungen gefunden.</string>
+    <string name="selected_text_lookup_words">Wörter im ausgewählten Text</string>
+    <string name="selected_text_lookup_dictionary_form">Wörterbuchform · %1$s</string>
+    <string name="selected_text_lookup_source">Englische Bedeutungen aus JMdict / EDRDG und den Grammatikhinweisen von Shima Sanpo.</string>
+</resources>
