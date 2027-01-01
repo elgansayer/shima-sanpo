@@ -485,14 +485,14 @@ private fun LazyListScope.study(
         Column(Narrow.padding(horizontal = Space.gutter)) {
             RiCard {
                 Heading("${count(lines.size)} ${plural(lines.size, "line", "lines")} in $islands ${plural(islands, "island", "islands")}", style = MaterialTheme.typography.titleMedium)
-                for (s in lines.drop(lp * KanjiJourney.LINES_PER_PAGE).take(KanjiJourney.LINES_PER_PAGE)) {
+                lines.drop(lp * KanjiJourney.LINES_PER_PAGE).take(KanjiJourney.LINES_PER_PAGE).forEachIndexed { index, s ->
                     val u = data.content.island(s.islandId)
                     Spacer(Modifier.height(Space.md))
                     HorizontalDivider(color = Ri.c.borderSubtle)
                     Spacer(Modifier.height(Space.md))
                     Kicker("${u?.level ?: s.level} · ${u?.name ?: s.islandId} · Line ${s.id.substringAfterLast('-')}")
                     LineText(model, learner, data.content.builtinSentence(s.id)?.asShown() ?: LineShown(s.ttsText, s.kana, s.english, id = s.id, level = s.level), kanji = true, mark = k)
-                    EnglishText(s.english, s.id)
+                    EnglishText(s.english, s.id, lineNumber = s.id.substringAfterLast('-').toIntOrNull() ?: (index + 1))
                     Spacer(Modifier.height(Space.sm))
                     Actions {
                         AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) }, spoken = "Hear in Japanese: ${s.english}")

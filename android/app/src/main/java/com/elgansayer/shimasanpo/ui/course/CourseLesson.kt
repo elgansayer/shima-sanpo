@@ -250,9 +250,9 @@ internal fun LazyListScope.retellView(ctl: CourseController, s: UserState, c: Co
                 ActButton(Act("Show examples", "model"), ctl, selected = ui.model, modifier = cell)
                 ActButton(Act("Return to lesson", "open", u.id), ctl, modifier = cell)
             }
-            if (ui.model) for (line in set.take(3)) {
+            if (ui.model) set.take(3).forEachIndexed { index, line ->
                 JpLine(ctl.model, s, writer, line.asShown())
-                EnglishText(line.english, line.id)
+                EnglishText(line.english, line.id, lineNumber = index + 1)
                 Buttons { EnglishButton(ctl, line) }
             }
         }

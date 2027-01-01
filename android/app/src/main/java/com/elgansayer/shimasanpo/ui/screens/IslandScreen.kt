@@ -423,7 +423,7 @@ private fun LinesTab(
                         Modifier.weight(1f), color = if (s.walk.id == l.id) t.primary else t.textSecondary, style = MaterialTheme.typography.labelLarge,
                     )
                     val fav = s.isFavourite(l.id)
-                    FavouriteButton(l.id, fav) { model.update { it.toggleFavourite(l.id) } }
+                    FavouriteButton(l.id, fav, "line ${i + 1}") { model.update { it.toggleFavourite(l.id) } }
                     OverflowMenu(
                         listOfNotNull(
                             MenuItem("Play from here") { model.playFrom(l.id); openPlayer() },
