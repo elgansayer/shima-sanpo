@@ -5,7 +5,9 @@ import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.backup.WebNormaliser
 import com.elgansayer.shimasanpo.core.builder.IslandBuilder
 import com.elgansayer.shimasanpo.core.builder.Romanise
+import com.elgansayer.shimasanpo.core.content.Island
 import com.elgansayer.shimasanpo.core.content.str
+import com.elgansayer.shimasanpo.core.interop.IslandPack
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -34,6 +36,14 @@ object WordIslands {
         "#9dbb8d" to "Leaf", "#7fbdb6" to "Lagoon", "#a0b5df" to "Sky", "#c3a6dd" to "Wisteria",
         "#e59ab4" to "Blossom", "#d9ac72" to "Sand", "#d98a72" to "Clay", "#a9b0ab" to "Stone",
     )
+
+    val CATEGORIES = listOf("Words", "Everyday", "Travel", "Food", "Work", "Study", "People", "Stories")
+
+    /** Categories in use, with suggested categories first and custom categories in name order. */
+    fun categories(islands: List<Island>): List<String> {
+        val used = islands.mapNotNull { it.category }.toSet()
+        return CATEGORIES.filter { it in used } + (used - CATEGORIES.toSet()).sorted()
+    }
 
     data class Saved(val state: UserState, val islandId: String, val lineId: String)
 
@@ -96,6 +106,7 @@ object WordIslands {
         return state.customIslands + buildJsonObject {
             put("id", id); put("name", name); put("kana", "ことばの しま"); put("description", "Words you saved while reading and listening.")
             put("icon", "leaf"); put("color", "#a0b5df"); put("track", "personal"); put("level", "Mixed")
+            if (id == ID) put("category", CATEGORIES.first())
         }
     }
 
@@ -105,14 +116,26 @@ object WordIslands {
         favorites = state.favorites - lineId,
     )
 
-    /** Renames and recolours a personal island. */
-    fun edit(state: UserState, islandId: String, name: String, colour: String): UserState {
+    /** Edits a personal island's name, colour and category. A blank category clears it. */
+    fun edit(state: UserState, islandId: String, name: String, colour: String, category: String): UserState {
+        val island = state.customIslands.firstOrNull { it.str("id") == islandId }
+            ?: throw BackupException("That island is no longer there.")
         val clean = IslandBuilder.checkName(name, state.customIslands.filter { it.str("id") != islandId })
-        if (COLOURS.none { it.first == colour } && state.customIslands.none { it.str("id") == islandId && it.str("color") == colour }) {
+        if (COLOURS.none { it.first == colour } && island.str("color") != colour) {
             throw BackupException("Choose one of the colours.")
         }
+        val cleanCategory = IslandPack.cleanCategory(JsonPrimitive(category))
+        if (cleanCategory == null && category.isNotBlank()) {
+            throw BackupException("Use up to ${IslandPack.MAX_CATEGORY} characters of plain text for the category.")
+        }
+        val edited = buildJsonObject {
+            island.forEach { (key, value) -> if (key != "category") put(key, value) }
+            put("name", clean)
+            put("color", colour)
+            cleanCategory?.let { put("category", it) }
+        }
         return state.copy(customIslands = state.customIslands.map {
-            if (it.str("id") == islandId) JsonObject(it + mapOf("name" to JsonPrimitive(clean), "color" to JsonPrimitive(colour))) else it
+            if (it === island) edited else it
         })
     }
 }

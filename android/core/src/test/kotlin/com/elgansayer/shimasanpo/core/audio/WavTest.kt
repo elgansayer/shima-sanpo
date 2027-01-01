@@ -60,4 +60,21 @@ class WavTest {
         val f = File.createTempFile("bad", ".wav").apply { deleteOnExit(); writeBytes(ByteArray(100) { 7 }) }
         assertThrows(Wav.Invalid::class.java) { Wav.inspect(f) }
     }
+
+    @Test fun streamedPcmTracksItsByteCountAndRejectsAnOversizeWav() {
+        val out = ByteArrayOutputStream()
+        val writer = Wav.MonoPcmWriter(out, 24_000)
+        writer.write(shortArrayOf(256, -1), 100)
+        writer.write(shortArrayOf(7), 0)
+        assertEquals(4_806L, writer.dataBytes)
+        val wav = Wav.header(24_000, 1, writer.dataBytes) + out.toByteArray()
+        val v = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(4_806, v.getInt(40))
+        assertEquals(256, v.getShort(44).toInt())
+        assertEquals(-1, v.getShort(46).toInt())
+        assertEquals(0, v.getShort(48).toInt())
+        assertEquals(7, v.getShort(44 + 4_804).toInt())
+        assertThrows(IllegalArgumentException::class.java) { writer.write(null, 100_000_000L) }
+        assertEquals(4_806L, writer.dataBytes)
+    }
 }

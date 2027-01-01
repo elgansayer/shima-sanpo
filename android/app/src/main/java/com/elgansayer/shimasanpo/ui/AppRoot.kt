@@ -97,6 +97,8 @@ import com.elgansayer.shimasanpo.ui.screens.BuilderScreen
 import com.elgansayer.shimasanpo.ui.screens.DisplayGroup
 import com.elgansayer.shimasanpo.ui.screens.DisplayScreen
 import com.elgansayer.shimasanpo.ui.screens.DisplaySheetHost
+import com.elgansayer.shimasanpo.ui.screens.IslandExportProgress
+import com.elgansayer.shimasanpo.ui.screens.IslandExportShareHost
 import com.elgansayer.shimasanpo.ui.screens.IslandImportHost
 import com.elgansayer.shimasanpo.ui.screens.IslandScreen
 import com.elgansayer.shimasanpo.ui.screens.IslandSearchScreen
@@ -256,6 +258,7 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
             bottomBar = {
                 // A rail has no bottom bar to supply the system navigation inset.
                 Column(if (wide || hideTabs) Modifier.navigationBarsPadding() else Modifier) {
+                    IslandExportProgress(model)
                     if (!wide && !hideTabs) marker.BottomTabs(tab, go)
                 }
             },
@@ -270,6 +273,7 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
     StudyClock(model, route)
     WordSheetHost(model) { nav.navigate("ai") }
     IslandImportHost(model) { nav.navigate("island/$it") }
+    IslandExportShareHost(model)
 }
 
 /** Routes whose time on screen counts as practice (prefixes of the destination route). */
