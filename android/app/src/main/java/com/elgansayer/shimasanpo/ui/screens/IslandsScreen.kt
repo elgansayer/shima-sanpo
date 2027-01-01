@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.Island
 import com.elgansayer.shimasanpo.core.progress.Progress
+import com.elgansayer.shimasanpo.core.words.WordIslands
 import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.playback.PlayerView
 import com.elgansayer.shimasanpo.ui.AppModel
@@ -110,8 +111,13 @@ fun IslandsScreen(
         val id = v.islandId ?: content.line(s, s.walk.id)?.islandId
         content.islandOf(s, id) ?: content.courseIslands.firstOrNull { it.level == s.courseLevel } ?: content.courseIslands.first()
     }
-    val (active, skipped) = remember(tab, s.customIslands, content, s.retired, current.id) {
-        val islands = if (tab == "mine") s.islands else content.courseIslands.filter { it.level == tab }
+    val mine = remember(s.customIslands) { s.islands }
+    val categories = remember(mine) { WordIslands.categories(mine) }
+    var pickedCategory by rememberSaveable { mutableStateOf("") }
+    val category = pickedCategory.takeIf { it in categories }
+    val (active, skipped) = remember(tab, mine, category, content, s.retired, current.id) {
+        val islands = if (tab == "mine") mine.filter { category == null || it.category == category }
+        else content.courseIslands.filter { it.level == tab }
         islands.filter { it.id != current.id || it.id in s.retired }.partition { it.id !in s.retired }
     }
     var showSkipped by rememberSaveable(tab) { mutableStateOf(false) }
@@ -157,6 +163,10 @@ fun IslandsScreen(
                         colors = t::level,
                     )
                     if (tab == "mine") {
+                        if (categories.isNotEmpty()) {
+                            Heading("Category", style = MaterialTheme.typography.titleSmall)
+                            ChipRow(listOf("" to "All") + categories.map { it to it }, category.orEmpty(), { pickedCategory = it })
+                        }
                         SecondaryButton("New island", openBuilder, Modifier.fillMaxWidth(), icon = Icons.Filled.Add)
                     }
                 }
@@ -299,7 +309,7 @@ private fun CurrentTitle(island: Island, summary: String, preview: String?, open
 private fun IslandNumber(island: Island) {
     val number = island.number
     when {
-        island.custom -> LevelTag("mine", "My island")
+        island.custom -> LevelTag("mine", island.category ?: "My island")
         number != null && number > 0 -> LevelTag(island.level, "Island $number")
         else -> LevelTag(island.level)
     }
