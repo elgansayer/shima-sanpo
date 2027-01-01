@@ -49,6 +49,58 @@
         <span class="ri-tag"><span>Personal island · <span lang="ja">しずかな あさの さんぽ</span></span></span>
       </div>
     </section>
+
+    <section class="card gallery-section" aria-labelledby="choices-title">
+      <h2 id="choices-title">Choice controls</h2>
+      <fieldset class="ri-choices" id="voice-choices">
+        <legend>Voice source</legend>
+        <div class="ri-choice-list">
+          <label class="ri-choice"><input type="radio" name="voice-source" value="device" checked>Device voice</label>
+          <label class="ri-choice"><input type="radio" name="voice-source" value="downloaded">Downloaded</label>
+          <label class="ri-choice"><input type="radio" name="voice-source" value="unavailable" disabled>Unavailable</label>
+        </div>
+      </fieldset>
+      <output id="choice-status" aria-live="polite">Selected voice source: device</output>
+    </section>
+
+    <section class="card gallery-section" aria-labelledby="empty-title">
+      <h2 id="empty-title">Empty state</h2>
+      <div class="ri-empty">
+        <h3>No matching islands</h3>
+        <p>Try another word or clear the current filter to see every island again.</p>
+        <button type="button" class="ri-action" id="reset-filter">Reset filter</button>
+      </div>
+    </section>
+
+    <section class="card gallery-section" aria-labelledby="dialog-title">
+      <h2 id="dialog-title">Scrollable dialog</h2>
+      <div class="gallery-row">
+        <button type="button" class="ri-action" id="open-dialog">Open reading notes</button>
+      </div>
+    </section>
   </main>
+
+  <dialog class="ri-dialog" id="notes-dialog" aria-labelledby="notes-dialog-title">
+    <div class="ri-dialog-header">
+      <h2 id="notes-dialog-title">Reading notes</h2>
+      <button type="button" class="ri-action secondary" id="close-dialog-top" aria-label="Close reading notes">Close</button>
+    </div>
+    <div class="ri-dialog-body" tabindex="0">
+      <p>Section 1: Keep sentences readable with clear contrast, wrapping labels and caller-owned dismissal.</p>
+      <p>Section 2: Native HTML dialog traps modal focus and handles Escape dismissal consistently across browsers.</p>
+      <p>Section 3: Only the body region scrolls so the title and footer actions remain reachable at 200% zoom.</p>
+      <p>Section 4: Closing restores keyboard focus to the button that opened the dialog.</p>
+      <p>Section 5: Use readable line lengths and generous spacing for dense scripts such as Japanese and Thai.</p>
+      <p>Section 6: Disabled choice options stay visible in context while preventing accidental selection.</p>
+      <p>Section 7: Empty states pair plain guidance with an optional caller-owned recovery action.</p>
+      <p>Section 8: Avoid duplicating feature state inside shared presentation components.</p>
+      <p>Section 9: Test keyboard traversal on both light and dark themes at narrow widths.</p>
+      <p>Section 10: Confirm dialogs remain usable on short viewports without clipping buttons.</p>
+    </div>
+    <div class="ri-dialog-footer">
+      <button type="button" class="ri-action secondary" id="cancel-dialog">Cancel</button>
+      <button type="button" class="ri-action primary" id="done-dialog">Done</button>
+    </div>
+  </dialog>
 </body>
 </html>

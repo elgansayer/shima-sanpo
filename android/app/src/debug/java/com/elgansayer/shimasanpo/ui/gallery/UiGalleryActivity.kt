@@ -30,10 +30,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.elgansayer.shimasanpo.ui.Choices
+import com.elgansayer.shimasanpo.ui.EmptyState
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.LevelChoices
 import com.elgansayer.shimasanpo.ui.LevelTag
 import com.elgansayer.shimasanpo.ui.PrimaryButton
+import com.elgansayer.shimasanpo.ui.QuietButton
+import com.elgansayer.shimasanpo.ui.RiDialog
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.SystemBarIcons
 import com.elgansayer.shimasanpo.ui.Tag
@@ -51,13 +54,16 @@ class UiGalleryActivity : ComponentActivity() {
 }
 
 private val GalleryLevels = listOf("N5" to "N5", "N4" to "N4", "N3" to "N3", "N2" to "N2", "mine" to "My islands")
+private val GalleryVoices = listOf("device" to "Device voice", "downloaded" to "Downloaded", "unavailable" to "Unavailable")
 
 @Composable
 private fun UiGallery(initialMode: ThemeMode = ThemeMode.LIGHT, initialTextScale: Int = 100) {
     var mode by rememberSaveable { mutableStateOf(initialMode) }
     var textScale by rememberSaveable { mutableIntStateOf(initialTextScale) }
     var level by rememberSaveable { mutableStateOf("N5") }
+    var voice by rememberSaveable { mutableStateOf("device") }
     var actionCount by rememberSaveable { mutableIntStateOf(0) }
+    var dialogOpen by rememberSaveable { mutableStateOf(false) }
     val colors = mode.tokens(systemDark = false)
     SystemBarIcons(colors.dark)
 
@@ -108,7 +114,44 @@ private fun UiGallery(initialMode: ThemeMode = ThemeMode.LIGHT, initialTextScale
                     LevelTag("mine", "Personal island · 朝の会話")
                 }
                 LevelChoices(GalleryLevels, level, { level = it })
+
+                Heading("Choices with disabled option")
+                Choices(
+                    GalleryVoices,
+                    voice,
+                    { voice = it },
+                    group = "Voice source",
+                    disabled = setOf("unavailable"),
+                )
+
+                Heading("Empty state")
+                EmptyState(
+                    title = "No matching islands",
+                    message = "Try another word or clear the current filter to see every island again.",
+                    actionLabel = "Reset filter",
+                    onAction = { actionCount++ },
+                )
+
+                Heading("Scrollable dialog")
+                SecondaryButton("Open reading notes dialog", { dialogOpen = true }, Modifier.fillMaxWidth())
             }
+        }
+        if (dialogOpen) {
+            RiDialog(
+                onDismiss = { dialogOpen = false },
+                title = "Reading notes",
+                scrollable = true,
+                text = {
+                    repeat(10) { idx ->
+                        Text(
+                            "Section ${idx + 1}: Keep sentences readable with clear contrast, wrapping labels and caller-owned dismissal.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                },
+                confirmButton = { PrimaryButton("Close", { dialogOpen = false }) },
+                dismissButton = { QuietButton("Cancel", { dialogOpen = false }) },
+            )
         }
     }
 }

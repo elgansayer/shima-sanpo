@@ -47,20 +47,38 @@ private const val SEGMENT_MAX_FONT_SCALE = 1.3f
 internal fun segmentedFits(labels: List<String>, fontScale: Float): Boolean =
     labels.size in 2..3 && fontScale <= SEGMENT_MAX_FONT_SCALE && labels.all { it.length <= SEGMENT_MAX_CHARS }
 
+/** Returns whether a choice value may be selected given [disabled]. */
+internal fun <T> isChoiceEnabled(value: T, disabled: Set<T>): Boolean = value !in disabled
+
 /**
  * One choice among [options], with radio semantics (TalkBack reads "selected, 2 of 3"). Two or three
  * short options show as an equal-width segmented control. More options, longer labels or a large font
  * switch to chips that wrap onto more lines, so no option is hidden or clipped. [group] gives
  * repeated option names, such as Off, their visible setting's name for screen readers.
+ * [disabled] marks unavailable options while keeping selection state with the caller.
  */
 @Composable
-fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, group: String? = null) {
-    if (segmentedFits(options.map { it.second }, Ri.fontScale)) Segmented(options, selected, onSelect, modifier, group)
-    else ChoiceChips(options, selected, onSelect, modifier, colors = null, group = group)
+fun <T> Choices(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    group: String? = null,
+    disabled: Set<T> = emptySet(),
+) {
+    if (segmentedFits(options.map { it.second }, Ri.fontScale)) Segmented(options, selected, onSelect, modifier, group, disabled)
+    else ChoiceChips(options, selected, onSelect, modifier, colors = null, group = group, disabled = disabled)
 }
 
 @Composable
-private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier, group: String?) {
+private fun <T> Segmented(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier,
+    group: String?,
+    disabled: Set<T>,
+) {
     val t = Ri.c
     Row(
         modifier.fillMaxWidth().clip(Radius.md).background(t.surface3).padding(Space.xs).selectableGroup(),
@@ -68,21 +86,27 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
     ) {
         for ((value, label) in options) {
             val on = value == selected
+            val enabled = isChoiceEnabled(value, disabled)
+            val ink = when {
+                !enabled -> t.textSecondary.copy(alpha = 0.6f)
+                on -> t.onPrimaryContainer
+                else -> t.textSecondary
+            }
             Box(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .clip(Radius.sm)
-                    .background(if (on) t.primaryContainer else Color.Transparent)
-                    .then(if (on) Modifier.border(1.dp, t.primary, Radius.sm) else Modifier)
-                    .androidSelectable(on) { onSelect(value) }
+                    .background(if (on && enabled) t.primaryContainer else Color.Transparent)
+                    .then(if (on) Modifier.border(1.dp, if (enabled) t.primary else t.borderSubtle, Radius.sm) else Modifier)
+                    .androidSelectable(on, enabled = enabled) { onSelect(value) }
                     .namedIn(group, label)
                     .padding(horizontal = Space.sm, vertical = Space.sm),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     tagged(label), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-                    color = if (on) t.onPrimaryContainer else t.textSecondary, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                    color = ink, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                 )
             }
         }
@@ -92,14 +116,23 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
 /** Chips that wrap onto further lines, so every option stays in view. The selected chip has a tick as well as its colour. */
 @Composable
 fun <T> ChipRow(
-    options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
     colors: ((T) -> Accent)? = null,
-) = ChoiceChips(options, selected, onSelect, modifier, colors, group = null)
+    disabled: Set<T> = emptySet(),
+) = ChoiceChips(options, selected, onSelect, modifier, colors, group = null, disabled = disabled)
 
 @Composable
 private fun <T> ChoiceChips(
-    options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier,
-    colors: ((T) -> Accent)?, group: String?,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier,
+    colors: ((T) -> Accent)?,
+    group: String?,
+    disabled: Set<T>,
 ) {
     val t = Ri.c
     FlowRow(
@@ -109,15 +142,32 @@ private fun <T> ChoiceChips(
     ) {
         for ((value, label) in options) {
             val on = value == selected
-            val accent = colors?.invoke(value)
-            val ink = accent?.fg ?: if (on) t.onPrimaryContainer else t.textPrimary
+            val enabled = isChoiceEnabled(value, disabled)
+            val accent = if (enabled) colors?.invoke(value) else null
+            val ink = when {
+                !enabled -> t.textSecondary.copy(alpha = 0.6f)
+                accent != null -> accent.fg
+                on -> t.onPrimaryContainer
+                else -> t.textPrimary
+            }
+            val fill = when {
+                !enabled -> Color.Transparent
+                accent != null -> accent.container
+                on -> t.primaryContainer
+                else -> t.surface2
+            }
+            val edge = when {
+                !enabled -> t.borderSubtle
+                on -> accent?.fg ?: t.primary
+                else -> t.borderStrong
+            }
             Row(
                 Modifier
                     .defaultMinSize(48.dp, 48.dp)
                     .clip(Radius.sm)
-                    .background(accent?.container ?: if (on) t.primaryContainer else t.surface2)
-                    .border(if (on && accent != null) 2.dp else 1.dp, if (on) accent?.fg ?: t.primary else t.borderStrong, Radius.sm)
-                    .selectable(selected = on, role = Role.RadioButton) { onSelect(value) }
+                    .background(fill)
+                    .border(if (on && accent != null) 2.dp else 1.dp, edge, Radius.sm)
+                    .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { onSelect(value) }
                     .namedIn(group, label)
                     .padding(horizontal = Space.md),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
@@ -135,5 +185,5 @@ private fun <T> ChoiceChips(
 private fun Modifier.namedIn(group: String?, label: String): Modifier =
     if (group == null) this else semantics { contentDescription = "$group, $label" }
 
-fun Modifier.androidSelectable(selected: Boolean, onClick: () -> Unit): Modifier =
-    this.selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+fun Modifier.androidSelectable(selected: Boolean, enabled: Boolean = true, onClick: () -> Unit): Modifier =
+    this.selectable(selected = selected, enabled = enabled, onClick = onClick, role = Role.RadioButton)

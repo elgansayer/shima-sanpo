@@ -27,4 +27,10 @@ class ChoicesTest {
         assertFalse(segmentedFits(listOf("System", "Light", "Dark"), 1.31f))
         assertFalse(segmentedFits(listOf("2", "5", "10"), 2f))
     }
+
+    @Test fun disabledChoicesAreReportedUnavailable() {
+        val disabled = setOf("unavailable")
+        assertTrue(isChoiceEnabled("device", disabled))
+        assertFalse(isChoiceEnabled("unavailable", disabled))
+    }
 }

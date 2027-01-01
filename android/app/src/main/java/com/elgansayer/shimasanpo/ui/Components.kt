@@ -29,7 +29,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -207,6 +209,42 @@ fun RowScope.Grow() = Spacer(Modifier.weight(1f))
 @Composable
 fun EmptyNote(text: String) {
     Text(text, Modifier.fillMaxWidth().padding(Space.xl), style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary, textAlign = TextAlign.Center)
+}
+
+/** A reusable empty state with a heading, optional explanation and optional caller-owned action. */
+@Composable
+fun EmptyState(
+    title: String,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = Space.gutter, vertical = Space.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Text(
+            tagged(title),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+            color = Ri.c.textPrimary,
+            textAlign = TextAlign.Center,
+        )
+        if (message != null) {
+            Text(
+                tagged(message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Ri.c.textSecondary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(Space.xs))
+            SecondaryButton(actionLabel, onAction)
+        }
+    }
 }
 
 @Composable
@@ -456,7 +494,7 @@ private fun SliderTrack(part: Float, intervals: Int) {
 @Composable
 fun RiDialog(
     onDismiss: () -> Unit, title: String, text: @Composable () -> Unit, confirmButton: @Composable () -> Unit,
-    dismissButton: (@Composable () -> Unit)? = null, announce: Boolean = false,
+    dismissButton: (@Composable () -> Unit)? = null, announce: Boolean = false, scrollable: Boolean = false,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -467,7 +505,10 @@ fun RiDialog(
                 style = MaterialTheme.typography.titleLarge, color = Ri.c.textPrimary,
             )
         },
-        text = text, confirmButton = confirmButton, dismissButton = dismissButton, shape = Radius.lg,
+        text = if (scrollable) {
+            { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) { text() } }
+        } else text,
+        confirmButton = confirmButton, dismissButton = dismissButton, shape = Radius.lg,
     )
 }
 
