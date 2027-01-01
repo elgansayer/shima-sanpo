@@ -1176,7 +1176,7 @@ function settingsView() {
   });
 }
 
-function freshDraft() { return {operationId:crypto.randomUUID(),storageKey:crypto.randomUUID(),study:selectedLanguage(),meaning:selectedMeaning(),name:'My sentences',source:'',selected:0,rows:[],explanations:{}}; }
+function freshDraft() { return {operationId:crypto.randomUUID(),storageKey:authoredPackKey(),study:selectedLanguage(),meaning:selectedMeaning(),name:'My sentences',source:'',selected:0,rows:[],explanations:{}}; }
 function persistDraft() {
   try {
     const saved=JSON.stringify(createDraft);
@@ -2122,11 +2122,11 @@ function reader() {
 }
 window.RIWebSentenceTools={cachedExplanation,storeExplanation,storage,async addExample(text,translation,studyLanguage='ja',meaningLanguage='en',name='Useful examples'){
   const source=String(text||'').trim();if(!source)throw new Error('Choose a sentence example first.');
-  const language=tag(studyLanguage),meaning=tag(meaningLanguage),islandName=String(name||'Useful examples').trim()||'Useful examples',entries=await storage('personal','entries');
-  const existing=entries.find(([,pack])=>pack.language.toLowerCase()===language&&pack.islands.some(island=>island.name===islandName));
-  if(existing){const [key,pack]=existing,island=pack.islands.find(item=>item.name===islandName),pair=value=>JSON.stringify([value.text.normalize('NFKC').trim(),String(value.translation?.[meaning]||'').normalize('NFKC').trim()]),item={id:crypto.randomUUID(),kind:'sentence',text:source,translation:translation?{[meaning]:String(translation)}:{}};if(island.items.some(value=>pair(value)===pair(item)))return {pack,island,duplicate:true};const updated={...pack,islands:pack.islands.map(value=>value.id===island.id?{...value,items:[...value.items,item]}:value)};await storage('personal','put',updated,key);await reload();return {pack:updated,island:updated.islands.find(value=>value.id===island.id)};}
-  const island={id:crypto.randomUUID(),name:islandName,items:[{id:crypto.randomUUID(),kind:'sentence',text:source,translation:translation?{[meaning]:String(translation)}:{}}]},pack={format:'island-pack',version:2,language,app:RIPack.APP,islands:[island]};
-  await storage('personal','put',pack,crypto.randomUUID());await reload();return {pack,island};
+  const language=tag(studyLanguage),meaning=tag(meaningLanguage);
+  const islandName=String(name||'Useful examples').trim()||'Useful examples';
+  const result=await savePersonalExample({language,meaning,name:islandName,text:source,translation:String(translation||''),app:RIPack.APP});
+  if(!result.duplicate)await reload();
+  return result;
 }};
 document.body.dataset.riView='library';
 startLibrary();

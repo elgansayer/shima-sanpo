@@ -155,6 +155,57 @@ export function packContentKey(pack) {
   return JSON.stringify(content);
 }
 
+const authoredPrefix = 'authored:';
+
+export function authoredPackKey() {
+  return authoredPrefix+crypto.randomUUID();
+}
+
+export async function savePersonalExample({language,meaning,name,text,translation,app}) {
+  const item={id:crypto.randomUUID(),kind:'sentence',text,translation:translation?{[meaning]:translation}:{}};
+  const pair=line=>JSON.stringify([line.text.normalize('NFKC').trim(),
+    String(line.translation?.[meaning]||'').normalize('NFKC').trim()]);
+  const pairKey=pair(item);
+  let result;
+  await transaction('personal','readwrite',tx=>{
+    const store=tx.objectStore('personal');
+    const scan=store.openCursor();
+    let destination;
+    scan.onsuccess=()=>{
+      const cursor=scan.result;
+      if(!cursor) {
+        if(destination) {
+          const {key, pack, island}=destination;
+          const updated={...island,items:[...island.items,item]};
+          const saved={...pack,islands:pack.islands.map(candidate=>candidate===island?updated:candidate)};
+          store.put(saved,key);
+          result={pack:saved,island:updated};
+        } else {
+          const island={id:crypto.randomUUID(),name,items:[item]};
+          const pack={format:'island-pack',version:2,language,app,islands:[island]};
+          store.add(pack,authoredPackKey());
+          result={pack,island};
+        }
+        return;
+      }
+      const pack=cursor.value;
+      if(pack.version===2&&pack.app.id===app.id&&pack.language.toLowerCase()===language) {
+        const island=pack.islands.find(candidate=>candidate.name===name&&
+          candidate.items.every(line=>Object.keys(line.translation||{}).every(key=>key.toLowerCase()===meaning)));
+        if(island?.items.some(line=>pair(line)===pairKey)) {
+          result={pack,island,duplicate:true};
+          return;
+        }
+        if(!destination&&island&&island.items.length<5000&&String(cursor.key).startsWith(authoredPrefix)) {
+          destination={key:cursor.key,pack,island};
+        }
+      }
+      cursor.continue();
+    };
+  });
+  return result;
+}
+
 export async function importPersonalPack(pack) {
   validate(pack);
   const incoming=packContentKey(pack);

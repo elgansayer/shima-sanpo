@@ -580,6 +580,23 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       await wait(reviewed);
       await startLibrary('th');
       assert.equal(await evaluate(reviewed),true,'the exact exported line retains its grade after reopening');
+      const sameApp={...thai,app:await evaluate('RIPack.APP')};
+      const sameAppFile=path.join(run,'same-app-import.json');
+      await writeFile(sameAppFile,JSON.stringify(sameApp));
+      await importFile(sameAppFile,'Imported into your library.');
+      const localTitle=JSON.stringify(thai.islands[0].name);
+      const outcomes=await evaluate(`Promise.all([
+        RIWebSentenceTools.addExample('ขอบคุณ','Thank you','th','en',${localTitle}),
+        RIWebSentenceTools.addExample('สวัสดี','Hello','th','en',${localTitle})
+      ])`);
+      assert(outcomes.every(result=>!result.duplicate));
+      const saved=await evaluate("RIWebSentenceTools.storage('personal','getAll')");
+      assert(saved.some(pack=>JSON.stringify(pack)===JSON.stringify(thai)), 'KanaPanel source remains byte-equivalent');
+      assert(saved.some(pack=>JSON.stringify(pack)===JSON.stringify(sameApp)), 're-imported Shima source remains byte-equivalent');
+      const authored=saved.filter(pack=>pack.app.id===sameApp.app.id&&pack.islands[0].name===thai.islands[0].name);
+      assert.equal(authored.length,2,'concurrent saves append to one locally authored island');
+      assert.deepEqual(new Set(authored.find(pack=>pack.islands[0].items.length===2).islands[0].items.map(item=>item.text)),
+        new Set(['ขอบคุณ','สวัสดี']));
       await send('Page.setInterceptFileChooserDialog',{enabled:false});
       await send('Network.setBlockedURLs',{urls:[]});
 
