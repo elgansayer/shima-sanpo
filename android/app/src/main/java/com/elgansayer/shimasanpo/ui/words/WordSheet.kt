@@ -44,9 +44,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.backup.UserState
+import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.core.words.CutLine
 import com.elgansayer.shimasanpo.core.words.GlossedWord
+import com.elgansayer.shimasanpo.core.words.LessonExample
+import com.elgansayer.shimasanpo.core.words.LessonExamples
 import com.elgansayer.shimasanpo.core.words.WordCut
 import com.elgansayer.shimasanpo.core.words.WordSplitter
 import com.elgansayer.shimasanpo.core.words.LineWord
@@ -57,6 +60,7 @@ import com.elgansayer.shimasanpo.core.words.WordIslands
 import com.elgansayer.shimasanpo.core.words.WordToSave
 import com.elgansayer.shimasanpo.core.words.WordConnections
 import com.elgansayer.shimasanpo.core.words.connections
+import com.elgansayer.shimasanpo.core.words.matchesInflection
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
@@ -68,6 +72,8 @@ import com.elgansayer.shimasanpo.ui.RiIconButton
 import com.elgansayer.shimasanpo.ui.SaveMark
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.Toggle
+import com.elgansayer.shimasanpo.ui.islandOf
+import com.elgansayer.shimasanpo.ui.line as sourceLine
 import com.elgansayer.shimasanpo.ui.lesson.EqualButtons
 import com.elgansayer.shimasanpo.ui.screens.kanaOnly
 import com.elgansayer.shimasanpo.ui.theme.Radius
@@ -86,12 +92,17 @@ import com.elgansayer.shimasanpo.core.ai.AiFailure
 
 /** The window of a tapped word, over whichever screen it was tapped on. */
 @Composable
-fun WordSheetHost(model: AppModel, openTranslator: () -> Unit) {
+fun WordSheetHost(model: AppModel, openExample: (String, String) -> Unit, openTranslator: () -> Unit) {
     val lookup by model.lookup.collectAsStateWithLifecycle()
     val open = lookup ?: return
     val close = { model.preview.stop(); model.lookup.value = null }
     RiSheet(close, Ri.c.surface1) {
-        key(open) { WordSheet(model, open, close) { close(); openTranslator() } }
+        key(open) {
+            WordSheet(model, open, close, { line -> close(); openExample(line.islandId, line.id) }) {
+                close()
+                openTranslator()
+            }
+        }
     }
 }
 
@@ -117,11 +128,15 @@ private fun rememberFound(model: AppModel, line: LineShown, data: WordsData?): F
 }
 
 @Composable
-private fun WordSheet(model: AppModel, open: WordLookup, close: () -> Unit, openTranslator: () -> Unit) {
+private fun WordSheet(
+    model: AppModel, open: WordLookup, close: () -> Unit, openExample: (Sentence) -> Unit, openTranslator: () -> Unit,
+) {
     val s by model.learner.collectAsStateWithLifecycle()
     val ready by model.ready.collectAsStateWithLifecycle()
     val content = ready?.content
     val data = rememberWordsData(model)
+    val personalExamples = rememberPersonalExamples(model, data, s)
+    val details = rememberDictionaryDetails()
     val line = open.line
     val tokens by produceState(line.tokens, line, content) {
         if (value.isEmpty() && line.id != null) value = withContext(Dispatchers.IO) { content?.fullSentence(line.id)?.tokens ?: emptyList() }
@@ -132,7 +147,8 @@ private fun WordSheet(model: AppModel, open: WordLookup, close: () -> Unit, open
     }
     var place by remember { mutableIntStateOf(open.at) }
     val at = words.indexOfLast { it.start <= place }.coerceAtLeast(0)
-    val word = words.getOrNull(at) ?: return
+    val selected = words.getOrNull(at) ?: return
+    val word = selected.copy(form = selected.form?.takeIf { it.matchesInflection(selected.written, selected.kana) })
     val inside = remember(word, data) { if (word.meaning.isEmpty()) data?.vocab?.inside(word.written, word.kana).orEmpty() else emptyList() }
     var translated by remember(word.start) { mutableStateOf("") }
     val meaning = word.meaning
@@ -157,11 +173,39 @@ private fun WordSheet(model: AppModel, open: WordLookup, close: () -> Unit, open
             RiIconButton("Close", Icons.Filled.Close, close)
         }
         key(word.start) {
-            val connections by produceState<WordConnections?>(null, saving.written, saving.kana, inside, data) {
+            val dictionary = remember(details, saving.written, saving.kana) { details?.lookup(saving.written, saving.kana).orEmpty() }
+            val opposites = remember(dictionary) { dictionary.flatMap { it.opposites }.map { it.word } }
+            val oppositeKeys = remember(opposites) { opposites.mapTo(hashSetOf()) { wordKey(it.written, it.reading) } }
+            val wordList = remember(inside, oppositeKeys) { inside.filter { wordKey(it.jp, it.k) !in oppositeKeys } }
+            val connections by produceState<WordConnections?>(null, saving.written, saving.kana, inside, data, opposites) {
                 value = null
-                value = withContext(Dispatchers.Default) { data?.vocab?.connections(saving.written, saving.kana, inside) }
+                value = withContext(Dispatchers.Default) {
+                    val alreadyShown = inside + opposites.map { VocabWord("", it.written, it.reading, "") }
+                    data?.vocab?.connections(saving.written, saving.kana, alreadyShown)
+                }
             }
-            WordBody(model, s, line, word, words.size, meaning, inside, connections, found.complete, saving, openTranslator) { translated = it }
+            val examples by produceState(emptyList<LessonExample>(), saving.written, saving.kana, data, personalExamples) {
+                value = withContext(Dispatchers.IO) {
+                    val builtIn = data?.lessonExamples?.matching(saving.written, saving.kana).orEmpty()
+                    val personal = personalExamples?.matching(saving.written, saving.kana).orEmpty()
+                    LessonExamples.select((builtIn.asSequence() + personal).filter {
+                        wordKey(it.line.ttsText, it.line.kana) != wordKey(line.written, line.kana)
+                    }, original = line.id)
+                }
+            }
+            val source = remember(content, line.id, s.customSentences) { content?.sourceLine(s, line.id) }
+            val sourceIds = buildList {
+                if (source != null) add("Lesson ${source.id}, reading offset ${word.start}")
+                dictionary.forEach { add("JMdict ${it.id}") }
+            }
+            WordBody(
+                model, s, line, word, words.size, meaning, wordList, connections, found.complete, saving,
+                source, data, examples, openExample, openTranslator, translated = { translated = it },
+            ) {
+                DictionaryDetailCards(model, s, dictionary)
+                KanjiDetailCard(model, details, saving.written)
+                FlagDictionaryEntry(model, saving.written, saving.kana, sourceIds)
+            }
         }
     }
 }
@@ -170,7 +214,9 @@ private fun WordSheet(model: AppModel, open: WordLookup, close: () -> Unit, open
 private fun WordBody(
     model: AppModel, s: UserState, line: LineShown, word: GlossedWord, count: Int, meaning: String, inside: List<VocabWord>,
     connections: WordConnections?, complete: Boolean,
-    saving: WordToSave, openTranslator: () -> Unit, translated: (String) -> Unit,
+    saving: WordToSave, source: Sentence?, data: WordsData?, examples: List<LessonExample>,
+    openExample: (Sentence) -> Unit, openTranslator: () -> Unit, translated: (String) -> Unit,
+    dictionaryDetails: @Composable () -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
     Column(
@@ -211,9 +257,19 @@ private fun WordBody(
         if (count > 1 || line.english != meaning) RiCard {
             Heading("In this line", style = MaterialTheme.typography.titleSmall)
             LineText(model, s, line, highlight = word.start, romaji = false)
-            if (line.english.isNotEmpty()) Text(line.english, style = Ri.english, color = Ri.c.textSecondary)
+            if (line.english.isNotEmpty()) EnglishText(line.english, line.id ?: line.written)
+            if (source != null) {
+                Actions {
+                    AudioButton("Hear this line", { model.preview.line(source, Lang.JA) })
+                    data?.content?.islandOf(s, source.islandId)?.let { island ->
+                        QuietButton("Open line in ${island.name}", { openExample(source) })
+                    }
+                }
+            }
         }
+        LessonExampleCard(model, s, data, examples, openExample)
         if (meaning.isNotEmpty()) list()
+        dictionaryDetails()
         if (meaning.isNotBlank()) connections?.let {
             val readingTitle = if (saving.kana == word.kana) "Same reading" else "Same reading as the dictionary form"
             ConnectedWords(model, s, readingTitle, it.sameReading)
