@@ -193,7 +193,7 @@ class WordsAndIslandsTest {
 
     @Test fun realKanapanelThaiV2ImportsAndReadsThroughTheMultilingualLibrary() {
         rule.finishOnboarding()
-        openExport("kanapanel-th-v2-probe.json")
+        openExport("kanapanel-th-v2.json")
         rule.waitFor("Import island into Shima Sanpo")
         val library = Library(context)
         fun imported() = library.packs().firstOrNull { (_, pack) ->
@@ -208,6 +208,11 @@ class WordsAndIslandsTest {
             assertEquals("th", line.forms.getValue("text").language)
             assertEquals("th-latn", line.forms.getValue("latin").language)
             assertEquals("en", line.forms.getValue("@en").language)
+            assertEquals("เรา พัก ที่ ท่าเรือ กัน เถอะ", line.forms.getValue("spaced").text)
+            assertEquals("th", line.forms.getValue("spaced").language)
+            val original = InstrumentationRegistry.getInstrumentation().context.assets
+                .open("island-pack/examples/interop/kanapanel-th-v2.json").bufferedReader().use { it.readText() }
+            assertEquals(kotlinx.serialization.json.Json.parseToJsonElement(original), pack.source)
             assertTrue(line.forms.values.all { it.audio == null })
             assertTrue(state().customIslands.isEmpty())
             rule.onNodeWithText("Open lesson").performClick()
@@ -219,7 +224,7 @@ class WordsAndIslandsTest {
             rule.onNodeWithText("Reveal").performClick()
             rule.waitFor("เราพักที่ท่าเรือกันเถอะ")
             assertEquals("ja", context.getSharedPreferences("library", android.content.Context.MODE_PRIVATE).getString("learn", ""))
-            openExport("kanapanel-th-v2-probe.json")
+            openExport("kanapanel-th-v2.json")
             rule.waitFor("Import island into Shima Sanpo")
             rule.onNode(hasText("Import") and hasAnyAncestor(isDialog()) and hasClickAction()).performClick()
             rule.waitFor("This pack is already in your library.")
