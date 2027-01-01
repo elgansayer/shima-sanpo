@@ -1,7 +1,5 @@
 package com.elgansayer.shimasanpo.ui.screens
 
-import android.content.Context
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -605,8 +603,4 @@ private fun IslandEditDialog(model: AppModel, island: Island, close: () -> Unit)
         },
         dismissButton = { QuietButton("Cancel", close) },
     )
-}
-
-internal suspend fun writeText(context: Context, uri: Uri, text: String) = withContext(Dispatchers.IO) {
-    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
 }
