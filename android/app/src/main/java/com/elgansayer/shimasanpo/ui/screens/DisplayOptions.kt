@@ -47,10 +47,18 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.display.AppFont
-import com.elgansayer.shimasanpo.AccentOptions
+import com.elgansayer.shimasanpo.AppearanceTransfer
+import com.elgansayer.shimasanpo.DisplayPreset
+import com.elgansayer.shimasanpo.LayoutOptions
+import com.elgansayer.shimasanpo.PresetChoices
+import com.elgansayer.shimasanpo.RememberedAppearanceSection
+import com.elgansayer.shimasanpo.SizeControls
+import com.elgansayer.shimasanpo.ThemeChoices
+import com.elgansayer.shimasanpo.data.AppearanceTuning
 import com.elgansayer.shimasanpo.DisplaySizeOptions
 import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.core.display.JapaneseFont
@@ -133,33 +141,35 @@ fun DisplayScreen(model: AppModel, group: DisplayGroup, onBack: () -> Unit) {
 
 /** The quick panel behind [DisplayButton]: every display option without leaving the line being read. */
 @Composable
-fun DisplaySheetHost(model: AppModel) {
+fun DisplaySheetHost(model: AppModel, japanese: Boolean = true) {
     val open by model.displayOpen.collectAsStateWithLifecycle()
     if (!open) return
     val s by model.learner.collectAsStateWithLifecycle()
     val close = { model.displayOpen.value = false }
-    var group by rememberSaveable { mutableStateOf(DisplayGroup.TEXT) }
+    var group by rememberSaveable(japanese) { mutableStateOf(DisplayGroup.TEXT) }
+    val groups = DisplayGroup.entries.filter { japanese || it != DisplayGroup.JAPANESE }
     RiSheet(close, Ri.c.bg) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Space.gutter)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Text and display", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = Ri.c.textPrimary)
                 RiIconButton("Close", Icons.Filled.Close, close)
             }
-            DisplayPreview(model, s, group)
+            if (japanese) DisplayPreview(model, s, group)
+            else Text("Text preview", style = MaterialTheme.typography.bodyLarge.copy(fontSize = (16 * Ri.studyScale).sp))
             Column(
                 Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = Space.md, bottom = Space.xl),
                 verticalArrangement = Arrangement.spacedBy(Space.md),
             ) {
-                Choices(DisplayGroup.entries.map { it to it.label }, group, { group = it })
-                DisplayOptions(model, s, group)
+                Choices(groups.map { it to it.label }, group, { group = it })
+                DisplayOptions(model, s, group, japanese = japanese, fullSettings = false)
             }
         }
     }
 }
 
 @Composable
-private fun DisplayOptions(model: AppModel, s: UserState, group: DisplayGroup) = when (group) {
-    DisplayGroup.TEXT -> TextOptions(model)
+private fun DisplayOptions(model: AppModel, s: UserState, group: DisplayGroup, japanese: Boolean = true, fullSettings: Boolean = true) = when (group) {
+    DisplayGroup.TEXT -> TextOptions(model, japanese, fullSettings)
     DisplayGroup.JAPANESE -> JapaneseOptions(model, s)
     DisplayGroup.COLOURS -> ColourOptions(model, s)
 }
@@ -190,15 +200,18 @@ internal fun <T> OptionChoice(label: String, options: List<Pair<T, String>>, sel
 private val percent: (Int) -> String = { "$it%" }
 
 @Composable
-private fun TextOptions(model: AppModel) {
+private fun TextOptions(model: AppModel, japanese: Boolean, fullSettings: Boolean) {
     val native by model.native.collectAsStateWithLifecycle()
     val d = native.display
     OptionCard("Size") {
         // Applied when the finger lifts: this slider changes the size of its own row.
         SliderRow("All app text", native.textScale, NativeSettings.TEXT_SCALE, 5, percent, live = false) { v -> model.native { it.copy(textScale = v) } }
         DisplaySizeOptions(native.uiDensity) { v -> model.native { it.copy(uiDensity = v) } }
-        SliderRow("English translation", d.englishScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(englishScale = v) } }
-        SliderRow("Romaji", d.romajiScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(romajiScale = v) } }
+        PresetChoices(native, model::native)
+        if (japanese) SliderRow("Romaji", d.romajiScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(romajiScale = v) } }
+        RememberedAppearanceSection("reader-sizes", "Fine-tune sizes and spacing") {
+            SizeControls(native, model::native, includeFurigana = japanese)
+        }
         val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("study", android.content.Context.MODE_PRIVATE)
         var highlight by remember { mutableStateOf(prefs.getBoolean("highlight", true)) }
         Toggle("Highlight spoken words", highlight) { on ->
@@ -213,7 +226,11 @@ private fun TextOptions(model: AppModel) {
     OptionCard("English under lines") {
         Toggle("Show English", d.englishShown) { on -> model.display { it.copy(englishShown = on) } }
     }
-    Presets(model)
+    if (fullSettings) {
+        RememberedAppearanceSection("layout", "Layout and navigation") { LayoutOptions(native, model::native) }
+        RememberedAppearanceSection("appearance-transfer", "Import or export appearance") { AppearanceTransfer(native, model::native) }
+    }
+    Presets(model, japanese)
 }
 
 @Composable
@@ -255,44 +272,17 @@ private fun JapaneseOptions(model: AppModel, s: UserState) {
     Presets(model)
 }
 
-/** Every colour theme, each drawn in its own colours. The chosen one also has a tick and a thicker edge. */
 @Composable
-internal fun ColourOptions(model: AppModel, s: UserState, sample: String = "あ", localize: Boolean = false) {
+internal fun ColourOptions(model: AppModel, s: UserState) {
     val native by model.native.collectAsStateWithLifecycle()
-    val t = Ri.c
-    val mode = ThemeMode.of(native.themeMode, s.setting("dark")?.booleanOrNull)
-    val systemDark = isSystemInDarkTheme()
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        AccentOptions(native.accent, mode) { value -> model.native { it.copy(accent = value) } }
-        for (m in ThemeMode.entries) {
-            val c = m.tokens(systemDark, native.accent)
-            val on = m == mode
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = Ri.density.row + Space.sm).clip(Radius.md).background(c.bg)
-                    .border(if (on) 3.dp else 1.dp, if (on) t.primary else t.borderStrong, Radius.md)
-                    .androidSelectable(on) {
-                        model.native { it.copy(themeMode = m.key) }
-                        // The website has only light and dark; keep its setting in step for backups.
-                        if (m != ThemeMode.SYSTEM) model.update { it.withSetting("dark", c.dark) }
-                    }
-                    .padding(horizontal = Space.card, vertical = Ri.density.rowPadding),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
-            ) {
-                Text(sample, Modifier.clip(Radius.sm).background(c.primaryContainer).padding(horizontal = Space.md, vertical = Space.xs).clearAndSetSemantics {}, style = MaterialTheme.typography.headlineSmall, color = c.onPrimaryContainer)
-                Column(Modifier.weight(1f)) {
-                    val label = if (localize) androidx.compose.ui.res.stringResource(m.libraryLabel) else m.label
-                    Text(label, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                    if (!localize) Text(m.help, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-                }
-                if (on) Icon(Icons.Filled.Check, null, Modifier.size(28.dp), tint = c.primary)
-            }
-        }
-    }
+    val resolved = ThemeMode.of(native.themeMode, s.setting("dark")?.booleanOrNull)
+    val settings = native.copy(themeMode = resolved.key)
+    ThemeChoices(settings, model::native, extraThemes = true)
 }
 
 /** One tap to large, bold, widely spaced text, and one back to how the app started. */
 @Composable
-private fun Presets(model: AppModel) {
+private fun Presets(model: AppModel, japanese: Boolean = true) {
     var asking by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     OptionCard("Start from") {
@@ -303,14 +293,14 @@ private fun Presets(model: AppModel) {
         }, Modifier.fillMaxWidth(), icon = Icons.Filled.ZoomIn)
         Text("Large, bold and widely spaced, in the two high-legibility fonts.", style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary)
         HorizontalDivider(color = Ri.c.borderSubtle)
-        QuietButton("Reset text and Japanese", { asking = true }, Modifier.fillMaxWidth(), icon = Icons.Filled.RestartAlt)
+        QuietButton(if (japanese) "Reset text and Japanese" else "Reset sizes", { asking = true }, Modifier.fillMaxWidth(), icon = Icons.Filled.RestartAlt)
         note?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary) }
     }
     if (asking) ConfirmDialog(
-        "Reset text and Japanese?", "Sizes, spacing, fonts, kanji, romaji and English go back to how the app started. Your colours and progress stay.", "Reset",
+        if (japanese) "Reset text and Japanese?" else "Reset sizes?", "Sizes, spacing and fonts go back to how the app started. Your colours and progress stay.", "Reset",
         onConfirm = {
-            model.native { it.copy(textScale = 100, display = DisplaySettings()) }
-            model.update { it.withSetting("fontSize", 44).withSetting("spacing", true).withSetting("romaji", false).withCourse("kanji", JsonPrimitive(false)) }
+            model.native { DisplayPreset.COMFORTABLE.apply(it).copy(display = DisplaySettings()) }
+            if (japanese) model.update { it.withSetting("fontSize", 44).withSetting("spacing", true).withSetting("romaji", false).withCourse("kanji", JsonPrimitive(false)) }
             note = "Text and Japanese are back to how the app started."
         },
         onDismiss = { asking = false }, destructive = false,
@@ -328,14 +318,4 @@ internal fun displaySummary(group: DisplayGroup, s: UserState, native: NativeSet
         )
         DisplayGroup.COLOURS -> listOf(ThemeMode.of(native.themeMode, s.setting("dark")?.booleanOrNull).label)
     }.joinToString(" · ")
-}
-
-internal val ThemeMode.libraryLabel: Int get() = when (this) {
-    ThemeMode.SYSTEM -> com.elgansayer.shimasanpo.R.string.lib_theme_system
-    ThemeMode.LIGHT -> com.elgansayer.shimasanpo.R.string.lib_theme_light
-    ThemeMode.DARK -> com.elgansayer.shimasanpo.R.string.lib_theme_dark
-    ThemeMode.PAPER -> com.elgansayer.shimasanpo.R.string.lib_theme_paper
-    ThemeMode.BLACK -> com.elgansayer.shimasanpo.R.string.lib_theme_black
-    ThemeMode.YELLOW -> com.elgansayer.shimasanpo.R.string.lib_theme_yellow
-    ThemeMode.CREAM -> com.elgansayer.shimasanpo.R.string.lib_theme_cream
 }

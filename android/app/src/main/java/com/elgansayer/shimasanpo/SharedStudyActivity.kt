@@ -73,9 +73,9 @@ class SharedStudyActivity : ComponentActivity() {
         preview.open(SharedStudy.input(intent.action, intent.type, text))
         setContent {
             val native by graph.native.collectAsStateWithLifecycle()
-            val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme(), native.accent)
+            val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme(), native.accent, native.tuning.customAccent)
             SystemBarIcons(colors.dark)
-            ShimaSanpoTheme(colors, textScale = native.textScale / 100f, display = native.display, density = native.uiDensity) {
+            ShimaSanpoTheme(colors, textScale = native.textScale / 100f, display = native.display, density = native.uiDensity, tuning = native.tuning) {
                 SharedStudyPreview(preview, ::finish)
             }
         }

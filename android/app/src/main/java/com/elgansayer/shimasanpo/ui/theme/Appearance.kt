@@ -1,5 +1,8 @@
 package com.elgansayer.shimasanpo.ui.theme
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.R
 
@@ -24,12 +27,12 @@ enum class UiDensity(
     }
 }
 
-enum class ThemeAccent(val key: String, val label: Int) {
-    TEAL("teal", R.string.setup_teal),
-    BLUE("blue", R.string.setup_blue),
-    VIOLET("violet", R.string.setup_violet),
-    AMBER("amber", R.string.setup_amber),
-    PINK("pink", R.string.setup_pink);
+enum class ThemeAccent(val key: String, val label: Int, val portableHex: String) {
+    TEAL("teal", R.string.setup_teal, "default"),
+    BLUE("blue", R.string.setup_blue, "#1854AB"),
+    VIOLET("violet", R.string.setup_violet, "#6840AE"),
+    AMBER("amber", R.string.setup_amber, "#8A4200"),
+    PINK("pink", R.string.setup_pink, "#A7255B");
 
     fun swatch(colors: RiColors): Accent = when (this) {
         TEAL -> colors.green
@@ -52,4 +55,23 @@ enum class ThemeAccent(val key: String, val label: Int) {
     companion object {
         fun fromKey(key: String?): ThemeAccent? = entries.firstOrNull { it.key == key }
     }
+}
+
+/** Adjust a custom accent toward the theme's tested primary if its contrast falls short. */
+internal fun customPrimary(colors: RiColors, hex: String): RiColors {
+    val rgb = hex.removePrefix("#").toLongOrNull(16)?.takeIf { hex.length == 7 } ?: return colors
+    val input = Color(0xFF000000L or rgb)
+    fun ratio(a: Color, b: Color): Float {
+        val x = a.luminance() + .05f
+        val y = b.luminance() + .05f
+        return maxOf(x, y) / minOf(x, y)
+    }
+    val surfaces = listOf(colors.bg, colors.surface1, colors.surface2, colors.surface3, colors.primaryContainer)
+    for (step in 0..20) {
+        val tint = lerp(input, colors.primary, step / 20f)
+        if (ratio(colors.onPrimary, tint) >= 7f && surfaces.all { ratio(tint, it) >= 4.5f }) {
+            return colors.copy(primary = tint)
+        }
+    }
+    return colors
 }

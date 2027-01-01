@@ -352,7 +352,10 @@ internal fun RubyText(pieces: List<Piece>, style: TextStyle, modifier: Modifier 
 
 /** A heading with a show/hide toggle (the web `<details>`). */
 @Composable
-internal fun Expandable(title: String, initiallyOpen: Boolean, summary: String? = null, content: @Composable () -> Unit) {
+internal fun Expandable(
+    title: String, initiallyOpen: Boolean, summary: String? = null, onExpanded: (Boolean) -> Unit = {},
+    content: @Composable () -> Unit,
+) {
     var open by rememberSaveable(title) { mutableStateOf(initiallyOpen) }
     var reveal by remember(title) { mutableStateOf(false) }
     val top = remember { BringIntoViewRequester() }
@@ -373,6 +376,7 @@ internal fun Expandable(title: String, initiallyOpen: Boolean, summary: String? 
                 .toggleable(open, role = Role.Button, onValueChange = {
                     open = it
                     reveal = it
+                    onExpanded(it)
                 })
                 .semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
             verticalAlignment = Alignment.CenterVertically,

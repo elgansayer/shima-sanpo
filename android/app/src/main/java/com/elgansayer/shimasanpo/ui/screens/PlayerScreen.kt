@@ -159,7 +159,7 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
         Modifier.fillMaxSize().then(if (showTimer) Modifier.clearAndSetSemantics { } else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val playerWidth = 1120.dp
+        val playerWidth = Ri.tuning.contentWidth.takeIf { it > 0 }?.dp ?: 1120.dp
         // Align the title and the top of the picture with Your islands on tall phones.
         // Leave shorter windows and large type all their space for the sentence.
         val window = LocalWindowInfo.current.containerSize
@@ -170,7 +170,11 @@ fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, Strin
             RiIconButton("Stop", Icons.Filled.Stop, { model.player.stop() })
         })
         BoxWithConstraints(Modifier.widthIn(max = playerWidth).fillMaxWidth().weight(1f)) {
-            val sideBySide = maxWidth >= 512.dp && maxWidth > maxHeight
+            val sideBySide = when (Ri.tuning.tabletSplit) {
+                true -> maxWidth >= 680.dp || maxWidth >= 512.dp && maxWidth > maxHeight
+                false -> false
+                null -> maxWidth >= 512.dp && maxWidth > maxHeight
+            }
             val compact = maxHeight < 500.dp || Ri.fontScale > 1.3f
             val reading = rememberScrollState()
             val scope = rememberCoroutineScope()

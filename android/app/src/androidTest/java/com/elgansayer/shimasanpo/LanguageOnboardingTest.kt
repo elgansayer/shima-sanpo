@@ -16,6 +16,7 @@ import androidx.core.content.edit
 import androidx.test.platform.app.InstrumentationRegistry
 import com.elgansayer.shimasanpo.core.interop.StudyPack
 import com.elgansayer.shimasanpo.data.NativeSettings
+import com.elgansayer.shimasanpo.data.PracticeProfile
 import com.elgansayer.shimasanpo.ui.theme.ThemeAccent
 import com.elgansayer.shimasanpo.ui.theme.UiDensity
 import kotlinx.coroutines.runBlocking
@@ -74,6 +75,10 @@ class LanguageOnboardingTest {
         rule.onNodeWithContentDescription("Display size, Large").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Theme, Dark").performScrollTo().performClick()
         rule.onNodeWithText("Violet").performScrollTo().performClick()
+        rule.onNodeWithText("Practice preferences (optional)").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Learning level, Beginner").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Main goal, Listening").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Daily practice").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
         rule.onNodeWithText("Finish setup").performScrollTo().performClick()
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Chinese greetings fixture").fetchSemanticsNodes().isNotEmpty() }
         assertEquals("zh", prefs.getString("learn", null))
@@ -82,6 +87,7 @@ class LanguageOnboardingTest {
         assertEquals(UiDensity.LARGE, saved.uiDensity)
         assertEquals(ThemeAccent.VIOLET, saved.accent)
         assertEquals("dark", saved.themeMode)
+        assertEquals(PracticeProfile("beginner", "listening", 10), saved.practice)
         rule.activityRule.scenario.recreate()
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Chinese greetings fixture").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Japanese course").assertDoesNotExist()

@@ -56,6 +56,8 @@ data class NativeSettings(
     val display: DisplaySettings = DisplaySettings(),
     val uiDensity: UiDensity = UiDensity.DEFAULT,
     val accent: ThemeAccent = ThemeAccent.TEAL,
+    val tuning: AppearanceTuning = AppearanceTuning(),
+    val practice: PracticeProfile = PracticeProfile(),
 ) {
     fun toJson(): JsonObject = buildJsonObject {
         put("onboardingDone", onboardingDone); put("jaEngine", jaEngine); put("jaVoice", jaVoice)
@@ -64,6 +66,7 @@ data class NativeSettings(
         put("reminderOn", reminderOn); put("reminderMinute", reminderMinute); put("listeningMinutes", listeningMinutes)
         put("themeMode", themeMode); put("textScale", textScale); put("display", display.toJson())
         put("uiDensity", uiDensity.key); put("accent", accent.key)
+        put("appearanceTuning", tuning.toJson()); put("practiceProfile", practice.toJson())
     }
 
     companion object {
@@ -89,6 +92,8 @@ data class NativeSettings(
                 display = DisplaySettings.from(o["display"] as? JsonObject, base.display),
                 uiDensity = UiDensity.fromKey(s("uiDensity")) ?: base.uiDensity,
                 accent = ThemeAccent.fromKey(s("accent")) ?: base.accent,
+                tuning = AppearanceTuning.fromJson(o["appearanceTuning"] as? JsonObject, base.tuning),
+                practice = PracticeProfile.fromJson(o["practiceProfile"] as? JsonObject, base.practice),
             )
         }
     }
@@ -115,6 +120,8 @@ class NativePrefs(private val context: Context) {
         val display = stringPreferencesKey("display")
         val uiDensity = stringPreferencesKey("ui_density")
         val accent = stringPreferencesKey("accent")
+        val tuning = stringPreferencesKey("appearance_tuning")
+        val practice = stringPreferencesKey("practice_profile")
     }
 
     private fun read(p: Preferences) = NativeSettings(
@@ -134,6 +141,8 @@ class NativePrefs(private val context: Context) {
         display = DisplaySettings.from(p[K.display]?.let { runCatching { parseObject(it) }.getOrNull() }),
         uiDensity = UiDensity.fromKey(p[K.uiDensity]) ?: UiDensity.DEFAULT,
         accent = ThemeAccent.fromKey(p[K.accent]) ?: ThemeAccent.TEAL,
+        tuning = AppearanceTuning.fromJson(p[K.tuning]?.let { runCatching { parseObject(it) }.getOrNull() }, AppearanceTuning()),
+        practice = PracticeProfile.fromJson(p[K.practice]?.let { runCatching { parseObject(it) }.getOrNull() }, PracticeProfile()),
     )
 
     val settings: Flow<NativeSettings> = context.nativeStore.data.map(::read)
@@ -157,6 +166,8 @@ class NativePrefs(private val context: Context) {
             p[K.display] = n.display.toJson().toString()
             p[K.uiDensity] = n.uiDensity.key
             p[K.accent] = n.accent.key
+            p[K.tuning] = n.tuning.toJson().toString()
+            p[K.practice] = n.practice.toJson().toString()
         }
     }
 

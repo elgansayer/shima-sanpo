@@ -111,6 +111,8 @@ import com.elgansayer.shimasanpo.ui.screens.RoutineScreen
 import com.elgansayer.shimasanpo.ui.screens.SettingsScreen
 import com.elgansayer.shimasanpo.ui.screens.StudyScreen
 import com.elgansayer.shimasanpo.ui.screens.VoicesScreen
+import com.elgansayer.shimasanpo.data.SidebarPlacement
+import com.elgansayer.shimasanpo.ui.theme.UiDensity
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import com.elgansayer.shimasanpo.ui.theme.Space
@@ -137,9 +139,9 @@ fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = nu
     val nativeReady by model.graph.nativeReady.collectAsStateWithLifecycle()
     val ready by model.ready.collectAsStateWithLifecycle()
     val loadError by model.loadError.collectAsStateWithLifecycle()
-    val tokens = ThemeMode.of(native.themeMode, learner.setting("dark")?.booleanOrNull).tokens(isSystemInDarkTheme(), native.accent)
+    val tokens = ThemeMode.of(native.themeMode, learner.setting("dark")?.booleanOrNull).tokens(isSystemInDarkTheme(), native.accent, native.tuning.customAccent)
     SystemBarIcons(tokens.dark)
-    ShimaSanpoTheme(tokens, learner.settingNumber("fontSize"), native.textScale / 100f, native.display, native.uiDensity) {
+    ShimaSanpoTheme(tokens, learner.settingNumber("fontSize"), native.textScale / 100f, native.display, native.uiDensity, native.tuning) {
         Surface(Modifier.fillMaxSize(), color = Ri.c.bg) {
             when {
                 // Outside the shell's Scaffold, these screens keep clear of the system bars themselves.
@@ -265,10 +267,12 @@ internal fun LearningScaffold(
     val density = LocalDensity.current
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val width = with(density) { window.width.toDp() }
-    val wide = width >= 600.dp || (window.width > window.height && width >= 480.dp)
+    val wideWindow = width >= 600.dp || (window.width > window.height && width >= 480.dp)
+    val wide = wideWindow && Ri.tuning.sidebar != SidebarPlacement.BOTTOM
+    val trailing = Ri.tuning.sidebar == SidebarPlacement.TRAILING
     val marker = rememberTabMarker(TABS.indexOfFirst { it.route == tab })
     Row(modifier.fillMaxSize()) {
-        if (wide && !hideTabs) {
+        if (wide && !hideTabs && !trailing) {
             marker.RailTabs(tab, go)
             VerticalDivider(color = Ri.c.borderSubtle)
         }
@@ -284,6 +288,10 @@ internal fun LearningScaffold(
             },
             content = content,
         )
+        if (wide && !hideTabs && trailing) {
+            VerticalDivider(color = Ri.c.borderSubtle)
+            marker.RailTabs(tab, go)
+        }
     }
 }
 
@@ -455,7 +463,8 @@ private fun TabMarker.BottomTabs(tab: String, go: (String) -> Unit) {
             TABS.forEachIndexed { index, t ->
                 NavigationBarItem(
                     selected = tab == t.route, onClick = { go(t.route) },
-                    icon = { WithTooltip(labels[index]) { Icon(t.icon, null, Modifier.tabIcon(index)) } },
+                    alwaysShowLabel = Ri.density != UiDensity.COMPACT || Ri.fontScale > 1.3f,
+                    icon = { WithTooltip(labels[index]) { Icon(t.icon, null, Modifier.size(24.dp * Ri.iconScale).tabIcon(index)) } },
                     label = { NavLabel(labels[index], labelStyle) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Color.Transparent,

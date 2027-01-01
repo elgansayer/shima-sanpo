@@ -58,6 +58,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import com.elgansayer.shimasanpo.PracticeOptions
+import com.elgansayer.shimasanpo.RememberedAppearanceSection
 import com.elgansayer.shimasanpo.R
 import com.elgansayer.shimasanpo.languageName
 import androidx.compose.ui.semantics.contentDescription
@@ -157,7 +159,7 @@ fun SettingsScreen(model: AppModel, open: (String) -> Unit, changeLanguage: () -
                 open("settings/menu-language")
             }
         }
-        Section(stringResource(R.string.lib_reading_appearance)) {
+        RememberedAppearanceSection("course-appearance", stringResource(R.string.lib_reading_appearance), initiallyOpen = true) {
             LinkCard {
                 LinkRow(DisplayGroup.TEXT.title, displaySummary(DisplayGroup.TEXT, s, native), Icons.Filled.FormatSize, t.green) { open("settings/text") }
                 HorizontalDivider(color = t.borderSubtle)
@@ -166,7 +168,7 @@ fun SettingsScreen(model: AppModel, open: (String) -> Unit, changeLanguage: () -
                 LinkRow(DisplayGroup.COLOURS.title, displaySummary(DisplayGroup.COLOURS, s, native), Icons.Filled.Palette, t.violet) { open("settings/colours") }
             }
         }
-        Section(stringResource(R.string.lib_practice)) {
+        RememberedAppearanceSection("course-practice", stringResource(R.string.lib_practice), initiallyOpen = true) {
             LinkCard {
                 LinkRow(
                     "Practice and reminders",
@@ -179,7 +181,7 @@ fun SettingsScreen(model: AppModel, open: (String) -> Unit, changeLanguage: () -
                 LinkRow("AI and translation", null, Icons.Filled.AutoAwesome, t.pink) { open("ai") }
             }
         }
-        Section(stringResource(R.string.lib_playback_voices)) {
+        RememberedAppearanceSection("course-voices", stringResource(R.string.lib_playback_voices), initiallyOpen = true) {
             LinkCard {
                 LinkRow("Speed and playback", "Japanese at ${(s.settingNumber("speed") * 100).roundToInt()}%", Icons.Filled.Speed, t.blue) { open("settings/audio") }
                 HorizontalDivider(color = t.borderSubtle)
@@ -188,12 +190,12 @@ fun SettingsScreen(model: AppModel, open: (String) -> Unit, changeLanguage: () -
                 LinkRow("Online voices (optional)", null, Icons.Filled.Cloud, t.amber) { open("providers") }
             }
         }
-        Section(stringResource(R.string.lib_offline_downloads)) {
+        RememberedAppearanceSection("course-offline", stringResource(R.string.lib_offline_downloads), initiallyOpen = true) {
             LinkCard {
                 LinkRow("Offline downloads", null, Icons.Filled.DownloadForOffline, t.green) { open("offline") }
             }
         }
-        Section(stringResource(R.string.lib_your_data)) {
+        RememberedAppearanceSection("course-data", stringResource(R.string.lib_your_data), initiallyOpen = true) {
             LinkCard {
                 LinkRow("Backup & restore", null, Icons.Filled.Backup, t.blue) { open("backup") }
                 HorizontalDivider(color = t.borderSubtle)
@@ -219,8 +221,19 @@ private fun PrivacyRow(model: AppModel) {
 @Composable
 fun PracticeSettingsScreen(model: AppModel, onBack: () -> Unit, openLessons: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
+    val native by model.native.collectAsStateWithLifecycle()
     Page("Practice and reminders", onBack) {
         ReminderCard(model)
+        RememberedAppearanceSection("course-practice-prefs", "Practice preferences", initiallyOpen = true) {
+            PracticeOptions(native.practice, japanese = true) { profile ->
+                model.native { it.copy(practice = profile) }
+                model.update { state ->
+                    val level = profile.level.uppercase()
+                    state.withSetting("minutesGoal", profile.minutes.toString())
+                        .withSetting("levelFilter", level.takeIf { it in setOf("N5", "N4", "N3", "N2") } ?: "all")
+                }
+            }
+        }
         OptionCard("Practice rounds") {
             Toggle("Play Japanese after answers", s.settingBool("autoAudio")) { on -> model.update { it.withSetting("autoAudio", on) } }
             PresetSlider(

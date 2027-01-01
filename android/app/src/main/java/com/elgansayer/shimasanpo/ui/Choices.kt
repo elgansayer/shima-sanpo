@@ -71,7 +71,7 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
             Box(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = Ri.density.control)
+                    .heightIn(min = Ri.control)
                     .clip(Radius.sm)
                     .background(if (on) t.primaryContainer else Color.Transparent)
                     .then(if (on) Modifier.border(1.dp, t.primary, Radius.sm) else Modifier)
@@ -113,7 +113,7 @@ private fun <T> ChoiceChips(
             val ink = accent?.fg ?: if (on) t.onPrimaryContainer else t.textPrimary
             Row(
                 Modifier
-                    .defaultMinSize(48.dp, Ri.density.control)
+                    .defaultMinSize(48.dp, Ri.control)
                     .clip(Radius.sm)
                     .background(accent?.container ?: if (on) t.primaryContainer else t.surface2)
                     .border(if (on && accent != null) 2.dp else 1.dp, if (on) accent?.fg ?: t.primary else t.borderStrong, Radius.sm)

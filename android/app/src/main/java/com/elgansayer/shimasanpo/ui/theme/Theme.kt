@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.elgansayer.shimasanpo.R
+import com.elgansayer.shimasanpo.data.AppearanceTuning
 import com.elgansayer.shimasanpo.core.display.AppFont
 import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.core.display.JapaneseFont
@@ -200,9 +201,10 @@ object Space {
     val xxl = 32.dp
     val xxxl = 48.dp
     /** Screen edge padding on phones. */
-    val gutter @Composable get() = Ri.density.padding
+    val gutter @Composable get() = Ri.density.padding * Ri.unitScale
     /** Inside a card. */
-    val card @Composable get() = Ri.density.padding
+    val card @Composable get() = (Ri.density.padding + Ri.tuning.spacing.offset.dp) * Ri.unitScale
+    val cardGap @Composable get() = (md + Ri.tuning.spacing.offset.dp) * Ri.unitScale
 }
 
 /** Corner radii. A shape nested inside another uses the outer radius minus the inset. */
@@ -268,7 +270,7 @@ fun jaSize(webPx: Double): Float = (webPx.toFloat() * 0.62f).coerceIn(20f, 44f)
  * to another language, and they follow the learner's size, spacing, font and weight.
  */
 @Immutable
-class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings()) {
+class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings(), private val studyScale: Float = 1f) {
     val heroSp = if (display.japaneseSp > 0) display.japaneseSp.toFloat() else jaSize(webPx)
     private val font = if (display.japaneseFont == JapaneseFont.CLEAR) ClearJapanese else null
     private fun style(size: Float, line: Float = display.lineGap.factor) = TextStyle(
@@ -277,11 +279,11 @@ class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings()) {
     )
 
     /** The line being studied or played. */
-    val hero = style(heroSp).let { if (display.bold) it else it.copy(fontWeight = FontWeight.Medium) }
+    val hero = style(heroSp * studyScale).let { if (display.bold) it else it.copy(fontWeight = FontWeight.Medium) }
     /** Lines in lists and practice prompts. */
-    val body = style(maxOf(18f, heroSp * 0.75f))
+    val body = style(maxOf(18f, heroSp * 0.75f) * studyScale)
     /** Japanese inside running text. */
-    val inline = style(maxOf(16f, heroSp * 0.6f))
+    val inline = style(maxOf(16f, heroSp * 0.6f) * studyScale)
     /** The kana reading under a line. */
     val reading = style(maxOf(12f, inline.fontSize.value * display.readingScale / 100f))
 
@@ -296,21 +298,30 @@ class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings()) {
 val LocalRi = staticCompositionLocalOf { DarkTokens }
 val LocalJp = staticCompositionLocalOf { JpType(44.0) }
 private val LocalUiDensity = staticCompositionLocalOf { UiDensity.DEFAULT }
+private val LocalStudyTypography = staticCompositionLocalOf { typography(DarkTokens) }
+private val LocalAppearanceTuning = staticCompositionLocalOf { AppearanceTuning() }
 val LocalTextScale = staticCompositionLocalOf { 1f }
 
 object Ri {
     val density: UiDensity @Composable get() = LocalUiDensity.current
+    val tuning: AppearanceTuning @Composable get() = LocalAppearanceTuning.current
+    val unitScale: Float @Composable get() = tuning.uiScale / 100f
+    val control @Composable get() = (density.control * unitScale).coerceAtLeast(48.dp)
+    val row @Composable get() = (density.row * unitScale).coerceAtLeast(48.dp)
+    val rowPadding @Composable get() = density.rowPadding * unitScale
+    val tile @Composable get() = density.tile * unitScale
+    val studyScale: Float @Composable get() = tuning.studyScale / 100f
     val c: RiColors @Composable get() = LocalRi.current
     val jp: JpType @Composable get() = LocalJp.current
     /** How the learner wants lines shown. */
     val display: DisplaySettings @Composable get() = LocalJp.current.display
     /** The English of a line, and romaji, at the sizes chosen for them. */
-    val english: TextStyle @Composable get() = MaterialTheme.typography.bodyLarge.scaled(display.englishScale / 100f)
-    val romaji: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.scaled(display.romajiScale / 100f)
+    val english: TextStyle @Composable get() = LocalStudyTypography.current.bodyLarge.scaled(display.englishScale / 100f)
+    val romaji: TextStyle @Composable get() = LocalStudyTypography.current.bodyMedium.scaled(display.romajiScale / 100f)
     /** Android's font size times the app text size: what layouts compare against to stack or wrap. */
     val fontScale: Float @Composable get() = LocalDensity.current.fontScale * LocalTextScale.current
     /** How much icons grow with the text: enough to stay in proportion, and still inside a 48dp button. */
-    val iconScale: Float @Composable get() = fontScale.coerceIn(1f, 1.4f)
+    val iconScale: Float @Composable get() = fontScale.coerceIn(1f, 1.4f) * tuning.iconSize.factor
 }
 
 /** The learner's appearance choice. [help] says what it looks like, for anyone who cannot see the sample. */
@@ -321,13 +332,19 @@ enum class ThemeMode(val key: String, val label: String, val help: String) {
     PAPER("paper", "Black on white", "Highest contrast, light"),
     BLACK("black", "White on black", "Highest contrast, dark"),
     YELLOW("yellow", "Yellow on black", "High contrast, low glare"),
-    CREAM("cream", "Cream", "Brown on warm paper");
+    CREAM("cream", "Cream", "Brown on warm paper"),
+    MIDNIGHT("midnight", "Midnight", "Blue on deep teal"),
+    OLED("oled", "OLED", "White on pure black"),
+    MATCHA("matcha", "Matcha", "Green on a pale mint surface"),
+    SAKURA("sakura", "Sakura", "Rose accents on a light surface"),
+    OCEAN("ocean", "Ocean", "Blue accents on a light surface"),
+    CONTRAST("contrast", "High contrast", "Yellow on pure black");
 
-    val supportsAccent: Boolean get() = this == SYSTEM || this == LIGHT || this == DARK
+    val supportsAccent: Boolean get() = this in setOf(SYSTEM, LIGHT, DARK, MIDNIGHT, OLED, MATCHA, SAKURA, OCEAN)
 
-    fun tokens(systemDark: Boolean, accent: ThemeAccent): RiColors {
+    fun tokens(systemDark: Boolean, accent: ThemeAccent, customAccent: String? = null): RiColors {
         val base = tokens(systemDark)
-        return if (supportsAccent) accent.apply(base) else base
+        return if (!supportsAccent) base else if (customAccent != null) customPrimary(base, customAccent) else accent.apply(base)
     }
 
     /** The colours of this theme; the system theme is Light or Dark. */
@@ -339,6 +356,12 @@ enum class ThemeMode(val key: String, val label: String, val help: String) {
         BLACK -> BlackTokens
         YELLOW -> YellowTokens
         CREAM -> CreamTokens
+        MIDNIGHT -> ThemeAccent.BLUE.apply(DarkTokens)
+        OLED -> BlackTokens
+        MATCHA -> LightTokens.copy(surface1 = LightTokens.surface2)
+        SAKURA -> ThemeAccent.PINK.apply(LightTokens)
+        OCEAN -> ThemeAccent.BLUE.apply(LightTokens)
+        CONTRAST -> YellowTokens
     }
 
     companion object {
@@ -354,7 +377,7 @@ enum class ThemeMode(val key: String, val label: String, val help: String) {
 @Composable
 fun ShimaSanpoTheme(
     t: RiColors = if (isSystemInDarkTheme()) DarkTokens else LightTokens, jpWebPx: Double = 44.0, textScale: Float = 1f,
-    display: DisplaySettings = DisplaySettings(), density: UiDensity = UiDensity.DEFAULT, content: @Composable () -> Unit,
+    display: DisplaySettings = DisplaySettings(), density: UiDensity = UiDensity.DEFAULT, tuning: AppearanceTuning = AppearanceTuning(), content: @Composable () -> Unit,
 ) {
     val base = if (t.dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
@@ -371,12 +394,15 @@ fun ShimaSanpoTheme(
         outline = t.borderStrong, outlineVariant = t.borderSubtle,
         error = t.danger, onError = t.onDanger,
     )
-    val jp = remember(jpWebPx, display) { JpType(jpWebPx, display) }
+    val jp = remember(jpWebPx, display, tuning.studyScale) { JpType(jpWebPx, display, tuning.studyScale / 100f) }
     val type = remember(t, textScale, display.appFont, display.bold) {
         typography(t, textScale, if (display.appFont == AppFont.CLEAR) ClearLatin else null, display.bold)
     }
+    val studyType = remember(t, display.appFont, display.bold) {
+        typography(t, 1f, if (display.appFont == AppFont.CLEAR) ClearLatin else null, display.bold)
+    }
     val focusColours = remember(t) { RippleConfiguration(focus = RippleConfiguration.Focus.InsetRing(outerStrokeColor = t.textPrimary, innerStrokeColor = t.bg)) }
-    CompositionLocalProvider(LocalRi provides t, LocalJp provides jp, LocalTextScale provides textScale, LocalUiDensity provides density) {
+    CompositionLocalProvider(LocalRi provides t, LocalJp provides jp, LocalTextScale provides textScale, LocalUiDensity provides density, LocalAppearanceTuning provides tuning, LocalStudyTypography provides studyType) {
         MaterialTheme(colorScheme = scheme, typography = type, shapes = ShapeScale) {
             CompositionLocalProvider(LocalRippleThemeConfiguration provides FOCUS_RING, LocalRippleConfiguration provides focusColours, content = content)
         }

@@ -23,6 +23,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.interop.*
 import com.elgansayer.shimasanpo.ui.*
+import com.elgansayer.shimasanpo.ui.screens.DisplayButton
+import com.elgansayer.shimasanpo.ui.screens.DisplaySheetHost
 import com.elgansayer.shimasanpo.ui.screens.IslandExportProgress
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
@@ -60,9 +62,9 @@ fun StudyHome(
     japaneseSettings: (() -> Unit)? = null, closeLibraryData: (() -> Unit)? = null,
 ) {
     val native by LocalContext.current.graph.native.collectAsState()
-    val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme(), native.accent)
+    val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme(), native.accent, native.tuning.customAccent)
     SystemBarIcons(colors.dark)
-    ShimaSanpoTheme(colors, display = native.display, textScale = native.textScale / 100f, density = native.uiDensity) {
+    ShimaSanpoTheme(colors, display = native.display, textScale = native.textScale / 100f, density = native.uiDensity, tuning = native.tuning) {
         LibraryScreen(incoming, clear, japanese, startCreate, model, startLanguagePicker, languagePickerOpened, openTab, learningChanged, japaneseSettings, closeLibraryData)
     }
 }
@@ -458,6 +460,10 @@ private fun LibraryScreen(
     }
     BackHandler(setup, ::backFromSetup)
     val open = selected
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    val windowWidth = with(androidx.compose.ui.platform.LocalDensity.current) { window.width.toDp() }
+    val splitReader = native.tuning.tabletSplit == true && windowWidth >= 860.dp && open != null && entries.size > 1
+    val contentMax = native.tuning.contentWidth.takeIf { it > 0 }?.dp ?: if (splitReader) 1100.dp else 680.dp
     val nested = selectedKey != null || creating || browsed || tool != null
     // An installed island opens in the same postcard. Only move into and out of tools.
     val depth = (if (creating || browsed) 1 else 0) + (if (picker != null || setup) 1 else 0)
@@ -465,20 +471,22 @@ private fun LibraryScreen(
     val direction = if (strings.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
         LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides direction, LocalResources provides strings.resources) {
+        if (model != null) DisplaySheetHost(model, japanese = open?.first?.language?.let { studyLanguageMatches(it, "ja") } == true)
         val content: @Composable (PaddingValues) -> Unit = { insets ->
         Surface(Modifier.fillMaxSize()) {
             Box(Modifier.padding(insets).consumeWindowInsets(insets).safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = 680.dp).fillMaxSize().libraryTurn(depth).padding(horizontal = Space.gutter)) {
+                Column(Modifier.widthIn(max = contentMax).fillMaxSize().libraryTurn(depth).padding(horizontal = Space.gutter)) {
                     if (setup) {
                         if (nativeReady) {
-                            AppearanceSetup(native, savingSetup, setupFailed, ::backFromSetup, ::finishSetup) { scale, theme, accent, density ->
+                            AppearanceSetup(native, studyLanguageMatches(setupLanguage, "ja"), savingSetup, setupFailed, ::backFromSetup, ::finishSetup) { draft ->
                                 if (!savingSetup) {
                                     savingSetup = true
                                     setupFailed = false
                                     scope.launch {
                                         try {
                                             graph.prefs.update {
-                                                it.copy(textScale = scale, themeMode = theme.key, accent = accent, uiDensity = density)
+                                                it.copy(textScale = draft.textScale, themeMode = draft.themeMode, accent = draft.accent,
+                                                    uiDensity = draft.uiDensity, tuning = draft.tuning, display = draft.display, practice = draft.practice)
                                             }
                                             finishSetup()
                                         } catch (_: java.io.IOException) {
@@ -529,9 +537,11 @@ private fun LibraryScreen(
                         backLabel = if (open != null) "${label(R.string.lib_close)} · $title" else label(R.string.lib_close),
                         context = if (browsed) label(R.string.lib_courses) else null,
                     ) {
-                        if (open != null || creating) InterfaceLanguage(locale) { choosing = LanguageTarget.Interface }
+                        if (open != null && model != null) DisplayButton(model)
+                        if (open == null && creating) InterfaceLanguage(locale) { choosing = LanguageTarget.Interface }
                         if (open != null) OverflowMenu(
                             listOf(
+                                MenuItem(label(R.string.lib_ui)) { choosing = LanguageTarget.Interface },
                                 MenuItem(label(R.string.lib_export)) { exporter.launch("island-pack.json") },
                                 MenuItem("Export Anki cards") { ankiExporter.launch("island-pack-anki.txt") },
                             ),
@@ -549,8 +559,16 @@ private fun LibraryScreen(
                     }
                     when {
                         open != null -> pages.SaveableStateProvider("reader") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Space.cardGap)) {
+                            if (splitReader && contentMax >= 720.dp) {
+                                Column(Modifier.width(228.dp).verticalScroll(rememberScrollState())) {
+                                    entries.forEach { entry ->
+                                        SecondaryButton(entry.name, entry.open, Modifier.fillMaxWidth(), selected = entry.key == open.second.key)
+                                    }
+                                }
+                            }
                             Column(
-                                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
+                                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
                                 verticalArrangement = Arrangement.spacedBy(Space.md),
                             ) {
                                 Reader(
@@ -582,6 +600,7 @@ private fun LibraryScreen(
                                         }
                                     },
                                 )
+                            }
                             }
                         }
                         creating -> pages.SaveableStateProvider("editor") {
@@ -674,7 +693,7 @@ private fun LibraryScreen(
                         tab == "settings" -> LibrarySettings(
                             learn, meaning, locale, model, language, open = { tool = it },
                         )
-                        tab == "progress" -> LibraryProgress(learn, meaning, locale, store, selectedPacks.map { it.second })
+                        tab == "progress" -> LibraryProgress(learn, meaning, locale, store, selectedPacks.map { it.second }, native.practice.minutes)
                         tab in setOf("study", "review") -> LibraryStudyShelf(
                             entries, tab == "review", reviewCounts,
                             hasCourses = courses.isEmpty() || availableCourses.isNotEmpty(),
