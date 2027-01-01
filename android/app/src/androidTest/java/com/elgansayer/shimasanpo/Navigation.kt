@@ -32,12 +32,17 @@ fun ComposeTestRule.openFromStudy(link: String) {
 
 fun ComposeTestRule.openFromSettings(link: String) {
     openTab("Settings")
-    waitUntil(15_000) { shows(SETTINGS_ROOT) }
-    // The subtitle can repeat another row's title, such as Japanese.
-    val title = SemanticsMatcher("Settings row titled $link") {
-        it.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text == link
+    waitFor(SETTINGS_ROOT)
+    openSettingsLink(link)
+}
+
+/** A row's subtitle can match the title of a different row. */
+fun ComposeTestRule.openSettingsLink(title: String) {
+    val rowTitle = SemanticsMatcher("Settings link titled $title") {
+        it.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text == title
     }
-    onNode(title).performScrollTo().performClick()
+    val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+    onNode(rowTitle and button).performScrollTo().performClick()
 }
 
 /** Waits for [text]; when it never comes, says what was on screen instead. */
