@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import java.io.File
 import com.elgansayer.shimasanpo.core.analysis.AnalysisSpan
+import com.elgansayer.shimasanpo.core.analysis.DictionaryEntry
 import com.elgansayer.shimasanpo.core.analysis.JapaneseSentenceAnalyzer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -37,6 +38,11 @@ object JapaneseAnalysisRuntime {
 
     suspend fun analyze(context: Context, sentence: String, studyLanguage: String = "ja", meaningLanguage: String = "en"): List<AnalysisSpan> {
         return analyzeInternal(context, sentence, studyLanguage, meaningLanguage, useSentenceCache = true)
+    }
+
+    suspend fun lookupJapaneseWord(context: Context, word: String): List<DictionaryEntry> {
+        val tokenizer = analyzer(context)
+        return withContext(Dispatchers.Default) { tokenizer.lookupWord(word) }
     }
 
     /** Analyze one sentence without perturbing the small UI-result cache, for bounded background scans. */

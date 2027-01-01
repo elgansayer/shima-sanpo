@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">ค้นหาใน Shima Sanpo</string>
+    <string name="selected_text_lookup_title">ค้นคำภาษาญี่ปุ่น</string>
+    <string name="selected_text_lookup_close">ปิดการค้นหา</string>
+    <string name="selected_text_lookup_empty">เลือกคำหรือประโยคภาษาญี่ปุ่นที่ต้องการค้นหา</string>
+    <string name="selected_text_lookup_too_long">เลือกข้อความที่สั้นลงเพื่อค้นหา</string>
+    <string name="selected_text_lookup_loading">กำลังค้นในพจนานุกรมภาษาญี่ปุ่น…</string>
+    <string name="selected_text_lookup_unavailable">ไม่สามารถเปิดพจนานุกรมออฟไลน์ได้</string>
+    <string name="selected_text_lookup_no_match">ไม่พบความหมายในพจนานุกรมออฟไลน์</string>
+    <string name="selected_text_lookup_words">คำในข้อความที่เลือก</string>
+    <string name="selected_text_lookup_dictionary_form">รูปพจนานุกรม · %1$s</string>
+    <string name="selected_text_lookup_source">ความหมายภาษาอังกฤษจาก JMdict / EDRDG และคำอธิบายไวยากรณ์ของ Shima Sanpo</string>
+</resources>
