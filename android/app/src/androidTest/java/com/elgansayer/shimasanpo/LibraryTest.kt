@@ -42,6 +42,31 @@ class LibraryTest {
         assertTrue(offline.packs().any { it.second == personal })
     }
 
+    @Test fun kanapanelReplayIgnoresOnlyExportTimeAndRetainsEdits() {
+        val library = Library(context)
+        fun export(name: String) =
+            instrumentation.context.assets.open("island-pack/examples/interop/$name").bufferedReader().use { it.readText() }
+
+        val first = export("kanapanel-ja-v1.json")
+        val replay = export("kanapanel-ja-replay-v1.json")
+        val edited = export("kanapanel-ja-amended-v1.json")
+        val original = StudyPack.read(first)
+        val revised = StudyPack.read(edited)
+        val key = original.islands.single().key
+        fun copies() = library.packs().filter { (_, pack) -> pack.islands.singleOrNull()?.key == key }
+        try {
+            assertEquals("ja", library.importDocument(first))
+            assertEquals("ja", library.importDocument(replay))
+            assertEquals(original.source, copies().single().second.source)
+            assertEquals("ja", library.importDocument(edited))
+            assertEquals(2, copies().size)
+            assertEquals(setOf(original.source, revised.source), copies().map { it.second.source }.toSet())
+        } finally {
+            copies().filter { (file, _) -> file.parentFile == library.personal && file.extension == "json" }
+                .forEach { (file, _) -> file.delete() }
+        }
+    }
+
     @Test fun createdPackSaveAndAppendAreRetrySafe() {
         val library = Library(context)
         val op = "a".repeat(64)

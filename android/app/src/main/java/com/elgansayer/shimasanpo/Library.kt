@@ -30,6 +30,9 @@ fun catalog(raw: String): List<Course> {
     }
 }
 
+/** Re-export time does not change a pack's study content. Keep the source itself for export. */
+private fun StudyPack.importKey(): JsonObject = JsonObject(source - "exportedAt")
+
 class Library(context: Context, private val fixture: ((String) -> InputStream)? = null) {
     val personal = File(context.filesDir, "personal").apply { mkdirs() }
     val courses = File(context.noBackupFilesDir, "courses").apply { mkdirs() }
@@ -44,7 +47,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         .map { it to StudyPack.read(it.readText()) }
 
     private fun personalPacks(archive: LibraryArchive) =
-        (files(personal) + archive.packs.map { restored to it }).distinctBy { it.second.source }
+        (files(personal) + archive.packs.map { restored to it }).distinctBy { it.second.importKey() }
 
     fun packs() = personalPacks(imported()) + files(courses)
 
@@ -64,7 +67,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     /** A restore is additive. Existing local review records win, including after repeated imports. */
     fun restore(archive: LibraryArchive) {
         val previous = imported()
-        val combined = LibraryArchive((previous.packs + archive.packs).distinctBy { it.source },
+        val combined = LibraryArchive((previous.packs + archive.packs).distinctBy { it.importKey() },
             archive.reviews + previous.reviews)
         replace(restored) { it.writeText(combined.json().toString()) }
     }
@@ -95,7 +98,8 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         return result
     }
     fun save(pack: StudyPack) {
-        if (personalPacks(imported()).any { it.second.source == pack.source }) return
+        val key = pack.importKey()
+        if (personalPacks(imported()).any { it.second.importKey() == key }) return
         val file = File(personal, java.util.UUID.randomUUID().toString() + ".json")
         replace(file) { it.writeText(pack.source.toString()) }
     }
