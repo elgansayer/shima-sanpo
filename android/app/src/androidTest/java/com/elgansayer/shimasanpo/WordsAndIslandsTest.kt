@@ -147,7 +147,8 @@ class WordsAndIslandsTest {
             {"id":"night","name":"Night","items":[{"id":"a","text":"Hyvää yötä!","translation":{"et":"Head ööd!"}}]}]}""")
         rule.waitFor("Import island into Shima Sanpo")
         rule.onNodeWithText("Cancel").performClick()
-        rule.waitFor("Library backup")
+        rule.waitFor("Japanese · JLPT and kanji")
+        rule.waitFor("Continue lesson")
         assertTrue(state().customIslands.isEmpty())
     }
 
