@@ -1,0 +1,77 @@
+# Renshuu UI components
+
+The first pilots are the level filters and actions on Android Islands and the actions and tags on the web Japanese Islands shelf. Screens own labels, selected values, settings writes and event handlers. The components provide consistent presentation and use the platform's own control semantics.
+
+| Family | Android | Web |
+|---|---|---|
+| Action buttons | `PrimaryButton`, `SecondaryButton`, and `QuietButton` in [ActionButtons.kt](../../android/app/src/main/java/com/elgansayer/shimasanpo/ui/ActionButtons.kt). Use `RiIconButton` with an explicit name for an icon-only action. | Native `button` with `.ri-action` in [style.css](../../web/src/style.css). Add `.primary` for the main action or `.secondary` for the transparent style. |
+| Labelled tags | `Tag` and `LevelTag` in [Tags.kt](../../android/app/src/main/java/com/elgansayer/shimasanpo/ui/Tags.kt). Use `LevelChoices` for selectable level filters. | `span.ri-tag` for passive text. The shelf keeps neutral level tags. Use native controls for a choice or action. |
+
+Android keeps Material 3 and `ShimaSanpoTheme`. The visible button text supplies its accessible name. A level choice shows its label and exposes its selected state through radio semantics. On web, keep visible button text and the current delegated feature handlers. Use native `disabled` for unavailable actions, `aria-pressed` only for toggles, and preserve the focus-visible outline. Use a link for navigation to a URL.
+
+## Tokens and ownership
+
+Edit [ui-tokens.json](../../design/ui-tokens.json) for the initial portable roles. Both pilots use the same base 8-unit spacing between an action icon and its label. Layout sizes become dp on Android and CSS px on web. Android typography remains in scalable sp and web typography remains in its existing CSS. The initial source shares no type size.
+
+- Android light and dark resolve to the base palette. [Theme.kt](../../android/app/src/main/java/com/elgansayer/shimasanpo/ui/theme/Theme.kt) owns system theme selection, cream, high-contrast palettes, and other Android-only roles. Read `Ri.c`, `Space`, and `Radius` in components. Use `Ri.c.level` for N5 green, N4 blue, N3 violet, N2 amber and personal-island pink. Keep the level or category readable in text.
+- Web light and dark resolve their existing text, panel, border and action colors via the overrides in the source. Existing aliases such as `--text` and `--accent` are the feature-facing API. The web button keeps its 8px base radius and its existing context-specific 10px primary radius. Android uses the 12dp base action radius. Web tags keep their 6px corners and neutral ink and fill. Unthemed web pages still use the dark base style.
+- Android's contrast floors are 6:1 for body and reading text, 4.5:1 for accent ink and 3:1 for strong control edges. On web, check the text and keyboard focus ring on the actual theme surface. The shelf's subtle border is part of the established web palette.
+
+The checked-in adapters are `ui/theme/UiTokens.kt` and `web/src/ui-tokens.css`. Android compiles the Kotlin values and the website inlines the CSS into its shell. The inlined CSS follows the existing service-worker caching path.
+
+From the repository root with Node.js, update the mirrored values in [DESIGN.md](../../DESIGN.md) after editing the source, then run:
+
+```sh
+node design/ui-tokens.mjs
+node design/ui-tokens.mjs --check
+```
+
+Review the generated diffs and the design mirror together. The factory verification gate runs the same drift check.
+
+## Pilot examples
+
+On Android Islands, the feature passes the selected level and owns its update. This example uses the browse shelf's existing options and state. [IslandsScreen.kt](../../android/app/src/main/java/com/elgansayer/shimasanpo/ui/screens/IslandsScreen.kt)
+
+```kotlin
+LevelChoices(
+    options = STAGES.keys.map { it to it } + ("mine" to "My islands"),
+    selected = tab,
+    onSelect = { next ->
+        tab = next
+        if (next != "mine") model.update { it.withSetting("levelFilter", next) }
+    },
+)
+```
+
+On the web shelf, the existing `open-modal` handler receives the same attributes. The button's visible text provides its name. [app.js](../../web/src/app.js)
+
+```html
+<button type="button" class="ri-action primary" data-action="open-modal" data-modal="builder">
+  New island
+</button>
+```
+
+The Android island detail and the web Course route actions and Study sentence tags are candidates for later migrations. The multilingual web Library uses its own palette and controls.
+
+## Open the galleries and run checks
+
+**Android.** In the repository root with JDK 21, the Android SDK and an isolated emulator, set `SERIAL` to the emulator shown by `adb devices`. Install the debug build and launch its fixture activity.
+
+```sh
+make build
+adb -s "$SERIAL" install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb -s "$SERIAL" shell am start -n com.elgansayer.shimasanpo/.ui.gallery.UiGalleryActivity
+```
+
+Use the fixture controls to switch between Light and White on black, then try longer labels at 150% app text size. Use `make test` from the root for the unit tests and lint. Use `make test-device SERIAL="$SERIAL"` only after confirming the isolated target because Gradle uninstalls the app and its data. The debug gallery is separate from release navigation.
+
+**Web.** In `web/` with Python 3, run `python3 -m http.server 17644 --bind 127.0.0.1` and open [the local gallery](http://127.0.0.1:17644/gallery/). Use the theme selector and Tab through the controls. The gallery lives in the source tree and is excluded from the published `dist/`. With Node.js, run `node --test tests/*.mjs` and `node build.mjs` from `web/`.
+
+**Repository gate.** In the repository root with Node.js, Python 3 and Bash, run `.factory/verify.sh`. Update listed checksums in `SHA256SUMS` after intentional tracked changes.
+
+## Checklist for the next migration
+
+- Confirm the existing family's documented variants. Reuse one or extend it with a caller-controlled input and a gallery example.
+- Keep handlers, persistence and translated labels with the feature. Preserve names, selected and disabled semantics, focus order and activation.
+- Compare the real screen before and after with identical data, theme and text settings. Try a narrow screen, large text, both platform themes and an actual learner action.
+- Update the source, generated adapters and mirrored design values together when an existing token changes. Report any visual or accessibility scenario you could not run.
