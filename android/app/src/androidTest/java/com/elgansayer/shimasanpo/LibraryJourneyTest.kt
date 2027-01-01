@@ -6,9 +6,9 @@ import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -60,7 +60,7 @@ class LibraryJourneyTest {
             cache.writeText("""{"version":1,"courses":[{"id":"${course.id}","language":"es","title":"Saludos",
                 "size":${course.size},"sha256":"${course.sha}","path":"hola.json","schema":2,"meanings":["fr"],"capabilities":[]}]}""")
             prefs.edit(commit = true) {
-                putString("learn", "es")
+                putString("learn", "fr")
                 putString("ui", "en")
                 putString("meaning", "fr")
                 putString("recent", island.key)
@@ -73,20 +73,28 @@ class LibraryJourneyTest {
             }
 
             ActivityScenario.launch(MainActivity::class.java).use {
-                rule.waitFor("Continue lesson")
-                capture("landing")
+                rule.waitFor("Islands")
                 rule.openTab("Settings")
                 rule.openSettingsLink("Learning language")
+                val french = rule.onNode(hasText("French") and hasClickAction())
                 val spanish = rule.onNode(hasText("Spanish") and hasClickAction())
-                spanish.assertIsDisplayed().assertIsSelected()
-                rule.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.RequestFocus)
+                french.assertIsDisplayed().assertIsSelected()
+                spanish.assertIsDisplayed().assertIsNotSelected()
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
+                french.performSemanticsAction(SemanticsActions.RequestFocus)
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
                 spanish.assertIsFocused()
-                capture("selection")
+                capture("focus")
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
                 rule.waitFor("Reading and appearance")
+                rule.waitUntil(15_000) { prefs.getString("learn", null) == "es" }
+                rule.openSettingsLink("Learning language")
+                spanish.assertIsDisplayed().assertIsSelected()
+                capture("selection")
 
                 rule.openTab("Islands")
+                rule.waitFor("Continue lesson")
+                capture("landing")
                 rule.onNodeWithText("Continue lesson").performClick()
                 rule.waitFor("Bonjour, María !")
                 rule.onNodeWithContentDescription("Next").performScrollTo().performClick()
