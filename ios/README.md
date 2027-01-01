@@ -1,6 +1,6 @@
 # Shima Sanpo for iPhone and iPad
 
-The app bundles the website and dictionary packs. The built-in lessons and dictionary can open with no network connection. Progress and personal islands are kept on the device. Use the built-in backup and import controls to move them between installations.
+The app bundles the website and dictionary packs. The built-in lessons and dictionary can open with no network connection. Progress and personal islands are kept on the device. Use the built-in backup and import controls to move them between installations. Exports appear under **On My iPhone/iPad → Shima Sanpo → Exports** in Files and can also be shared when the export completes.
 
 ## Run in Xcode
 
