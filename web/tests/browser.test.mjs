@@ -14,7 +14,7 @@ const chrome=spawnSync('which',['google-chrome'],{encoding:'utf8'}).stdout.trim(
 async function freePort() { const server=createServer();server.listen(0,'127.0.0.1');await once(server,'listening');const port=server.address().port;server.close();return port; }
 async function waitFor(url,tries=100) { for(let i=0;i<tries;i++){try{const response=await fetch(url);if(response.ok)return response}catch{}await new Promise(resolve=>setTimeout(resolve,100));}throw Error('Timed out waiting for '+url); }
 
-test('browser Create persists drafts, saves and appends idempotently under a subdirectory', {skip:!chrome}, async t=>{
+test('the bundled course and multilingual Create work under a subdirectory', {skip:!chrome}, async t=>{
   const cache=path.join(process.env.XDG_CACHE_HOME||path.join(os.homedir(),'.cache'),'shima-browser-test');
   await mkdir(cache,{recursive:true});
   const dir=await mkdtemp(path.join(cache,'run-'));
@@ -54,7 +54,44 @@ test('browser Create persists drafts, saves and appends idempotently under a sub
     const clickScopedButton=async(container,text)=>{const expression=`!![...document.querySelectorAll(${JSON.stringify(container)}+' button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}&&b.isConnected&&!b.disabled)`;assert.equal(await waitForPredicate(expression,`enabled “${text}” button in ${container}`),true);await evaluate(`([...document.querySelectorAll(${JSON.stringify(container)}+' button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}&&b.isConnected&&!b.disabled)).click()`);};
     const waitForStoreReady=async store=>assert.equal(await waitForPredicate(`new Promise(resolve=>{const request=indexedDB.open('shima-library',3);request.onerror=()=>resolve(false);request.onsuccess=()=>{const tx=request.result.transaction(${JSON.stringify(store)},'readonly');const get=tx.objectStore(${JSON.stringify(store)}).get('__readiness_probe__');tx.oncomplete=()=>resolve(get.result===undefined);tx.onabort=()=>resolve(false)}})`,`IndexedDB ${store} transaction readiness`),true);
     await cdp('Page.enable');await cdp('Runtime.enable');const initialLoad=waitForEvent('Page.loadEventFired');await cdp('Page.navigate',{url:`http://127.0.0.1:${httpPort}/nested/app/`});await initialLoad;
-    assert.equal(await waitForPredicate(`document.readyState==='complete'&&document.body.innerText.includes('Renshuu Islands')&&document.querySelector('#library')?.dataset.ready==='true'&&!!${buttonExpr('Create')}`,'initial library render'),true);
+    assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&document.querySelector('#app h1')?.textContent==='Islands'&&window.RI_BOOK?.units.length===620`,'fresh visit opens the bundled Japanese islands without a download or setup'),true);
+    assert.equal(await evaluate(`localStorage.getItem('islands:learn')`),null);
+    assert.equal(await evaluate(`document.querySelector('#library').hidden&&document.querySelector('#library').inert`),true);
+    assert.equal(await evaluate(`document.querySelectorAll('#app .ri-course-list-item [lang="ja"]').length`),5);
+    await clickSelector('#app .ri-course-card [data-action="walk-island"]');
+    assert.equal(await waitForPredicate(`document.querySelector('#app .journey h1')?.textContent.includes('Meeting your neighbours')`,'reading opens the island lesson'),true);
+    for(const destination of ['study','review','progress','settings','islands']){
+      const tab=`#app .ri-course-nav [data-page="${destination}"]`;
+      await clickSelector(tab);
+      assert.equal(await evaluate(`document.querySelector(${JSON.stringify(tab)}).getAttribute('aria-current')`),'page');
+    }
+    await evaluate(`(()=>{
+      window.__savedCourseSpeech=RIEngine.prototype.speak;
+      window.__courseVoiceAttempts=[];
+      RIEngine.prototype.speak=async(text,options)=>{
+        window.__courseVoiceAttempts.push([text,options.lang]);
+        return {completed:false};
+      };
+    })()`);
+    await clickSelector('#app .ri-course-card [data-action="walk-start"]');
+    assert.equal(await waitForPredicate(`document.querySelector('#app').dataset.riCourseScreen==='player'&&!!document.querySelector('#app .walk-card [data-action="settings"]')`,'player shows voice recovery after speech is unavailable'),true);
+    assert.equal(await evaluate(`window.__courseVoiceAttempts[0]?.[1]==='ja-JP'&&!document.querySelector('#app .ri-course-nav')`),true);
+    await evaluate(`(()=>{
+      const slider=document.querySelector('#app [data-player-seek]');
+      slider.value='1';
+      slider.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    assert.match(await evaluate(`document.querySelector('#app [data-player-seek]').getAttribute('aria-valuetext')`),/^Line 2 of /);
+    await clickSelector('#app .ri-course-player-top [data-page="islands"]');
+    assert.match(await evaluate(`document.querySelector('#app .ri-course-card').textContent`),/Line 2 of /);
+    await evaluate(`RIEngine.prototype.speak=window.__savedCourseSpeech`);
+    await reloadAndWait();
+    assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&/Line 2 of /.test(document.querySelector('#app .ri-course-card')?.textContent)`,'course entry and line bookmark restored after reload'),true);
+    await clickSelector('[data-action="show-library"]');
+    assert.equal(await waitForPredicate(`document.body.dataset.riView==='library'&&document.querySelector('#app').hidden&&document.activeElement.dataset.courseEntry==='islands'`,'keyboard focus returns to the Japanese course link'),true);
+    await reloadAndWait();
+    assert.equal(await waitForPredicate(`document.body.dataset.riView==='library'&&document.querySelector('.library-brand')?.textContent==='Shima Sanpo'&&document.querySelector('#library')?.dataset.ready==='true'&&!!${buttonExpr('Create')}`,'explicit library selection persists after reload'),true);
+    assert.equal(await waitForPredicate(`!!${buttonExpr('Find courses')}`,'course discovery remains on the library page'),true);
     await clickButton('Create');
     assert.equal(await waitForPredicate(`document.activeElement===document.querySelector('#library textarea')`,'focused sentence paste field'),true);
     await evaluate(`window.__aiRequests=[];window.__consents=[];window.confirm=message=>(window.__consents.push(message),true);window.fetch=async(url,init)=>{if(String(url).includes('/interactions')){window.__aiRequests.push({body:JSON.parse(init.body),key:init.headers['x-goog-api-key']});return new Response(JSON.stringify({steps:[{type:'model_output',content:[{type:'text',text:JSON.stringify({naturalMeaning:'Call me when you get home, okay?',structure:'A time condition followed by a soft request.',grammar:[{text:'帰ったら',explanation:'Marks the time condition.',sourceStart:0,sourceEnd:4},{text:'電話して',explanation:'A casual request.',sourceStart:4,sourceEnd:8},{text:'ね',explanation:'Softens the request.',sourceStart:8,sourceEnd:9}],register:'Casual.',ambiguity:''})}]}]}),{headers:{'Content-Type':'application/json'}})}throw Error('unexpected request')}`);
@@ -271,6 +308,9 @@ test('browser Create persists drafts, saves and appends idempotently under a sub
     await evaluate(`(()=>{const key='islands:create-draft-v1',draft=JSON.parse(localStorage.getItem(key));draft.study='ja';draft.meaning='en';draft.source='帰ったら電話してね。 | edited while request is running';draft.selected=0;draft.explanations={};localStorage.setItem(key,JSON.stringify(draft));})()`);
     await reloadAndWait();
     assert.equal(await waitForPredicate(`document.readyState==='complete'&&document.querySelector('#library')?.dataset.ready==='true'&&!!document.querySelector('#library button')`),true,'new offline document booted the library');
+    await clickSelector('[data-course-entry="islands"]');
+    assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&window.RI_BOOK?.units.length===620`,'bundled Japanese course opens from the offline cache'),true);
+    await clickSelector('[data-action="show-library"]');
     await evaluate(`window.__offlineConsents=0;window.confirm=()=>{window.__offlineConsents++;return true};window.__offlineRequests=0;window.fetch=async()=>{window.__offlineRequests++;throw Error('offline fixture')};`);
     assert.equal(await waitForPredicate(`[...document.querySelectorAll('#library button')].some(b=>b.textContent==='Create')`),true,'Create destination rendered after offline reload');
     await clickButton('Create');

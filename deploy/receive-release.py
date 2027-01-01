@@ -13,7 +13,19 @@ import tempfile
 
 ROOT = Path("/srv/shima-sanpo")
 RELEASE_NAME = re.compile(r"[0-9a-f]{40}-[a-z0-9_]+")
-REQUIRED_FILES = ("index.html", "worker.js", "dictionary/manifest.json")
+REQUIRED_FILES = (
+    "index.html",
+    "worker.js",
+    "course/ja.js",
+    "assets/icon.png",
+    "assets/island_day.webp",
+    "assets/island_night.webp",
+    "assets/otter_boat.webp",
+    "dictionary/manifest.json",
+    "dictionary/ja-teaching.json",
+    "dictionary/packs/index.json",
+    "dictionary/packs/ja-jmdict-common.jsonl.gz",
+)
 
 
 def static_file_filter(member, destination):

@@ -1,5 +1,12 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#10191e"><title>Renshuu Islands — little by little</title><style>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Practice Japanese and build your own language islands. Listen to conversations, review vocabulary and take your lessons on a walk.">
+<meta name="theme-color" content="#F2FBF7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#071B1C" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="./assets/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="./assets/icon.png">
+<title>Shima Sanpo · Language practice</title><style>
 :root,[data-theme="dark"]{color-scheme:dark;--bg:#10191e;--panel:#172329;--panel-soft:#1b2a30;--panel-deep:#121e24;--topbar:#10191ef5;--text:#edf0e5;--muted:#a0b1b1;--faint:#7b9395;--border:#2c3b40;--accent:#bad6a8;--accent-ink:#1c3225;--accent-soft:#bad6a812;--blue:#a7cbd9;--gold:#e2c28f;--red:#f2adab;--shadow:0 18px 60px #0002;--radius:17px}
 [data-theme="light"]{color-scheme:light;--bg:#f2f4ed;--panel:#ffffff;--panel-soft:#edf1e9;--panel-deep:#f6f7f3;--topbar:#f2f4edf5;--text:#21352d;--muted:#52675e;--faint:#687c71;--border:#d4ded2;--accent:#426b3e;--accent-ink:#ffffff;--accent-soft:#426b3e10;--blue:#326a83;--gold:#87602a;--red:#a93938;--shadow:0 18px 60px #17382708}
 *{box-sizing:border-box}html{min-height:100%;scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 74% 8%,#3e695a09,transparent 50%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}button,input,textarea,select{font:inherit}button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}button{color:inherit;cursor:pointer}button:disabled{opacity:.43;cursor:not-allowed}button,a,select,input,textarea{outline:none}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:4px}button{border:0}a{color:var(--accent);text-underline-offset:4px}h1,h2,h3,h4,p{margin-top:0}h1,h2,h3,h4{line-height:1.3;font-weight:550}h2{font-size:20px;letter-spacing:-.35px}h3{font-size:15px}p{margin-bottom:12px}svg{vertical-align:middle;flex-shrink:0}img{max-width:100%}hr{border:0;border-top:1px solid var(--border);margin:22px 0}[hidden],.hidden{display:none!important}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.muted{color:var(--muted)}.small{font-size:12px}.center{text-align:center}.row{display:flex;align-items:center;gap:10px}.spread{justify-content:space-between}.wrap{flex-wrap:wrap}.stack{display:grid;gap:16px}.grow{flex:1;min-width:0}
@@ -556,24 +563,338 @@ rt{color:var(--accent);font-size:clamp(15px,.55em,32px);letter-spacing:.02em;lin
 }
 
 
-#library{max-width:44rem;margin:auto;padding:clamp(18px,5vw,44px);color:#edf9f6;line-height:1.55;overflow-wrap:anywhere}
-#library h1{font-size:1.85rem;color:#a6efd7;margin-block:1.4rem}
-#library section,#library header{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;margin-block:1rem}
-#library header{justify-content:space-between}
-#library article,#library dialog{padding:1.25rem;border:1px solid #5f7d7a;background:#192d34;color:inherit;border-radius:18px;margin-block:1rem}
-#library dialog{margin:auto;max-width:min(90vw,32rem)}
-#library dialog::backdrop{background:#06181ecc}
-#library button,#library select,#library input:not([type=checkbox]),#library textarea{font:inherit;color:inherit;background:#213b40;padding:.65rem .9rem;border:1px solid #749994;border-radius:12px;max-width:100%;min-height:46px}
-#library button{cursor:pointer}
-#library button:hover,#library button.primary{color:#102d35;background:#acf2d9}
-#library :focus-visible{outline:3px solid #ffc865;outline-offset:2px}
-#library input,#library textarea{display:block;width:100%}
-#library label{flex:1;min-width:9rem}
-#library input[type=checkbox]{display:inline;width:auto;margin-inline-end:.45rem}
-#library button.study{border:none;background:none;font:inherit;padding:0;min-height:0;color:inherit;text-align:start;white-space:pre-wrap}
-#library p{margin-block:.8rem}
-#library mark{background:#ffdf78;color:#10191e}
-#library output{color:#ffd693}
+/* Android's day and night palette extends to the library and Japanese course. */
+body[data-ri-view] {
+  color-scheme: light;
+  --bg: #f2fbf7;
+  --panel: #fff;
+  --panel-soft: #effaf8;
+  --panel-deep: #dff0ef;
+  --topbar: #fff;
+  --text: #102d35;
+  --muted: #315057;
+  --faint: #526d71;
+  --border: #cbdfdd;
+  --control-border: #607d7c;
+  --accent: #00624d;
+  --accent-ink: #fff;
+  --accent-soft: #c4f5d8;
+  --blue: #1854ab;
+  --gold: #7a4a00;
+  --red: #a12a2a;
+  --shadow: 0 12px 35px #102d3514;
+  --cover-bay: url("./assets/island_day.webp");
+  --cover-otter: url("./assets/otter_boat.webp");
+  --font-app: system-ui, -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  background: var(--bg);
+  font-family: var(--font-app);
+}
+
+body[data-ri-view="course"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #071b1c;
+  --panel: #112e2f;
+  --panel-soft: #1a3737;
+  --panel-deep: #254443;
+  --topbar: #112e2f;
+  --text: #f3faf7;
+  --muted: #c3dcd6;
+  --faint: #a4c8c1;
+  --border: #496867;
+  --control-border: #88aba5;
+  --accent: #64e8b6;
+  --accent-ink: #06291e;
+  --accent-soft: #0d4a39;
+  --blue: #96c9ff;
+  --gold: #ffbf75;
+  --red: #ff9da0;
+  --shadow: 0 12px 35px #0004;
+  --cover-bay: url("./assets/island_night.webp");
+}
+
+@media (prefers-color-scheme: dark) {
+  body[data-ri-view="library"] {
+    color-scheme: dark;
+    --bg: #071b1c;
+    --panel: #112e2f;
+    --panel-soft: #1a3737;
+    --panel-deep: #254443;
+    --topbar: #112e2f;
+    --text: #f3faf7;
+    --muted: #c3dcd6;
+    --faint: #a4c8c1;
+    --border: #496867;
+    --control-border: #88aba5;
+    --accent: #64e8b6;
+    --accent-ink: #06291e;
+    --accent-soft: #0d4a39;
+    --blue: #96c9ff;
+    --gold: #ffbf75;
+    --red: #ff9da0;
+    --shadow: 0 12px 35px #0004;
+    --cover-bay: url("./assets/island_night.webp");
+  }
+}
+
+body[data-ri-view] [hidden] { display: none !important; }
+body[data-ri-view] ::selection { background: var(--accent); color: var(--accent-ink); }
+body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+#library {
+  width: min(100%, 78rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 3rem);
+  padding-bottom: max(3rem, env(safe-area-inset-bottom));
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+#library h1, #library h2, #library h3 {
+  color: var(--text);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+#library h2 { font-size: clamp(1.4rem, 3vw, 2rem); margin-block: 0 .6rem; }
+#library h3 { font-size: 1.15rem; margin-block: 0 .45rem; }
+#library p { margin-block: .65rem; }
+#library output { color: var(--red); }
+#library mark { background: #ffdf78; color: #102d35; }
+
+#library section { min-width: 0; }
+#library article, #library dialog {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  color: var(--text);
+  padding: clamp(1rem, 2.2vw, 1.6rem);
+}
+#library article + article { margin-block-start: .75rem; }
+
+#library dialog {
+  margin: auto;
+  width: min(calc(100% - 2rem), 39rem);
+  max-height: min(85vh, 50rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--shadow);
+}
+#library dialog::backdrop { background: #06181eaa; }
+
+#library :where(button, select, input:not([type=checkbox]):not([type=range]), textarea) {
+  max-width: 100%;
+  min-height: 3rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--control-border);
+  border-radius: .75rem;
+  padding: .55rem .9rem;
+}
+
+#library :is(button, select) { cursor: pointer; }
+#library button {
+  font-weight: 650;
+  text-align: start;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+#library button:hover:not(:disabled) { background: var(--accent-soft); }
+#library button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+#library button.primary:hover:not(:disabled) { background: var(--text); border-color: var(--text); }
+#library button:disabled { cursor: not-allowed; opacity: .62; }
+#library button.study {
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  min-height: 0;
+  padding: 0;
+  text-align: start;
+  white-space: pre-wrap;
+}
+
+#library :is(input, textarea) {
+  display: block;
+  margin-block-start: .25rem;
+  width: 100%;
+}
+#library :is(input, textarea)::placeholder { color: var(--faint); opacity: 1; }
+#library label { flex: 1 1 9rem; min-width: 0; color: var(--muted); font-weight: 580; }
+#library input[type=checkbox] {
+  display: inline;
+  width: auto;
+  margin-inline-end: .45rem;
+  accent-color: var(--accent);
+}
+
+#library .library-topbar {
+  min-height: 4.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 1.2rem;
+  padding-block: max(.65rem, env(safe-area-inset-top)) .65rem;
+  border-bottom: 1px solid var(--border);
+}
+
+#library .library-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  margin: 0;
+  font-size: clamp(1.25rem, 3vw, 1.5rem);
+  font-weight: 760;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+#library .library-brand::before {
+  content: "";
+  flex: none;
+  width: 2.45rem;
+  aspect-ratio: 1;
+  border-radius: .65rem;
+  background: #10191e url("./assets/icon.png") center / contain no-repeat;
+}
+
+#library .library-menu-language {
+  width: fit-content;
+  field-sizing: content;
+  min-width: 6.25rem;
+  max-width: min(50%, 13rem);
+  padding-block: .42rem;
+}
+#library .library-notice:empty { display: none; }
+#library .library-notice:not(:empty) { display: block; padding-block-start: .85rem; }
+#library[aria-busy="true"] .library-notice { color: var(--accent); }
+
+#library .library-landing { display: grid; gap: clamp(1rem, 3vw, 2rem); padding-block: clamp(1rem, 3vw, 2rem); }
+#library .library-hero {
+  display: grid;
+  grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr);
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--panel);
+}
+
+#library .library-hero-copy {
+  min-width: 0;
+  padding: clamp(1.45rem, 4vw, 3.55rem);
+  align-self: center;
+}
+#library .library-hero-copy :is(h1, h2) {
+  font-size: clamp(2.25rem, 4.6vw, 4.25rem);
+  line-height: 1.02;
+  font-weight: 760;
+  letter-spacing: -.04em;
+  margin-block: 0 .9rem;
+}
+#library .library-hero-copy p {
+  color: var(--muted);
+  font-size: clamp(1rem, 1.4vw, 1.17rem);
+  max-width: 38ch;
+}
+
+#library .library-hero-art {
+  position: relative;
+  min-width: 0;
+  min-height: 20rem;
+  overflow: clip;
+  background: #65dbcc var(--cover-bay) 76% center / cover no-repeat;
+}
+#library .library-hero-art::after {
+  content: "";
+  position: absolute;
+  inline-size: clamp(6rem, 17vw, 13rem);
+  aspect-ratio: 420 / 384;
+  inset-inline-start: 9%;
+  inset-block-end: 4%;
+  background: var(--cover-otter) center / contain no-repeat;
+  filter: drop-shadow(0 8px 7px #0d292448);
+}
+#library .library-hero-actions, #library .library-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+#library .library-hero-actions { margin-block-start: 1.4rem; }
+#library .library-tools { justify-content: flex-start; padding: 0; margin: 0; }
+
+#library .library-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .75rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: clamp(.85rem, 2.2vw, 1.35rem);
+}
+#library .library-language-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+#library .library-filters label { display: grid; gap: .2rem; }
+#library .library-filters > button { white-space: nowrap; }
+#library .library-filters > .primary {
+  background: var(--panel-soft);
+  border-color: var(--control-border);
+  color: var(--accent);
+}
+#library .library-filters > .primary:hover:not(:disabled) { background: var(--accent-soft); }
+
+#library .library-shelf, #library .library-catalog {
+  display: grid;
+  gap: .65rem;
+}
+#library .library-shelf > :first-child, #library .library-catalog > :first-child { margin-block-start: 0; }
+#library .library-shelf h2, #library .library-catalog h2 { margin-block: .4rem 0; }
+#library .library-island-card { display: grid; gap: .5rem; }
+#library .library-island-card > button { width: fit-content; }
+#library .library-reader { width: min(100%, 53rem); margin-inline: auto; }
+
+#library :is(.library-reader, .create-preview) section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  margin-block: .8rem;
+}
+
+@media (max-width: 740px) {
+  #library .library-hero { grid-template-columns: minmax(0, 1fr); }
+  #library .library-hero-copy { padding: 1.4rem; }
+  #library .library-hero-art {
+    min-height: 0;
+    aspect-ratio: 2.3 / 1;
+    background-position: 76% 58%;
+  }
+  #library .library-hero-art::after { inline-size: 25%; }
+  #library .library-filters { grid-template-columns: minmax(0, 1fr); }
+  #library .library-filters > button { justify-self: start; }
+}
+
+@media (max-width: 420px) {
+  #library .library-topbar { min-height: 4.15rem; gap: .45rem; }
+  #library .library-brand { font-size: 1.1rem; gap: .45rem; }
+  #library .library-brand::before { width: 2rem; }
+  #library .library-menu-language { min-width: 5.6rem; }
+  #library .library-hero-copy { padding: 1.25rem; }
+  #library .library-hero-copy :is(h1, h2) { font-size: 2.25rem; }
+  #library .library-hero-actions > button { flex: 1 1 100%; }
+  #library .library-language-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  #library * { transition-duration: 0s; }
+}
+
 #library .create-languages{display:flex;flex-wrap:wrap;gap:1rem;margin-block:1rem}
 #library .create-line{gap:.7rem}
 #library .create-preview{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:.5rem}
@@ -581,26 +902,388 @@ rt{color:var(--accent);font-size:clamp(15px,.55em,32px);letter-spacing:.02em;lin
 #library .create-preview>.create-line{margin-block:.35rem}
 #library .create-line>label{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem}
 #library .create-line>label input,#library .create-line>label textarea{width:100%;min-width:0}
-#library .create-actions button:disabled{opacity:.78;color:#d6e8e4;border-color:#91aaa5}
+#library .create-actions button:disabled{opacity:.78;color:var(--muted);border-color:var(--control-border)}
 #library .saved-words{display:grid;grid-template-columns:minmax(0,1fr)}
 #library .saved-word{width:100%}
-#library .create-line.selected{border-color:#acf2d9;box-shadow:0 0 0 2px #acf2d94d}
+#library .create-line.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 #library .create-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:1rem}
 #library .create-actions button{flex:1 1 12rem}
 #library .create-languages label,#library .create-line{display:grid;gap:.45rem}
-#library .create-line{border:1px solid #45666b;border-radius:14px;padding:1rem;margin-block:1rem}
+#library .create-line{border:1px solid var(--border);border-radius:14px;padding:1rem;margin-block:1rem}
 #library .create-analysis{display:flex;flex-wrap:wrap;gap:.4rem}
 #library .create-analysis .word-chip{min-height:34px;padding:.3rem .6rem}
 #library .grammar-chip{border-style:dashed}
-#library .dictionary-status,#library .dictionary-availability{color:#b8d4d1;font-size:.9rem}
-#library .analysis-detail,.sentence-explanation{border-inline-start:3px solid #acf2d9;padding:.7rem 1rem;margin-block:.8rem;background:#162b30;border-radius:8px}
-#library .analysis-detail a{color:#acf2d9}
-#library .dictionary-details{border-top:1px solid #45666b;margin-top:.6rem;padding-top:.4rem}
+#library .dictionary-status,#library .dictionary-availability{color:var(--muted);font-size:.9rem}
+#library .analysis-detail,.sentence-explanation{border-inline-start:3px solid var(--accent);padding:.7rem 1rem;margin-block:.8rem;background:var(--panel-soft);border-radius:8px}
+#library .analysis-detail a{color:var(--accent)}
+#library .dictionary-details{border-top:1px solid var(--border);margin-top:.6rem;padding-top:.4rem}
 #library .create-status{min-height:1.5rem}
 @media(max-width:600px){#library .create-languages{gap:.5rem}#library .create-languages label{min-width:7.5rem}#library .create-actions{display:grid;grid-template-columns:1fr}#library .create-actions button{width:100%}}
 
-</style></head><body data-theme="dark">
-<div id="app"></div><div id="overlay"></div><div class="toast" id="toast" role="status" aria-live="polite"></div><noscript>This app needs JavaScript to run.</noscript>
+body[data-ri-view="course"] {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+body[data-ri-view="course"] .btn {
+  min-height: 3rem;
+  padding-inline: .9rem;
+  border-radius: .75rem;
+  color: var(--text);
+  font-size: .94rem;
+  font-weight: 650;
+}
+body[data-ri-view="course"] .btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+body[data-ri-view="course"] .btn.primary:hover:not(:disabled) {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--panel);
+}
+body[data-ri-view="course"] .btn.icon { min-width: 3rem; }
+
+body[data-ri-view="course"] #main {
+  width: 100%;
+  max-width: 77rem;
+  padding: clamp(1.125rem, 4vw, 2.25rem) clamp(1rem, 3vw, 2rem) calc(6rem + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+
+.ri-course-top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  min-height: 4rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .5rem;
+  padding: max(.45rem, env(safe-area-inset-top)) clamp(1rem, 3vw, 2rem) .45rem;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  font-size: clamp(.92rem, 2.7vw, 1.1rem);
+  font-weight: 730;
+  white-space: nowrap;
+}
+.ri-course-top button:first-child { justify-self: start; }
+.ri-course-top button:last-child { justify-self: end; }
+
+.ri-course-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+}
+.ri-course-brand::before {
+  content: "";
+  flex: none;
+  width: 1.8rem;
+  aspect-ratio: 1;
+  border-radius: .48rem;
+  background: #10191e url("./assets/icon.png") center / contain no-repeat;
+}
+.ri-course-brand-label {
+  color: var(--muted);
+  font-size: .9em;
+  font-weight: 530;
+}
+.ri-course-brand-label::before {
+  content: "·";
+  margin-inline: .1rem .45rem;
+}
+
+.ri-course-home {
+  width: min(100%, 59rem);
+  margin-inline: auto;
+  display: grid;
+  gap: clamp(1rem, 3vh, 1.75rem);
+}
+.ri-course-home h1 {
+  font-size: clamp(2.3rem, 5vw, 3.85rem);
+  font-weight: 760;
+  line-height: 1.05;
+  letter-spacing: -.04em;
+  margin: 0;
+}
+.ri-course-home h2 {
+  font-size: clamp(1.2rem, 2.8vw, 1.58rem);
+  font-weight: 720;
+  line-height: 1.2;
+  margin-block: 0 .75rem;
+}
+
+.ri-course-card {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  overflow: clip;
+  border-radius: 1rem;
+  padding: 0;
+}
+
+.ri-course-card-body {
+  min-width: 0;
+  padding: clamp(1rem, 4vw, 2rem);
+  align-self: center;
+}
+.ri-course-card-body .small {
+  margin-block: 0 .55rem;
+  font-size: .86rem;
+  font-weight: 650;
+}
+.ri-course-card-body h2 { margin-block-end: 1rem; }
+.ri-course-title {
+  background: none;
+  border: 0;
+  color: var(--text);
+  padding: 0;
+  font-weight: 760;
+  font-size: clamp(1.4rem, 3vw, 2.15rem);
+  letter-spacing: -.025em;
+  text-align: start;
+}
+.ri-course-title:hover { text-decoration: underline; text-underline-offset: .18em; }
+
+.ri-course-art {
+  position: relative;
+  min-height: 12rem;
+  overflow: clip;
+  background: #65dbcc var(--cover-bay) 76% center / cover no-repeat;
+}
+.ri-course-art > :is(svg, img) { display: none; }
+.ri-course-art::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 17%;
+  inset-block-end: 4%;
+  inline-size: clamp(5rem, 13vw, 8rem);
+  aspect-ratio: 420 / 384;
+  background: var(--cover-otter) center / contain no-repeat;
+  filter: drop-shadow(0 6px 5px #0d29243f);
+}
+
+.ri-course-actions, .ri-course-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.ri-course-levels button { flex: 1 1 3.25rem; }
+.ri-course-levels button:hover { border-color: var(--accent); }
+.ri-course-levels button:nth-child(1) { color: var(--accent); }
+.ri-course-levels button:nth-child(2) { color: var(--blue); }
+.ri-course-levels button:nth-child(4) { color: var(--gold); }
+
+.ri-course-list {
+  display: grid;
+  gap: .5rem;
+  list-style: none;
+  margin: 0 0 .7rem;
+  padding: 0;
+}
+
+.ri-course-list-item {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .7rem 1rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: .85rem;
+  padding: .7rem .9rem;
+}
+.ri-course-list-copy { min-width: 0; }
+.ri-course-list-copy :is(h3, p) { margin-block: 0 .15rem; }
+.ri-course-list-copy h3 { color: var(--text); font-size: 1rem; }
+.ri-course-preview {
+  display: block;
+  color: var(--muted);
+  font-size: .92rem;
+  line-height: 1.5;
+}
+.ri-course-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+body[data-ri-view="course"] .ri-course-row-actions .btn { min-height: 2.75rem; }
+
+.ri-course-menu {
+  display: grid;
+  gap: .5rem;
+  padding: clamp(1rem, 3vw, 1.6rem);
+}
+.ri-course-menu > button { justify-content: flex-start; }
+.ri-course-menu > button:not(.primary):hover { background: var(--accent-soft); }
+.ri-course-menu > p { margin-block: .25rem .55rem; }
+
+.ri-course-nav {
+  position: fixed;
+  z-index: 25;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: .4rem .25rem max(.4rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+}
+.ri-course-nav button {
+  min-width: 0;
+  min-height: 3.4rem;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .15rem;
+  padding: .15rem .1rem;
+  border: 0;
+  border-radius: .625rem;
+  background: transparent;
+  color: var(--muted);
+  font-size: clamp(.68rem, 2.45vw, .9rem);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.ri-course-nav button:is(:hover, [aria-current="page"]) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ri-course-player { width: min(100%, 55rem); margin-inline: auto; }
+body[data-ri-view="course"] #app[data-ri-course-screen="player"] #main {
+  padding-block: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-bottom));
+}
+.ri-course-player .ri-course-player-top {
+  padding-block: 0;
+  margin-block-end: .75rem;
+  justify-content: space-between;
+}
+.ri-course-player .ri-course-player-art {
+  min-height: 0;
+  height: clamp(5.5rem, 19vw, 11.5rem);
+  margin-block-end: .8rem;
+  border-radius: 1rem;
+  background-position: 74% 69%;
+}
+.ri-course-player .ri-course-player-art::after {
+  inline-size: clamp(3.5rem, 11vw, 7rem);
+}
+.ri-course-player h1 {
+  font-size: clamp(1.58rem, 5vw, 2.8rem);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  margin-block: .15rem .75rem;
+}
+.ri-course-player .walk-card { padding: clamp(1rem, 3.2vw, 2rem); }
+.ri-course-player .walk-script { min-height: 0; }
+.ri-course-player .walk-script .kana { line-height: 1.35; }
+.ri-course-player .walk-script .english { font-size: clamp(1.05rem, 2.4vw, 1.4rem); }
+.ri-course-player .ri-course-seek {
+  display: grid;
+  gap: .25rem;
+  margin-block: 1rem .7rem;
+  color: var(--muted);
+  font-size: .94rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ri-course-player input[type="range"] {
+  width: 100%;
+  min-height: 2.5rem;
+  accent-color: var(--accent);
+}
+.ri-course-player .walk-controls {
+  width: min(100%, 24rem);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+  gap: .55rem;
+  align-items: center;
+}
+.ri-course-player .walk-controls .primary { min-height: 3.5rem; }
+.ri-course-player .walk-caption {
+  margin-block: .75rem;
+  text-align: center;
+  font-size: .9rem;
+  color: var(--muted);
+}
+.ri-course-player .walk-options { margin-block-start: 1rem; }
+
+body[data-ri-view="course"]:has(#app[data-ri-course-screen="player"]) #toast {
+  top: calc(max(1rem, env(safe-area-inset-top)) + 3.5rem);
+  bottom: auto;
+  max-width: calc(100vw - 2rem);
+  pointer-events: none;
+}
+
+@media (min-width: 900px) {
+  body[data-ri-view="course"] #app:not([data-ri-course-screen="player"]) {
+    width: min(100%, 85rem);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    align-items: start;
+    padding-inline: 1rem;
+  }
+  .ri-course-top { grid-column: 1 / -1; grid-row: 1; }
+  .ri-course-nav {
+    grid-column: 1;
+    grid-row: 2;
+    position: sticky;
+    inset: 5rem auto auto;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: .35rem;
+    padding: .55rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    margin-block-start: 2.25rem;
+  }
+  .ri-course-nav button {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: .6rem;
+    padding-inline: .7rem;
+    font-size: .93rem;
+  }
+  body[data-ri-view="course"] #app:not([data-ri-course-screen="player"]) #main {
+    grid-column: 2;
+    grid-row: 2;
+    padding-block-end: 2rem;
+  }
+  body[data-ri-view="course"].focus #app:not([data-ri-course-screen="player"]) #main {
+    grid-column: 1 / -1;
+  }
+}
+
+body[data-ri-view="course"].focus :is(.ri-course-top, .ri-course-nav) { display: none; }
+body[data-ri-view="course"].focus #main { padding-block-start: 4rem; }
+
+@media (max-width: 530px) {
+  .ri-course-card { grid-template-columns: minmax(0, 1fr); }
+  .ri-course-card .ri-course-art { min-height: 0; height: 8rem; }
+  .ri-course-card .ri-course-art::after { inset-block-end: 1%; }
+  .ri-course-nav button > svg { width: 18px; height: 18px; }
+  .ri-course-brand-label { display: none; }
+  .ri-course-row-actions .btn { padding-inline: .65rem; }
+}
+
+@media (max-width: 365px) {
+  .ri-course-list-item { grid-template-columns: minmax(0, 1fr); }
+  .ri-course-row-actions > button { flex: 1 1 3rem; }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .ri-course-player .ri-course-player-art { display: none; }
+}
+
+</style></head><body data-ri-view="library">
+<div id="app" hidden></div><div id="overlay"></div><div class="toast" id="toast" role="status" aria-live="polite"></div><noscript>This app needs JavaScript to run.</noscript>
 
 
 
@@ -4603,7 +5286,7 @@ window.RIWalk = (() => {
   const HAN = /\p{Script=Han}/u;
   const KANA = /^[\p{Script=Hiragana}\p{Script=Katakana}ー・。、！？?!…\s]+$/u;
   const KEY = 'renshuu-islands-v1';
-  const defaults = { activeIslandId:'routine', tab:'shadow', settings:{spacing:true,romaji:false,autoAudio:true,dark:true,fontSize:44,speed:0.9,shadowReps:3,shadowGap:2500,handsFreeGap:3000,handsFreeJpReps:1,listeningStage:1,practiceRound:'2',dailyGoal:2,deckFocus:'learning',levelFilter:'all',sessionSize:'2',inputOnly:false,keepScreenOn:false,provider:'browser',browserVoiceURI:'',geminiVoice:'Kore',aivisUrl:'http://127.0.0.1:10101',aivisSpeaker:'',voicevoxUrl:'http://127.0.0.1:50021',voicevoxSpeaker:'1',azureRegion:'japaneast',azureVoice:'ja-JP-NanamiNeural',openaiModel:'gpt-4o-mini-tts',openaiVoice:'coral',elevenVoiceId:''},comprehension:{},speaking:{},favorites:[],passes:{},mnemonics:{},vocabMissed:{},customIslands:[],customSentences:[],activity:{},progress:{},storyProgress:{},savedAt:null };
+  const defaults = { activeIslandId:'routine', tab:'shadow', settings:{spacing:true,romaji:false,autoAudio:true,dark:false,fontSize:44,speed:0.9,shadowReps:3,shadowGap:2500,handsFreeGap:3000,handsFreeJpReps:1,listeningStage:1,practiceRound:'2',dailyGoal:2,deckFocus:'learning',levelFilter:'all',sessionSize:'2',inputOnly:false,keepScreenOn:false,provider:'browser',browserVoiceURI:'',geminiVoice:'Kore',aivisUrl:'http://127.0.0.1:10101',aivisSpeaker:'',voicevoxUrl:'http://127.0.0.1:50021',voicevoxSpeaker:'1',azureRegion:'japaneast',azureVoice:'ja-JP-NanamiNeural',openaiModel:'gpt-4o-mini-tts',openaiVoice:'coral',elevenVoiceId:''},comprehension:{},speaking:{},favorites:[],passes:{},mnemonics:{},vocabMissed:{},customIslands:[],customSentences:[],activity:{},progress:{},storyProgress:{},savedAt:null };
   let S = structuredClone(defaults), storageOK = true, persistenceReady = false, storedRaw = null, recoveryRaw = null;
   try { storedRaw=localStorage.getItem(KEY);const v=JSON.parse(storedRaw||'null');if(v){if(v.version!==1)throw new Error('Unsupported saved version');S={...S,...v,settings:{...S.settings,...v.settings}};} } catch {storageOK=false;recoveryRaw=storedRaw;}
   // Credentials intentionally live only in memory and never enter a backup.
@@ -4612,6 +5295,13 @@ window.RIWalk = (() => {
   let ui = {index:0,word:null,analysisOpen:false,analysisWord:null,analysisPhrase:null,analysisCache:new Map(),analysisPending:new Set(),analysisOccurrences:[],analysisSearchBusy:false,analysisSearchKey:'',sentenceExplanation:null,sentenceBusy:false,sentenceGeneration:0,focus:false,peek:false,modal:null,drawer:false,popover:false,stage:S.settings.listeningStage,recallMode:'cards',recallAt:0,recallQueue:[],reveal:false,hint:false,grades:[],practice:null,pattern:'matrix',verb:0,mask:false,unmasked:new Set(),step:0,monologue:0,storySpan:2,storyEnglish:false,hub:'personal',search:'',vocabAt:0,vocabCovered:true,coachText:'',coachResults:[],chat:[],chatBusy:false,chatMode:false,recording:false,recordKind:null,recordTime:0,recordUrl:null,recordFor:null,busy:false,localSpeakers:[],cacheCount:null,cacheBytes:null};
   let run = null, runKind = '', audioStatus = 'Ready to listen', toastTimer, recorder=null, recordStream=null, recordInterval=null, recordSeconds=0, recordAudio=null, recognition=null, transcriptBuffer='', practiceSequence=0;
   const app = $('#app'), overlay = $('#overlay');
+  const navItems = [
+    ['islands','Islands','waves'], ['create','Create','plus'], ['study','Study','book'],
+    ['review','Review','repeat'], ['progress','Progress','check'], ['settings','Settings','settings']
+  ];
+  let coursePage = null, walkOptionsOpen = false;
+  let courseVisible = document.body.dataset.riView!=='library';
+  app.hidden = overlay.hidden = !courseVisible;
   const engine = new RIEngine({getSettings:()=>({...S.settings,...secrets}),onStatus: (message) => { audioStatus = HAN.test(message)?'Audio status updated':message; const el=$('#audio-status'); if(el) el.textContent=audioStatus; }});
   window.RIExplainSentence=(sentence,studyLanguage,meaningLanguage,suppliedMeaning,signal)=>RI_AI.explainSentence(sentence,studyLanguage,meaningLanguage,suppliedMeaning,{...S.settings,...secrets},signal);
   let background = null, wakeLock = null, wakeRequest = false, wakeMessage = '', backgroundKind = '', preparedIds = [];
@@ -4923,6 +5613,9 @@ window.RIWalk = (() => {
       w.scope=id;walkLoad();
     }else if(['mix','meaning','announce'].includes(name)){
       w[name]=!w[name];if(name==='mix')walkLoad();
+    }else if(name==='seek'&&s){
+      const target=Number(id);
+      if(Number.isInteger(target)&&target>=0&&target<trail.ids.length)walkPoint(target);
     }else if(name==='move'&&s){
       const m=trail.meta.get(s.islandId);
       const target={prev:visible-1,next:visible+1,back:trail.meta.get(trail.islands[m.number-1]?.id)?.first,
@@ -5003,7 +5696,7 @@ window.RIWalk = (() => {
     ui.walkVisible=at;
     const button=(name,id,label,style='',extra='')=>`<button class="btn ${style}" data-action="walk-${name}" data-id="${id}" ${extra}>${label}</button>`;
     const undo=ui.walkUndo?button('undo','',icon('undo',16)+' Undo skip'):'';
-    const back=`<div class="route-flex route-top"><button class="btn" data-action="course-map">${icon('waves')} Island map</button>${undo}</div>`;
+    const back=`<div class="route-flex route-top ri-course-player-top">${routeButton('islands','Islands','arrow-left')}<button class="btn icon" data-action="settings" aria-label="Audio settings">${icon('settings',20)}</button>${undo}</div>`;
     if(!s)return `<div class="journey route-narrow">${back}<section class="card route-intro"><h1>No lines left in this playlist</h1><p>Bring back an island or a line, or choose a different starting point on the map.</p>${w.scope!=='all'?button('scope','all','All islands'):''}</section></div>`;
     const script=walkText(s);
     const {u,number,lines,first}=meta.get(s.islandId),next=islands[number+1],n=lines.indexOf(s)+1;
@@ -5018,9 +5711,27 @@ window.RIWalk = (() => {
     const selectButtons=(name,value,items)=>`<div class="walk-choices" role="group" aria-label="${name==='scope'?'Play through':name==='language'?'Listening language':'Audio mode'}">${items.map(([id,title])=>button(name,id,title,value===id?'chosen':'',`aria-pressed="${value===id}"`)).join('')}</div>`;
     const nav=(id,disabled,label,art)=>button('move',id,icon(art,23),'icon',`aria-label="${label}" ${disabled?'disabled':''}`);
     return `<div class="journey route-narrow walk">${back}
-      <div class="walk-info route-flex"><span class="section-kicker">${esc(u.level)} · ${u.number?'Island '+u.number:'My islands'} · Line ${n} of ${lines.length}</span>
-      <span>${w.done?'End of playlist':(ids.length-at).toLocaleString()+' lines left'}</span></div>
+      <div class="ri-course-art ri-course-player-art" aria-hidden="true"></div>
+      <div class="walk-info route-flex"><span class="section-kicker">${esc(u.level)} · ${u.number?'Island '+u.number:'My islands'}</span>
+      <span>${w.done?'End of playlist':w.scope==='island'?'This island':w.scope==='level'?'This level':'All islands'}</span></div>
       <h1>${esc(u.name)}</h1>
+      <section class="card walk-card">
+        <div class="walk-script">
+        ${hidden?'':`<div class="kana" lang="ja">${script.jp}</div>${S.settings.romaji?`<p class="romaji">${script.latin}</p>`:''}`}
+        <p class="english">${script.en}</p>${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
+        <label class="ri-course-seek"><span>Line <output>${n}</output> of ${lines.length}</span>
+          <input type="range" data-player-seek data-island="${esc(u.id)}" min="0" max="${lines.length-1}" value="${n-1}" aria-label="Line in this island" aria-valuetext="Line ${n} of ${lines.length}" ${lines.length<2?'disabled':''}>
+        </label>
+        <div class="walk-controls">${nav('prev',!at,'Previous line','skip-back')}
+          ${button('toggle','',icon(playing?'pause':'play',22)+(playing?'Pause':w.done?'Play again':'Play'),'primary',`aria-pressed="${playing}"`)}
+          ${nav('next',at===ids.length-1,'Next line','skip-forward')}</div>
+        <div class="walk-caption" id="player-status">${w.done?'End of playlist':ui.walkFailed?'Audio stopped · Check your voice in Settings':recall?'Hear the English, try the Japanese, then check':repeat?'Listen, then say it back during the pause':shadow?'Listen once, then speak with the voice. Match its rhythm.':englishOnly?'English only · Your place saves without Japanese listening credit':language==='guided'?'Listen, try, then check':language==='ja-en'?'Listen to Japanese, then English':w.bilingual?'Listen to English, then Japanese':'Listen from here through the next islands'}</div>
+        ${ui.walkFailed?'<button class="btn" data-action="settings">Choose an audio voice</button>':''}
+        <div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>
+        <div class="route-actions walk-actions">${favButton(s)}${button('park','','I know this line')}${button('skip','','I know this island')}</div>
+      </section>
+      <details class="card walk-options ri-course-audio-options" ${walkOptionsOpen?'open':''}>
+        <summary>Listening options</summary>
       ${selectButtons('mode',w.mode,[['listen','Listen'],['repeat','Repeat'],['shadow','Shadow'],['recall','Recall']])}
       <p class="audio-guide">${guide}</p>
       <div class="audio-options">
@@ -5028,18 +5739,7 @@ window.RIWalk = (() => {
       ${repeat?field('Gap to repeat',select('shadowGap',[[1500,'1.5 s'],[2500,'2.5 s'],[3000,'3 s'],[4000,'4 s']])):field('Gap between plays',seconds('gap',[0,500,1000,1500,2000,3000,4000,5000,6000,8000,10000]))}
       ${recall?field('Answer time',select('handsFreeGap',[[1500,'1.5 s'],[2500,'2.5 s'],[3000,'3 s'],[4000,'4 s']])):w.mode==='listen'&&language==='guided'?field('Time to answer',seconds('answer',[2000,3000,4000,5000,6000,8000,10000,15000])):''}
       </div>
-      <section class="card walk-card">
-        <div class="walk-controls">${nav('prev',!at,'Previous line','skip-back')}
-          ${button('toggle','',icon(playing?'pause':'play',22)+(playing?'Pause':w.done?'Play again':'Play'),'primary',`aria-pressed="${playing}"`)}
-          ${nav('next',at===ids.length-1,'Next line','skip-forward')}</div>
-        <div class="walk-caption" id="player-status">${w.done?'End of playlist':ui.walkFailed?'Audio stopped · Check your voice in Settings':recall?'Hear the English, try the Japanese, then check':repeat?'Listen, then say it back during the pause':shadow?'Listen once, then speak with the voice. Match its rhythm.':englishOnly?'English only · Your place saves without Japanese listening credit':language==='guided'?'Listen, try, then check':language==='ja-en'?'Listen to Japanese, then English':w.bilingual?'Listen to English, then Japanese':'Listen from here through the next islands'}</div>
-        ${ui.walkFailed?'<button class="btn" data-action="settings">Choose an audio voice</button>':''}
-        <div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>
-        <div class="walk-script">
-        ${hidden?'':`<div class="kana" lang="ja">${script.jp}</div>${S.settings.romaji?`<p class="romaji">${script.latin}</p>`:''}`}
-        <p class="english">${script.en}</p>${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
-        <div class="route-actions walk-actions">${favButton(s)}${button('park','','I know this line')}${button('skip','','I know this island')}</div>
-      </section>
+      </details>
       <div class="route-flex walk-next"><span>${next?'Next island · '+esc(next.name):'Final island in this playlist'}</span>
       <div class="route-actions">${button('move','back','Previous island','',''+(number===0?'disabled':''))}${button('move','forward','Next island','',next?'':'disabled')}</div></div>
       <section class="card walk-options"><h2>Play through</h2>
@@ -5193,7 +5893,7 @@ window.RIWalk = (() => {
   }
   function progressView(){
     const stats=overview(),list=deck(),storySteps=Object.values(S.storyProgress).reduce((sum,s)=>sum+s.steps.length,0);
-    return header('See the small steps add up.','Your progress is saved after each completed activity. Listening, understanding and speaking stay separate.','YOUR PROGRESS & SAVED DATA')+course.summary()+kanji.summary()+exam.summary()+dictionary.summary()+`<div class="progress-layout"><section class="card progress-summary">${dailyCard()}<div class="stats-grid"><div><strong>${stats.known}</strong><span>${stats.known===1?'sentence':'sentences'} marked known</span></div><div><strong>${stats.checkedKnown}</strong><span>confirmed on different days</span></div><div><strong>${stats.activeDays}</strong><span>${stats.activeDays===1?'day':'days'} with practice</span></div><div><strong>${Object.values(S.passes).reduce((sum,n)=>sum+n,0)}</strong><span>completed sentence listens</span></div><div><strong>${stats.attempts}</strong><span>practice ${stats.attempts===1?'answer':'answers'} recorded</span></div><div><strong>${storySteps}</strong><span>story ${storySteps===1?'step':'steps'} you followed</span></div></div><h2 class="section-title">The last seven days</h2><div class="week-chart" role="img" aria-label="${esc(stats.last7.map(d=>d.day+': '+d.count+' sentences').join('; '))}">${stats.last7.map(d=>`<div class="week-day"><strong>${d.count}</strong><div><span style="height:${Math.max(3,Math.min(100,d.count/Math.max(S.settings.dailyGoal,...stats.last7.map(x=>x.count))*100))}%"></span></div><small>${new Date(d.day+'T12:00:00').toLocaleDateString([], {weekday:'short'})}</small></div>`).join('')}</div><div class="control-settings">${field('Daily goal',select('dailyGoal',[[2,'2 sentences'],[5,'5 sentences'],[10,'10 sentences']]))}</div><p class="small muted">The daily goal counts different sentences, not repetitions. Listening is exposure, not proof of understanding. No streak is lost when you take a day off.</p></section><section class="card save-card"><h2 class="section-title">Your progress is yours</h2>${recoveryRaw!==null?'<div class="recovery-note" role="alert"><strong>Your previous save needs recovery.</strong><p>It could not be opened safely, so it has not been overwritten. Download the original data, then restore a valid backup. Current practice stays in this session.</p><button class="btn" data-action="export-recovery">Download original saved data</button></div>':''}<p class="save-status" data-save-status>${saveStatusText()}</p><p>Automatic saves include your marks, listening counts, practice history, difficulty choices, custom islands and your place in a session.</p><div class="toolbar-flex"><button class="btn primary" data-action="export-json">${icon('download',16)}Download backup</button><button class="btn" data-action="import-json">${icon('upload',16)}Restore backup</button><button class="btn" data-action="protect-storage">Protect device storage</button></div><p class="small muted">Saved in this browser on this device. This is not automatic cloud sync. Export a backup before clearing browser data or switching devices. Voice API keys and audio files are excluded.</p><p class="small muted">${S.progress.lastBackupAt?'Last backup requested: '+new Date(S.progress.lastBackupAt).toLocaleString()+'. Check your Downloads folder.':'No backup recorded yet.'}</p><div data-storage-status class="small" role="status"></div></section></div><section class="card known-explainer"><h2 class="section-title">What does “known” mean?</h2><div class="explanation-grid"><div><strong>Known · you marked</strong><p>You chose “I understand this without English” or “Too easy”. You can change your mind.</p></div><div><strong>Known · checked</strong><p>You answered a listening meaning check without a kana hint on two different days.</p></div><div><strong>Known · previous progress</strong><p>A known mark from the previous version. The old app also awarded this after two correct answers, including text exercises.</p></div></div><p class="small muted">Known means ready for familiar listening here, not fluent or permanently mastered. New fill-blank, builder and reading answers add practice evidence; they do not independently confirm listening. Speaking remains your self-rating in Recall. Review timing is an app heuristic.</p><button class="btn" data-action="short-listening-check">Try a two-sentence listening check</button></section><section class="card progress-sentences"><div class="section-heading"><h2 class="section-title">${esc(island().name)} · sentence history</h2><span class="badge">${list.length} sentences</span></div>${list.map(s=>{const r=S.progress.records?.[s.id]||{},st=RIProgress.status(S.progress,s.id);return `<article class="sentence-history"><div><p lang="ja" class="progress-kana">${kanji.sentence(s)}</p><p>${esc(s.english)}</p><span class="evidence-tag">${esc(st.label)}${r.parked?' · parked':''}</span><p class="small muted">${S.passes[s.id]||0} listens · ${r.correct||0}/${r.attempts||0} new practice checks correct · Recall confidence ${S.speaking[s.id]||0}/3${r.nextReview?' · review '+esc(r.nextReview):''}</p></div><div class="history-actions"><button class="btn" data-action="search-sentence" data-id="${s.id}">Practise</button><button class="btn" data-action="difficulty" data-id="${s.id}" data-value="${r.parked?'restore':'easy'}">${r.parked?'Bring back':'Too easy · park'}</button><button class="btn text-btn" data-action="difficulty" data-id="${s.id}" data-value="learning">Mark as learning</button></div></article>`;}).join('')||'<p>No sentences on this island yet.</p>'}</section><section class="card learning-note"><h2 class="section-title">Meaning first, at your pace</h2><p>Choose a topic you care about. Listen or read with enough support to follow the message. English and word help are available whenever you need them. You can listen without speaking, take an optional check, or move on when material is too easy.</p><div class="toolbar-flex"><button class="btn primary" data-action="two-story">Try two connected sentences</button><button class="btn" data-action="next-level">Explore N4 connections</button></div><p class="small muted">Inspired by <a href="https://www.sdkrashen.com/content/articles/optimal_input_krashen_2020_.pdf" target="_blank" rel="noopener">Stephen Krashen’s writing on optimal input</a>. The app does not measure your “i+1”, fluency, or learning scientifically.</p></section>`;
+    return header('Progress','Listening, understanding and speaking are tracked separately.','YOUR PROGRESS & SAVED DATA')+course.summary()+kanji.summary()+exam.summary()+dictionary.summary()+`<div class="progress-layout"><section class="card progress-summary">${dailyCard()}<div class="stats-grid"><div><strong>${stats.known}</strong><span>${stats.known===1?'sentence':'sentences'} marked known</span></div><div><strong>${stats.checkedKnown}</strong><span>confirmed on different days</span></div><div><strong>${stats.activeDays}</strong><span>${stats.activeDays===1?'day':'days'} with practice</span></div><div><strong>${Object.values(S.passes).reduce((sum,n)=>sum+n,0)}</strong><span>completed sentence listens</span></div><div><strong>${stats.attempts}</strong><span>practice ${stats.attempts===1?'answer':'answers'} recorded</span></div><div><strong>${storySteps}</strong><span>story ${storySteps===1?'step':'steps'} you followed</span></div></div><h2 class="section-title">The last seven days</h2><div class="week-chart" role="img" aria-label="${esc(stats.last7.map(d=>d.day+': '+d.count+' sentences').join('; '))}">${stats.last7.map(d=>`<div class="week-day"><strong>${d.count}</strong><div><span style="height:${Math.max(3,Math.min(100,d.count/Math.max(S.settings.dailyGoal,...stats.last7.map(x=>x.count))*100))}%"></span></div><small>${new Date(d.day+'T12:00:00').toLocaleDateString([], {weekday:'short'})}</small></div>`).join('')}</div><div class="control-settings">${field('Daily goal',select('dailyGoal',[[2,'2 sentences'],[5,'5 sentences'],[10,'10 sentences']]))}</div><p class="small muted">The daily goal counts different sentences, not repetitions. Listening is exposure, not proof of understanding. No streak is lost when you take a day off.</p></section><section class="card save-card"><h2 class="section-title">Your progress is yours</h2>${recoveryRaw!==null?'<div class="recovery-note" role="alert"><strong>Your previous save needs recovery.</strong><p>It could not be opened safely, so it has not been overwritten. Download the original data, then restore a valid backup. Current practice stays in this session.</p><button class="btn" data-action="export-recovery">Download original saved data</button></div>':''}<p class="save-status" data-save-status>${saveStatusText()}</p><p>Automatic saves include your marks, listening counts, practice history, difficulty choices, custom islands and your place in a session.</p><div class="toolbar-flex"><button class="btn primary" data-action="export-json">${icon('download',16)}Download backup</button><button class="btn" data-action="import-json">${icon('upload',16)}Restore backup</button><button class="btn" data-action="protect-storage">Protect device storage</button></div><p class="small muted">Saved in this browser on this device. This is not automatic cloud sync. Export a backup before clearing browser data or switching devices. Voice API keys and audio files are excluded.</p><p class="small muted">${S.progress.lastBackupAt?'Last backup requested: '+new Date(S.progress.lastBackupAt).toLocaleString()+'. Check your Downloads folder.':'No backup recorded yet.'}</p><div data-storage-status class="small" role="status"></div></section></div><section class="card known-explainer"><h2 class="section-title">What does “known” mean?</h2><div class="explanation-grid"><div><strong>Known · you marked</strong><p>You chose “I understand this without English” or “Too easy”. You can change your mind.</p></div><div><strong>Known · checked</strong><p>You answered a listening meaning check without a kana hint on two different days.</p></div><div><strong>Known · previous progress</strong><p>A known mark from the previous version. The old app also awarded this after two correct answers, including text exercises.</p></div></div><p class="small muted">Known means ready for familiar listening here, not fluent or permanently mastered. New fill-blank, builder and reading answers add practice evidence; they do not independently confirm listening. Speaking remains your self-rating in Recall. Review timing is an app heuristic.</p><button class="btn" data-action="short-listening-check">Try a two-sentence listening check</button></section><section class="card progress-sentences"><div class="section-heading"><h2 class="section-title">${esc(island().name)} · sentence history</h2><span class="badge">${list.length} sentences</span></div>${list.map(s=>{const r=S.progress.records?.[s.id]||{},st=RIProgress.status(S.progress,s.id);return `<article class="sentence-history"><div><p lang="ja" class="progress-kana">${kanji.sentence(s)}</p><p>${esc(s.english)}</p><span class="evidence-tag">${esc(st.label)}${r.parked?' · parked':''}</span><p class="small muted">${S.passes[s.id]||0} listens · ${r.correct||0}/${r.attempts||0} new practice checks correct · Recall confidence ${S.speaking[s.id]||0}/3${r.nextReview?' · review '+esc(r.nextReview):''}</p></div><div class="history-actions"><button class="btn" data-action="search-sentence" data-id="${s.id}">Practise</button><button class="btn" data-action="difficulty" data-id="${s.id}" data-value="${r.parked?'restore':'easy'}">${r.parked?'Bring back':'Too easy · park'}</button><button class="btn text-btn" data-action="difficulty" data-id="${s.id}" data-value="learning">Mark as learning</button></div></article>`;}).join('')||'<p>No sentences on this island yet.</p>'}</section><section class="card learning-note"><h2 class="section-title">Meaning first, at your pace</h2><p>Choose a topic you care about. Listen or read with enough support to follow the message. English and word help are available whenever you need them. You can listen without speaking, take an optional check, or move on when material is too easy.</p><div class="toolbar-flex"><button class="btn primary" data-action="two-story">Try two connected sentences</button><button class="btn" data-action="next-level">Explore N4 connections</button></div><p class="small muted">Inspired by <a href="https://www.sdkrashen.com/content/articles/optimal_input_krashen_2020_.pdf" target="_blank" rel="noopener">Stephen Krashen’s writing on optimal input</a>. The app does not measure your “i+1”, fluency, or learning scientifically.</p></section>`;
   }
   function shadow(){const s=current(),list=currentDeck();return header('Find your Japanese rhythm.','Listen. Say it back. Make it yours.')+studyStrip(s)+`<div class="study-layout"><div class="main-column">${learningControls()}${stagePicker()}${!s?`<section class="card empty-state">${icon('headphones',36)}<h2>${ui.stage===3?'A playlist you already understand.':'A little island of your own.'}</h2><p>${ui.stage===3?'Mark a sentence as known yourself, or pass an unaided listening check on two different days. Previous known marks are kept and labelled.':'This filter has no sentences. Show all sentences, change the level, or choose another island.'}</p><button class="btn primary" data-action="${ui.stage===3?'stage':'tab'}" data-stage="1" data-tab="islands">${ui.stage===3?'Return to Study':'Explore islands'}</button></section>`:`<section class="card study-card"><div class="card-top"><div class="tag">${icon(island().icon,15)} ${esc(island().name)} <span class="tag-divider"></span>${esc(s.level)}</div><div class="card-actions"><span class="counter">${String(ui.index+1).padStart(2,'0')} <span>/ ${String(list.length).padStart(2,'0')}</span></span>${favButton(s)}</div></div><div class="sentence-body"><div class="sentence-overline">${ui.stage===1?(S.settings.inputOnly?'FOLLOW THE MEANING · SPEAKING IS OPTIONAL':'LISTEN, THEN SAY IT WITH ME'):ui.stage===2?'LET THE JAPANESE COME FIRST':'FAMILIAR WORDS, NATURAL RHYTHM'}</div><div class="kana" lang="ja">${kanji.sentence(s)}</div>${S.settings.romaji?`<div class="romaji">${esc(romaji(s))}</div>`:''}${ui.stage===1||ui.peek?`<p class="english">${esc(s.english)}</p>${ui.englishButton(s.id,'Hear English')}`:'<button class="peek-btn" data-action="peek">'+icon('eye',16)+' Reveal English</button>'+ui.englishButton(s.id,'Hear English')}<div class="sound-bars" aria-hidden="true">${[9,15,23,12,32,18,27,38,20,29,16,24,10,19,12].map(h=>`<i style="--h:${h}px"></i>`).join('')}</div></div><div class="player-caption"><span id="player-status">Listen for the meaning. Speaking is optional.</span><span class="shortcut-hint"><kbd>space</kbd> to play</span></div><div class="progress-track"><div id="loop-progress" class="progress-fill"></div></div><div class="transport"><button class="btn icon" data-action="prev" aria-label="Previous sentence">${icon('skip-back',21)}</button><button class="btn primary play-btn" data-action="shadow-start" aria-pressed="${runKind==='shadow'}">${icon(runKind==='shadow'?'pause':'play',22)}${runKind==='shadow'?'Pause practice':'Play study set'}</button><button class="btn icon" data-action="next" aria-label="Next sentence">${icon('skip-forward',21)}</button></div><div class="control-settings">${field('Repeat',select('shadowReps',[[1,'1 time'],[2,'2 times'],[3,'3 times'],[5,'5 times']]))}${field('Speed',select('speed',[[0.7,'0.7×'],[0.8,'0.8×'],[0.9,'0.9×'],[1,'1.0×'],[1.1,'1.1×']]))}${field('Your speaking time',select('shadowGap',[[0,'No gap · shadow together'],[1500,'1.5 seconds'],[2500,'2.5 seconds'],[3000,'3 seconds'],[4000,'4 seconds']]))}</div><div class="understood-row"><button class="btn text-btn ${known(s.id)?'is-saved':''}" data-action="understood">${icon('check',16)}${known(s.id)?esc(RIProgress.status(S.progress,s.id).label):'I understand this without English'}</button><span class="muted small">${S.passes[s.id]||0} listens</span></div></section>${sentenceDifficulty(s)}${backgroundPanel('shadow')}${S.settings.inputOnly?'':recordPanel()}<section class="card breakdown"><div class="section-heading"><h2 class="section-title">A sentence, piece by piece</h2><span class="muted small">Tap to listen</span></div>${words(s)}<div class="pattern-note">${icon('sparkles',16)}<span>${esc(s.patternNote)}</span></div></section>`}</div>${sidebar()}</div>`;}
   async function shadowLoop(){if(runKind==='shadow'){stopRun();return;}stopRun();const controller=new AbortController();run=controller;runKind='shadow';updateTransport();const signal=controller.signal;let completedSentences=0;try{do{const list=currentDeck(),s=list[ui.index];if(!s)break;for(let n=0;n<(S.settings.inputOnly?1:S.settings.shadowReps)&&!signal.aborted;n++){playerStatus(S.settings.inputOnly?'Follow the meaning':`Listen ${n+1} of ${S.settings.shadowReps}`,0);const result=await play(s.ttsText,{signal});if(signal.aborted||!result?.completed)return;S.passes[s.id]=(S.passes[s.id]||0)+1;S.progress=RIProgress.recordListen(S.progress,s.id,day());touch(S.settings.inputOnly?'input':'shadow',s.id);await pauseGap(S.settings.inputOnly?700:S.settings.shadowGap,signal,S.settings.inputOnly?'Next listen':'Your turn');}if(signal.aborted)break;completedSentences++;if(S.settings.sessionSize!=='all'&&completedSentences>=Number(S.settings.sessionSize)){ui.index=(ui.index+1)%list.length;save();toast(`${completedSentences} sentences listened to. Your progress is saved.`);break;}if(ui.index>=list.length-1){if(ui.stage!==3){toast('Island complete. A little more natural each time.');break;}ui.index=0;}else ui.index++;ui.word=null;ui.peek=false;render();}while(!signal.aborted);}finally{if(run===controller){run=null;runKind='';render();}}}
@@ -5264,7 +5964,196 @@ window.RIWalk = (() => {
   function vocabView(){const list=vocab();if(!list.length)return '<section class="card empty-state"><h2>Words will appear here.</h2><p>Choose an island with sentences to begin.</p></section>';ui.vocabAt%=list.length;const w=list[ui.vocabAt],due=list.filter(w=>S.vocabMissed[w.kana]&&S.vocabMissed[w.kana]<=day()).length;return `<div class="vocab-layout"><section class="card study-card"><div class="card-top"><span class="tag">${esc(island().name)} · word primer</span><span class="counter">${ui.vocabAt+1} / ${list.length}</span></div><div class="sentence-body"><div class="sentence-overline">CAN YOU BRING THE WORD TO MIND?</div><h2 class="recall-prompt">${esc(w.meaning)}</h2><button class="btn" data-action="vocab-english">${icon('volume',16)} Hear English</button>${ui.vocabCovered?'<button class="recall-mask" data-action="vocab-reveal">'+icon('eye',18)+'Reveal the word</button>':`<div class="kana" lang="ja">${esc(w.kana)}</div><div class="romaji">${esc(w.romaji)} · ${esc(w.pos)}</div><button class="btn text-btn" data-action="vocab-play">${icon('volume',17)}Listen</button>`}</div><div class="grade-buttons"><button class="btn" data-action="vocab-miss">Practise tomorrow</button><button class="btn primary" data-action="vocab-known">I knew it ${icon('check',17)}</button></div><div class="vocab-navigation"><button class="btn icon" data-action="vocab-prev" aria-label="Previous word">${icon('arrow-left')}</button><span class="muted">${due} words due for review</span><button class="btn icon" data-action="vocab-next" aria-label="Next word">${icon('arrow-right')}</button></div></section><section class="card mnemonic-panel"><div class="section-kicker">A LITTLE HOOK FOR YOUR MEMORY</div><h2 class="section-title">Make it memorable.</h2><p class="muted">Write a sound association that works for you, or ask the AI for an idea.</p><textarea id="mnemonic-text" rows="5" placeholder="A familiar sound, a funny image…" aria-label="Your mnemonic">${esc(S.mnemonics[w.kana]||'')}</textarea><div class="toolbar-flex"><button class="btn" data-action="save-mnemonic">Save note</button><button class="btn primary" data-action="ai-mnemonic" ${ui.busy?'disabled':''}>${icon('sparkles',16)}${ui.busy?'Thinking…':'Find a sound hook'}</button></div><p class="small muted">AI sound hooks need a Gemini connection in Settings. They are memory cues, not pronunciation guides.</p><div class="word-chips vocab-all">${list.map((t,i)=>`<button class="word-chip ${ui.vocabAt===i?'active':''}" data-action="vocab-jump" data-index="${i}">${esc(t.kana)}${S.vocabMissed[t.kana]?' ·':''}</button>`).join('')}</div></section></div>`;}
   function labView(){return `<div class="studio-layout"><section class="card studio-card"><div class="studio-icon">${icon('headphones',30)}</div><h2>Make your next listen feel familiar.</h2><p class="muted">Bring a Japanese podcast or video transcript. Get a kana-only island of useful sentences and vocabulary before you listen.</p><label class="transcript-drop">${icon('upload',24)}<strong>${transcriptBuffer?'Transcript ready · '+transcriptBuffer.length+' characters':'Paste a Japanese transcript'}</strong><span>The original text stays hidden; only kana is shown in your island.</span><input id="transcript-input" type="password" autocomplete="off" aria-label="Paste the Japanese transcript here; original text is hidden" placeholder="Click here, then paste" value=""></label><div class="toolbar-flex"><button class="btn primary" data-action="prime-transcript" ${!transcriptBuffer||ui.busy?'disabled':''}>${icon('sparkles',17)}${ui.busy?'Building your island…':'Build a listening island'}</button>${transcriptBuffer?'<button class="btn" data-action="clear-transcript">Clear</button>':''}</div><p class="small muted">When you choose Build, the transcript is sent to Gemini using your connected key. Nothing is sent while you paste.</p></section><section class="card how-to-card"><div class="section-kicker">A SOFTER WAY INTO REAL JAPANESE</div><h2 class="section-title">Before you press play</h2><ol class="simple-steps"><li><b>Get a foothold.</b><span>Prime useful words in the Word primer.</span></li><li><b>Find the rhythm.</b><span>Shadow the new sentences a few times.</span></li><li><b>Listen for familiar shapes.</b><span>Return to the original audio with more to recognise.</span></li></ol><button class="btn" data-action="settings">Connect Gemini ${icon('arrow-right',16)}</button></section></div>`;}
   function coachView(){return `<div class="subnav"><button class="subtab ${!ui.chatMode?'active':''}" data-action="coach-mode" data-mode="monologue">One-minute speak</button><button class="subtab ${ui.chatMode?'active':''}" data-action="coach-mode" data-mode="chat">Conversation</button></div><div class="studio-layout"><section class="card studio-card"><div class="studio-icon">${icon('mic',30)}</div><h2>${ui.chatMode?'Keep the conversation going.':'A minute in your own words.'}</h2><p class="muted">${ui.chatMode?'Speak a turn, or type in kana. The coach replies after you finish, so you can take your time.':'Talk about your day, your plans, or something you enjoyed. Record your voice, then ask for a few useful corrections.'}</p>${ui.chatMode?`<div class="chat-log" aria-live="polite">${ui.chat.map((m,i)=>`<div class="chat-turn ${m.role}"><span class="chat-role">${m.role==='user'?'You':'Kana coach'}</span><p lang="ja">${esc(m.kana||'Your spoken turn')}</p>${m.english?`<small>${esc(m.english)}</small>`:''}${m.role==='assistant'?`<button class="btn icon" data-action="chat-play" data-index="${i}" aria-label="Play coach response">${icon('volume',16)}</button>`:''}</div>`).join('')||'<div class="muted">Try introducing yourself, or asking about the weekend.</div>'}</div>`:''}<textarea id="coach-text" rows="4" placeholder="Type in kana, or use the microphone to capture your words…" aria-label="Your Japanese in kana" data-kana-input>${esc(ui.coachText)}</textarea><div class="coach-recording"><span class="record-timer" id="record-timer">${ui.recording?String(Math.floor(ui.recordTime/60)).padStart(2,'0')+':'+String(ui.recordTime%60).padStart(2,'0'):'01:00'}</span><button class="btn" data-action="studio-record">${icon(ui.recording?'stop':'mic',18)}${ui.recording?'Finish speaking':'Record & transcribe'}</button>${ui.recordUrl&&ui.recordFor==='studio'?'<button class="btn" data-action="my-voice">'+icon('play',17)+'Listen to my take</button>':''}</div><div id="studio-status" class="small muted" aria-live="polite">${ui.coachText==='[Spoken transcript captured]'?'Your spoken words are ready for the coach.':''}</div><div class="toolbar-flex"><button class="btn primary" data-action="${ui.chatMode?'send-chat':'coach-review'}" ${ui.busy||ui.recording?'disabled':''}>${icon('sparkles',17)}${ui.busy?'Coach is thinking…':ui.chatMode?'Send my turn':'Get kana feedback'}</button>${ui.chatMode&&ui.chat.length?'<button class="btn" data-action="end-chat">Finish & review</button>':''}</div><p class="small muted">${ui.chatMode?'AI replies use Gemini. ':'Feedback uses Gemini. '}Microphone access is requested when you record. Browser speech recognition may use your browser’s online service.</p></section><section class="card coach-feedback"><div class="section-kicker">WORDS TO TAKE WITH YOU</div><h2 class="section-title">A little clearer each time.</h2>${ui.coachResults.length?ui.coachResults.map((r,i)=>`<article class="coach-correction"><p lang="ja">${esc(r.kana)}</p><p>${esc(r.english)}</p><small class="muted">${esc(r.note||'')}</small><div class="toolbar-flex"><button class="btn text-btn" data-action="coach-audio" data-index="${i}">${icon('volume',15)}Listen</button><button class="btn" data-action="coach-add" data-index="${i}">${icon('plus',16)}Add to my island</button></div></article>`).join(''):'<p class="muted">Your coach will suggest useful, natural sentences here. Keep any you want to practise again.</p><div class="studio-prompt"><span>Something to talk about</span><p>What does a good weekend look like for you?</p></div>'}</section></div>`;}
-  function render(){document.body.dataset.theme=S.settings.dark?'dark':'light';document.body.classList.toggle('focus',ui.focus);document.documentElement.style.setProperty('--kana-size',S.settings.fontSize+'px');app.innerHTML=`<a class="skip-link" href="#main">Skip to practice</a><header class="topbar" id="topbar"><button class="island-trigger" data-action="island-picker" aria-haspopup="dialog" aria-expanded="${ui.popover}" aria-label="Choose an island. Current: ${esc(pickerCurrent().name)}">${icon('waves',20)}<span>${esc(pickerCurrent().name)}</span>${icon('chevron-down',14)}</button><nav class="tabs" aria-label="Study modes">${[['islands','Islands'],['walk','Player'],['shadow','Study'],['recall','Recall'],['practice','Practice'],['patterns','Patterns'],['exams','Exams'],['progress','Progress']].map(([id,label])=>`<button class="tab ${(['kanji','course'].includes(S.tab)?'islands':S.tab)===id?'active':''}" data-action="tab" data-tab="${id}" aria-current="${(['kanji','course'].includes(S.tab)?'islands':S.tab)===id?'page':'false'}">${label}</button>`).join('')}</nav><div class="top-actions"><button class="btn icon" data-action="focus" title="Focus mode (F)" aria-label="Enter focus mode">${icon('focus',17)}</button><button class="btn icon" data-action="settings" title="Settings & voices" aria-label="Settings and voices">${icon('settings',18)}</button></div></header>${ui.focus?'<button class="focus-return btn" data-action="focus">'+icon('focus',17)+'Exit focus <kbd>F</kbd></button>':''}<main class="shell" id="main" tabindex="-1">${S.tab==='kanji'?kanji.view()+'<button class="btn primary" hidden id="course-stop" data-action="course-stop">Stop audio</button>':S.tab==='walk'?walkView():S.tab==='course'||S.tab==='exams'?(S.tab==='course'?S.course.view==='dictionary'?dictionary.view():(S.course.view==='map'?islandNav():'')+course.view():exam.view())+'<button class="btn primary" hidden id="course-stop" data-action="course-stop">Stop audio</button>':S.tab==='shadow'?shadow():S.tab==='recall'?recall():S.tab==='practice'?practice():S.tab==='patterns'?patterns():S.tab==='progress'?progressView():islandsView()}<footer class="bottom-note"><span class="brand-mark">${icon('waves',18)}renshuu islands <span class="brand-separator">/</span> <span>little by little.</span></span><span id="save-status">${saveStatusText()}</span><span id="audio-status" aria-live="polite">${esc(audioStatus)}</span></footer><div class="keyboard-footer"><span><kbd>F</kbd> focus</span><span><kbd>R</kbd> replay</span><span><kbd>←</kbd><kbd>→</kbd> move</span><span>Made for your own pace.</span></div></main>`;renderOverlay();updateTransport();syncBackgroundUI();refreshDailyProgress();}
+  function selectedCourseTab(){
+    if(coursePage)return coursePage;
+    if(S.tab==='walk')return 'islands';
+    if(S.tab==='progress')return 'progress';
+    if(S.tab==='practice'&&ui.practice?.review)return 'review';
+    if((S.tab==='course'&&S.course.view==='map')||S.tab==='islands')return 'islands';
+    return 'study';
+  }
+  function routeButton(page,label,art,style=''){
+    return `<button class="btn ${style}" data-action="nav-course" data-page="${page}">${icon(art,18)}<span>${label}</span></button>`;
+  }
+  function availableWalk(){
+    const saved=RIWalk.find(S,S.walk.id);
+    const line=saved||RIWalk.find(S,firstFor(course.next())||RI_BOOK.sentences[0]?.id);
+    if(!line)return null;
+    const unit=allIslands().find(candidate=>candidate.id===line.islandId);
+    const lines=byIsland.get(line.islandId)||S.customSentences.filter(item=>item.islandId===line.islandId);
+    return unit?{line,unit,lines,number:lines.indexOf(line)+1,saved:!!saved}:null;
+  }
+  function islandList(){
+    const level=S.course.level;
+    const units=RI_BOOK.units.filter(u=>u.level===level&&!course.retired(u.id)).slice(0,5);
+    const rows=units.map(unit=>{
+      const first=RIWalk.find(S,firstFor(unit));
+      return `<li class="card ri-course-list-item">
+        <div class="ri-course-list-copy">
+          <h3>${esc(unit.name)}</h3>
+          ${first?`<p class="ri-course-preview" lang="ja">${esc(first.ttsText)}</p>`:''}
+        </div>
+        <div class="ri-course-row-actions">
+          ${walkLaunch(first?.id,'Play')}
+          <button class="btn" data-action="course-open" data-id="${esc(unit.id)}" aria-label="Open ${esc(unit.name)}">Open</button>
+        </div></li>`;
+    }).join('');
+    return `<section aria-labelledby="course-island-list-title">
+      <h2 id="course-island-list-title">${esc(level)} islands</h2>
+      ${rows?`<ul class="ri-course-list">${rows}</ul>`:'<p>Choose another level or open the island map to restore skipped islands.</p>'}
+      <button class="btn" data-action="course-map">Show all islands</button>
+    </section>`;
+  }
+  function islandsHome(){
+    const next=availableWalk();
+    const levelButtons=RI_BOOK.levels.map(level=>`<button class="btn" data-action="course-level" data-id="${esc(level)}">${esc(level)}</button>`).join('');
+    const card=next? `<article class="card ri-course-card">
+      <div class="ri-course-art" aria-hidden="true"></div>
+      <div class="ri-course-card-body">
+        <p class="small muted">${esc(next.unit.level)} · Line ${next.number} of ${next.lines.length}</p>
+        <h2><button class="ri-course-title" data-action="walk-island" data-id="${esc(next.line.id)}">${esc(next.unit.name)}</button></h2>
+        <div class="ri-course-actions">
+          ${next.saved?routeButton(S.walk.done?'player':'resume',S.walk.done?'Open player':'Resume audio','headphones','primary'):walkLaunch(next.line.id,'Start listening','primary')}
+          <button class="btn" data-action="walk-island" data-id="${esc(next.line.id)}">Read island</button>
+        </div>
+      </div>
+    </article>`:'<p>Choose an island to start listening.</p>';
+    return `<section class="ri-course-home">
+      <h1>Islands</h1>
+      ${card}
+      <section><h2>Explore by level</h2><div class="ri-course-levels">${levelButtons}</div></section>
+      <div class="ri-course-actions">
+        <button class="btn" data-action="island-picker" aria-haspopup="dialog">${icon('search',18)}Find an island</button>
+        <button class="btn" data-action="hub" data-mode="personal">My islands</button>
+      </div>
+      ${islandList()}
+    </section>`;
+  }
+  function studyHome(){
+    const next=availableWalk();
+    const read=next?`<button class="btn primary" data-action="walk-island" data-id="${esc(next.line.id)}">${icon('book',18)}<span>Open ${esc(next.unit.name)}</span></button>`:'';
+    return `<section class="ri-course-home">
+      <h1>Study</h1>
+      <div class="card ri-course-menu">
+        ${read}
+        ${[['shadow','Listen and repeat','headphones'],['recall','Recall cards','repeat'],['practice','Practice quiz','check'],['patterns','Patterns and stories','book'],['exams','JLPT exams','check'],['kanji','Kanji','book']].map(([tab,label,art])=>`<button class="btn" data-action="tab" data-tab="${tab}">${icon(art,18)}<span>${label}</span></button>`).join('')}
+        <button class="btn" data-action="wordlist-open">${icon('search',18)}<span>Dictionary</span></button>
+      </div>
+    </section>`;
+  }
+  function reviewHome(){
+    const count=course.reviewIds().length;
+    return `<section class="ri-course-home">
+      <h1>Review</h1>
+      <div class="card ri-course-menu">
+        <p>${count?`${count} ${count===1?'line':'lines'} due for review`:'You have no lines due for review.'}</p>
+        ${count?'<button class="btn primary" data-action="start-due-review">Start review</button>':''}
+        <button class="btn" data-action="tab" data-tab="recall">${icon('repeat',18)}<span>Recall cards</span></button>
+        ${routeButton('study','Find more practice','book')}
+      </div>
+    </section>`;
+  }
+  function settingsPage(){
+    return `<section class="ri-course-home ri-course-settings"><h1>Settings</h1>${settingsContent()}</section>`;
+  }
+  function legacyScreen(){
+    const stop='<button class="btn primary" hidden id="course-stop" data-action="course-stop">Stop audio</button>';
+    switch(S.tab){
+      case 'kanji':return kanji.view()+stop;
+      case 'walk':return `<div class="ri-course-player">${walkView()}</div>`;
+      case 'course':return (S.course.view==='dictionary'?dictionary.view():(S.course.view==='map'?islandNav():'')+course.view())+stop;
+      case 'exams':return exam.view()+stop;
+      case 'shadow':return shadow();
+      case 'recall':return recall();
+      case 'practice':return practice();
+      case 'patterns':return patterns();
+      case 'progress':return progressView();
+      default:return islandsView();
+    }
+  }
+  function render(){
+    if(courseVisible){
+      document.body.dataset.theme=S.settings.dark?'dark':'light';
+      document.body.classList.toggle('focus',ui.focus);
+    }
+    document.documentElement.style.setProperty('--kana-size',S.settings.fontSize+'px');
+    const player=!coursePage&&S.tab==='walk';
+    const active=selectedCourseTab();
+    app.dataset.riCourseScreen=player?'player':active;
+    const nav=player||ui.focus?'':`<nav class="ri-course-nav" aria-label="Course navigation">${navItems.map(([id,label,art])=>`<button data-action="nav-course" data-page="${id}" ${id===active?'aria-current="page"':''}>${icon(art,20)}<span>${label}</span></button>`).join('')}</nav>`;
+    const content=({islands:islandsHome,study:studyHome,review:reviewHome,settings:settingsPage})[coursePage]?.()||legacyScreen();
+    const footer=player||ui.focus?'':`<footer class="bottom-note"><span id="save-status">${saveStatusText()}</span><span id="audio-status" aria-live="polite">${esc(audioStatus)}</span></footer>`;
+    const options=app.querySelector('.ri-course-audio-options');
+    if(options)walkOptionsOpen=options.open;
+    app.innerHTML=`<a class="skip-link" href="#main">Skip to content</a>
+      ${player||ui.focus?'':`<header class="ri-course-top">
+        <button class="btn" data-action="show-library">${icon('arrow-left',18)} Library</button>
+        <div class="ri-course-brand"><span>Shima Sanpo</span><span class="ri-course-brand-label">Japanese course</span></div>
+        <button class="btn icon" data-action="focus" title="Focus mode (F)" aria-label="Enter focus mode">${icon('focus',17)}</button>
+      </header>`}
+      ${ui.focus?'<button class="focus-return btn" data-action="focus">'+icon('focus',17)+'Exit focus <kbd>F</kbd></button>':''}
+      ${nav}<main class="shell" id="main" tabindex="-1">${content}${footer}</main>`;
+    const newOptions=app.querySelector('.ri-course-audio-options');
+    if(newOptions)newOptions.open=walkOptionsOpen;
+    renderOverlay();
+    updateTransport();
+    syncBackgroundUI();
+    refreshDailyProgress();
+  }
+  function focusCourse(){
+    window.scrollTo?.({top:0,behavior:'instant'});
+    $('#main')?.focus({preventScroll:true});
+  }
+  function openCoursePage(page){
+    stopRun();
+    stopRecording();
+    ui.drawer=false;
+    ui.modal=null;
+    ui.popover=false;
+    ui.focus=false;
+    coursePage=page;
+    render();
+    focusCourse();
+    if(page==='settings')refreshCacheStats();
+  }
+  function setCoursePage(page){
+    if(page==='create')return showLibrary('create');
+    if(page==='player'||page==='resume'){
+      coursePage=null;
+      walkAction(page==='resume'?'resume':'open');
+      focusCourse();
+      return;
+    }
+    if(page==='progress'){
+      coursePage=null;
+      setTab('progress');
+      focusCourse();
+      return;
+    }
+    if(['islands','study','review','settings'].includes(page))openCoursePage(page);
+  }
+  function showLibrary(mode){
+    stopRun();
+    stopRecording();
+    closeOverlay();
+    courseVisible=false;
+    app.hidden=overlay.hidden=true;
+    document.body.classList.remove('focus');
+    document.body.dataset.riView='library';
+    window.dispatchEvent(new CustomEvent('ri:show-library',{detail:{mode}}));
+  }
+  window.RIShowCourse=(mode='islands',{play=false}={})=>{
+    revealCourse();
+    if(!storedRaw&&!S.walk.id){
+      S.walk.order='guided';
+      S.walk.bilingual=true;
+    }
+    if(mode==='player'&&play){
+      coursePage=null;
+      walkAction('resume');
+      focusCourse();
+    }else setCoursePage(mode);
+  };
   function renderOverlay(){const previousFocus=document.activeElement;overlay.innerHTML=ui.drawer?settingsDrawer():ui.modal?modalView():ui.popover?islandPopover():'';const showing=ui.drawer||ui.modal||ui.popover;app.inert=!!showing;document.body.classList.toggle('overlay-open',!!showing);if(showing)requestAnimationFrame(()=>{const el=overlay.querySelector('[autofocus],button,input,select,textarea');if(!overlay.contains(document.activeElement))el?.focus();});else if(previousFocus&&previousFocus!==document.body&&previousFocus.closest('#overlay'))$('#main')?.focus({preventScroll:true});}
   function pickerCurrent(){
     return S.tab==='course'&&S.course.view==='map'?course.next()||island():island();
@@ -5292,12 +6181,46 @@ window.RIWalk = (() => {
       <div id="quick-results">${pickerResults()}</div><button class="btn full" data-action="course-map">Browse all islands</button></section></div>`;
   }
   const inputField=(label,key,value='',type='text',placeholder='')=>`<label class="form-field"><span>${label}</span><input type="${type}" data-preference="${key}" value="${esc(value)}" placeholder="${esc(placeholder)}" autocomplete="off" ${type==='password'?'spellcheck="false"':''}></label>`;
-  function settingsDrawer(){const p=S.settings.provider,voices=engine.voices().filter(v=>v.lang.startsWith('ja'));return `<div class="drawer-overlay" data-dismiss="true"><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="settings-title"><div class="drawer-header"><div><span class="section-kicker">MAKE YOURSELF AT HOME</span><h2 id="settings-title">Settings & voices</h2></div><button class="btn icon" data-action="close-overlay" aria-label="Close settings">${icon('close')}</button></div><section class="settings-section"><h3>Japanese writing</h3>${kanji.preferences()}<p class="small muted">Learned kanji appear in study as you unlock them. Exams use the original writing.</p><button class="btn" data-action="kanji-open">Learn kanji</button></section><section class="settings-section"><h3>Reading comfort</h3>${[['spacing','Space between words'],['romaji','Show romaji'],['dark','Dark appearance'],['autoAudio','Play answers automatically']].map(([k,label])=>`<label class="toggle-row"><span>${label}</span><input class="toggle" type="checkbox" data-setting="${k}" ${S.settings[k]?'checked':''}></label>`).join('')}<label class="form-field"><span>Kana text size <b>${S.settings.fontSize}px</b></span><input type="range" min="30" max="68" step="2" data-setting="fontSize" value="${S.settings.fontSize}"></label></section><section class="settings-section"><h3>Your listening voice</h3><p class="muted small">Device voices need no key. Neural voices require your own provider connection.</p>${field('Voice provider',select('provider',[['browser','Device voice · no key'],['gemini','Gemini neural voice'],['aivis','AivisSpeech · local'],['voicevox','VOICEVOX · local'],['azure','Azure Speech'],['openai','OpenAI speech'],['eleven','ElevenLabs']]))}${providerFields(p,voices)}<div class="toolbar-flex"><button class="btn" data-action="test-voice">${icon('volume',16)}Try Japanese</button><button class="btn" data-action="test-english">${icon('volume',16)}Try English</button><button class="btn" data-action="stop-audio">${icon('stop',16)}Stop</button></div><p class="small muted">Live English uses an English voice from your device. Screen-off tracks use the connected provider for both languages.</p><p class="small muted">API keys stay in this open session and are sent only to the provider you choose. They are excluded from backups. Connected services may charge for use.</p><div id="settings-audio-status" class="small status-line" aria-live="polite"></div></section><section class="settings-section"><h3>AI island tools</h3><p class="muted small">Island generation, the Input lab and the Kana coach use Gemini, independently of your listening voice.</p>${p==='gemini'?'':inputField('Gemini API key','geminiKey',secrets.geminiKey||'','password','Your key')}<p class="connection-pill">${secrets.geminiKey?'Key entered · ready to try':'No key entered'}</p></section><section class="settings-section"><h3>Offline audio</h3><p class="small muted">Generated audio is cached on this device. Device speech uses installed voices and cannot be downloaded here.</p><p id="cache-summary" class="small">${ui.cacheCount===null?'Checking saved audio…':`${ui.cacheCount} saved clips · ${((ui.cacheBytes||0)/1024/1024).toFixed(1)} MB`}</p><div class="toolbar-flex"><button class="btn" data-action="precache" ${p==='browser'||ui.busy?'disabled':''}>${icon('download',16)}${ui.busy?'Saving audio…':'Save this island’s audio'}</button><button class="btn" data-action="clear-cache" ${ui.busy?'disabled':''}>Clear saved audio</button></div><div id="cache-progress" class="small muted" aria-live="polite"></div></section><section class="settings-section"><h3>Small sessions & screen</h3>${field('Daily goal',select('dailyGoal',[[2,'2 sentences'],[5,'5 sentences'],[10,'10 sentences']]))}<label class="toggle-row"><span>Keep screen on during practice</span><input class="toggle" type="checkbox" data-setting="keepScreenOn" ${S.settings.keepScreenOn?'checked':''}></label><p class="small muted">This prevents automatic timeout while playback is active when supported. It cannot keep a manually locked screen awake.</p></section><section class="settings-section"><h3>Your data</h3><p data-save-status>${saveStatusText()}</p><button class="btn" data-action="tab" data-tab="progress">Open progress dashboard</button><div class="toolbar-flex"><button class="btn" data-action="export-json">${icon('download',16)}Export backup</button><button class="btn" data-action="import-json">${icon('upload',16)}Import backup</button></div><p class="small muted">Progress belongs to this browser. Keep a backup before clearing browser data or moving devices.</p><div class="toolbar-flex"><button class="btn" data-action="export-my-islands">${icon('download',16)}Export my islands</button><button class="btn" data-action="import-pack">${icon('upload',16)}Import island pack</button></div><p class="small muted">Island packs move islands between Renshuu Islands, KanaPanel and other apps. Importing adds or updates islands and never removes any.</p></section><div class="drawer-footer">Kana on the page. Standard Japanese only in the audio engine.</div></aside></div>`;}
+  function settingsDrawer(){
+    return `<div class="drawer-overlay" data-dismiss="true"><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="drawer-header"><h2 id="settings-title">Settings & voices</h2><button class="btn icon" data-action="close-overlay" aria-label="Close settings">${icon('close')}</button></div>
+      ${settingsContent()}
+    </aside></div>`;
+  }
+  function settingsContent(){
+    const p=S.settings.provider,voices=engine.voices().filter(v=>v.lang.startsWith('ja'));
+    return `<section class="settings-section"><h3>Japanese writing</h3>${kanji.preferences()}<p class="small muted">Learned kanji appear in study as you unlock them. Exams use the original writing.</p><button class="btn" data-action="kanji-open">Learn kanji</button></section><section class="settings-section"><h3>Reading comfort</h3>${[['spacing','Space between words'],['romaji','Show romaji'],['dark','Dark appearance'],['autoAudio','Play answers automatically']].map(([k,label])=>`<label class="toggle-row"><span>${label}</span><input class="toggle" type="checkbox" data-setting="${k}" ${S.settings[k]?'checked':''}></label>`).join('')}<label class="form-field"><span>Kana text size <b>${S.settings.fontSize}px</b></span><input type="range" min="30" max="68" step="2" data-setting="fontSize" value="${S.settings.fontSize}"></label></section><section class="settings-section"><h3>Your listening voice</h3><p class="muted small">Device voices need no key. Neural voices require your own provider connection.</p>${field('Voice provider',select('provider',[['browser','Device voice · no key'],['gemini','Gemini neural voice'],['aivis','AivisSpeech · local'],['voicevox','VOICEVOX · local'],['azure','Azure Speech'],['openai','OpenAI speech'],['eleven','ElevenLabs']]))}${providerFields(p,voices)}<div class="toolbar-flex"><button class="btn" data-action="test-voice">${icon('volume',16)}Try Japanese</button><button class="btn" data-action="test-english">${icon('volume',16)}Try English</button><button class="btn" data-action="stop-audio">${icon('stop',16)}Stop</button></div><p class="small muted">Live English uses an English voice from your device. Screen-off tracks use the connected provider for both languages.</p><p class="small muted">API keys stay in this open session and are sent only to the provider you choose. They are excluded from backups. Connected services may charge for use.</p><div id="settings-audio-status" class="small status-line" aria-live="polite"></div></section><section class="settings-section"><h3>AI island tools</h3><p class="muted small">Island generation, the Input lab and the Kana coach use Gemini, independently of your listening voice.</p>${p==='gemini'?'':inputField('Gemini API key','geminiKey',secrets.geminiKey||'','password','Your key')}<p class="connection-pill">${secrets.geminiKey?'Key entered · ready to try':'No key entered'}</p></section><section class="settings-section"><h3>Offline audio</h3><p class="small muted">Generated audio is cached on this device. Device speech uses installed voices and cannot be downloaded here.</p><p id="cache-summary" class="small">${ui.cacheCount===null?'Checking saved audio…':`${ui.cacheCount} saved clips · ${((ui.cacheBytes||0)/1024/1024).toFixed(1)} MB`}</p><div class="toolbar-flex"><button class="btn" data-action="precache" ${p==='browser'||ui.busy?'disabled':''}>${icon('download',16)}${ui.busy?'Saving audio…':'Save this island’s audio'}</button><button class="btn" data-action="clear-cache" ${ui.busy?'disabled':''}>Clear saved audio</button></div><div id="cache-progress" class="small muted" aria-live="polite"></div></section><section class="settings-section"><h3>Small sessions & screen</h3>${field('Daily goal',select('dailyGoal',[[2,'2 sentences'],[5,'5 sentences'],[10,'10 sentences']]))}<label class="toggle-row"><span>Keep screen on during practice</span><input class="toggle" type="checkbox" data-setting="keepScreenOn" ${S.settings.keepScreenOn?'checked':''}></label><p class="small muted">This prevents automatic timeout while playback is active when supported. It cannot keep a manually locked screen awake.</p></section><section class="settings-section"><h3>Your data</h3><p data-save-status>${saveStatusText()}</p><button class="btn" data-action="tab" data-tab="progress">Open progress dashboard</button><div class="toolbar-flex"><button class="btn" data-action="export-json">${icon('download',16)}Export backup</button><button class="btn" data-action="import-json">${icon('upload',16)}Import backup</button></div><p class="small muted">Progress belongs to this browser. Keep a backup before clearing browser data or moving devices.</p><div class="toolbar-flex"><button class="btn" data-action="export-my-islands">${icon('download',16)}Export my islands</button><button class="btn" data-action="import-pack">${icon('upload',16)}Import island pack</button></div><p class="small muted">Island packs move islands between Renshuu Islands, KanaPanel and other apps. Importing adds or updates islands and never removes any.</p></section>`;
+  }
   function providerFields(p,voices){if(p==='browser')return `<label class="form-field"><span>Japanese voice</span><select data-setting="browserVoiceURI"><option value="">Automatic · best available</option>${voices.map((v,i)=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===S.settings.browserVoiceURI?'selected':''}>Japanese voice ${i+1}${v.localService?' · on device':' · online'}</option>`).join('')}</select></label>${!voices.length?'<p class="small muted">No Japanese device voice detected yet. Your browser may load voices when you press Play. If none are available, choose a connected provider.</p>':''}`;if(p==='gemini')return inputField('Gemini API key','geminiKey',secrets.geminiKey||'','password')+field('Voice',select('geminiVoice',['Kore','Aoede','Puck','Charon','Fenrir','Leda','Orus','Zephyr']));if(p==='aivis'||p==='voicevox')return inputField('Local server URL',p+'Url',S.settings[p+'Url'])+inputField('Speaker ID',p+'Speaker',S.settings[p+'Speaker'])+`<button class="btn" data-action="load-speakers">Load available speakers</button>${ui.localSpeakers.length?`<label class="form-field"><span>Available speaker styles</span><select data-setting="${p}Speaker"><option value="">Choose a speaker</option>${ui.localSpeakers.map((s,i)=>`<option value="${esc(s.id)}" ${String(s.id)===String(S.settings[p+'Speaker'])?'selected':''}>Speaker ${i+1} · ID ${esc(s.id)}</option>`).join('')}</select></label>`:''}<p class="small muted">Your local server must allow requests from this app. Embedded previews may block local network connections.</p>`;if(p==='azure')return inputField('Azure Speech key','azureKey',secrets.azureKey||'','password')+inputField('Azure region','azureRegion',S.settings.azureRegion)+field('Voice',select('azureVoice',[['ja-JP-NanamiNeural','Nanami'],['ja-JP-KeitaNeural','Keita']]));if(p==='openai')return inputField('OpenAI API key','openaiKey',secrets.openaiKey||'','password')+field('Voice',select('openaiVoice',['coral','nova','alloy','ash','sage','shimmer']))+'<p class="small muted">This is an AI-generated voice.</p>';return inputField('ElevenLabs API key','elevenKey',secrets.elevenKey||'','password')+inputField('Native Japanese voice ID','elevenVoiceId',S.settings.elevenVoiceId);}
   function modalView(){if(ui.modal==='builder')return RIBuilder.modal({esc,icon,level:S.course.level,seed:ui.builderSeed});const manual=ui.modal==='manual';return `<div class="modal-overlay" data-dismiss="true"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="section-heading"><h2 id="modal-title">${manual?'A sentence you will actually use.':'Make an island of your own.'}</h2><button class="btn icon" data-action="close-overlay" aria-label="Close dialog" ${ui.busy?'disabled':''}>${icon('close')}</button></div>${manual?`<p class="muted">Add to ${esc(island().name)}. Keep visible Japanese in hiragana or katakana.</p><form id="manual-form"><label class="form-field"><span>English meaning</span><input id="manual-english" required maxlength="300" placeholder="I work from home."></label><label class="form-field"><span>Japanese in kana · separate words with spaces</span><textarea id="manual-kana" required rows="3" placeholder="いえ で はたらいて います" data-kana-input></textarea></label><label class="form-field"><span>Romaji · optional</span><input id="manual-romaji" maxlength="500" placeholder="ie de hataraite imasu"></label><label class="form-field"><span>A note to remember · optional</span><input id="manual-note" maxlength="400" placeholder="で marks where an action happens."></label><button class="btn primary" type="submit">${icon('plus',17)}Add sentence</button><p class="small muted">Your new sentence appears in Study and Recall. You can practise it immediately.</p></form>`:`<p class="muted">Describe a topic, a situation, or paste the English sentences you wish you could say.</p><form id="generate-form"><label class="form-field"><span>What would you like to talk about?</span><textarea id="generate-topic" required rows="5" maxlength="4000" placeholder="Ordering breakfast at a small café, asking about the menu, and paying by card…"></textarea></label><div class="prompt-chips">${['A weekend in Tokyo','Working from a café','Making plans with friends'].map(t=>`<button type="button" class="word-chip" data-action="topic-example" data-topic="${t}">${t}</button>`).join('')}</div><label class="form-field"><span>Challenge level</span><select id="generate-level"><option value="N5" ${S.course.level==='N5'?'selected':''}>N5 · supported everyday sentences</option><option value="N4" ${S.course.level==='N4'?'selected':''}>N4 · connect ideas and add detail</option><option value="N3" ${S.course.level==='N3'?'selected':''}>N3 · connected stories</option><option value="N2" ${S.course.level==='N2'?'selected':''}>N2 · opinions and inference</option></select></label><button class="btn primary" type="submit" ${ui.busy?'disabled':''}>${icon('sparkles',17)}${ui.busy?'Building your island…':'Generate my island'}</button><p class="small muted">Uses your Gemini connection. AI suggestions can make mistakes; review new sentences as you learn.</p></form>`}<div id="modal-error" class="form-error" role="status"></div></section></div>`;}
   let aiAbort=null, recordToken=0, recordPending=false, spokenTranscript='';
   function closeOverlay(){if(ui.busy&&aiAbort){aiAbort.abort();ui.busy=false;}ui.modal=null;ui.drawer=false;ui.popover=false;renderOverlay();}
-  async function showSettings(){stopRun();stopRecording();ui.drawer=true;ui.modal=null;ui.popover=false;if(S.tab==='walk')render();else renderOverlay();const stats=await engine.cacheStats();ui.cacheCount=stats.count;ui.cacheBytes=stats.bytes;const el=$('#cache-summary');if(el)el.textContent=stats.available?`${stats.count} saved clips · ${(stats.bytes/1024/1024).toFixed(1)} MB`:'Audio storage is unavailable in this preview.';}
+  async function showSettings(){
+    stopRun();
+    stopRecording();
+    ui.drawer=true;
+    ui.modal=null;
+    ui.popover=false;
+    if(!coursePage&&S.tab==='walk')render();
+    else renderOverlay();
+    await refreshCacheStats();
+  }
+  async function refreshCacheStats(){
+    try {
+      const stats=await engine.cacheStats();
+      ui.cacheCount=stats.count;
+      ui.cacheBytes=stats.bytes;
+      const summary=$('#cache-summary');
+      if(summary)summary.textContent=`${stats.count} saved clips · ${(stats.bytes/1024/1024).toFixed(1)} MB`;
+    } catch {
+      const summary=$('#cache-summary');
+      if(summary)summary.textContent='Saved audio details unavailable.';
+    }
+  }
+  function refreshSettings(){
+    if(ui.drawer)renderOverlay();
+    else if(coursePage==='settings')render();
+  }
   function stopRecording(){recordToken++;recordPending=false;try{recognition?.stop();}catch{}recognition=null;if(recorder&&recorder.state!=='inactive')try{recorder.stop();}catch{}if(recordStream){recordStream.getTracks().forEach(t=>t.stop());recordStream=null;}clearInterval(recordInterval);ui.recording=false;}
   async function record(kind='shadow'){if(ui.recording){stopRecording();render();return;}if(recordPending)return;stopRun();if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Recording is unavailable in this preview. Open the HTML in a browser with microphone support.');return;}recordPending=true;const token=++recordToken,forId=kind==='studio'?'studio':kind==='retell'?'retell-'+S.course.unit:current()?.id;if(!forId){recordPending=false;return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});if(token!==recordToken){stream.getTracks().forEach(t=>t.stop());return;}recordStream=stream;const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];recorder=rec;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());if(chunks.length){if(ui.recordUrl)URL.revokeObjectURL(ui.recordUrl);ui.recordUrl=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||'audio/webm'}));ui.recordFor=forId;}if(recorder===rec){recorder=null;ui.recording=false;clearInterval(recordInterval);render();}};rec.onerror=()=>{stopRecording();toast('The microphone could not finish the recording. Try again.');render();};ui.recording=true;ui.recordKind=kind;ui.recordTime=0;recordSeconds=0;rec.start();recordPending=false;render();if(kind==='studio')startTranscription();recordInterval=setInterval(()=>{ui.recordTime=++recordSeconds;const t=$('#record-timer');if(t)t.textContent=`${String(Math.floor(recordSeconds/60)).padStart(2,'0')}:${String(recordSeconds%60).padStart(2,'0')}`;const b=document.querySelector('[data-action="record"]');if(b&&ui.recording)b.innerHTML=icon('stop',17)+'Stop · '+recordSeconds+'s';if(recordSeconds>=60)stopRecording();},1000);}catch(e){recordPending=false;if(token!==recordToken)return;toast(e.name==='NotAllowedError'?'Microphone access was not granted. You can still listen and practise without recording.':'The microphone is unavailable. Check your browser permissions.');}}
   function startTranscription(){const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech){const el=$('#studio-status');if(el)el.textContent='Your browser can record audio but cannot transcribe here. Type a kana transcript to get feedback.';return;}try{recognition=new Speech();recognition.lang='ja-JP';recognition.continuous=true;recognition.interimResults=false;spokenTranscript='';recognition.onresult=e=>{const text=Array.from(e.results).filter(r=>r.isFinal).map(r=>r[0].transcript).join(' ');spokenTranscript=text;ui.coachText=HAN.test(text)?'[Spoken transcript captured]':text;const el=$('#coach-text');if(el)el.value=ui.coachText;const st=$('#studio-status');if(st)st.textContent=HAN.test(text)?'Your spoken transcript is captured. Original text stays hidden until the coach returns kana.':'Your words have been captured.';};recognition.onerror=e=>{const st=$('#studio-status');if(st)st.textContent=e.error==='not-allowed'?'Speech recognition is blocked here. You can still type in kana.':'Transcription paused. Your voice recording can still be played back.';};recognition.start();}catch{const el=$('#studio-status');if(el)el.textContent='Transcription is unavailable here. Type your words in kana for feedback.';}}
@@ -5348,6 +6271,15 @@ window.RIWalk = (() => {
   function importJSON(){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{const file=input.files[0];if(!file)return;if(file.size>24*1024*1024){toast('That backup is too large. Choose a file smaller than 8 MB.');return;}try{const raw=JSON.parse((await file.text()).replace(/^\uFEFF/,'')),next=normaliseBackup(raw);stopRun();stopRecording();const existing=recoveryRaw!==null?recoveryRaw:JSON.stringify({...S,version:1});try{localStorage.setItem(KEY+'-before-import',existing);}catch{}recoveryRaw=null;forgetTrack();trail=null;ui.walkUndo=null;S=next;ui.kanjiPage=null;ui.kanjiFrom=null;if(S.tab==='kanji')kanji.startPage();course.clearQuizUI();ui.index=0;ui.stage=S.settings.listeningStage;ui.recallQueue=[];ui.recallAt=0;ui.practice=null;ui.drawer=false;ui.modal=null;ui.popover=false;restoreCheckpoint();save();render();toast(storageOK?'Backup restored and saved on this device.':'Backup restored for this session. Saving is unavailable; keep your backup file.');}catch(e){toast(e.message||'This file could not be imported. Your current progress is unchanged.');}};input.click();}
   async function preCache(){if(ui.busy)return;stopRun();ui.busy=true;const ctrl=new AbortController();aiAbort=ctrl;const b=document.querySelector('[data-action="precache"]');if(b){b.disabled=true;b.textContent='Saving audio…';}try{const result=await engine.preCache(deck(),(done,total)=>{const el=$('#cache-progress');if(el)el.textContent=`Saved ${done} of ${total} sentences`;},ctrl.signal);if(result.completed)toast('This island’s audio is saved for offline replay.');const stats=await engine.cacheStats();ui.cacheCount=stats.count;ui.cacheBytes=stats.bytes;const el=$('#cache-summary');if(el)el.textContent=`${stats.count} saved clips · ${(stats.bytes/1024/1024).toFixed(1)} MB`;}catch(e){if(!ctrl.signal.aborted)toast(e.message||'Audio could not be saved.');}finally{ui.busy=false;if(aiAbort===ctrl)aiAbort=null;if(b){b.disabled=false;b.innerHTML=icon('download',16)+'Save this island’s audio';}}}
   async function clickAction(e){const button=e.target.closest('[data-action]');if(!button||button.disabled)return;const action=button.dataset.action,idx=Number(button.dataset.index),id=button.dataset.id;
+    if(action==='show-library')return showLibrary();
+    if(action==='nav-course')return setCoursePage(button.dataset.page);
+    if(action==='start-due-review'){
+      coursePage=null;
+      return courseStudy('review',course.reviewIds().slice(0,5));
+    }
+    if(action==='tab'||action==='hub'||action.startsWith('course-')||action.startsWith('kanji-')||action.startsWith('wordlist-')||action.startsWith('walk-')){
+      coursePage=null;
+    }
     if(action.startsWith('kanji-')){
       if(S.tab==='walk'&&action==='kanji-sentence'&&trail?.ids[ui.walkVisible]?.id===id&&S.walk.id!==id){walkPoint(ui.walkVisible);save();}
       return kanji.handle(action.slice(6),id);
@@ -5485,13 +6417,25 @@ window.RIWalk = (() => {
       break;
     }
     case 'stop-audio':stopRun();aiAbort?.abort();if($('#settings-audio-status'))$('#settings-audio-status').textContent='Playback stopped.';break;
-    case 'load-speakers':try{ui.localSpeakers=await engine.localSpeakers(S.settings.provider);renderOverlay();toast(`Found ${ui.localSpeakers.length} speaker styles.`);}catch(e){toast(e.message);}break;
+    case 'load-speakers':try{ui.localSpeakers=await engine.localSpeakers(S.settings.provider);refreshSettings();toast(`Found ${ui.localSpeakers.length} speaker styles.`);}catch(e){toast(e.message);}break;
     case 'precache':await preCache();break;
-    case 'clear-cache':try{await engine.clearCache();ui.cacheCount=0;ui.cacheBytes=0;renderOverlay();toast('Saved audio cleared. Your learning progress is unchanged.');}catch(e){toast(e.message);}break;
+    case 'clear-cache':try{await engine.clearCache();ui.cacheCount=0;ui.cacheBytes=0;refreshSettings();toast('Saved audio cleared. Your learning progress is unchanged.');}catch(e){toast(e.message);}break;
   }}
-  document.addEventListener('click',e=>{if(e.target.matches('[data-dismiss="true"]')){closeOverlay();return;}clickAction(e).catch(err=>toast(err.message||'Something could not finish. Please try again.'));});
-  document.addEventListener('change',e=>{
+  document.addEventListener('click',e=>{if(!courseVisible||(!app.contains(e.target)&&!overlay.contains(e.target)))return;if(e.target.matches('[data-dismiss="true"]')){closeOverlay();return;}clickAction(e).catch(err=>toast(err.message||'Something could not finish. Please try again.'));});
+  document.addEventListener('change',e=>{if(!courseVisible)return;
     const el=e.target;
+    if(el.dataset.playerSeek!==undefined){
+      const lines=trail?.meta.get(el.dataset.island)?.lines;
+      if(!lines)return;
+      const queued=new Set(trail.ids);
+      const line=Number(el.value);
+      const seek=lines.slice(line).find(item=>queued.has(item))
+        ||lines.slice(0,line).findLast(item=>queued.has(item));
+      if(!seek)return;
+      const action=walkAction('seek',trail.ids.indexOf(seek));
+      app.querySelector('[data-player-seek]')?.focus({preventScroll:true});
+      return action;
+    }
     if(el.dataset.playerOption)return walkAction(el.dataset.playerOption,el.value);
     if(el.dataset.walkCount)return walkAction('count',el.value);
     if(el.dataset.walk)return walkAction(el.dataset.walk);
@@ -5511,18 +6455,24 @@ window.RIWalk = (() => {
       save();
       if(k==='practiceRound'){startPractice();return;}
       render();syncWakeLock();
-      if(ui.drawer){const drawer=$('.drawer');if(drawer)drawer.scrollTop=scroll;document.querySelector(`[data-setting="${oldFocus}"]`)?.focus({preventScroll:true});}
+      if(ui.drawer||coursePage==='settings'){const drawer=$('.drawer');if(drawer)drawer.scrollTop=scroll;document.querySelector(`[data-setting="${oldFocus}"]`)?.focus({preventScroll:true});}
     }
     if(el.dataset.preference){const k=el.dataset.preference;if(k.endsWith('Key'))secrets[k]=el.value.trim();else{S.settings[k]=el.value.trim();save();}}
   });
-  document.addEventListener('input',e=>{const el=e.target;
+  document.addEventListener('input',e=>{if(!courseVisible)return;const el=e.target;
+    if(el.dataset.playerSeek!==undefined){
+      const number=Number(el.value)+1;
+      el.closest('label').querySelector('output').textContent=number;
+      el.setAttribute('aria-valuetext',`Line ${number} of ${Number(el.max)+1}`);
+      return;
+    }
     if(el.id==='words-query'){dictionary.update('query',el.value);return;}
     if(el.id==='kanji-query'){kanji.update('query',el.value);return;}
     if(el.id==='quick-islands'){const box=$('#quick-results');if(box)box.innerHTML=pickerResults(el.value);return;}
     if(el.id==='atlas-query'){course.atlas.update('query',el.value);return;}
     if(el.id==='lex-query'){ui.lexQuery=el.value;ui.lexPage=0;const results=$('#lex-results');if(results)results.innerHTML=course.atlas.words();return;}
     if(['island-name','island-source'].includes(el.id))return;if(el.id==='transcript-input'){transcriptBuffer=el.value;el.value='';render();return;}if(el.tagName==='INPUT'||el.tagName==='TEXTAREA'){if(el.type!=='password'&&HAN.test(el.value)){el.value=el.value.replace(/\p{Script=Han}/gu,'');toast('Kana only on the page. Use the Input lab to paste an original Japanese transcript.');}}if(el.id==='island-search'){ui.search=el.value;const target=$('#island-results');if(target)target.innerHTML=hubResults();}if(el.id==='coach-text'){ui.coachText=el.value;if(ui.coachText!=='[Spoken transcript captured]')spokenTranscript='';}if(el.dataset.preference){const k=el.dataset.preference;if(k.endsWith('Key'))secrets[k]=el.value.trim();if(k==='geminiKey')RI_AI.setGeminiKeyForSession(el.value);}if(el.dataset.setting==='fontSize'){S.settings.fontSize=Number(el.value);document.documentElement.style.setProperty('--kana-size',el.value+'px');}});
-  document.addEventListener('paste',e=>{
+  document.addEventListener('paste',e=>{if(!courseVisible)return;
     if(['island-name','island-source'].includes(e.target.id)&&HAN.test(e.clipboardData?.getData('text/plain')||'')){
       e.preventDefault();$('#modal-error').textContent='Paste Japanese in hiragana or katakana. The original text is unchanged.';return;
     }if(e.target.id==='transcript-input'){e.preventDefault();const text=e.clipboardData?.getData('text/plain')||'';if(text.length>50000){toast('Use a transcript of 50,000 characters or fewer.');return;}transcriptBuffer=text;render();}});
@@ -5543,7 +6493,7 @@ window.RIWalk = (() => {
       return;
     }
     if(e.target.id==='manual-form'){e.preventDefault();try{addManual($('#manual-english').value,$('#manual-kana').value,$('#manual-romaji').value,$('#manual-note').value);ui.modal=null;ui.practice=null;ui.recallQueue=[];render();toast('Your sentence is ready to practise.');}catch(error){$('#modal-error').textContent=error.message;}}if(e.target.id==='generate-form'){e.preventDefault();const topic=$('#generate-topic').value.trim();if(topic)withAI((settings,signal)=>RI_AI.generateIsland(topic+'\nTarget level: '+($('#generate-level')?.value||'N4')+'. Use meaningful, related sentences about this topic. Include connected thoughts and useful details rather than only basic introductions.',settings,signal),addGenerated);}});
-  document.addEventListener('keydown',e=>{const target=e.target,isInput=target.matches('input,textarea,select,[contenteditable="true"]');if((ui.modal||ui.drawer||ui.popover)&&e.key==='Tab'){const focusable=[...overlay.querySelectorAll('button:not(:disabled),input,select,textarea,a[href]')];if(focusable.length){const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&target===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&target===last){e.preventDefault();first.focus();}}return;}if(e.key==='Escape'){stopRun();stopRecording();if(ui.modal||ui.drawer||ui.popover)closeOverlay();else if(ui.focus){ui.focus=false;render();}else if(S.tab==='walk')render();return;}if(isInput||ui.modal||ui.drawer||ui.popover||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const key=e.key.toLowerCase();if(S.tab==='walk'&&key!=='f'){
+  document.addEventListener('keydown',e=>{if(!courseVisible)return;const target=e.target,isInput=target.matches('input,textarea,select,[contenteditable="true"]');if((ui.modal||ui.drawer||ui.popover)&&e.key==='Tab'){const focusable=[...overlay.querySelectorAll('button:not(:disabled),input,select,textarea,a[href]')];if(focusable.length){const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&target===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&target===last){e.preventDefault();first.focus();}}return;}if(e.key==='Escape'){stopRun();stopRecording();if(ui.modal||ui.drawer||ui.popover)closeOverlay();else if(ui.focus){ui.focus=false;render();}else if(S.tab==='walk')render();return;}if(isInput||ui.modal||ui.drawer||ui.popover||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const key=e.key.toLowerCase();if(S.tab==='walk'&&key!=='f'){
       if(e.code==='Space'&&!target.closest('button')){e.preventDefault();walkAction('toggle');}
       if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();walkAction('move',e.key==='ArrowLeft'?'prev':'next');}
       if(key==='r'&&trail?.ids[trail.at]){e.preventDefault();single(trail.ids[trail.at].ttsText);render();}
@@ -5569,15 +6519,31 @@ window.RIWalk = (() => {
     if(window.location?.hash==='#walk'){
       S.tab='walk';trail=null;try{window.history?.replaceState(null,'',window.location.pathname+window.location.search);}catch{}return;
     }
-    if(!['#course','#islands'].includes(window.location?.hash))return;
+    if(!['#course','#islands'].includes(window.location?.hash))return false;
     if(window.location.hash==='#islands')S.course.view='map';
     S.tab='course';
     if(S.course.view==='lesson'&&S.course.unit!==S.activeIslandId)S.course.view='map';
     try{window.history?.replaceState(null,'',window.location.pathname+window.location.search);}catch{}
   }
   if(!storedRaw&&window.location)S.tab='course';
-  courseLink();
-  window.addEventListener('hashchange',()=>{if(['#course','#islands','#walk','#exams','#kanji'].includes(window.location?.hash)){courseLink();setTab(S.tab);}});
+  function revealCourse(){
+    courseVisible=true;
+    app.hidden=overlay.hidden=false;
+    const library=$('#library');
+    if(library){library.hidden=true;library.inert=true;}
+    document.body.dataset.riView='course';
+    document.documentElement.dir='ltr';
+    document.documentElement.lang='en';
+    coursePage=null;
+  }
+  if(courseLink()!==false)revealCourse();
+  window.addEventListener('hashchange',()=>{
+    if(courseLink()!==false){
+      revealCourse();
+      render();
+      focusCourse();
+    }
+  });
   persistenceReady=true;restoreCheckpoint();if(S.tab==='kanji')kanji.startPage();if(S.tab==='walk'){S.settings.deckFocus='learning';S.settings.levelFilter='all';}render();save();if(recoveryRaw!==null)toast('Your previous save needs recovery and has been preserved. Open Progress to download it.');
   // Expose read-only diagnostics for the app's own accessibility and flow checks.
   window.RenshuuIslands={getSnapshot:()=>structuredClone({...S,settings:{...S.settings},runtime:{tab:S.tab,index:ui.index,practice:ui.practice,recallQueue:ui.recallQueue,recallAt:ui.recallAt,grades:ui.grades,recording:ui.recording}}),stop:()=>{stopRun();stopRecording();}};
@@ -5586,7 +6552,40 @@ window.RIWalk = (() => {
 ;
 };
 ;
-(()=>{const locales={"en":{"tag":"en","learn":"Learning language","mean":"Meanings","create":"Create","title":"Island name","lines":"Text → meaning","save":"Save","load":"Import","export":"Export","courses":"Find courses","empty":"No course found","download":"Download","delete":"Delete course","cancel":"Cancel","listen":"Listen","pause":"Pause","resume":"Resume","next":"Next","review":"Review","show":"Reveal","known":"Remembered","reading":"Reading","latin":"Latin","highlight":"Highlight","missing":"No translation","voice":"Local voice unavailable","error":"Action failed","original":"Original","close":"Close","display":"Text options","japan":"Japanese · JLPT and kanji","line":"Line","word":"Word","sentence":"Sentence","backup":"Library backup","again":"Again","spacing":"Word spacing","markers":"Word boundaries","ruby":"Above the text"},"fr":{"tag":"fr","learn":"Langue étudiée","mean":"Traductions","create":"Créer","title":"Nom de l’île","lines":"Texte → traduction","save":"Enregistrer","load":"Importer","export":"Exporter","courses":"Chercher des cours","empty":"Aucun cours disponible","download":"Télécharger","delete":"Supprimer le cours","cancel":"Annuler","listen":"Écouter","pause":"Pause","resume":"Reprendre","next":"Suivant","review":"Réviser","show":"Afficher","known":"Mémorisé","reading":"Lecture","latin":"Latin","highlight":"Surligner","missing":"Traduction indisponible","voice":"Voix locale indisponible","error":"Action impossible","original":"Original","close":"Fermer","display":"Affichage","japan":"Japonais · JLPT et kanji","line":"Ligne","word":"Mot","sentence":"Phrase","backup":"Sauvegarde de la bibliothèque","again":"À revoir","spacing":"Espacement des mots","markers":"Limites des mots","ruby":"Au-dessus du texte"},"zh":{"tag":"zh","learn":"学习语言","mean":"释义","create":"创建","title":"岛屿名称","lines":"原文 → 释义","save":"保存","load":"导入","export":"导出","courses":"查找课程","empty":"没有课程","download":"下载","delete":"删除课程","cancel":"取消","listen":"听读","pause":"暂停","resume":"继续","next":"下一条","review":"复习","show":"显示","known":"已记住","reading":"读音","latin":"拉丁字母","highlight":"高亮","missing":"暂无翻译","voice":"无本地语音","error":"操作失败","original":"原文","close":"关闭","display":"文字设置","japan":"日语 · JLPT 和汉字","line":"行","word":"词","sentence":"句子","backup":"备份资料库","again":"再来一次","spacing":"词间距","markers":"词边界","ruby":"上方注音"},"hi":{"tag":"hi","learn":"अध्ययन भाषा","mean":"अर्थ","create":"बनाएँ","title":"द्वीप का नाम","lines":"पाठ → अर्थ","save":"सहेजें","load":"आयात","export":"निर्यात","courses":"पाठ्यक्रम खोजें","empty":"कोई पाठ्यक्रम नहीं","download":"डाउनलोड","delete":"पाठ्यक्रम हटाएँ","cancel":"रद्द करें","listen":"सुनें","pause":"रोकें","resume":"जारी रखें","next":"अगला","review":"दोहराएँ","show":"दिखाएँ","known":"याद है","reading":"उच्चारण","latin":"लैटिन","highlight":"हाइलाइट","missing":"अनुवाद नहीं है","voice":"स्थानीय आवाज़ उपलब्ध नहीं","error":"कार्य विफल","original":"मूल","close":"बंद करें","display":"पाठ विकल्प","japan":"जापानी · JLPT और कांजी","line":"पंक्ति","word":"शब्द","sentence":"वाक्य","backup":"संग्रह बैकअप","again":"फिर से","spacing":"शब्दों की दूरी","markers":"शब्द सीमाएँ","ruby":"पाठ के ऊपर"},"es":{"tag":"es","learn":"Idioma de estudio","mean":"Significados","create":"Crear","title":"Nombre de la isla","lines":"Texto → significado","save":"Guardar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sin cursos","download":"Descargar","delete":"Eliminar curso","cancel":"Cancelar","listen":"Escuchar","pause":"Pausa","resume":"Continuar","next":"Siguiente","review":"Repasar","show":"Mostrar","known":"Lo sabía","reading":"Lectura","latin":"Latino","highlight":"Resaltar","missing":"Sin traducción","voice":"Voz local no disponible","error":"Error","original":"Original","close":"Cerrar","display":"Opciones de texto","japan":"Japonés · JLPT y kanji","line":"Línea","word":"Palabra","sentence":"Frase","backup":"Copia de la biblioteca","again":"Otra vez","spacing":"Espacio entre palabras","markers":"Límites de palabras","ruby":"Encima del texto"},"ar":{"tag":"ar","learn":"لغة الدراسة","mean":"المعاني","create":"إنشاء","title":"اسم الجزيرة","lines":"النص ← المعنى","save":"حفظ","load":"استيراد","export":"تصدير","courses":"البحث عن دورات","empty":"لا توجد دورات","download":"تنزيل","delete":"حذف الدورة","cancel":"إلغاء","listen":"استماع","pause":"إيقاف مؤقت","resume":"متابعة","next":"التالي","review":"مراجعة","show":"إظهار","known":"تذكرت","reading":"القراءة","latin":"اللاتينية","highlight":"تمييز","missing":"لا توجد ترجمة","voice":"الصوت المحلي غير متاح","error":"تعذّر الإجراء","original":"الأصل","close":"إغلاق","display":"خيارات النص","japan":"اليابانية · JLPT وكانجي","line":"سطر","word":"كلمة","sentence":"جملة","backup":"نسخة المكتبة","again":"مرة أخرى","spacing":"تباعد الكلمات","markers":"حدود الكلمات","ruby":"فوق النص"},"bn":{"tag":"bn","learn":"শেখার ভাষা","mean":"অর্থ","create":"তৈরি করুন","title":"দ্বীপের নাম","lines":"পাঠ → অর্থ","save":"সংরক্ষণ","load":"আমদানি","export":"রপ্তানি","courses":"কোর্স খুঁজুন","empty":"কোর্স নেই","download":"ডাউনলোড","delete":"কোর্স মুছুন","cancel":"বাতিল","listen":"শুনুন","pause":"বিরতি","resume":"চালিয়ে যান","next":"পরবর্তী","review":"ঝালাই","show":"দেখান","known":"মনে আছে","reading":"উচ্চারণ","latin":"লাতিন","highlight":"হাইলাইট","missing":"অনুবাদ নেই","voice":"স্থানীয় কণ্ঠ নেই","error":"ব্যর্থ হয়েছে","original":"মূল","close":"বন্ধ করুন","display":"পাঠের বিকল্প","japan":"জাপানি · JLPT ও কাঞ্জি","line":"লাইন","word":"শব্দ","sentence":"বাক্য","backup":"গ্রন্থাগারের ব্যাকআপ","again":"আবার","spacing":"শব্দের ফাঁক","markers":"শব্দের সীমানা","ruby":"পাঠের উপরে"},"pt":{"tag":"pt","learn":"Idioma de estudo","mean":"Significados","create":"Criar","title":"Nome da ilha","lines":"Texto → significado","save":"Salvar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sem cursos","download":"Baixar","delete":"Excluir curso","cancel":"Cancelar","listen":"Ouvir","pause":"Pausar","resume":"Continuar","next":"Próximo","review":"Revisar","show":"Mostrar","known":"Lembrei","reading":"Leitura","latin":"Latim","highlight":"Destacar","missing":"Sem tradução","voice":"Voz local indisponível","error":"Falha","original":"Original","close":"Fechar","display":"Opções de texto","japan":"Japonês · JLPT e kanji","line":"Linha","word":"Palavra","sentence":"Frase","backup":"Backup da biblioteca","again":"De novo","spacing":"Espaço entre palavras","markers":"Limites das palavras","ruby":"Acima do texto"},"id":{"tag":"id","learn":"Bahasa yang dipelajari","mean":"Arti","create":"Buat","title":"Nama pulau","lines":"Teks → arti","save":"Simpan","load":"Impor","export":"Ekspor","courses":"Cari kursus","empty":"Tidak ada kursus","download":"Unduh","delete":"Hapus kursus","cancel":"Batal","listen":"Dengarkan","pause":"Jeda","resume":"Lanjutkan","next":"Berikutnya","review":"Ulangi","show":"Tampilkan","known":"Ingat","reading":"Bacaan","latin":"Latin","highlight":"Sorot","missing":"Tidak ada terjemahan","voice":"Suara lokal tidak tersedia","error":"Gagal","original":"Asli","close":"Tutup","display":"Opsi teks","japan":"Bahasa Jepang · JLPT dan kanji","line":"Baris","word":"Kata","sentence":"Kalimat","backup":"Cadangan pustaka","again":"Ulangi lagi","spacing":"Jarak kata","markers":"Batas kata","ruby":"Di atas teks"},"ur":{"tag":"ur","learn":"مطالعے کی زبان","mean":"معانی","create":"بنائیں","title":"جزیرے کا نام","lines":"متن ← معنی","save":"محفوظ کریں","load":"درآمد","export":"برآمد","courses":"کورس تلاش کریں","empty":"کوئی کورس نہیں","download":"ڈاؤن لوڈ","delete":"کورس حذف کریں","cancel":"منسوخ","listen":"سنیں","pause":"وقفہ","resume":"جاری رکھیں","next":"اگلا","review":"دہرائیں","show":"دکھائیں","known":"یاد ہے","reading":"تلفظ","latin":"لاطینی","highlight":"نمایاں کریں","missing":"ترجمہ نہیں","voice":"مقامی آواز دستیاب نہیں","error":"ناکام","original":"اصل","close":"بند کریں","display":"متن کے اختیارات","japan":"جاپانی · JLPT اور کانجی","line":"سطر","word":"لفظ","sentence":"جملہ","backup":"لائبریری کا بیک اپ","again":"دوبارہ","spacing":"الفاظ کا فاصلہ","markers":"الفاظ کی حد","ruby":"متن کے اوپر"},"ja":{"tag":"ja","learn":"学習言語","mean":"意味","create":"作成","title":"島の名前","lines":"原文 → 意味","save":"保存","load":"読み込む","export":"書き出す","courses":"コースを探す","empty":"コースなし","download":"ダウンロード","delete":"コースを削除","cancel":"キャンセル","listen":"聞く","pause":"一時停止","resume":"再開","next":"次へ","review":"復習","show":"表示","known":"覚えた","reading":"読み方","latin":"ローマ字","highlight":"強調表示","missing":"翻訳なし","voice":"端末の音声なし","error":"操作に失敗しました","original":"原文","close":"閉じる","display":"文字設定","japan":"日本語 · JLPTと漢字","line":"行","word":"単語","sentence":"文","backup":"ライブラリのバックアップ","again":"もう一度","spacing":"単語の間隔","markers":"単語の区切り","ruby":"振り仮名"},"de":{"tag":"de","learn":"Lernsprache","mean":"Bedeutungen","create":"Erstellen","title":"Inselname","lines":"Text → Bedeutung","save":"Speichern","load":"Importieren","export":"Exportieren","courses":"Kurse suchen","empty":"Keine Kurse","download":"Herunterladen","delete":"Kurs löschen","cancel":"Abbrechen","listen":"Anhören","pause":"Pause","resume":"Fortsetzen","next":"Weiter","review":"Wiederholen","show":"Anzeigen","known":"Gewusst","reading":"Lesung","latin":"Lateinisch","highlight":"Hervorheben","missing":"Keine Übersetzung","voice":"Lokale Stimme fehlt","error":"Fehlgeschlagen","original":"Original","close":"Schließen","display":"Textoptionen","japan":"Japanisch · JLPT und Kanji","line":"Zeile","word":"Wort","sentence":"Satz","backup":"Bibliothek sichern","again":"Noch einmal","spacing":"Wortabstand","markers":"Wortgrenzen","ruby":"Über dem Text"},"ko":{"tag":"ko","learn":"학습 언어","mean":"뜻","create":"만들기","title":"섬 이름","lines":"본문 → 뜻","save":"저장","load":"가져오기","export":"내보내기","courses":"강좌 찾기","empty":"강좌 없음","download":"다운로드","delete":"강좌 삭제","cancel":"취소","listen":"듣기","pause":"일시 정지","resume":"계속","next":"다음","review":"복습","show":"보기","known":"기억함","reading":"읽기","latin":"로마자","highlight":"강조","missing":"번역 없음","voice":"기기 음성 없음","error":"실패","original":"원문","close":"닫기","display":"텍스트 설정","japan":"일본어 · JLPT 및 한자","line":"줄","word":"단어","sentence":"문장","backup":"보관함 백업","again":"다시","spacing":"단어 간격","markers":"단어 경계","ruby":"본문 위"},"it":{"tag":"it","learn":"Lingua di studio","mean":"Significati","create":"Crea","title":"Nome dell’isola","lines":"Testo → significato","save":"Salva","load":"Importa","export":"Esporta","courses":"Cerca corsi","empty":"Nessun corso","download":"Scarica","delete":"Elimina corso","cancel":"Annulla","listen":"Ascolta","pause":"Pausa","resume":"Riprendi","next":"Avanti","review":"Ripassa","show":"Mostra","known":"Ricordato","reading":"Lettura","latin":"Latino","highlight":"Evidenzia","missing":"Nessuna traduzione","voice":"Voce locale non disponibile","error":"Errore","original":"Originale","close":"Chiudi","display":"Opzioni di testo","japan":"Giapponese · JLPT e kanji","line":"Riga","word":"Parola","sentence":"Frase","backup":"Backup della raccolta","again":"Di nuovo","spacing":"Spazio tra parole","markers":"Confini delle parole","ruby":"Sopra il testo"},"th":{"tag":"th","learn":"ภาษาที่เรียน","mean":"ความหมาย","create":"สร้าง","title":"ชื่อเกาะ","lines":"ข้อความ → ความหมาย","save":"บันทึก","load":"นำเข้า","export":"ส่งออก","courses":"ค้นหาหลักสูตร","empty":"ไม่มีหลักสูตร","download":"ดาวน์โหลด","delete":"ลบหลักสูตร","cancel":"ยกเลิก","listen":"ฟัง","pause":"หยุดชั่วคราว","resume":"เล่นต่อ","next":"ถัดไป","review":"ทบทวน","show":"แสดง","known":"จำได้","reading":"คำอ่าน","latin":"อักษรละติน","highlight":"เน้น","missing":"ไม่มีคำแปล","voice":"ไม่มีเสียงในเครื่อง","error":"ไม่สำเร็จ","original":"ต้นฉบับ","close":"ปิด","display":"ตัวเลือกข้อความ","japan":"ภาษาญี่ปุ่น · JLPT และคันจิ","line":"บรรทัด","word":"คำ","sentence":"ประโยค","backup":"สำรองคลัง","again":"อีกครั้ง","spacing":"ระยะห่างคำ","markers":"ขอบเขตคำ","ruby":"เหนือข้อความ"},"ru":{"tag":"ru","learn":"Язык изучения","mean":"Значения","create":"Создать","title":"Название острова","lines":"Текст → значение","save":"Сохранить","load":"Импорт","export":"Экспорт","courses":"Найти курсы","empty":"Нет курсов","download":"Скачать","delete":"Удалить курс","cancel":"Отмена","listen":"Слушать","pause":"Пауза","resume":"Продолжить","next":"Далее","review":"Повторить","show":"Показать","known":"Помню","reading":"Чтение","latin":"Латиница","highlight":"Выделить","missing":"Нет перевода","voice":"Нет локального голоса","error":"Ошибка","original":"Оригинал","close":"Закрыть","display":"Настройки текста","japan":"Японский · JLPT и кандзи","line":"Строка","word":"Слово","sentence":"Предложение","backup":"Копия библиотеки","again":"Ещё раз","spacing":"Интервал между словами","markers":"Границы слов","ruby":"Над текстом"},"tr":{"tag":"tr","learn":"Öğrenilen dil","mean":"Anlamlar","create":"Oluştur","title":"Ada adı","lines":"Metin → anlam","save":"Kaydet","load":"İçe aktar","export":"Dışa aktar","courses":"Kurs ara","empty":"Kurs yok","download":"İndir","delete":"Kursu sil","cancel":"İptal","listen":"Dinle","pause":"Duraklat","resume":"Devam","next":"Sonraki","review":"Tekrarla","show":"Göster","known":"Hatırladım","reading":"Okunuş","latin":"Latin","highlight":"Vurgula","missing":"Çeviri yok","voice":"Yerel ses yok","error":"Başarısız","original":"Özgün","close":"Kapat","display":"Metin seçenekleri","japan":"Japonca · JLPT ve kanji","line":"Satır","word":"Kelime","sentence":"Cümle","backup":"Kitaplık yedeği","again":"Tekrar","spacing":"Sözcük aralığı","markers":"Sözcük sınırları","ruby":"Metnin üstünde"},"vi":{"tag":"vi","learn":"Ngôn ngữ học","mean":"Nghĩa","create":"Tạo","title":"Tên đảo","lines":"Văn bản → nghĩa","save":"Lưu","load":"Nhập","export":"Xuất","courses":"Tìm khóa học","empty":"Không có khóa học","download":"Tải về","delete":"Xóa khóa học","cancel":"Hủy","listen":"Nghe","pause":"Tạm dừng","resume":"Tiếp tục","next":"Tiếp","review":"Ôn tập","show":"Hiện","known":"Đã nhớ","reading":"Cách đọc","latin":"Chữ Latinh","highlight":"Tô sáng","missing":"Không có bản dịch","voice":"Không có giọng đọc cục bộ","error":"Thất bại","original":"Bản gốc","close":"Đóng","display":"Tùy chọn văn bản","japan":"Tiếng Nhật · JLPT và kanji","line":"Dòng","word":"Từ","sentence":"Câu","backup":"Sao lưu thư viện","again":"Lại lần nữa","spacing":"Khoảng cách từ","markers":"Ranh giới từ","ruby":"Trên văn bản"},"nl":{"tag":"nl","learn":"Leertaal","mean":"Betekenissen","create":"Maken","title":"Eilandnaam","lines":"Tekst → betekenis","save":"Opslaan","load":"Importeren","export":"Exporteren","courses":"Cursussen zoeken","empty":"Geen cursussen","download":"Downloaden","delete":"Cursus verwijderen","cancel":"Annuleren","listen":"Luisteren","pause":"Pauze","resume":"Hervatten","next":"Volgende","review":"Herhalen","show":"Tonen","known":"Onthouden","reading":"Lezing","latin":"Latijns","highlight":"Markeren","missing":"Geen vertaling","voice":"Geen lokale stem","error":"Mislukt","original":"Origineel","close":"Sluiten","display":"Tekstopties","japan":"Japans · JLPT en kanji","line":"Regel","word":"Woord","sentence":"Zin","backup":"Bibliotheekkopie","again":"Opnieuw","spacing":"Woordafstand","markers":"Woordgrenzen","ruby":"Boven de tekst"},"pl":{"tag":"pl","learn":"Język nauki","mean":"Znaczenia","create":"Utwórz","title":"Nazwa wyspy","lines":"Tekst → znaczenie","save":"Zapisz","load":"Importuj","export":"Eksportuj","courses":"Znajdź kursy","empty":"Brak kursów","download":"Pobierz","delete":"Usuń kurs","cancel":"Anuluj","listen":"Słuchaj","pause":"Pauza","resume":"Wznów","next":"Dalej","review":"Powtórka","show":"Pokaż","known":"Pamiętam","reading":"Czytanie","latin":"Łacinka","highlight":"Podświetl","missing":"Brak tłumaczenia","voice":"Brak lokalnego głosu","error":"Błąd","original":"Oryginał","close":"Zamknij","display":"Opcje tekstu","japan":"Japoński · JLPT i kanji","line":"Wiersz","word":"Słowo","sentence":"Zdanie","backup":"Kopia biblioteki","again":"Ponownie","spacing":"Odstępy między słowami","markers":"Granice słów","ruby":"Nad tekstem"},"sv":{"tag":"sv","learn":"Studiespråk","mean":"Betydelser","create":"Skapa","title":"Öns namn","lines":"Text → betydelse","save":"Spara","load":"Importera","export":"Exportera","courses":"Sök kurser","empty":"Inga kurser","download":"Ladda ner","delete":"Ta bort kurs","cancel":"Avbryt","listen":"Lyssna","pause":"Paus","resume":"Fortsätt","next":"Nästa","review":"Repetera","show":"Visa","known":"Kom ihåg","reading":"Läsning","latin":"Latinsk","highlight":"Markera","missing":"Ingen översättning","voice":"Lokal röst saknas","error":"Misslyckades","original":"Original","close":"Stäng","display":"Textalternativ","japan":"Japanska · JLPT och kanji","line":"Rad","word":"Ord","sentence":"Mening","backup":"Säkerhetskopiera biblioteket","again":"Igen","spacing":"Ordavstånd","markers":"Ordgränser","ruby":"Ovanför texten"},"el":{"tag":"el","learn":"Γλώσσα εκμάθησης","mean":"Σημασίες","create":"Δημιουργία","title":"Όνομα νησιού","lines":"Κείμενο → σημασία","save":"Αποθήκευση","load":"Εισαγωγή","export":"Εξαγωγή","courses":"Αναζήτηση μαθημάτων","empty":"Δεν υπάρχουν μαθήματα","download":"Λήψη","delete":"Διαγραφή μαθήματος","cancel":"Ακύρωση","listen":"Ακρόαση","pause":"Παύση","resume":"Συνέχεια","next":"Επόμενο","review":"Επανάληψη","show":"Εμφάνιση","known":"Το θυμήθηκα","reading":"Ανάγνωση","latin":"Λατινικά","highlight":"Επισήμανση","missing":"Χωρίς μετάφραση","voice":"Δεν υπάρχει τοπική φωνή","error":"Αποτυχία","original":"Πρωτότυπο","close":"Κλείσιμο","display":"Επιλογές κειμένου","japan":"Ιαπωνικά · JLPT και κάντζι","line":"Γραμμή","word":"Λέξη","sentence":"Πρόταση","backup":"Αντίγραφο βιβλιοθήκης","again":"Ξανά","spacing":"Διάστημα λέξεων","markers":"Όρια λέξεων","ruby":"Πάνω από το κείμενο"},"sw":{"tag":"sw","learn":"Lugha ya kujifunza","mean":"Maana","create":"Unda","title":"Jina la kisiwa","lines":"Maandishi → maana","save":"Hifadhi","load":"Ingiza","export":"Hamisha","courses":"Tafuta kozi","empty":"Hakuna kozi","download":"Pakua","delete":"Futa kozi","cancel":"Ghairi","listen":"Sikiliza","pause":"Sitisha","resume":"Endelea","next":"Ifuatayo","review":"Rudia","show":"Onyesha","known":"Nimekumbuka","reading":"Matamshi","latin":"Kilatini","highlight":"Angazia","missing":"Hakuna tafsiri","voice":"Hakuna sauti ya kifaa","error":"Imeshindikana","original":"Asili","close":"Funga","display":"Chaguo za maandishi","japan":"Kijapani · JLPT na kanji","line":"Mstari","word":"Neno","sentence":"Sentensi","backup":"Nakala ya maktaba","again":"Tena","spacing":"Nafasi za maneno","markers":"Mipaka ya maneno","ruby":"Juu ya maandishi"},"uk":{"tag":"uk","learn":"Мова вивчення","mean":"Значення","create":"Створити","title":"Назва острова","lines":"Текст → значення","save":"Зберегти","load":"Імпорт","export":"Експорт","courses":"Знайти курси","empty":"Немає курсів","download":"Завантажити","delete":"Видалити курс","cancel":"Скасувати","listen":"Слухати","pause":"Пауза","resume":"Продовжити","next":"Далі","review":"Повторити","show":"Показати","known":"Пам’ятаю","reading":"Читання","latin":"Латиниця","highlight":"Виділити","missing":"Немає перекладу","voice":"Немає локального голосу","error":"Помилка","original":"Оригінал","close":"Закрити","display":"Параметри тексту","japan":"Японська · JLPT і кандзі","line":"Рядок","word":"Слово","sentence":"Речення","backup":"Копія бібліотеки","again":"Ще раз","spacing":"Інтервал між словами","markers":"Межі слів","ruby":"Над текстом"},"cy":{"tag":"cy","learn":"Iaith ddysgu","mean":"Ystyron","create":"Creu","title":"Enw’r ynys","lines":"Testun → ystyr","save":"Cadw","load":"Mewnforio","export":"Allforio","courses":"Chwilio am gyrsiau","empty":"Dim cyrsiau","download":"Lawrlwytho","delete":"Dileu cwrs","cancel":"Canslo","listen":"Gwrando","pause":"Oedi","resume":"Parhau","next":"Nesaf","review":"Adolygu","show":"Dangos","known":"Cofiais","reading":"Darlleniad","latin":"Lladin","highlight":"Amlygu","missing":"Dim cyfieithiad","voice":"Dim llais lleol","error":"Methiant","original":"Gwreiddiol","close":"Cau","display":"Dewisiadau testun","japan":"Japaneg · JLPT a kanji","line":"Llinell","word":"Gair","sentence":"Brawddeg","backup":"Copi o’r llyfrgell","again":"Eto","spacing":"Bylchau geiriau","markers":"Ffiniau geiriau","ruby":"Uwchben y testun"}};
+(() => {
+  let load;
+  window.RIOpenBundledJapanese = () => {
+    if (load) return load;
+    load = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = './course/ja.js?v=7cebc771d51a7ba6';
+      script.onload = () => {
+        try {
+          if (!window.RI_BOOK?.sentences?.length || !window.RI_PAPERS || !window.RI_WORDS) {
+            throw new Error('Japanese course data is incomplete.');
+          }
+          window.openJapanese(window);
+          resolve();
+        } catch (error) {
+          script.remove();
+          reject(error);
+        }
+      };
+      script.onerror = () => {
+        script.remove();
+        reject(new Error('Could not load the Japanese course. Please try again.'));
+      };
+      document.head.append(script);
+    }).catch(error => {
+      load = undefined;
+      throw error;
+    });
+    return load;
+  };
+})();
+
+;
+(()=>{const locales={"en":{"tag":"en","learn":"Learning language","mean":"Meanings","create":"Create","title":"Island name","lines":"Text → meaning","save":"Save","load":"Import","export":"Export","courses":"Find courses","empty":"No course found","download":"Download","delete":"Delete course","cancel":"Cancel","listen":"Listen","pause":"Pause","resume":"Resume","next":"Next","review":"Review","show":"Reveal","known":"Remembered","reading":"Reading","latin":"Latin","highlight":"Highlight","missing":"No translation","voice":"Local voice unavailable","error":"Action failed","original":"Original","close":"Close","display":"Text options","japan":"Japanese · JLPT and kanji","line":"Line","word":"Word","sentence":"Sentence","backup":"Library backup","again":"Again","spacing":"Word spacing","markers":"Word boundaries","ruby":"Above the text","chooseLanguage":"Choose a language","uiLanguage":"App language","languageCode":"Language name or code","noLanguage":"No matching language","catalogError":"Couldn’t load courses","retry":"Try again"},"fr":{"tag":"fr","learn":"Langue étudiée","mean":"Traductions","create":"Créer","title":"Nom de l’île","lines":"Texte → traduction","save":"Enregistrer","load":"Importer","export":"Exporter","courses":"Chercher des cours","empty":"Aucun cours disponible","download":"Télécharger","delete":"Supprimer le cours","cancel":"Annuler","listen":"Écouter","pause":"Pause","resume":"Reprendre","next":"Suivant","review":"Réviser","show":"Afficher","known":"Mémorisé","reading":"Lecture","latin":"Latin","highlight":"Surligner","missing":"Traduction indisponible","voice":"Voix locale indisponible","error":"Action impossible","original":"Original","close":"Fermer","display":"Affichage","japan":"Japonais · JLPT et kanji","line":"Ligne","word":"Mot","sentence":"Phrase","backup":"Sauvegarde de la bibliothèque","again":"À revoir","spacing":"Espacement des mots","markers":"Limites des mots","ruby":"Au-dessus du texte","chooseLanguage":"Choisir une langue","uiLanguage":"Langue de l’application","languageCode":"Nom ou code de langue","noLanguage":"Aucune langue correspondante","catalogError":"Impossible de charger les cours","retry":"Réessayer"},"zh":{"tag":"zh","learn":"学习语言","mean":"释义","create":"创建","title":"岛屿名称","lines":"原文 → 释义","save":"保存","load":"导入","export":"导出","courses":"查找课程","empty":"没有课程","download":"下载","delete":"删除课程","cancel":"取消","listen":"听读","pause":"暂停","resume":"继续","next":"下一条","review":"复习","show":"显示","known":"已记住","reading":"读音","latin":"拉丁字母","highlight":"高亮","missing":"暂无翻译","voice":"无本地语音","error":"操作失败","original":"原文","close":"关闭","display":"文字设置","japan":"日语 · JLPT 和汉字","line":"行","word":"词","sentence":"句子","backup":"备份资料库","again":"再来一次","spacing":"词间距","markers":"词边界","ruby":"上方注音","chooseLanguage":"选择语言","uiLanguage":"应用语言","languageCode":"语言名称或代码","noLanguage":"没有匹配的语言","catalogError":"无法加载课程","retry":"重试"},"hi":{"tag":"hi","learn":"अध्ययन भाषा","mean":"अर्थ","create":"बनाएँ","title":"द्वीप का नाम","lines":"पाठ → अर्थ","save":"सहेजें","load":"आयात","export":"निर्यात","courses":"पाठ्यक्रम खोजें","empty":"कोई पाठ्यक्रम नहीं","download":"डाउनलोड","delete":"पाठ्यक्रम हटाएँ","cancel":"रद्द करें","listen":"सुनें","pause":"रोकें","resume":"जारी रखें","next":"अगला","review":"दोहराएँ","show":"दिखाएँ","known":"याद है","reading":"उच्चारण","latin":"लैटिन","highlight":"हाइलाइट","missing":"अनुवाद नहीं है","voice":"स्थानीय आवाज़ उपलब्ध नहीं","error":"कार्य विफल","original":"मूल","close":"बंद करें","display":"पाठ विकल्प","japan":"जापानी · JLPT और कांजी","line":"पंक्ति","word":"शब्द","sentence":"वाक्य","backup":"संग्रह बैकअप","again":"फिर से","spacing":"शब्दों की दूरी","markers":"शब्द सीमाएँ","ruby":"पाठ के ऊपर","chooseLanguage":"भाषा चुनें","uiLanguage":"ऐप की भाषा","languageCode":"भाषा का नाम या कोड","noLanguage":"कोई मेल खाती भाषा नहीं मिली","catalogError":"कोर्स लोड नहीं हो सके","retry":"फिर से कोशिश करें"},"es":{"tag":"es","learn":"Idioma de estudio","mean":"Significados","create":"Crear","title":"Nombre de la isla","lines":"Texto → significado","save":"Guardar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sin cursos","download":"Descargar","delete":"Eliminar curso","cancel":"Cancelar","listen":"Escuchar","pause":"Pausa","resume":"Continuar","next":"Siguiente","review":"Repasar","show":"Mostrar","known":"Lo sabía","reading":"Lectura","latin":"Latino","highlight":"Resaltar","missing":"Sin traducción","voice":"Voz local no disponible","error":"Error","original":"Original","close":"Cerrar","display":"Opciones de texto","japan":"Japonés · JLPT y kanji","line":"Línea","word":"Palabra","sentence":"Frase","backup":"Copia de la biblioteca","again":"Otra vez","spacing":"Espacio entre palabras","markers":"Límites de palabras","ruby":"Encima del texto","chooseLanguage":"Elegir un idioma","uiLanguage":"Idioma de la aplicación","languageCode":"Nombre o código de idioma","noLanguage":"No se encontró ningún idioma","catalogError":"No se pudieron cargar los cursos","retry":"Volver a intentar"},"ar":{"tag":"ar","learn":"لغة الدراسة","mean":"المعاني","create":"إنشاء","title":"اسم الجزيرة","lines":"النص ← المعنى","save":"حفظ","load":"استيراد","export":"تصدير","courses":"البحث عن دورات","empty":"لا توجد دورات","download":"تنزيل","delete":"حذف الدورة","cancel":"إلغاء","listen":"استماع","pause":"إيقاف مؤقت","resume":"متابعة","next":"التالي","review":"مراجعة","show":"إظهار","known":"تذكرت","reading":"القراءة","latin":"اللاتينية","highlight":"تمييز","missing":"لا توجد ترجمة","voice":"الصوت المحلي غير متاح","error":"تعذّر الإجراء","original":"الأصل","close":"إغلاق","display":"خيارات النص","japan":"اليابانية · JLPT وكانجي","line":"سطر","word":"كلمة","sentence":"جملة","backup":"نسخة المكتبة","again":"مرة أخرى","spacing":"تباعد الكلمات","markers":"حدود الكلمات","ruby":"فوق النص","chooseLanguage":"اختر لغة","uiLanguage":"لغة التطبيق","languageCode":"اسم اللغة أو رمزها","noLanguage":"لا توجد لغة مطابقة","catalogError":"تعذّر تحميل الدورات","retry":"حاول مرة أخرى"},"bn":{"tag":"bn","learn":"শেখার ভাষা","mean":"অর্থ","create":"তৈরি করুন","title":"দ্বীপের নাম","lines":"পাঠ → অর্থ","save":"সংরক্ষণ","load":"আমদানি","export":"রপ্তানি","courses":"কোর্স খুঁজুন","empty":"কোর্স নেই","download":"ডাউনলোড","delete":"কোর্স মুছুন","cancel":"বাতিল","listen":"শুনুন","pause":"বিরতি","resume":"চালিয়ে যান","next":"পরবর্তী","review":"ঝালাই","show":"দেখান","known":"মনে আছে","reading":"উচ্চারণ","latin":"লাতিন","highlight":"হাইলাইট","missing":"অনুবাদ নেই","voice":"স্থানীয় কণ্ঠ নেই","error":"ব্যর্থ হয়েছে","original":"মূল","close":"বন্ধ করুন","display":"পাঠের বিকল্প","japan":"জাপানি · JLPT ও কাঞ্জি","line":"লাইন","word":"শব্দ","sentence":"বাক্য","backup":"গ্রন্থাগারের ব্যাকআপ","again":"আবার","spacing":"শব্দের ফাঁক","markers":"শব্দের সীমানা","ruby":"পাঠের উপরে","chooseLanguage":"ভাষা বেছে নিন","uiLanguage":"অ্যাপের ভাষা","languageCode":"ভাষার নাম বা কোড","noLanguage":"কোনো ভাষা মেলেনি","catalogError":"কোর্স লোড করা যায়নি","retry":"আবার চেষ্টা করুন"},"pt":{"tag":"pt","learn":"Idioma de estudo","mean":"Significados","create":"Criar","title":"Nome da ilha","lines":"Texto → significado","save":"Salvar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sem cursos","download":"Baixar","delete":"Excluir curso","cancel":"Cancelar","listen":"Ouvir","pause":"Pausar","resume":"Continuar","next":"Próximo","review":"Revisar","show":"Mostrar","known":"Lembrei","reading":"Leitura","latin":"Latim","highlight":"Destacar","missing":"Sem tradução","voice":"Voz local indisponível","error":"Falha","original":"Original","close":"Fechar","display":"Opções de texto","japan":"Japonês · JLPT e kanji","line":"Linha","word":"Palavra","sentence":"Frase","backup":"Backup da biblioteca","again":"De novo","spacing":"Espaço entre palavras","markers":"Limites das palavras","ruby":"Acima do texto","chooseLanguage":"Escolher idioma","uiLanguage":"Idioma da aplicação","languageCode":"Nome ou código do idioma","noLanguage":"Nenhum idioma encontrado","catalogError":"Não foi possível carregar os cursos","retry":"Tentar novamente"},"id":{"tag":"id","learn":"Bahasa yang dipelajari","mean":"Arti","create":"Buat","title":"Nama pulau","lines":"Teks → arti","save":"Simpan","load":"Impor","export":"Ekspor","courses":"Cari kursus","empty":"Tidak ada kursus","download":"Unduh","delete":"Hapus kursus","cancel":"Batal","listen":"Dengarkan","pause":"Jeda","resume":"Lanjutkan","next":"Berikutnya","review":"Ulangi","show":"Tampilkan","known":"Ingat","reading":"Bacaan","latin":"Latin","highlight":"Sorot","missing":"Tidak ada terjemahan","voice":"Suara lokal tidak tersedia","error":"Gagal","original":"Asli","close":"Tutup","display":"Opsi teks","japan":"Bahasa Jepang · JLPT dan kanji","line":"Baris","word":"Kata","sentence":"Kalimat","backup":"Cadangan pustaka","again":"Ulangi lagi","spacing":"Jarak kata","markers":"Batas kata","ruby":"Di atas teks","chooseLanguage":"Pilih bahasa","uiLanguage":"Bahasa aplikasi","languageCode":"Nama atau kode bahasa","noLanguage":"Tidak ada bahasa yang cocok","catalogError":"Kursus gagal dimuat","retry":"Coba lagi"},"ur":{"tag":"ur","learn":"مطالعے کی زبان","mean":"معانی","create":"بنائیں","title":"جزیرے کا نام","lines":"متن ← معنی","save":"محفوظ کریں","load":"درآمد","export":"برآمد","courses":"کورس تلاش کریں","empty":"کوئی کورس نہیں","download":"ڈاؤن لوڈ","delete":"کورس حذف کریں","cancel":"منسوخ","listen":"سنیں","pause":"وقفہ","resume":"جاری رکھیں","next":"اگلا","review":"دہرائیں","show":"دکھائیں","known":"یاد ہے","reading":"تلفظ","latin":"لاطینی","highlight":"نمایاں کریں","missing":"ترجمہ نہیں","voice":"مقامی آواز دستیاب نہیں","error":"ناکام","original":"اصل","close":"بند کریں","display":"متن کے اختیارات","japan":"جاپانی · JLPT اور کانجی","line":"سطر","word":"لفظ","sentence":"جملہ","backup":"لائبریری کا بیک اپ","again":"دوبارہ","spacing":"الفاظ کا فاصلہ","markers":"الفاظ کی حد","ruby":"متن کے اوپر","chooseLanguage":"زبان منتخب کریں","uiLanguage":"ایپ کی زبان","languageCode":"زبان کا نام یا کوڈ","noLanguage":"کوئی مماثل زبان نہیں ملی","catalogError":"کورس لوڈ نہیں ہو سکے","retry":"دوبارہ کوشش کریں"},"ja":{"tag":"ja","learn":"学習言語","mean":"意味","create":"作成","title":"島の名前","lines":"原文 → 意味","save":"保存","load":"読み込む","export":"書き出す","courses":"コースを探す","empty":"コースなし","download":"ダウンロード","delete":"コースを削除","cancel":"キャンセル","listen":"聞く","pause":"一時停止","resume":"再開","next":"次へ","review":"復習","show":"表示","known":"覚えた","reading":"読み方","latin":"ローマ字","highlight":"強調表示","missing":"翻訳なし","voice":"端末の音声なし","error":"操作に失敗しました","original":"原文","close":"閉じる","display":"文字設定","japan":"日本語 · JLPTと漢字","line":"行","word":"単語","sentence":"文","backup":"ライブラリのバックアップ","again":"もう一度","spacing":"単語の間隔","markers":"単語の区切り","ruby":"振り仮名","chooseLanguage":"言語を選ぶ","uiLanguage":"アプリの言語","languageCode":"言語名または言語コード","noLanguage":"一致する言語がありません","catalogError":"コースを読み込めませんでした","retry":"もう一度試す"},"de":{"tag":"de","learn":"Lernsprache","mean":"Bedeutungen","create":"Erstellen","title":"Inselname","lines":"Text → Bedeutung","save":"Speichern","load":"Importieren","export":"Exportieren","courses":"Kurse suchen","empty":"Keine Kurse","download":"Herunterladen","delete":"Kurs löschen","cancel":"Abbrechen","listen":"Anhören","pause":"Pause","resume":"Fortsetzen","next":"Weiter","review":"Wiederholen","show":"Anzeigen","known":"Gewusst","reading":"Lesung","latin":"Lateinisch","highlight":"Hervorheben","missing":"Keine Übersetzung","voice":"Lokale Stimme fehlt","error":"Fehlgeschlagen","original":"Original","close":"Schließen","display":"Textoptionen","japan":"Japanisch · JLPT und Kanji","line":"Zeile","word":"Wort","sentence":"Satz","backup":"Bibliothek sichern","again":"Noch einmal","spacing":"Wortabstand","markers":"Wortgrenzen","ruby":"Über dem Text","chooseLanguage":"Sprache auswählen","uiLanguage":"App-Sprache","languageCode":"Sprachname oder Sprachcode","noLanguage":"Keine passende Sprache gefunden","catalogError":"Kurse konnten nicht geladen werden","retry":"Erneut versuchen"},"ko":{"tag":"ko","learn":"학습 언어","mean":"뜻","create":"만들기","title":"섬 이름","lines":"본문 → 뜻","save":"저장","load":"가져오기","export":"내보내기","courses":"강좌 찾기","empty":"강좌 없음","download":"다운로드","delete":"강좌 삭제","cancel":"취소","listen":"듣기","pause":"일시 정지","resume":"계속","next":"다음","review":"복습","show":"보기","known":"기억함","reading":"읽기","latin":"로마자","highlight":"강조","missing":"번역 없음","voice":"기기 음성 없음","error":"실패","original":"원문","close":"닫기","display":"텍스트 설정","japan":"일본어 · JLPT 및 한자","line":"줄","word":"단어","sentence":"문장","backup":"보관함 백업","again":"다시","spacing":"단어 간격","markers":"단어 경계","ruby":"본문 위","chooseLanguage":"언어 선택","uiLanguage":"앱 언어","languageCode":"언어 이름 또는 코드","noLanguage":"일치하는 언어가 없습니다","catalogError":"강좌를 불러올 수 없어요","retry":"다시 시도"},"it":{"tag":"it","learn":"Lingua di studio","mean":"Significati","create":"Crea","title":"Nome dell’isola","lines":"Testo → significato","save":"Salva","load":"Importa","export":"Esporta","courses":"Cerca corsi","empty":"Nessun corso","download":"Scarica","delete":"Elimina corso","cancel":"Annulla","listen":"Ascolta","pause":"Pausa","resume":"Riprendi","next":"Avanti","review":"Ripassa","show":"Mostra","known":"Ricordato","reading":"Lettura","latin":"Latino","highlight":"Evidenzia","missing":"Nessuna traduzione","voice":"Voce locale non disponibile","error":"Errore","original":"Originale","close":"Chiudi","display":"Opzioni di testo","japan":"Giapponese · JLPT e kanji","line":"Riga","word":"Parola","sentence":"Frase","backup":"Backup della raccolta","again":"Di nuovo","spacing":"Spazio tra parole","markers":"Confini delle parole","ruby":"Sopra il testo","chooseLanguage":"Scegli una lingua","uiLanguage":"Lingua dell’app","languageCode":"Nome o codice della lingua","noLanguage":"Nessuna lingua corrispondente","catalogError":"Impossibile caricare i corsi","retry":"Riprova"},"th":{"tag":"th","learn":"ภาษาที่เรียน","mean":"ความหมาย","create":"สร้าง","title":"ชื่อเกาะ","lines":"ข้อความ → ความหมาย","save":"บันทึก","load":"นำเข้า","export":"ส่งออก","courses":"ค้นหาหลักสูตร","empty":"ไม่มีหลักสูตร","download":"ดาวน์โหลด","delete":"ลบหลักสูตร","cancel":"ยกเลิก","listen":"ฟัง","pause":"หยุดชั่วคราว","resume":"เล่นต่อ","next":"ถัดไป","review":"ทบทวน","show":"แสดง","known":"จำได้","reading":"คำอ่าน","latin":"อักษรละติน","highlight":"เน้น","missing":"ไม่มีคำแปล","voice":"ไม่มีเสียงในเครื่อง","error":"ไม่สำเร็จ","original":"ต้นฉบับ","close":"ปิด","display":"ตัวเลือกข้อความ","japan":"ภาษาญี่ปุ่น · JLPT และคันจิ","line":"บรรทัด","word":"คำ","sentence":"ประโยค","backup":"สำรองคลัง","again":"อีกครั้ง","spacing":"ระยะห่างคำ","markers":"ขอบเขตคำ","ruby":"เหนือข้อความ","chooseLanguage":"เลือกภาษา","uiLanguage":"ภาษาของแอป","languageCode":"ชื่อหรือรหัสภาษา","noLanguage":"ไม่พบภาษาที่ตรงกัน","catalogError":"โหลดหลักสูตรไม่ได้","retry":"ลองอีกครั้ง"},"ru":{"tag":"ru","learn":"Язык изучения","mean":"Значения","create":"Создать","title":"Название острова","lines":"Текст → значение","save":"Сохранить","load":"Импорт","export":"Экспорт","courses":"Найти курсы","empty":"Нет курсов","download":"Скачать","delete":"Удалить курс","cancel":"Отмена","listen":"Слушать","pause":"Пауза","resume":"Продолжить","next":"Далее","review":"Повторить","show":"Показать","known":"Помню","reading":"Чтение","latin":"Латиница","highlight":"Выделить","missing":"Нет перевода","voice":"Нет локального голоса","error":"Ошибка","original":"Оригинал","close":"Закрыть","display":"Настройки текста","japan":"Японский · JLPT и кандзи","line":"Строка","word":"Слово","sentence":"Предложение","backup":"Копия библиотеки","again":"Ещё раз","spacing":"Интервал между словами","markers":"Границы слов","ruby":"Над текстом","chooseLanguage":"Выбрать язык","uiLanguage":"Язык приложения","languageCode":"Название или код языка","noLanguage":"Подходящий язык не найден","catalogError":"Не удалось загрузить курсы","retry":"Повторить"},"tr":{"tag":"tr","learn":"Öğrenilen dil","mean":"Anlamlar","create":"Oluştur","title":"Ada adı","lines":"Metin → anlam","save":"Kaydet","load":"İçe aktar","export":"Dışa aktar","courses":"Kurs ara","empty":"Kurs yok","download":"İndir","delete":"Kursu sil","cancel":"İptal","listen":"Dinle","pause":"Duraklat","resume":"Devam","next":"Sonraki","review":"Tekrarla","show":"Göster","known":"Hatırladım","reading":"Okunuş","latin":"Latin","highlight":"Vurgula","missing":"Çeviri yok","voice":"Yerel ses yok","error":"Başarısız","original":"Özgün","close":"Kapat","display":"Metin seçenekleri","japan":"Japonca · JLPT ve kanji","line":"Satır","word":"Kelime","sentence":"Cümle","backup":"Kitaplık yedeği","again":"Tekrar","spacing":"Sözcük aralığı","markers":"Sözcük sınırları","ruby":"Metnin üstünde","chooseLanguage":"Dil seçin","uiLanguage":"Uygulama dili","languageCode":"Dil adı veya kodu","noLanguage":"Eşleşen dil bulunamadı","catalogError":"Kurslar yüklenemedi","retry":"Tekrar dene"},"vi":{"tag":"vi","learn":"Ngôn ngữ học","mean":"Nghĩa","create":"Tạo","title":"Tên đảo","lines":"Văn bản → nghĩa","save":"Lưu","load":"Nhập","export":"Xuất","courses":"Tìm khóa học","empty":"Không có khóa học","download":"Tải về","delete":"Xóa khóa học","cancel":"Hủy","listen":"Nghe","pause":"Tạm dừng","resume":"Tiếp tục","next":"Tiếp","review":"Ôn tập","show":"Hiện","known":"Đã nhớ","reading":"Cách đọc","latin":"Chữ Latinh","highlight":"Tô sáng","missing":"Không có bản dịch","voice":"Không có giọng đọc cục bộ","error":"Thất bại","original":"Bản gốc","close":"Đóng","display":"Tùy chọn văn bản","japan":"Tiếng Nhật · JLPT và kanji","line":"Dòng","word":"Từ","sentence":"Câu","backup":"Sao lưu thư viện","again":"Lại lần nữa","spacing":"Khoảng cách từ","markers":"Ranh giới từ","ruby":"Trên văn bản","chooseLanguage":"Chọn ngôn ngữ","uiLanguage":"Ngôn ngữ ứng dụng","languageCode":"Tên hoặc mã ngôn ngữ","noLanguage":"Không tìm thấy ngôn ngữ phù hợp","catalogError":"Không tải được khóa học","retry":"Thử lại"},"nl":{"tag":"nl","learn":"Leertaal","mean":"Betekenissen","create":"Maken","title":"Eilandnaam","lines":"Tekst → betekenis","save":"Opslaan","load":"Importeren","export":"Exporteren","courses":"Cursussen zoeken","empty":"Geen cursussen","download":"Downloaden","delete":"Cursus verwijderen","cancel":"Annuleren","listen":"Luisteren","pause":"Pauze","resume":"Hervatten","next":"Volgende","review":"Herhalen","show":"Tonen","known":"Onthouden","reading":"Lezing","latin":"Latijns","highlight":"Markeren","missing":"Geen vertaling","voice":"Geen lokale stem","error":"Mislukt","original":"Origineel","close":"Sluiten","display":"Tekstopties","japan":"Japans · JLPT en kanji","line":"Regel","word":"Woord","sentence":"Zin","backup":"Bibliotheekkopie","again":"Opnieuw","spacing":"Woordafstand","markers":"Woordgrenzen","ruby":"Boven de tekst","chooseLanguage":"Kies een taal","uiLanguage":"App-taal","languageCode":"Naam of taalcode","noLanguage":"Geen overeenkomende taal","catalogError":"Cursussen laden is mislukt","retry":"Opnieuw proberen"},"pl":{"tag":"pl","learn":"Język nauki","mean":"Znaczenia","create":"Utwórz","title":"Nazwa wyspy","lines":"Tekst → znaczenie","save":"Zapisz","load":"Importuj","export":"Eksportuj","courses":"Znajdź kursy","empty":"Brak kursów","download":"Pobierz","delete":"Usuń kurs","cancel":"Anuluj","listen":"Słuchaj","pause":"Pauza","resume":"Wznów","next":"Dalej","review":"Powtórka","show":"Pokaż","known":"Pamiętam","reading":"Czytanie","latin":"Łacinka","highlight":"Podświetl","missing":"Brak tłumaczenia","voice":"Brak lokalnego głosu","error":"Błąd","original":"Oryginał","close":"Zamknij","display":"Opcje tekstu","japan":"Japoński · JLPT i kanji","line":"Wiersz","word":"Słowo","sentence":"Zdanie","backup":"Kopia biblioteki","again":"Ponownie","spacing":"Odstępy między słowami","markers":"Granice słów","ruby":"Nad tekstem","chooseLanguage":"Wybierz język","uiLanguage":"Język aplikacji","languageCode":"Nazwa lub kod języka","noLanguage":"Nie znaleziono pasującego języka","catalogError":"Nie udało się wczytać kursów","retry":"Spróbuj ponownie"},"sv":{"tag":"sv","learn":"Studiespråk","mean":"Betydelser","create":"Skapa","title":"Öns namn","lines":"Text → betydelse","save":"Spara","load":"Importera","export":"Exportera","courses":"Sök kurser","empty":"Inga kurser","download":"Ladda ner","delete":"Ta bort kurs","cancel":"Avbryt","listen":"Lyssna","pause":"Paus","resume":"Fortsätt","next":"Nästa","review":"Repetera","show":"Visa","known":"Kom ihåg","reading":"Läsning","latin":"Latinsk","highlight":"Markera","missing":"Ingen översättning","voice":"Lokal röst saknas","error":"Misslyckades","original":"Original","close":"Stäng","display":"Textalternativ","japan":"Japanska · JLPT och kanji","line":"Rad","word":"Ord","sentence":"Mening","backup":"Säkerhetskopiera biblioteket","again":"Igen","spacing":"Ordavstånd","markers":"Ordgränser","ruby":"Ovanför texten","chooseLanguage":"Välj ett språk","uiLanguage":"Appspråk","languageCode":"Språknamn eller språkkod","noLanguage":"Inget matchande språk","catalogError":"Det gick inte att ladda kurserna","retry":"Försök igen"},"el":{"tag":"el","learn":"Γλώσσα εκμάθησης","mean":"Σημασίες","create":"Δημιουργία","title":"Όνομα νησιού","lines":"Κείμενο → σημασία","save":"Αποθήκευση","load":"Εισαγωγή","export":"Εξαγωγή","courses":"Αναζήτηση μαθημάτων","empty":"Δεν υπάρχουν μαθήματα","download":"Λήψη","delete":"Διαγραφή μαθήματος","cancel":"Ακύρωση","listen":"Ακρόαση","pause":"Παύση","resume":"Συνέχεια","next":"Επόμενο","review":"Επανάληψη","show":"Εμφάνιση","known":"Το θυμήθηκα","reading":"Ανάγνωση","latin":"Λατινικά","highlight":"Επισήμανση","missing":"Χωρίς μετάφραση","voice":"Δεν υπάρχει τοπική φωνή","error":"Αποτυχία","original":"Πρωτότυπο","close":"Κλείσιμο","display":"Επιλογές κειμένου","japan":"Ιαπωνικά · JLPT και κάντζι","line":"Γραμμή","word":"Λέξη","sentence":"Πρόταση","backup":"Αντίγραφο βιβλιοθήκης","again":"Ξανά","spacing":"Διάστημα λέξεων","markers":"Όρια λέξεων","ruby":"Πάνω από το κείμενο","chooseLanguage":"Επιλέξτε γλώσσα","uiLanguage":"Γλώσσα εφαρμογής","languageCode":"Όνομα ή κωδικός γλώσσας","noLanguage":"Δεν βρέθηκε γλώσσα","catalogError":"Δεν ήταν δυνατή η φόρτωση των μαθημάτων","retry":"Δοκιμάστε ξανά"},"sw":{"tag":"sw","learn":"Lugha ya kujifunza","mean":"Maana","create":"Unda","title":"Jina la kisiwa","lines":"Maandishi → maana","save":"Hifadhi","load":"Ingiza","export":"Hamisha","courses":"Tafuta kozi","empty":"Hakuna kozi","download":"Pakua","delete":"Futa kozi","cancel":"Ghairi","listen":"Sikiliza","pause":"Sitisha","resume":"Endelea","next":"Ifuatayo","review":"Rudia","show":"Onyesha","known":"Nimekumbuka","reading":"Matamshi","latin":"Kilatini","highlight":"Angazia","missing":"Hakuna tafsiri","voice":"Hakuna sauti ya kifaa","error":"Imeshindikana","original":"Asili","close":"Funga","display":"Chaguo za maandishi","japan":"Kijapani · JLPT na kanji","line":"Mstari","word":"Neno","sentence":"Sentensi","backup":"Nakala ya maktaba","again":"Tena","spacing":"Nafasi za maneno","markers":"Mipaka ya maneno","ruby":"Juu ya maandishi","chooseLanguage":"Chagua lugha","uiLanguage":"Lugha ya programu","languageCode":"Jina au msimbo wa lugha","noLanguage":"Hakuna lugha inayolingana","catalogError":"Imeshindikana kupakia kozi","retry":"Jaribu tena"},"uk":{"tag":"uk","learn":"Мова вивчення","mean":"Значення","create":"Створити","title":"Назва острова","lines":"Текст → значення","save":"Зберегти","load":"Імпорт","export":"Експорт","courses":"Знайти курси","empty":"Немає курсів","download":"Завантажити","delete":"Видалити курс","cancel":"Скасувати","listen":"Слухати","pause":"Пауза","resume":"Продовжити","next":"Далі","review":"Повторити","show":"Показати","known":"Пам’ятаю","reading":"Читання","latin":"Латиниця","highlight":"Виділити","missing":"Немає перекладу","voice":"Немає локального голосу","error":"Помилка","original":"Оригінал","close":"Закрити","display":"Параметри тексту","japan":"Японська · JLPT і кандзі","line":"Рядок","word":"Слово","sentence":"Речення","backup":"Копія бібліотеки","again":"Ще раз","spacing":"Інтервал між словами","markers":"Межі слів","ruby":"Над текстом","chooseLanguage":"Вибрати мову","uiLanguage":"Мова застосунку","languageCode":"Назва або код мови","noLanguage":"Відповідну мову не знайдено","catalogError":"Не вдалося завантажити курси","retry":"Спробувати ще раз"},"cy":{"tag":"cy","learn":"Iaith ddysgu","mean":"Ystyron","create":"Creu","title":"Enw’r ynys","lines":"Testun → ystyr","save":"Cadw","load":"Mewnforio","export":"Allforio","courses":"Chwilio am gyrsiau","empty":"Dim cyrsiau","download":"Lawrlwytho","delete":"Dileu cwrs","cancel":"Canslo","listen":"Gwrando","pause":"Oedi","resume":"Parhau","next":"Nesaf","review":"Adolygu","show":"Dangos","known":"Cofiais","reading":"Darlleniad","latin":"Lladin","highlight":"Amlygu","missing":"Dim cyfieithiad","voice":"Dim llais lleol","error":"Methiant","original":"Gwreiddiol","close":"Cau","display":"Dewisiadau testun","japan":"Japaneg · JLPT a kanji","line":"Llinell","word":"Gair","sentence":"Brawddeg","backup":"Copi o’r llyfrgell","again":"Eto","spacing":"Bylchau geiriau","markers":"Ffiniau geiriau","ruby":"Uwchben y testun","chooseLanguage":"Dewis iaith","uiLanguage":"Iaith yr ap","languageCode":"Enw neu god iaith","noLanguage":"Dim iaith gyfatebol","catalogError":"Methu llwytho’r cyrsiau","retry":"Rhoi cynnig arall arni"}};
 ;
 const origin = 'https://elgansayer.github.io/shima-courses/';
 function check(ok) {
@@ -5788,9 +6787,11 @@ function studyLine(pack,item) {
 ;
 const root = document.querySelector('#library');
 const voices = window.speechSynthesis;
-const state = {reviews:new Map(),personal:[],personalKeys:new WeakMap(),courses:[],catalog:[],index:0,createOpen:false,readerMeaningLanguage:null};
+const state = {reviews:new Map(),personal:[],personalKeys:new WeakMap(),courses:[],catalog:[],index:0,createOpen:false,readerMeaningLanguage:null,browsing:false};
 let messages, notice, active, paused, generation = 0, voicePreviewGeneration = 0, voicePreviewUtterance = null;
 const draftKey='create-draft-v1';
+const viewKey='entry-view-v1';
+const courseLinks=new Set(['#course','#islands','#walk','#exams','#kanji']);
 let createDraft=(()=>{try{return JSON.parse(localStorage.getItem('islands:'+draftKey))||null}catch{return null}})();
 let explanationGeneration=0;
 let activeExplanationRun=null;
@@ -5798,6 +6799,10 @@ let explanationCancelButton=null;
 let availabilitySequence=0;
 let startupReady=false;
 let startupFailed=false;
+let openingCourse=false;
+let choosingInitialView=false;
+let catalogRequest;
+let catalogStatus='idle';
 function get(key,fallback='') {
   try { return localStorage.getItem('islands:'+key) ?? fallback; } catch { return fallback; }
 }
@@ -5850,30 +6855,126 @@ function field(parent,label,value='',multi=false) {
   return input;
 }
 async function reload() {
-  const personal=await storage('personal','entries');
+  const [personal,reviews,courses,catalog]=await Promise.all([
+    storage('personal','entries'),storage('reviews','getAll'),
+    storage('courses','getAll'),storage('catalog','get','latest')
+  ]);
   state.personal = [...new Map(personal.map(([,p])=>[JSON.stringify(p),p])).values()];
   state.personalKeys=new WeakMap();
   for(const [key,pack] of personal) state.personalKeys.set(pack,key);
-  state.reviews = new Map((await storage('reviews','getAll')).map(row=>[row.key,row.record]));
-  state.courses = await storage('courses','getAll');
-  state.catalog = await storage('catalog','get','latest') || [];
+  state.reviews = new Map(reviews.map(row=>[row.key,row.record]));
+  state.courses = courses;
+  if(catalogStatus!=='ready')state.catalog = catalog || [];
   startupReady=true;
+  startupFailed=false;
   render();
 }
 function render() {
   const ui = get('ui','en');
   messages = locales[ui] || locales.en;
-  document.documentElement.lang = messages.tag;
-  document.documentElement.dir = ['ar','ur'].includes(ui)?'rtl':'ltr';
+  if(document.body.dataset.riView!=='course') {
+    document.documentElement.lang = messages.tag;
+    document.documentElement.dir = ['ar','ur'].includes(ui)?'rtl':'ltr';
+  }
   root.replaceChildren();
   root.dataset.ready=String(startupReady);
   const header = el(root,'header');
-  el(header,'h1','Renshuu Islands');
-  select(header,Object.keys(locales).map(k=>[k,new Intl.DisplayNames([k],{type:'language'}).of(k)]),ui,
-    key=>{put('ui',key);render()}).ariaLabel = 'Interface';
+  header.className='library-topbar';
+  el(header,'h1','Shima Sanpo').className='library-brand';
+  const menuLanguage=select(header,Object.keys(locales).map(k=>[k,languageName(k,k)]),ui,
+    key=>{put('ui',key);render();root.querySelector('.library-menu-language')?.focus()});
+  menuLanguage.className='library-menu-language';
+  menuLanguage.ariaLabel=messages.uiLanguage||'App language';
   notice = el(root,'output');
-  if(startupFailed)action(header,'Retry island loading',async()=>{startupReady=false;startupFailed=false;render();try{await reload()}catch(error){startupReady=true;startupFailed=true;render();failure(error)}});
+  notice.className='library-notice';
+  if(choosingInitialView) {
+    notice.textContent='Opening your islands…';
+    action(header,'Library',()=>showLibrary());
+    return;
+  }
+  if(startupFailed)action(header,'Retry island loading',retryLibrary);
   if(state.createOpen) createView(); else if(state.pack) reader(); else library();
+}
+async function retryLibrary() {
+  try { await reload(); }
+  catch(error){startupReady=true;startupFailed=true;render();failure(error);}
+}
+function languageName(code,locale=messages.tag) {
+  try { return new Intl.DisplayNames([locale],{type:'language'}).of(code); }
+  catch { return code; }
+}
+function languageCode(value) {
+  const query=value.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  const known=[...Object.keys(locales),get('learn'),get('mean'),...state.personal.map(pack=>pack.language),
+    ...state.courses.map(({course})=>course.language),...state.catalog.map(course=>course.language)].filter(Boolean);
+  const match=known.find(code=>[code,languageName(code),languageName(code,code)].some(name=>
+    name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()===query));
+  return tag(match||value.trim());
+}
+async function openBuiltInCourse(mode,{automatic=false}={}) {
+  if(openingCourse)return;
+  openingCourse=true;
+  notice.textContent='Opening the Japanese course…';
+  root.setAttribute('aria-busy','true');
+  try {
+    if(!window.RIShowCourse) {
+      try { await window.RIOpenBundledJapanese(); }
+      catch(error) {
+        const previousDownload=state.courses.find(({course})=>course.id==='ja');
+        if(!previousDownload)throw error;
+        if(!window.RIShowCourse)openJapanese(previousDownload.payload);
+      }
+    }
+    if(automatic&&!choosingInitialView)return;
+    if(!automatic||document.body.dataset.riView!=='course')window.RIShowCourse(mode,{play:mode==='player'});
+    put(viewKey,'course');
+    root.hidden=true;
+    root.inert=true;
+    notice.textContent='';
+  } finally {
+    openingCourse=false;
+    root.removeAttribute('aria-busy');
+  }
+}
+function showLibrary({mode,remember=true,focus=true}={}) {
+  choosingInitialView=false;
+  if(remember)put(viewKey,'library');
+  document.body.dataset.riView='library';
+  root.hidden=false;
+  root.inert=false;
+  if(mode==='create')state.createOpen=true;
+  render();
+  window.scrollTo(0,0);
+  if(focus&&!state.createOpen)root.querySelector('[data-course-entry="islands"]')?.focus();
+}
+window.addEventListener('ri:show-library',event=>showLibrary({mode:event.detail?.mode}));
+
+async function startLibrary() {
+  const previousView=get(viewKey);
+  const courseLink=courseLinks.has(location.hash);
+  const savedLibraryPreferences=Boolean(createDraft||get('learn')||get('mean')||get('ui'));
+  const explicitCourse=courseLink||previousView==='course';
+  choosingInitialView=explicitCourse||(!previousView&&!savedLibraryPreferences);
+  render();
+  const libraryReady=retryLibrary();
+  if(!choosingInitialView)return;
+  if(!explicitCourse) {
+    await libraryReady;
+    if(!choosingInitialView)return;
+    if(state.personal.length||state.reviews.size||state.courses.some(({course})=>course.id!=='ja')) {
+      showLibrary({remember:false,focus:false});
+      return;
+    }
+  }
+  try { await openBuiltInCourse('islands',{automatic:true}); }
+  catch(error) {
+    if(choosingInitialView) {
+      showLibrary({remember:false,focus:false});
+      failure(error);
+    }
+  } finally {
+    choosingInitialView=false;
+  }
 }
 function download(document,filename) {
   const blob = new Blob([JSON.stringify(document)],{type:'application/json'});
@@ -5901,40 +7002,76 @@ async function save(pack) {
 }
 function library() {
   const m = messages;
-  const pair = el(root,'section');
+  const landing=el(root,'div');
+  landing.className='library-landing';
+  const hero=el(landing,'section');
+  hero.className='library-hero';
+  const heroCopy=el(hero,'div');
+  heroCopy.className='library-hero-copy';
+  const [japanese,japaneseDescription]=m.japan.split(' · ');
+  el(heroCopy,'h2',japanese);
+  el(heroCopy,'p',japaneseDescription).className='library-course-note';
+  const heroActions=el(heroCopy,'div');
+  heroActions.className='library-hero-actions';
+  action(heroActions,'Browse Japanese islands',()=>openBuiltInCourse('islands'),'primary').dataset.courseEntry='islands';
+  action(heroActions,m.listen,()=>openBuiltInCourse('player')).dataset.courseEntry='player';
+  const art=el(hero,'div');
+  art.className='library-hero-art';
+  art.setAttribute('aria-hidden','true');
+
+  const pair = el(landing,'section');
+  pair.className='library-filters';
+  const filters=el(pair,'div');
+  filters.className='library-language-fields';
   const tags = el(root,'datalist');
   tags.id = 'languages';
-  for(const code of Object.keys(locales)) el(tags,'option',new Intl.DisplayNames([m.tag],{type:'language'}).of(code)).value = code;
+  const languageOptions=new Set([...Object.keys(locales),...state.personal.map(pack=>pack.language),
+    ...state.courses.map(({course})=>course.language),...state.catalog.map(course=>course.language)]);
+  for(const code of languageOptions) {
+    const option=el(tags,'option');
+    option.value=code;
+    const name=languageName(code,m.tag);
+    const ownName=languageName(code,code);
+    option.label=ownName===name?name:name+' · '+ownName;
+  }
+  let searchWhenSelected=false;
+  let studyField;
   for(const key of ['learn','mean']) {
-    const node = field(pair,m[key],get(key));
+    const selected=get(key,key==='mean'?'en':'');
+    const node = field(filters,m[key],selected?languageName(selected,m.tag):'');
+    if(key==='learn')studyField=node;
     node.setAttribute('list','languages');
-    node.onchange = ()=> {
-      put(key,node.value.trim());
-      state.browsing = false;
-      list();
+    node.autocomplete='off';
+    node.spellcheck=false;
+    node.placeholder=key==='learn'?(m.chooseLanguage||'Choose a language'):(m.languageCode||'Language name or code');
+    node.onchange = async()=> {
+      try {
+        const code=node.value.trim()?languageCode(node.value):'';
+        put(key,code);
+        node.value=code?languageName(code,m.tag):'';
+        if(key==='learn' && searchWhenSelected && code) {
+          searchWhenSelected=false;
+          await browseCourses();
+          return;
+        }
+        list();
+      } catch {
+        notice.textContent=m.noLanguage||'No matching language';
+      }
     };
   }
-  const tools = el(root,'section');
-  const builder = el(root,'article');
-  builder.hidden = true;
-  const create=action(tools,'Create',()=>{state.createOpen=true;render()},'primary');create.disabled=!startupReady;
-  const name = field(builder,m.title);
-  const lines = field(builder,m.lines.replace(/[→←]/,'|'),'',true);
-  action(builder,m.save,async()=>{
-    const language = tag(get('learn')), meaning = tag(get('mean'));
-    const items = lines.value.split('\n').filter(s=>s.trim()).map(row=>{
-      const [text,...rest] = row.split('|');
-      const value = rest.join('|');
-      return {id:crypto.randomUUID(),kind:'sentence',text,translation:value?{[meaning]:value}:{}};
-    });
-    await save({format:'island-pack',version:2,language,app:RIPack.APP,islands:[{name:name.value,id:crypto.randomUUID(),items}]});
-  });
-  action(tools,m.load,()=>{
+  action(pair,m.courses,browseCourses,'primary').dataset.libraryBrowse='';
+  const tools = el(landing,'section');
+  tools.className='library-tools';
+  const create=action(tools,m.create,()=>{state.createOpen=true;render()});create.disabled=!startupReady;
+  const importer=action(tools,m.load,()=>{
     const file = document.createElement('input');
     file.type = 'file';
+    file.accept='.json,application/json';
     file.onchange = async()=>{
       try {
         const input = file.files[0];
+        if(!input)return;
         check(input.size<=96*1024*1024);
         const doc = JSON.parse(await input.text());
         check(doc.format==='island-library' || input.size<=24*1024*1024);
@@ -5943,71 +7080,121 @@ function library() {
     };
     file.click();
   });
-  action(tools,m.backup,()=>download({format:'island-library',version:1,packs:state.personal,
+  importer.disabled=!startupReady;
+  const backup=action(tools,m.backup,()=>download({format:'island-library',version:1,packs:state.personal,
     reviews:Object.fromEntries(state.reviews)},'island-library.json'));
-  const shelf = el(root,'div');
+  backup.disabled=!startupReady||startupFailed;
+  const shelf = el(landing,'div');
+  shelf.className='library-shelf';
+  const catalog = el(landing,'section');
+  catalog.className='library-catalog';
+  catalog.setAttribute('aria-label',m.courses);
+
+  async function browseCourses() {
+    if(!get('learn')) {
+      searchWhenSelected=true;
+      notice.textContent=m.chooseLanguage||'Choose a language to find courses.';
+      studyField.focus();
+      return;
+    }
+    if(!catalogRequest) {
+      catalogStatus='loading';
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),12000);
+      catalogRequest=(async()=>{
+        try {
+          const res=await fetch(origin+'catalog.json',{credentials:'omit',redirect:'error',signal:controller.signal});
+          check(res.ok);
+          const data=await res.json();
+          check(data.version===1 && Array.isArray(data.courses) && data.courses.every(c=>
+            id(c.id) && tag(c.language) && text(c.title) && Array.isArray(c.meanings) && Array.isArray(c.capabilities)));
+          state.catalog=data.courses;
+          catalogStatus='ready';
+          storage('catalog','put',data.courses,'latest').catch(()=>{});
+        } catch {
+          catalogStatus='failed';
+        } finally {
+          clearTimeout(timeout);
+          catalogRequest=undefined;
+        }
+      })();
+    }
+    state.browsing=true;
+    notice.textContent='';
+    list();
+    await catalogRequest;
+    if(catalog.isConnected)list();
+  }
+
   function list() {
     shelf.replaceChildren();
+    catalog.replaceChildren();
     const language = get('learn').toLowerCase();
+    catalog.hidden=!state.browsing||!language;
     const show = (pack,features)=>{
       if (language && language!==pack.language.toLowerCase()) return;
-      for (const island of pack.islands) action(el(shelf,'section'),island.name+' · '+pack.language,()=>{
-        Object.assign(state,{pack,island:{...island,items:island.items.map(item=>studyLine(pack,item))},features,index:0,review:false,answer:false});
-        state.index = Math.min(Number(get(progressKey(),0)),island.items.length-1);
-        render();
-      });
+      for(const island of pack.islands) {
+        const card=el(shelf,'section');
+        card.className='library-island-card';
+        action(card,island.name,()=>{
+          Object.assign(state,{pack,island:{...island,items:island.items.map(item=>studyLine(pack,item))},features,index:0,review:false,answer:false});
+          const savedIndex=Math.trunc(Number(get(progressKey(),0)))||0;
+          state.index=Math.max(0,Math.min(savedIndex,island.items.length-1));
+          render();
+        });
+        el(card,'p',languageName(pack.language,m.tag)+' · '+island.items.length+' '+m.line);
+      }
     };
     state.personal.forEach(pack=>show(pack,pack.capabilities||['read','walk','review']));
-    storage('starred','entries').then(([keys,records])=>{
-      if(!shelf.isConnected)return;
-      const saved=records.map(([key,record])=>({key,record})).filter(item=>item.record?.studyLanguage===language);
-      if(!saved.length)return;
-      const section=el(shelf,'section');section.className='saved-words';el(section,'h2','Starred words');
-      for(const {key,record} of saved){
-        const card=el(section,'article');card.className='saved-word';
-        const word=el(card,'strong',record.word);word.lang=record.studyLanguage;
-        el(card,'p',record.sourceSentence).lang=record.studyLanguage;
-        if(record.meaning)el(card,'p',record.meaning);
-        action(card,'Play source sentence',()=>previewVoice(record.sourceSentence,record.studyLanguage));
-        action(card,'Remove star',async()=>{await storage('starred','delete',key);list()});
-      }
-    }).catch(()=>{});
     for(const {course,payload} of state.courses) {
       if (language && language!==course.language) continue;
-      if(course.id==='ja') action(shelf,m.japan,()=>{
-        root.remove();
-        document.documentElement.dir='ltr';
-        openJapanese(payload);
-      });
-      else show(payload,course.capabilities);
+      if(course.id!=='ja')show(payload,course.capabilities);
       action(shelf,m.delete+' · '+course.title,async()=>{
         if(confirm(m.delete+'?')) { await storage('courses','delete',course.id); await reload(); }
       });
     }
-    if (!language) return;
-    action(el(shelf,'section'),m.courses,async()=>{
-      tag(language);
-      state.browsing = true;
-      list();
-      const res = await fetch(origin+'catalog.json',{credentials:'omit',redirect:'error'});
-      check(res.ok);
-      const data = await res.json();
-      check(data.version===1 && Array.isArray(data.courses) && data.courses.every(c=>
-        id(c.id) && tag(c.language) && text(c.title) && Array.isArray(c.meanings) && Array.isArray(c.capabilities)));
-      await storage('catalog','put',data.courses,'latest');
-      state.catalog = data.courses;
-      list();
-    });
-    if(!state.browsing) return;
-    const matches = state.catalog.filter(c=>c.language===language);
-    if(!matches.length) el(shelf,'p',m.empty);
+    if(startupReady){
+      const starred=el(shelf,'section');
+      starred.className='saved-words';
+      starred.hidden=true;
+      storage('starred','entries').then(records=>{
+        if(!starred.isConnected)return;
+        const saved=records.filter(([,record])=>record&&(!language||record.studyLanguage===language));
+        if(!saved.length)return;
+        starred.hidden=false;
+        el(starred,'h2','Starred words');
+        for(const [key,record] of saved) {
+          const card=el(starred,'article');
+          card.className='saved-word';
+          el(card,'strong',record.word).lang=record.studyLanguage;
+          el(card,'p',record.sourceSentence).lang=record.studyLanguage;
+          if(record.meaning)el(card,'p',record.meaning);
+          action(card,'Play source sentence',()=>previewVoice(record.sourceSentence,record.studyLanguage));
+          action(card,'Remove star',async()=>{await storage('starred','delete',key);list()});
+        }
+      }).catch(()=>{});
+    }
+    if(!state.browsing||!language)return;
+    const catalogMessage=el(catalog,'p');
+    catalogMessage.setAttribute('role','status');
+    const meaningLanguage=get('mean','en').toLowerCase();
+    const matches=state.catalog.filter(c=>c.id!=='ja'&&c.language===language)
+      .sort((a,b)=>Number(b.meanings.includes(meaningLanguage))-Number(a.meanings.includes(meaningLanguage)));
+    if(catalogStatus==='loading')catalogMessage.textContent='Finding courses…';
+    if(catalogStatus==='failed') {
+      catalogMessage.textContent=m.catalogError||'Couldn’t load courses.';
+      action(catalog,m.retry||'Try again',browseCourses);
+    }
+    if(catalogStatus==='ready'&&!matches.length)catalogMessage.textContent=m.empty;
     for(const course of matches) {
       const size = (course.web||course).size.toLocaleString(m.tag)+' B';
-      const card = el(shelf,'article');
+      const card = el(catalog,'article');
       el(card,'h2',course.title);
-      el(card,'p',m.mean+' · '+course.meanings.join(', '));
+      const preferred=course.meanings.includes(meaningLanguage)?meaningLanguage:course.meanings[0];
+      const more=course.meanings.length-Number(Boolean(preferred));
+      if(preferred)el(card,'p',m.mean+' · '+languageName(preferred,m.tag)+(more?' +'+more:''));
       action(card,m.download+' · '+size,async()=>{
-        if(!confirm(m.download+' '+course.title+' · '+size+'?')) return;
+        if(!confirm(m.download+' '+course.title+' · '+size+'?\n'+course.meanings.map(code=>languageName(code,m.tag)).join(', '))) return;
         const payload = await fetchCourse(course);
         await storage('courses','put',{course,payload},course.id);
         await reload();
@@ -6689,12 +7876,14 @@ async function grade(correct) {
 function reader() {
   const m=messages, all=visible();
   const bar=el(root,'section');
-  const create=action(bar,'Create',()=>{state.createOpen=true;render()});create.disabled=!startupReady;
+  bar.className='library-reader-tools';
+  const create=action(bar,m.create,()=>{state.createOpen=true;render()});create.disabled=!startupReady;
   action(bar,m.close,()=>{stop();state.pack=null;state.readerMeaningLanguage=null;render()});
   action(bar,m.export,()=>download(state.pack,'island-pack.json'));
   action(bar,'Export to Anki',()=>downloadText(RIPack.anki(state.pack),'island-anki.txt'));
   el(root,'h2',state.island.name+' · '+(state.index+1)+' / '+state.island.items.length);
   const card=el(root,'article');
+  card.className='library-reader';
   if(state.review&&!state.answer) {
     el(card,'p',(all.get(meaning())||all.get('text')).text).dir='auto';
     action(card,m.show,()=>{state.answer=true;render()});
@@ -6809,9 +7998,9 @@ window.RIWebSentenceTools={cachedExplanation,storeExplanation,storage,async addE
   const island={id:crypto.randomUUID(),name:islandName,items:[{id:crypto.randomUUID(),kind:'sentence',text:source,translation:translation?{[meaning]:String(translation)}:{}}]},pack={format:'island-pack',version:2,language,app:RIPack.APP,islands:[island]};
   await storage('personal','put',pack,crypto.randomUUID());await reload();return {pack,island};
 }};
-render();
-reload().catch(error=>{startupReady=true;startupFailed=true;render();failure(error)});
-if('serviceWorker' in navigator && ['http:', 'https:'].includes(location.protocol)) navigator.serviceWorker.register('./worker.js').catch(failure);
+document.body.dataset.riView='library';
+startLibrary();
+if('serviceWorker' in navigator && ['http:', 'https:'].includes(location.protocol)) navigator.serviceWorker.register('./worker.js',{updateViaCache:'none'}).catch(failure);
 
 ;
 })();</script></body></html>
