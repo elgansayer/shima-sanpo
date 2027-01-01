@@ -135,6 +135,11 @@ data class WordDrill(
     /** The schedule written by the last answer ("Next review …"). */
     val review: Review? = null,
     val dailySkills: Map<String, Skill> = emptyMap(),
+    /** Level chosen to start a daily round, including "all". */
+    val dailyLevel: String? = null,
+    val skipped: Set<String> = emptySet(),
+    /** Completed round's date, when this drill is retrying one of its misses. */
+    val dailyRetryDay: String? = null,
 ) {
     val word: VocabWord? get() = words.getOrNull(at)
     fun skillFor(word: VocabWord): Skill = dailySkills[word.id] ?: skill
@@ -242,6 +247,26 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
         return WordExamples(false, lines.filter { it.ttsText.contains(jp) && foldedKana.getValue(it.id).contains(k) }.take(3))
     }
 
+    /** A stable daily pick that occurs in a course example at the selected level. */
+    fun wordOfDay(level: String, bank: WordBank, today: String): Pair<VocabWord, LineRef>? {
+        if (!Days.isDate(today)) return null
+        val examples = lines.filter { level == "all" || it.level == level }
+        if (examples.isEmpty()) return null
+        val words = entries.filter {
+            (level == "all" || it.level == level) && !bank.parked(it.id) && it.k.length >= 2 && !NUMERALS.matches(it.jp)
+        }
+            .sortedByDescending { it.jp.length }
+        if (words.isEmpty()) return null
+        val start = Random(today.hashCode()).nextInt(examples.size)
+        for (offset in examples.indices) {
+            val line = examples[(start + offset) % examples.size]
+            val kana = foldedKana.getValue(line.id)
+            val word = words.firstOrNull { line.ttsText.contains(it.jp) && kana.contains(fold(it.k)) }
+            if (word != null) return word to line
+        }
+        return null
+    }
+
     /**
      * Dictionary words inside a tapped word or phrase, best first: the word itself, then words
      * written in it with kanji, then a verb or adjective in another form. [written] and [kana] are
@@ -283,13 +308,17 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
         return assemble(WordDrill(skill, words), random)
     }
 
-    /** A short mix of due and new reading and meaning questions, with one question per word. */
-    fun startDailyQuiz(level: String, bank: WordBank, today: String, random: Random): WordDrill? {
-        val questions = entries.asSequence()
+    /** A short mix of due and new skills, with one question per word. */
+    fun startDailyQuiz(
+        level: String, bank: WordBank, today: String, random: Random,
+        listeningAvailable: (VocabWord) -> Boolean = { false },
+    ): WordDrill? {
+        val ranked = entries.asSequence()
             .filter { (level == "all" || it.level == level) && !bank.parked(it.id) }
             .flatMap { word ->
-                listOf(Skill.MEANING, Skill.READING).asSequence()
+                Skill.entries.asSequence()
                     .filter { eligible(word, it) && priority(word, it, bank, today) < 2 }
+                    .filter { it != Skill.LISTENING || listeningAvailable(word) }
                     .map { word to it }
             }
             .toList()
@@ -297,11 +326,53 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
             .sortedWith(compareBy<Pair<VocabWord, Skill>> { (word, skill) -> priority(word, skill, bank, today) }
                 .thenBy { (word, skill) -> bank.review(word.id, skill)?.due }
                 .thenByDescending { (word, _) -> bank.misses(word.id) })
-            .distinctBy { (word, _) -> word.id }
-            .take(DAILY_QUESTIONS)
+        val first = ranked.distinctBy { (word, _) -> word.id }.take(DAILY_QUESTIONS)
+        // Leave one slot for listening when due/new written questions would otherwise fill the round.
+        val listening = if (first.any { it.second == Skill.LISTENING }) null else ranked.firstOrNull { it.second == Skill.LISTENING }
+        val questions = if (listening == null) first else {
+            val keep = first.filterNot { it.first.id == listening.first.id }.take(DAILY_QUESTIONS - 1) + listening
+            ranked.filter { it in keep }
+        }
         if (questions.isEmpty()) return null
         return assemble(WordDrill(Skill.MEANING, questions.map { it.first },
-            dailySkills = questions.associate { (word, skill) -> word.id to skill }), random)
+            dailySkills = questions.associate { (word, skill) -> word.id to skill }, dailyLevel = level), random)
+    }
+
+    /** Leave an unavailable audio question unscored and move to the next scheduled question. */
+    fun skipListening(d: WordDrill, random: Random): WordDrill {
+        val word = d.word ?: return d
+        if (d.dailyLevel == null || d.answered || d.skillFor(word) != Skill.LISTENING) return d
+        return assemble(d.copy(at = d.at + 1, skipped = d.skipped + word.id), random)
+    }
+
+    fun dailySummary(d: WordDrill, today: String): DailyQuizSummary? {
+        val level = d.dailyLevel ?: return null
+        if (!d.finished || !Days.isDate(today) || (d.dailyRetryDay != null && d.dailyRetryDay != today)) return null
+        return DailyQuizSummary(today, level, d.words.map { word ->
+            val outcome = when {
+                word.id in d.skipped -> DailyQuizOutcome.SKIPPED
+                word in d.misses -> DailyQuizOutcome.MISSED
+                else -> DailyQuizOutcome.CORRECT
+            }
+            DailyQuizItem(word.id, d.skillFor(word), outcome)
+        })
+    }
+
+    /** Ask one missed word in the same skill it was reviewed in. */
+    fun retryDailyItem(summary: DailyQuizSummary, item: DailyQuizItem, bank: WordBank, random: Random): WordDrill? =
+        if (item in summary.items) retryDaily(summary, listOf(item), bank, random) else null
+
+    fun retryDailyMisses(summary: DailyQuizSummary, bank: WordBank, random: Random): WordDrill? =
+        retryDaily(summary, summary.items, bank, random)
+
+    private fun retryDaily(summary: DailyQuizSummary, items: List<DailyQuizItem>, bank: WordBank, random: Random): WordDrill? {
+        val questions = items.filter { it.outcome == DailyQuizOutcome.MISSED }.mapNotNull { item ->
+            byId[item.wordId]?.takeIf { canPractise(it, item.skill, bank, null) }?.let { it to item.skill }
+        }
+        if (questions.isEmpty()) return null
+        return assemble(WordDrill(questions.first().second, questions.map { it.first },
+            dailySkills = questions.associate { (word, skill) -> word.id to skill },
+            dailyLevel = summary.level, dailyRetryDay = summary.day), random)
     }
 
     /** "Retry missed": ask each missed word in its original skill. */

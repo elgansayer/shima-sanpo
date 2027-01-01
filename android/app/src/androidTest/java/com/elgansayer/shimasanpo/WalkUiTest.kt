@@ -6,6 +6,7 @@ import android.view.KeyboardShortcutGroup
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -38,15 +39,19 @@ import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.progress.Progress
 import com.elgansayer.shimasanpo.core.progress.ProgressState
 import com.elgansayer.shimasanpo.core.session.Study
+import com.elgansayer.shimasanpo.core.time.Days
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.core.walk.WalkScope
+import com.elgansayer.shimasanpo.core.words.DailyQuizHistory
 import com.elgansayer.shimasanpo.core.words.Skill
 import com.elgansayer.shimasanpo.core.words.WordBank
+import com.elgansayer.shimasanpo.core.words.WordRecord
 import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.playback.Cmd
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
 import com.elgansayer.shimasanpo.ui.withSetting
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -72,6 +77,7 @@ class WalkUiTest {
 
     private lateinit var model: AppModel
     private lateinit var saved: UserState
+    private var savedDailyQuiz: DailyQuizHistory? = null
 
     @Before
     fun start() {
@@ -96,7 +102,10 @@ class WalkUiTest {
     fun restore() {
         if (!::saved.isInitialized) return
         rule.runOnUiThread { model.preview.stop(); model.player.stop() }
-        runBlocking { model.graph.ready.await().repo.update { saved } }
+        runBlocking {
+            savedDailyQuiz?.let { history -> model.graph.prefs.updateDailyQuiz { history } }
+            model.graph.ready.await().repo.update { saved }
+        }
         rule.runOnUiThread { model.player.send(Cmd.RELOAD) }
     }
 
@@ -682,35 +691,80 @@ class WalkUiTest {
     }
 
     @Test
-    fun dailyWordQuizRevealsAnswerAndKeepsWalkPosition() {
+    fun dailyWordQuizRestoresResultsAndRetriesOneMissWithoutMovingTheWalk() {
         val rain = ContentIdsBuilder.wordId("N5", "雨", "あめ")
         val me = ContentIdsBuilder.wordId("N5", "私", "わたし")
         val today = model.today()
-        var rows = WordBank.answer(JsonObject(emptyMap()), rain, Skill.READING, false, today)
-        rows = WordBank.answer(rows, rain, Skill.READING, false, today)
+        val tomorrow = Days.add(today, 1)
+        val words = runBlocking { model.graph.ready.await().content.words }.filter { it.level == "N5" && !it.extra }
+        val parked = WordBank.entryJson(WordRecord(parked = true))
+        val parkedWords = words.associate { ContentIdsBuilder.wordId(it.level, it.written, it.reading) to parked }
+        var rows = JsonObject(parkedWords - setOf(rain, me))
+        for ((id, tested) in listOf(rain to Skill.READING, me to Skill.MEANING)) {
+            for (skill in Skill.entries.filter { it != tested }) rows = WordBank.answer(rows, id, skill, true, today)
+        }
+        rows = WordBank.answer(rows, rain, Skill.READING, false, Days.add(today, -1))
         rows = WordBank.answer(rows, me, Skill.MEANING, false, today)
         runBlocking {
+            savedDailyQuiz = model.graph.prefs.dailyQuiz.first()
+            model.graph.prefs.updateDailyQuiz { DailyQuizHistory() }
             model.update { it.copy(dictionary = rows, course = JsonObject(it.course + ("level" to JsonPrimitive("N5")))) }.join()
         }
-        val walkLine = model.player.view.value.lineId
+        val walk = model.player.view.value
+        fun wordBank() = WordBank.from(model.learner.value.dictionary)
         rule.openFromStudy("Vocabulary")
         rule.waitFor("Daily word quiz", 30_000)
         tap("Daily word quiz")
-        rule.waitFor("Daily word quiz · 1 / 5")
+        rule.waitFor("Daily word quiz · 1 / 2")
         rule.waitFor("How do you read this?")
-        tap("あめ")
-        rule.waitUntil(10_000) { WordBank.from(model.learner.value.dictionary).review(rain, Skill.READING)?.step == 1 }
+        val otherReadings = words.map { it.reading }.toSet() - "あめ"
+        val wrongReading = SemanticsMatcher("a different reading") { node ->
+            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text in otherReadings } == true
+        }
+        rule.onAllNodes(wrongReading and hasClickAction()).onFirst().performScrollTo().performClick()
+        rule.waitUntil(10_000) { wordBank().review(rain, Skill.READING)?.last == today }
+        rule.waitFor("Review this word")
         rule.waitFor("Next word")
         rule.activityRule.scenario.recreate()
-        rule.waitFor("Next word")
+        rule.waitFor("Review this word")
         tap("Next word")
-        rule.waitFor("Daily word quiz · 2 / 5")
+        rule.waitFor("Daily word quiz · 2 / 2")
         rule.waitFor("What does it mean?")
         tap("I, me")
-        rule.waitUntil(10_000) { WordBank.from(model.learner.value.dictionary).review(me, Skill.MEANING)?.step == 1 }
+        rule.waitUntil(10_000) { wordBank().review(me, Skill.MEANING)?.step == 1 }
+        tap("Finish")
+        rule.waitFor("Daily word quiz results")
+        rule.onNode(hasText("Next review $tomorrow", substring = true, ignoreCase = true)).assertExists()
+        val beforeRetry = wordBank().rows
+
         byName("Back to word list")
         rule.waitFor("Find a word")
-        assertEquals(walkLine, model.player.view.value.lineId)
+        rule.activityRule.scenario.recreate()
+        rule.waitFor("Today's quiz results", 30_000)
+        tap("Today's quiz results")
+        rule.waitFor("Daily word quiz results")
+        rule.onNodeWithContentDescription("Retry 雨").performScrollTo().performClick()
+        rule.waitFor("How do you read this?")
+        tap("あめ")
+        rule.waitUntil(10_000) { wordBank().review(rain, Skill.READING)?.step == 1 }
+        tap("Finish")
+        rule.waitFor("Daily word quiz results")
+        rule.onNodeWithContentDescription("Retry 雨").assertDoesNotExist()
+        val afterRetry = wordBank().rows
+        assertEquals(tomorrow, afterRetry.getValue(rain).reviews.getValue(Skill.READING).due)
+        assertEquals(beforeRetry.getValue(rain).reviews - Skill.READING, afterRetry.getValue(rain).reviews - Skill.READING)
+        assertEquals(beforeRetry - rain, afterRetry - rain)
+
+        byName("Back to word list")
+        rule.waitFor("Daily word quiz")
+        tap("Daily word quiz")
+        rule.waitFor("No words due for a quiz in this level.")
+        rule.openTab("Islands")
+        rule.waitFor("Resume audio")
+        val resumed = model.player.view.value
+        assertEquals(walk.lineId, resumed.lineId)
+        assertEquals(walk.scope, resumed.scope)
+        assertFalse(resumed.playWhenReady)
     }
 
     private fun tap(text: String) {

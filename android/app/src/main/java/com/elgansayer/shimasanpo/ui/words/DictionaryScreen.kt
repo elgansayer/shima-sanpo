@@ -30,12 +30,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -48,6 +50,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.walk.Lang
+import com.elgansayer.shimasanpo.core.words.DailyQuizHistory
+import com.elgansayer.shimasanpo.core.words.DailyQuizOutcome
 import com.elgansayer.shimasanpo.core.words.KanjiBank
 import com.elgansayer.shimasanpo.core.words.LessonExample
 import com.elgansayer.shimasanpo.core.words.LessonExamples
@@ -75,6 +79,8 @@ import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
@@ -106,6 +112,7 @@ private data class DictUi(
     val example: String? = null,
     val drill: WordDrill? = null,
     val kanji: KanjiEntry? = null,
+    val summaryDay: String? = null,
 )
 
 @Suppress("UNCHECKED_CAST")
@@ -118,6 +125,7 @@ private fun dictSaver(vocab: Vocabulary) = listSaver<DictUi, Any?>(
             d?.options?.let { ArrayList(it) }, d?.answer, d?.choice, d?.heard, d?.review?.let { arrayListOf(it.due, it.step.toString(), it.last) },
             u.kanji?.chars?.let { ArrayList(it) }, u.kanji?.title,
             d?.dailySkills?.let { skills -> ArrayList(skills.flatMap { (id, skill) -> listOf(id, skill.key) }) },
+            d?.dailyLevel, d?.skipped?.let { ArrayList(it) }, d?.dailyRetryDay, u.summaryDay,
         )
     },
     restore = { l ->
@@ -132,11 +140,15 @@ private fun dictSaver(vocab: Vocabulary) = listSaver<DictUi, Any?>(
                 dailySkills = dailySkills.mapNotNull { pair ->
                     Skill.entries.firstOrNull { it.key == pair.getOrNull(1) }?.let { pair[0] to it }
                 }.toMap(),
+                dailyLevel = l.getOrNull(18) as String?,
+                skipped = (l.getOrNull(19) as List<String>?).orEmpty().toSet(),
+                dailyRetryDay = l.getOrNull(20) as String?,
             )
         }
         DictUi(
             l[0] as String, l[1] as String?, WordFilter.entries.first { it.key == l[2] }, l[3] as Int, l[4] as String?, drill,
             (l[15] as List<String>?)?.let { KanjiEntry(it, l[16] as String) },
+            l.getOrNull(21) as String?,
         )
     },
 )
@@ -147,7 +159,13 @@ private fun DictionaryContent(model: AppModel, data: WordsData, onBack: () -> Un
     val vocab = data.vocab
     var ui by rememberSaveable(stateSaver = dictSaver(vocab)) { mutableStateOf(DictUi()) }
     val bank = remember(learner.dictionary) { WordBank.from(learner.dictionary) }
-    val today = model.today()
+    val today by produceState(model.today(), model) {
+        while (true) {
+            value = model.today()
+            delay(60_000L - Math.floorMod(model.graph.clock.nowMs(), 60_000L))
+        }
+    }
+    val savedHistory by model.graph.prefs.dailyQuiz.collectAsState(initial = null as DailyQuizHistory?)
     val list = rememberLazyListState()
 
     val open = ui.kanji
@@ -160,14 +178,55 @@ private fun DictionaryContent(model: AppModel, data: WordsData, onBack: () -> Un
         ui = ui.copy(kanji = KanjiEntry(data.kanji.chars(jp), "Kanji in this word"))
     }
     val drill = ui.drill
-    if (drill != null) {
-        BackHandler { model.preview.stop(); ui = ui.copy(drill = null, example = null) }
+    if (drill != null && !(drill.finished && drill.dailyLevel != null)) {
+        val close = {
+            model.preview.stop()
+            ui = ui.copy(drill = null, example = null, summaryDay = ui.summaryDay.takeIf { drill.dailyRetryDay != null })
+        }
+        BackHandler(onBack = close)
         DrillView(model, data, drill, bank, learner.settingBool("spacing"), ui.example,
             setDrill = { ui = ui.copy(drill = it) },
+            advance = { next ->
+                val day = model.today()
+                val completed = vocab.dailySummary(next, day)
+                if (completed != null) model.recordDailyQuiz(completed, retry = next.dailyRetryDay != null)
+                ui = ui.copy(drill = next, example = null, summaryDay = completed?.day)
+            },
             setExample = { ui = ui.copy(example = it) },
-            close = { model.preview.stop(); ui = ui.copy(drill = null, example = null) },
+            close = close,
             learnKanji = learnKanji, onOpenIsland = onOpenIsland,
         )
+        return
+    }
+
+    // The completed drill survives rotation, so the result is visible while DataStore saves it.
+    val completed = if (ui.summaryDay == today) drill?.let { vocab.dailySummary(it, today) } else null
+    val stored = savedHistory ?: DailyQuizHistory()
+    val history = when {
+        completed == null -> stored
+        drill?.dailyRetryDay != null -> stored.recordRetry(completed)
+        else -> stored.record(completed)
+    }
+    val summary = history.summary(today)
+    if (ui.summaryDay == today && (summary != null || savedHistory == null)) {
+        val close = { model.preview.stop(); ui = ui.copy(drill = null, summaryDay = null) }
+        BackHandler(onBack = close)
+        if (summary == null) {
+            Column(Modifier.fillMaxSize()) { WordsTopBar("Vocabulary", "Back to word list", close); Loading() }
+        } else {
+            val startRetry: (WordDrill?) -> Unit = { retry ->
+                if (retry != null && summary.day == model.today()) {
+                    model.preview.stop()
+                    ui = ui.copy(drill = retry, example = null)
+                } else model.toast("This word is no longer available to retry today.")
+            }
+            val retryMisses: (() -> Unit)? = if (summary.items.count { it.outcome == DailyQuizOutcome.MISSED } > 1) {
+                { startRetry(vocab.retryDailyMisses(summary, bank, Random)) }
+            } else null
+            DailyQuizResults(model, vocab, summary, bank, history.streak(today), learner.speed, close, retryMisses) { item ->
+                startRetry(vocab.retryDailyItem(summary, item, bank, Random))
+            }
+        }
         return
     }
 
@@ -179,12 +238,14 @@ private fun DictionaryContent(model: AppModel, data: WordsData, onBack: () -> Un
     val shown = matches.subList(start, minOf(matches.size, start + Vocabulary.PER_PAGE))
     val dueOn = today.takeIf { ui.filter == WordFilter.DUE }
     val skills = remember(matches, bank, dueOn) { vocab.skillsFor(matches, bank, dueOn) }
+    val scope = rememberCoroutineScope()
+    var startingQuiz by remember { mutableStateOf(false) }
     var practise by rememberSaveable { mutableStateOf(false) }
     if (practise) PracticeSheet(skills, onDismiss = { practise = false }) { skill ->
         model.preview.stop()
         practise = false
         val d = vocab.startDrill(skill, matches, bank, ui.filter, model.today(), Random)
-        if (d == null) model.toast(Vocabulary.NONE_DUE) else ui = ui.copy(drill = d, example = null)
+        if (d == null) model.toast(Vocabulary.NONE_DUE) else ui = ui.copy(drill = d, example = null, summaryDay = null)
     }
     ScrollTopOn(list, "page:$page")
     val levels = listOf("all" to "All levels") + data.content.levels.map { it to it }
@@ -212,15 +273,34 @@ private fun DictionaryContent(model: AppModel, data: WordsData, onBack: () -> Un
                             Picker("Show", WordFilter.entries.map { it to it.label }, ui.filter, { ui = ui.copy(filter = it, page = 0) }, each)
                         }
                     }
-                    LinkRow("Daily word quiz", "Up to ${Vocabulary.DAILY_QUESTIONS} readings and meanings · $levelName", Icons.Filled.Quiz, Ri.c.violet) {
-                        val daily = vocab.startDailyQuiz(level, bank, model.today(), Random)
-                        if (daily == null) {
-                            model.toast("No readings or meanings due in this level.")
-                        } else {
-                            model.preview.stop()
-                            ui = ui.copy(drill = daily, example = null)
+                    val quizContext = if (startingQuiz) "Checking audio…" else "Up to ${Vocabulary.DAILY_QUESTIONS} words · $levelName"
+                    LinkRow("Daily word quiz", quizContext, Icons.Filled.Quiz, Ri.c.violet) {
+                        if (!startingQuiz) {
+                            startingQuiz = true
+                            scope.launch {
+                                try {
+                                    val available = model.quizAudio(learner.speed)
+                                    val currentBank = WordBank.from(model.learner.value.dictionary)
+                                    val day = model.today()
+                                    val daily = withContext(Dispatchers.Default) { vocab.startDailyQuiz(level, currentBank, day, Random, available) }
+                                    if (daily == null) model.toast("No words due for a quiz in this level.")
+                                    else if (ui.drill?.finished != false && ui.summaryDay != day && ui.kanji == null) {
+                                        model.preview.stop()
+                                        ui = ui.copy(drill = daily, example = null, summaryDay = null)
+                                    }
+                                } finally {
+                                    startingQuiz = false
+                                }
+                            }
                         }
                     }
+                    if (summary != null) LinkRow("Today's quiz results", quizScore(summary), Icons.AutoMirrored.Filled.LibraryBooks, Ri.c.violet) {
+                        model.preview.stop()
+                        ui = ui.copy(summaryDay = summary.day, drill = null, example = null)
+                    }
+                    val streak = history.streak(today)
+                    if (streak > 0) Small(practiceStreak(streak))
+                    DailyWordSpotlight(model, vocab, bank, level, today, onOpenIsland)
                     FlowRow(
                         Modifier.fillMaxWidth().padding(bottom = Space.sm),
                         horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(Space.sm),
@@ -386,18 +466,18 @@ private fun Examples(model: AppModel, data: WordsData, w: VocabWord, spacing: Bo
 @Composable
 private fun DrillView(
     model: AppModel, data: WordsData, d: WordDrill, bank: WordBank, spacing: Boolean, example: String?,
-    setDrill: (WordDrill) -> Unit, setExample: (String?) -> Unit, close: () -> Unit,
+    setDrill: (WordDrill) -> Unit, advance: (WordDrill) -> Unit, setExample: (String?) -> Unit, close: () -> Unit,
     learnKanji: (String) -> Unit, onOpenIsland: (String, String?) -> Unit,
 ) {
     val vocab = data.vocab
     val learner by model.learner.collectAsState()
-    val current by androidx.compose.runtime.rememberUpdatedState(d)
-    // Listening: the word counts as heard only after it has played to the end without an error
-    // (the preview player's completion callback), never when the play was stopped or failed.
-    var tries by remember { mutableIntStateOf(0) }
     val list = rememberLazyListState()
     ScrollTopOn(list, "${d.skill}:${d.at}:${d.words.joinToString(",") { it.id }}")
-    val label = if (d.dailySkills.isEmpty()) d.skill.title else "Daily word quiz"
+    val label = when {
+        d.dailyRetryDay != null -> "Retry missed word"
+        d.dailyLevel != null || d.dailySkills.isNotEmpty() -> "Daily word quiz"
+        else -> d.skill.title
+    }
     Column(Modifier.fillMaxSize()) {
         WordsTopBar("Vocabulary", "Back to word list", close, context = "$label · ${minOf(d.at + 1, d.words.size)} / ${d.words.size}")
         LazyColumn(Modifier.fillMaxWidth().weight(1f), list, contentPadding = PaddingValues(top = Space.sm, bottom = Space.xl), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -420,14 +500,7 @@ private fun DrillView(
                         }
                     } else {
                         Question(model, data, d, learner.kanji, learner.course, example, spacing, bank,
-                            hear = { w ->
-                                tries++
-                                model.say("hear:${w.id}#$tries", w.k, Lang.JA) { done ->
-                                    val c = current
-                                    if (done && c.word?.id == w.id) setDrill(c.copy(heard = true))
-                                }
-                            },
-                            setDrill = setDrill, setExample = setExample, learnKanji = learnKanji, onOpenIsland = onOpenIsland)
+                            setDrill = setDrill, advance = advance, setExample = setExample, learnKanji = learnKanji, onOpenIsland = onOpenIsland)
                     }
                 }
             }
@@ -438,8 +511,9 @@ private fun DrillView(
 @Composable
 private fun Question(
     model: AppModel, data: WordsData, d: WordDrill, kanjiJson: kotlinx.serialization.json.JsonObject, course: kotlinx.serialization.json.JsonObject,
-    example: String?, spacing: Boolean, bank: WordBank, hear: (VocabWord) -> Unit,
-    setDrill: (WordDrill) -> Unit, setExample: (String?) -> Unit, learnKanji: (String) -> Unit, onOpenIsland: (String, String?) -> Unit,
+    example: String?, spacing: Boolean, bank: WordBank,
+    setDrill: (WordDrill) -> Unit, advance: (WordDrill) -> Unit, setExample: (String?) -> Unit,
+    learnKanji: (String) -> Unit, onOpenIsland: (String, String?) -> Unit,
 ) {
     val vocab = data.vocab
     val w = d.word ?: return
@@ -457,7 +531,10 @@ private fun Question(
             Spacer(Modifier.height(Space.md))
         }
         if (audio) {
-            AudioButton(if (d.heard) "Replay" else "Listen", { hear(w) }, primary = true)
+            ListeningPrompt(model, d, w, setDrill) {
+                model.preview.stop()
+                advance(vocab.skipListening(d, Random))
+            }
         } else if (reading) {
             Jp(w.jp, style = MaterialTheme.typography.displaySmall)
         } else if (vocab.ambiguous(w)) {
@@ -473,11 +550,10 @@ private fun Question(
                 val mark = when { !d.answered -> Mark.NONE; x == d.answer -> Mark.CORRECT; i == d.choice -> Mark.WRONG; else -> Mark.NONE }
                 OptionButton(x, mark, enabled = d.canAnswer, japanese = reading) {
                     model.preview.stop()
-                    val next = vocab.answer(d, i, bank, model.today()) ?: return@OptionButton
-                    val right = next.correct
                     val today = model.today()
+                    val next = vocab.answer(d, i, bank, today) ?: return@OptionButton
                     setDrill(next)
-                    model.update { s -> s.copy(dictionary = WordBank.answer(s.dictionary, w.id, skill, right, today)) }
+                    model.update { s -> s.copy(dictionary = WordBank.answer(s.dictionary, w.id, skill, next.correct, today)) }
                 }
             }
         }
@@ -495,7 +571,8 @@ private fun Question(
             Spacer(Modifier.height(Space.md))
             Actions {
                 PrimaryButton(if (d.at == d.words.size - 1) "Finish" else "Next word", {
-                    model.preview.stop(); setExample(null); setDrill(vocab.next(d, Random))
+                    model.preview.stop()
+                    advance(vocab.next(d, Random))
                 })
                 if (data.kanji.chars(w.jp).isNotEmpty()) SecondaryButton("Learn kanji", { learnKanji(w.jp) })
                 AudioButton("Hear English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) })
@@ -505,6 +582,35 @@ private fun Question(
             // Native addition: a word that keeps slipping gets a memory-hook suggestion.
             if (!d.correct && bank.sticky(w.id)) StickyWord(model, w, bank.misses(w.id))
         }
+    }
+}
+
+@Composable
+private fun ListeningPrompt(model: AppModel, d: WordDrill, word: VocabWord, setDrill: (WordDrill) -> Unit, skip: () -> Unit) {
+    val key = "hear:${word.id}:${d.at}"
+    val playing by model.preview.playing.collectAsState()
+    val current by rememberUpdatedState(d)
+    var interrupted by rememberSaveable(key) { mutableStateOf(false) }
+    DisposableEffect(model, key) {
+        onDispose { if (model.preview.playing.value == key) model.preview.stop() }
+    }
+    Actions {
+        AudioButton(when { playing == key -> "Stop audio"; d.heard -> "Replay"; else -> "Listen" }, {
+            if (playing == key) model.preview.stop() else {
+                interrupted = false
+                model.say(key, word.k, Lang.JA) { done ->
+                    val active = current
+                    if (active.word?.id == word.id && active.at == d.at) {
+                        if (done) setDrill(active.copy(heard = true)) else interrupted = true
+                    }
+                }
+            }
+        }, primary = true)
+        if (d.dailyLevel != null && !d.answered) SecondaryButton("Skip listening", skip)
+    }
+    if (interrupted) {
+        Spacer(Modifier.height(Space.sm))
+        Body("Playback stopped. You can try again.", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, muted = true)
     }
 }
 
