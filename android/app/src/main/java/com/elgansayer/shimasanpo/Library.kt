@@ -40,8 +40,11 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     private val records = context.getSharedPreferences("library-reviews", Context.MODE_PRIVATE)
     private val restored = File(personal, "archive")
     internal var syncImportDirectory: (File) -> Unit = { directory ->
-        val descriptor = Os.open(directory.path, OsConstants.O_RDONLY or OsConstants.O_DIRECTORY, 0)
-        try { Os.fsync(descriptor) } finally { Os.close(descriptor) }
+        val descriptor = Os.open(directory.path, OsConstants.O_RDONLY, 0)
+        try {
+            check(OsConstants.S_ISDIR(Os.fstat(descriptor).st_mode))
+            Os.fsync(descriptor)
+        } finally { Os.close(descriptor) }
     }
     private fun imported() = if (restored.exists()) LibraryArchive.parse(Json.parseToJsonElement(restored.readText()).jsonObject)
         else LibraryArchive(emptyList(), emptyMap())
