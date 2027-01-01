@@ -21,6 +21,7 @@
   const broken = where => new Error(`This island pack could not be read (${where}). Nothing was changed.`);
 
   const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const validId = (value, pattern = ID) => typeof value === 'string' && pattern.test(value);
   const str = (v, max = 2000) => typeof v === 'string' && v.length <= max;
   const optionalStr = (v, max = 2000) => v === undefined || str(v, max);
   const nonEmpty = v => typeof v === 'string' && v.trim() !== '';
@@ -33,12 +34,12 @@
     if (raw.version > 1) throw new Error(NEWER);
     if (typeof raw.language !== 'string' || !LANGUAGE.test(raw.language)) throw broken('language');
     if (raw.language.split('-')[0] !== 'ja') throw new Error(NOT_JAPANESE);
-    if (!isObject(raw.app) || !APP_ID.test(raw.app.id) || !nonEmpty(raw.app.name) || !str(raw.app.name, 80)) throw broken('app');
+    if (!isObject(raw.app) || !validId(raw.app.id, APP_ID) || !nonEmpty(raw.app.name) || !str(raw.app.name, 80)) throw broken('app');
     if (!Array.isArray(raw.islands) || !raw.islands.length || raw.islands.length > 300) throw broken('islands');
     const islandIds = new Set();
     raw.islands.forEach((island, i) => {
       const where = `island ${i + 1}`;
-      if (!isObject(island) || !ID.test(island.id) || islandIds.has(island.id)) throw broken(`${where} id`);
+      if (!isObject(island) || !validId(island.id) || islandIds.has(island.id)) throw broken(`${where} id`);
       islandIds.add(island.id);
       if (!nonEmpty(island.name) || !str(island.name, 200)) throw broken(`${where} name`);
       for (const key of ['kana', 'description', 'level']) if (!optionalStr(island[key])) throw broken(`${where} ${key}`);
@@ -50,7 +51,7 @@
   }
 
   function checkItem(item, itemIds, where) {
-    if (!isObject(item) || !ID.test(item.id) || itemIds.has(item.id)) throw broken(`${where} id`);
+    if (!isObject(item) || !validId(item.id) || itemIds.has(item.id)) throw broken(`${where} id`);
     itemIds.add(item.id);
     if (item.kind !== 'sentence' && item.kind !== 'word') throw broken(`${where} kind`);
     if (!nonEmpty(item.kana) || !str(item.kana)) throw broken(`${where} kana`);
@@ -61,7 +62,7 @@
       || !str(k.kana, 250) || ['surface', 'romaji', 'gloss', 'pos'].some(f => !optionalStr(k[f], 500))))) throw broken(`${where} tokens`);
     if (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.length > 20 || item.tags.some(x => !str(x, 60)))) throw broken(`${where} tags`);
     if (item.context !== undefined && (!isObject(item.context) || ['work', 'section', 'location', 'url'].some(f => !optionalStr(item.context[f], 500)))) throw broken(`${where} context`);
-    if (item.origin !== undefined && (!isObject(item.origin) || !APP_ID.test(item.origin.app) || !ID.test(item.origin.id))) throw broken(`${where} origin`);
+    if (item.origin !== undefined && (!isObject(item.origin) || !validId(item.origin.app, APP_ID) || !validId(item.origin.id))) throw broken(`${where} origin`);
     if (item.extra !== undefined && !isObject(item.extra)) throw broken(`${where} extra`);
   }
 
