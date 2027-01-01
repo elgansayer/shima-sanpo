@@ -178,6 +178,18 @@ test('foreign extensions stay inert and invalid or large metadata is omitted', (
   assert.equal(RIPack.cleanAddedAt('2026-01-01T00:00:00Z'), '2026-01-01T00:00:00Z');
 });
 
+test('v1 source timestamps preserve real calendar dates and numeric offsets', () => {
+  for (const value of ['2024-02-29T20:15:03.123+08:45', '2000-02-29T00:00:00Z',
+    '2026-01-01T23:59:59-00:00']) {
+    assert.equal(RIPack.cleanAddedAt(value), value);
+  }
+  for (const value of ['2026-02-31T00:00:00Z', '2026-02-29T00:00:00Z', '1900-02-29T00:00:00Z',
+    '2026-04-31T00:00:00+02:00', '2026-01-01T24:00:00Z', '2026-01-01T00:00:00+00:60',
+    '2016-12-31T23:59:60Z']) {
+    assert.equal(RIPack.cleanAddedAt(value), undefined, value);
+  }
+});
+
 test('long imported island IDs stay distinct and re-import updates them even in a different order', () => {
   const prefix = 'x'.repeat(90);
   const first = {id:prefix + 'a', name:'Morning', items:[packedLine('greeting', 'Good morning.')]};
