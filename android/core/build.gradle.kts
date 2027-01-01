@@ -18,6 +18,11 @@ tasks.test {
     systemProperty("ri.dataDir", rootProject.file("../data").absolutePath)
     // The island pack spec and its conformance examples live in ../spec.
     systemProperty("ri.specDir", rootProject.file("../spec").absolutePath)
+    // AndroidCallsTest compares the compiled classes with the SDK's table of API levels.
+    systemProperty("ri.classesDir", layout.buildDirectory.dir("classes/kotlin/main").get().asFile.absolutePath)
+    val platforms = providers.environmentVariable("ANDROID_HOME").orNull?.let { file(it).resolve("platforms") }
+    platforms?.listFiles().orEmpty().map { it.resolve("data/api-versions.xml") }.filter { it.isFile }.maxOrNull()
+        ?.let { systemProperty("ri.apiVersions", it.absolutePath) }
     maxHeapSize = "2g"
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
