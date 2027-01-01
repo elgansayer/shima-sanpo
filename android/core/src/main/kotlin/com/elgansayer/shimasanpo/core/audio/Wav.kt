@@ -16,6 +16,7 @@ data class WavInfo(val sampleRate: Int, val channels: Int, val bitsPerSample: In
 
 object Wav {
     class Invalid(message: String) : Exception(message)
+    private const val MAX_DATA_BYTES = 0xffffffffL - 36L
 
     /**
      * Validates a complete, decodable 16-bit PCM WAV file and returns its layout. Data length is
@@ -59,6 +60,7 @@ object Wav {
     }
 
     fun header(sampleRate: Int, channels: Int, dataBytes: Long): ByteArray {
+        require(dataBytes in 0..MAX_DATA_BYTES) { "Audio is too long for one WAV file." }
         val b = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray()); b.putInt((36 + dataBytes).toInt()); b.put("WAVE".toByteArray())
         b.put("fmt ".toByteArray()); b.putInt(16); b.putShort(1); b.putShort(channels.toShort()); b.putInt(sampleRate)
@@ -91,18 +93,42 @@ object Wav {
         }
     }
 
-    /** Streams a finite lesson: clips and exact silences into one mono WAV. Returns duration ms. */
-    fun writeLesson(out: OutputStream, rate: Int, parts: List<Pair<ShortArray?, Long>>): Long {
-        var frames = 0L
-        for ((pcm, silenceMs) in parts) frames += (pcm?.size ?: 0) + silenceMs * rate / 1000
-        out.write(header(rate, 1, frames * 2))
-        val buf = ByteBuffer.allocate(8192).order(ByteOrder.LITTLE_ENDIAN)
-        fun flush() { out.write(buf.array(), 0, buf.position()); buf.clear() }
-        for ((pcm, silenceMs) in parts) {
-            pcm?.forEach { s -> if (buf.remaining() < 2) flush(); buf.putShort(s) }
-            repeat((silenceMs * rate / 1000).toInt()) { if (buf.remaining() < 2) flush(); buf.putShort(0) }
+    /** Writes mono 16-bit samples and silences to a stream when the total length is still unknown. */
+    class MonoPcmWriter(private val out: OutputStream, private val rate: Int) {
+        private val buffer = ByteBuffer.allocate(8192).order(ByteOrder.LITTLE_ENDIAN)
+        private val zeroes = ByteArray(8192)
+        var dataBytes = 0L
+            private set
+
+        fun write(pcm: ShortArray?, silenceMs: Long) {
+            val silenceBytes = (Math.multiplyExact(silenceMs, rate.toLong()) / 1000) * 2
+            val extra = (pcm?.size ?: 0) * 2L + silenceBytes
+            require(silenceMs >= 0 && extra <= MAX_DATA_BYTES - dataBytes) { "Audio is too long for one WAV file." }
+            fun flush() {
+                out.write(buffer.array(), 0, buffer.position())
+                buffer.clear()
+            }
+            pcm?.forEach { sample ->
+                if (buffer.remaining() < 2) flush()
+                buffer.putShort(sample)
+            }
+            if (buffer.position() != 0) flush()
+            var left = silenceBytes
+            while (left > 0) {
+                val count = minOf(left, zeroes.size.toLong()).toInt()
+                out.write(zeroes, 0, count)
+                left -= count
+            }
+            dataBytes += extra
         }
-        flush()
+    }
+
+    /** Streams a finite lesson into one mono WAV. Returns duration ms. */
+    fun writeLesson(out: OutputStream, rate: Int, parts: List<Pair<ShortArray?, Long>>): Long {
+        val frames = parts.sumOf { (pcm, silenceMs) -> (pcm?.size ?: 0) + silenceMs * rate / 1000 }
+        out.write(header(rate, 1, frames * 2))
+        val writer = MonoPcmWriter(out, rate)
+        for ((pcm, silenceMs) in parts) writer.write(pcm, silenceMs)
         return frames * 1000 / rate
     }
 
