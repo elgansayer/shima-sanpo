@@ -49,7 +49,10 @@ class IslandPackTest {
         lines[0] = JsonObject(lines[0].jsonObject + ("translation" to buildJsonObject { put("en", mixed) }))
         val withMixed = JsonObject(japanese + ("islands" to JsonArray(listOf(JsonObject(island + ("items" to JsonArray(lines)))))))
         val amended = IslandPack.merge(withMixed, installed.customIslands, installed.customSentences, ids)
-        assertEquals(mixed, amended.customSentences.first().s("english"))
+        val item = lines[0].jsonObject.s("id")
+        val source = installed.customSentences.single { it["origin"]?.jsonObject?.s("id") == item }
+        assertEquals(mixed, amended.customSentences.single { it.s("id") == source.s("id") }.s("english"))
+        assertTrue(amended.skipped.isEmpty())
         val rejected = assertThrows(BackupException::class.java) {
             IslandPack.parse(example("interop/kanapanel-th-v1.json"))
         }

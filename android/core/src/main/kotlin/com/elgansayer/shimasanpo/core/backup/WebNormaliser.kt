@@ -103,7 +103,7 @@ object WebNormaliser {
 
     private fun safeVisible(v: JsonElement?, max: Int): String {
         val s = v.string() ?: throw BackupException(INVALID_TEXT)
-        if (s.length > max || HAN.containsMatchIn(s) || s.contains('<') || s.contains('>')) throw BackupException(INVALID_TEXT)
+        if (s.length > max || s.contains('<') || s.contains('>')) throw BackupException(INVALID_TEXT)
         return s
     }
 
@@ -256,7 +256,9 @@ object WebNormaliser {
             if (kana == null || kana.length > 250 || !KANA.matches(kana)) throw BackupException("Japanese words must contain kana only.")
             buildJsonObject {
                 put("kana", kana)
-                put("romaji", safeVisible(to["romaji"] ?: JsonPrimitive(""), 300))
+                val romaji = safeVisible(to["romaji"] ?: JsonPrimitive(""), 300)
+                if (HAN.containsMatchIn(romaji)) throw BackupException(INVALID_TEXT)
+                put("romaji", romaji)
                 put("pos", safeVisible(to["pos"] ?: JsonPrimitive("word"), 80))
                 put("meaning", safeVisible(to["meaning"] ?: JsonPrimitive(""), 500))
                 put("tts", to["tts"].string()?.takeIf { it.length <= 500 } ?: kana)
