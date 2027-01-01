@@ -23,9 +23,12 @@ into each test profile. The shelf captures precede the test's edit to that profi
 | Extra practice, dark | 390 × 844 | [PNG](before/narrow-dark-extra.png) | [PNG](after/narrow-dark-extra.png) |
 | My islands, light, 2× scale | 640 × 450 | [PNG](before/zoom-light.png) | [PNG](after/zoom-light.png) |
 
-All five shelf pairs are byte-identical. The 2× configuration uses a 640 × 450 CSS layout viewport
-and 2× device scale factor on a 1280 × 900 capture, exercising the reflow and magnification of a
-200% layout. Browser toolbar zoom and other browser engines were outside this run.
+All five shelf pairs are byte-identical. The 2× configuration halves both CSS viewport dimensions
+and doubles the device scale factor, keeping the same 1280 × 900 physical capture. The test
+asserts that the layout viewport shrinks, the action label doubles in physical pixels, both
+action labels fit inside their controls and the page has no horizontal overflow. This exercises
+the reflow and magnification of a 200% layout. Browser toolbar zoom and other browser engines
+were outside this run.
 
 The [dark gallery](after/gallery-dark.png) shows a selected action, a focused long label, disabled
 audio and a narrow tag. The [light gallery](after/gallery-light.png) uses the same examples and

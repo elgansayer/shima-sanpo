@@ -193,11 +193,27 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     await click('[data-setting="dark"]');
     assert.equal(await evaluate('document.body.dataset.theme'), 'light');
     await key('Escape', 'Escape', 27);
+    const layoutMetrics = () => evaluate('[innerWidth, innerHeight, devicePixelRatio]');
+    const actionLabelPixels = () => evaluate(`parseFloat(getComputedStyle(${at(manual)}).fontSize) * devicePixelRatio`);
+    assert.deepEqual(await layoutMetrics(), [1280, 900, 1]);
+    const wideLabelPixels = await actionLabelPixels();
     await shot('wide-light');
     await viewport(390, 844);
     await noOverflow();
     await shot('narrow-light');
+    // At 200%, the same physical window contains half as many CSS pixels in each dimension.
     await viewport(640, 450, 2);
+    assert.deepEqual(await layoutMetrics(), [640, 450, 2]);
+    assert.equal(await actionLabelPixels(), wideLabelPixels * 2);
+    assert(await evaluate(`Array.from(document.querySelectorAll('.island-toolbar button')).every(button => {
+      const control = button.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(button.lastChild);
+      const label = range.getBoundingClientRect();
+      return label.width > 0 && label.left >= control.left && label.right <= control.right
+        && label.top >= control.top && label.bottom <= control.bottom
+        && control.right <= innerWidth && control.bottom <= innerHeight;
+    })`));
     await noOverflow();
     await shot('zoom-light');
     await viewport(390, 844);
