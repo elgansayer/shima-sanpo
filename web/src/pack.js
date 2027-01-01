@@ -26,6 +26,42 @@
   const optionalStr = (v, max = 2000) => v === undefined || str(v, max);
   const nonEmpty = v => typeof v === 'string' && v.trim() !== '';
   const isColour = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i;
+  const cleanAddedAt = v => str(v, 48) && dateTime.test(v) && Number.isFinite(Date.parse(v)) ? v : undefined;
+  const unsafeKey = k => k === '__proto__' || k === 'constructor' || k === 'prototype';
+  const extensionLimit = 2048;
+
+  /** Keep bounded, inert JSON from foreign namespaces. Shima never interprets it. */
+  function cleanPackExtensions(extra) {
+    if (!isObject(extra)) return undefined;
+    const out = {};
+    let retained = 0;
+    for (const [app, data] of Object.entries(extra)) {
+      if (app === APP.id || !validId(app, APP_ID) || unsafeKey(app) || !isObject(data)) continue;
+      let remaining = 128;
+      function valid(value, depth) {
+        if (--remaining < 0 || depth > 5) return false;
+        if (value === null || typeof value === 'boolean' || Number.isFinite(value)) return true;
+        if (typeof value === 'string') return value.length <= 512;
+        if (Array.isArray(value)) return value.every(item => valid(item, depth + 1));
+        return isObject(value) && Object.entries(value).every(([key, item]) =>
+          key.length <= 80 && !unsafeKey(key) && valid(item, depth + 1));
+      }
+      if (!valid(data, 0)) continue;
+      const json = JSON.stringify(data);
+      const size = app.length + json.length + 4;
+      if (retained + size > extensionLimit) continue;
+      out[app] = JSON.parse(json);
+      retained += size;
+    }
+    return retained ? out : undefined;
+  }
+
+  function attachExtra(out, foreign, own) {
+    const extra = cleanPackExtensions(foreign) ?? {};
+    if (Object.keys(own).length) extra[APP.id] = own;
+    if (Object.keys(extra).length) out.extra = extra;
+  }
 
   /** Structural checks from the spec. Throws on anything that is not a usable version 1 pack. */
   function check(raw) {
@@ -98,7 +134,7 @@
       const extra = {};
       if (island.track === 'personal' && isColour(island.color)) extra.color = island.color;
       if (island.packSource) extra.packSource = island.packSource;
-      if (Object.keys(extra).length) out.extra = {[APP.id]:extra};
+      attachExtra(out, island.packExtensions, extra);
       out.items = sentences.map(item);
       return out;
     });
@@ -128,9 +164,11 @@
     const context = cleanContext(s.context), origin = cleanOrigin(s.origin);
     if (context) out.context = context;
     if (origin) out.origin = origin;
-    if (tokens.length && Number.isInteger(s.blankIndex)) {
-      out.extra = {[APP.id]:{blankIndex:s.blankIndex, distractors:[...(s.distractors || [])], tts:tokens.map(t => t.tts || t.kana)}};
-    }
+    const addedAt = cleanAddedAt(s.addedAt);
+    if (addedAt) out.addedAt = addedAt;
+    const owned = tokens.length && Number.isInteger(s.blankIndex)
+      ? {blankIndex:s.blankIndex, distractors:[...(s.distractors || [])], tts:tokens.map(t => t.tts || t.kana)} : {};
+    attachExtra(out, s.packExtensions, owned);
     return out;
   }
 
@@ -296,6 +334,9 @@
           patternNote:visible(it.note, 1000) || RIBuilder.NOTE};
         if (!(origin.app === APP.id && origin.id === id)) sentence.origin = origin;
         if (it.context) sentence.context = it.context;
+        const addedAt = cleanAddedAt(it.addedAt), packExtensions = cleanPackExtensions(it.extra);
+        if (addedAt) sentence.addedAt = addedAt;
+        if (packExtensions) sentence.packExtensions = packExtensions;
         try {
           made.push(validateSentence(sentence, new Set([islandId])));
           taken.add(id);
@@ -313,6 +354,9 @@
         kana:typeof src.kana === 'string' && KANA.test(src.kana) ? src.kana : 'わたしの しま',
         description:visible(src.description, 300) || made[0].english.slice(0, 150), track:'personal',
         level:LEVELS.includes(src.level) ? src.level : 'Mixed'};
+      const packExtensions = cleanPackExtensions(src.extra);
+      if (packExtensions) island.packExtensions = packExtensions;
+      else delete island.packExtensions;
       if (existing >= 0) { islands[existing] = island; updated++; } else { islands.push(island); added++; }
       const fresh = new Map(made.map(s => [s.id, s]));
       sentences = sentences.map(s => {
@@ -332,5 +376,5 @@
   /** A file name part from an island id or name. */
   const fileName = v => String(v).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'island';
 
-  window.RIPack = Object.freeze({APP, parse, check, fromIslands, stringify, anki, merge, cleanOrigin, cleanContext, fileName});
+  window.RIPack = Object.freeze({APP, parse, check, fromIslands, stringify, anki, merge, cleanOrigin, cleanContext, cleanAddedAt, cleanPackExtensions, fileName});
 })();
