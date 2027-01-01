@@ -76,7 +76,8 @@ class AppUiTest {
         rule.openTab(tab)
         for ((link, title) in destinations) {
             rule.waitUntil(15_000) { rule.shows(marker) }
-            rule.onNodeWithText(link).performScrollTo().performClick()
+            if (tab == "Settings") rule.openSettingsLink(link)
+            else rule.onNodeWithText(link).performScrollTo().performClick()
             try {
                 rule.waitUntil(30_000) { !rule.shows(marker) && rule.shows(title) }
             } catch (e: Throwable) {
