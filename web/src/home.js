@@ -1022,4 +1022,4 @@ window.RIWebSentenceTools={cachedExplanation,storeExplanation,storage,async addE
 }};
 render();
 reload().catch(error=>{startupReady=true;startupFailed=true;render();failure(error)});
-if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./worker.js').catch(failure);
+if('serviceWorker' in navigator && ['http:', 'https:'].includes(location.protocol)) navigator.serviceWorker.register('./worker.js').catch(failure);
