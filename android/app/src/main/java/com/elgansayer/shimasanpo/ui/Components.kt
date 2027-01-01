@@ -38,8 +38,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -48,7 +46,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SheetValue
@@ -58,7 +55,6 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -99,7 +95,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -167,27 +162,6 @@ fun Heading(text: String, modifier: Modifier = Modifier, style: androidx.compose
     Text(tagged(text), modifier.semantics { heading() }, style = style, color = Ri.c.textPrimary)
 }
 
-/** A short label. [colors] tints it with a colour family (a JLPT level, for example). */
-@Composable
-fun Tag(text: String, accent: Boolean = false, colors: Accent? = null) {
-    val t = Ri.c
-    val fill = colors?.container ?: if (accent) t.primaryContainer else t.surface2
-    val ink = colors?.fg ?: if (accent) t.onPrimaryContainer else t.textSecondary
-    Box(
-        Modifier
-            .clip(Radius.sm)
-            .background(fill)
-            .then(if (accent || colors != null) Modifier else Modifier.border(1.dp, t.borderSubtle, Radius.sm))
-            .padding(horizontal = Space.sm, vertical = Space.xs),
-    ) {
-        Text(tagged(text.replaceFirstChar { it.uppercase() }), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink)
-    }
-}
-
-/** A JLPT level ("N5") or "mine" in its level colour. [label] replaces the text, never the colour. */
-@Composable
-fun LevelTag(level: String, label: String = level) = Tag(label, colors = Ri.c.level(level))
-
 /** An icon on a rounded tile of its colour family: the lead of a link or list row. */
 @Composable
 fun IconTile(icon: ImageVector, colors: Accent, modifier: Modifier = Modifier) {
@@ -219,84 +193,6 @@ fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = Ri.c.pr
             .semantics { if (label != null) contentDescription = label },
     ) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(Space.sm).clip(CircleShape).background(color))
-    }
-}
-
-/** Narrower than Material's 24dp sides, so labels keep their room in equal-width rows and at large font sizes. */
-private val ButtonPadding = PaddingValues(horizontal = Space.lg, vertical = Space.sm)
-
-@Composable
-fun PrimaryButton(
-    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    icon: ImageVector? = null, enabled: Boolean = true, spoken: String = text,
-) {
-    Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), Modifier.spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-    }
-}
-
-/** An outlined action. Disabled, it drops its fill and strong edge so it never looks available. */
-@Composable
-fun SecondaryButton(
-    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false, spoken: String = text,
-) {
-    val t = Ri.c
-    val edge = when { selected -> t.primary; enabled -> t.borderStrong; else -> t.borderSubtle }
-    OutlinedButton(
-        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
-        border = BorderStroke(1.dp, edge),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (selected) t.primaryContainer else t.surface2,
-            contentColor = if (selected) t.onPrimaryContainer else t.textPrimary,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = t.textSecondary.copy(alpha = 0.6f),
-        ),
-    ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), Modifier.spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-fun QuietButton(
-    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    icon: ImageVector? = null, color: Color = Ri.c.primary, spoken: String = text,
-) {
-    TextButton(onClick, modifier.heightIn(min = 48.dp), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), Modifier.spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-private fun Modifier.spokenLabel(label: String, spoken: String): Modifier =
-    if (spoken == label) this else clearAndSetSemantics { text = tagged(spoken) }
-
-/** A quieter filled action: the second most important action in an area. */
-@Composable
-fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
-    val t = Ri.c
-    Button(
-        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
-        colors = ButtonDefaults.buttonColors(containerColor = t.primaryContainer, contentColor = t.onPrimaryContainer),
-    ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-    }
-}
-
-/** An action that deletes or resets something. Pair it with [ConfirmDialog] unless it can be undone. */
-@Composable
-fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
-    val t = Ri.c
-    OutlinedButton(
-        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
-        border = BorderStroke(1.dp, if (enabled) t.danger else t.borderSubtle),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = t.danger, disabledContentColor = t.textSecondary.copy(alpha = 0.6f)),
-    ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 

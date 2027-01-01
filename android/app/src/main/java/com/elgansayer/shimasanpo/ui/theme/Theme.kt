@@ -91,34 +91,34 @@ data class RiColors(
 }
 
 val DarkTokens = RiColors(
-    bg = Color(0xFF071B1C), surface1 = Color(0xFF112E2F), surface2 = Color(0xFF1A3737), surface3 = Color(0xFF254443),
-    borderSubtle = Color(0xFF496867), borderStrong = Color(0xFF88ABA5),
-    textPrimary = Color(0xFFF3FAF7), textSecondary = Color(0xFFC3DCD6),
-    primary = Color(0xFF64E8B6), onPrimary = Color(0xFF06291E),
+    bg = Color(0xFF071B1C), surface1 = Color(0xFF112E2F), surface2 = UiTokens.Dark.surface2, surface3 = Color(0xFF254443),
+    borderSubtle = UiTokens.Dark.borderSubtle, borderStrong = Color(0xFF88ABA5),
+    textPrimary = UiTokens.Dark.textPrimary, textSecondary = UiTokens.Dark.textSecondary,
+    primary = UiTokens.Dark.primary, onPrimary = UiTokens.Dark.onPrimary,
     primaryContainer = Color(0xFF0D4A39), onPrimaryContainer = Color(0xFFD7FFF1),
     info = Color(0xFF96C9FF), warning = Color(0xFFFFBF75), danger = Color(0xFFFF9DA0), onDanger = Color(0xFF3A0A0C),
     reading = Color(0xFFB2D8FF),
-    green = Accent(Color(0xFF64E8B6), Color(0xFF0B4339)),
-    blue = Accent(Color(0xFF96C9FF), Color(0xFF1B3049)),
-    violet = Accent(Color(0xFFD0B3FF), Color(0xFF34274B)),
-    amber = Accent(Color(0xFFFFBF75), Color(0xFF45311B)),
-    pink = Accent(Color(0xFFFFA1C7), Color(0xFF472131)),
+    green = Accent(UiTokens.Dark.green, UiTokens.Dark.greenContainer),
+    blue = Accent(UiTokens.Dark.blue, UiTokens.Dark.blueContainer),
+    violet = Accent(UiTokens.Dark.violet, UiTokens.Dark.violetContainer),
+    amber = Accent(UiTokens.Dark.amber, UiTokens.Dark.amberContainer),
+    pink = Accent(UiTokens.Dark.pink, UiTokens.Dark.pinkContainer),
     dark = true,
 )
 
 val LightTokens = RiColors(
-    bg = Color(0xFFF2FBF7), surface1 = Color(0xFFFFFFFF), surface2 = Color(0xFFEFFAF8), surface3 = Color(0xFFDFF0EF),
-    borderSubtle = Color(0xFFCBDFDD), borderStrong = Color(0xFF607D7C),
-    textPrimary = Color(0xFF102D35), textSecondary = Color(0xFF315057),
-    primary = Color(0xFF00624D), onPrimary = Color(0xFFFFFFFF),
+    bg = Color(0xFFF2FBF7), surface1 = Color(0xFFFFFFFF), surface2 = UiTokens.Light.surface2, surface3 = Color(0xFFDFF0EF),
+    borderSubtle = UiTokens.Light.borderSubtle, borderStrong = Color(0xFF607D7C),
+    textPrimary = UiTokens.Light.textPrimary, textSecondary = UiTokens.Light.textSecondary,
+    primary = UiTokens.Light.primary, onPrimary = UiTokens.Light.onPrimary,
     primaryContainer = Color(0xFFB1F3D9), onPrimaryContainer = Color(0xFF06392E),
     info = Color(0xFF1854AB), warning = Color(0xFF7A4A00), danger = Color(0xFFA12A2A), onDanger = Color(0xFFFFFFFF),
     reading = Color(0xFF194E96),
-    green = Accent(Color(0xFF00624D), Color(0xFFC4F5D8)),
-    blue = Accent(Color(0xFF1854AB), Color(0xFFDCEBFF)),
-    violet = Accent(Color(0xFF6840AE), Color(0xFFEDE3FF)),
-    amber = Accent(Color(0xFF8A4200), Color(0xFFFFE5AA)),
-    pink = Accent(Color(0xFFA7255B), Color(0xFFFFDEEB)),
+    green = Accent(UiTokens.Light.green, UiTokens.Light.greenContainer),
+    blue = Accent(UiTokens.Light.blue, UiTokens.Light.blueContainer),
+    violet = Accent(UiTokens.Light.violet, UiTokens.Light.violetContainer),
+    amber = Accent(UiTokens.Light.amber, UiTokens.Light.amberContainer),
+    pink = Accent(UiTokens.Light.pink, UiTokens.Light.pinkContainer),
     dark = false,
 )
 
@@ -193,7 +193,7 @@ val CreamTokens = RiColors(
 /** Spacing scale (4dp steps). Screens use [gutter] at their edges. */
 object Space {
     val xs = 4.dp
-    val sm = 8.dp
+    val sm = UiTokens.spaceSmall.dp
     val md = 12.dp
     val lg = 16.dp
     val xl = 24.dp
@@ -210,7 +210,7 @@ object Radius {
     /** Tags, chips, segmented-control items. */
     val sm = RoundedCornerShape(8.dp)
     /** Buttons, inputs, option tiles, segmented-control tracks. */
-    val md = RoundedCornerShape(12.dp)
+    val md = RoundedCornerShape(UiTokens.radiusMedium.dp)
     /** Cards, sheets, dialogs. */
     val lg = RoundedCornerShape(16.dp)
 }
