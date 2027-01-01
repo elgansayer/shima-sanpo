@@ -31,6 +31,8 @@ class AppearanceDocumentTest {
         assertEquals(base.copy(textScale = 120), AppearanceDocument.decode(partial, base))
         val invalid = listOf("""{"format":"other","version":1}""",
             """{"format":"language-apps-appearance","version":"1"}""",
+            """{"format":"language-apps-appearance","version":1}""",
+            """{"format":"language-apps-appearance","version":1,"other":true}""",
             """{"format":"language-apps-appearance","version":1,"uiScale":141}""",
             """{"format":"language-apps-appearance","version":1,"menuScale":"115"}""",
             """{"format":"language-apps-appearance","version":1,"accent":"blue"}""",
@@ -45,7 +47,7 @@ class AppearanceDocumentTest {
         assertEquals(UiDensity.STANDARD, original.uiDensity)
         assertEquals(original, DisplayPreset.COMFORTABLE.apply(original))
         for (preset in DisplayPreset.entries) {
-            val settings = original.copy(themeMode = "ocean", practice = PracticeProfile("n3", "listening", 20))
+            val settings = original.copy(themeMode = "ocean", practice = PracticeProfile("n3", "listening", 15))
             val applied = preset.apply(settings)
             assertEquals(settings.themeMode, applied.themeMode)
             assertEquals(settings.practice, applied.practice)

@@ -140,10 +140,14 @@ internal fun LayoutOptions(native: NativeSettings, change: ChangeNative) {
 
 /** Keep section state after navigation away, recreation and restart. */
 @Composable
-internal fun RememberedAppearanceSection(id: String, title: String, initiallyOpen: Boolean = false, content: @Composable () -> Unit) {
+internal fun RememberedAppearanceSection(
+    id: String, title: String, initiallyOpen: Boolean = false, reveal: Boolean = false,
+    onRevealed: () -> Unit = {}, content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("settings_sections", 0) }
-    Expandable(title, prefs.getBoolean(id, initiallyOpen), onExpanded = { open -> prefs.edit { putBoolean(id, open) } }, content = content)
+    Expandable(title, prefs.getBoolean(id, initiallyOpen), onExpanded = { open -> prefs.edit { putBoolean(id, open) } },
+        revealRequested = reveal, onRevealed = onRevealed, content = content)
 }
 
 @Composable
@@ -167,7 +171,7 @@ internal fun ThemeChoices(native: NativeSettings, change: ChangeNative, extraThe
     val mode = ThemeMode.of(native.themeMode, null)
     val options = if (extraThemes) ThemeMode.entries.toList() else portableThemeChoices
     ChoiceHeading(stringResource(R.string.setup_theme))
-    Choices((options + mode).distinct().map { it to it.label }, mode, {
+    Choices((options + mode).distinct().map { it to it.displayLabel() }, mode, {
         change { current -> current.copy(themeMode = it.key) }
     }, group = stringResource(R.string.setup_theme))
     AccentOptions(native.accent.takeUnless { native.tuning.customAccent != null }, mode) { value ->
@@ -185,7 +189,7 @@ internal fun ThemeChoices(native: NativeSettings, change: ChangeNative, extraThe
 }
 
 @Composable
-internal fun AppearanceTransfer(native: NativeSettings, change: ChangeNative) {
+internal fun AppearanceTransfer(native: NativeSettings) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<String?>(null) }
@@ -218,8 +222,7 @@ internal fun AppearanceTransfer(native: NativeSettings, change: ChangeNative) {
                         parseObject(bytes.decodeToString(endIndex = count))
                     }
                 }
-                AppearanceDocument.decode(document, native)
-                change { AppearanceDocument.decode(document, it) }
+                context.graph.prefs.update { AppearanceDocument.decode(document, it) }
                 "Appearance imported"
             } catch (e: CancellationException) {
                 throw e
@@ -233,4 +236,16 @@ internal fun AppearanceTransfer(native: NativeSettings, change: ChangeNative) {
         SecondaryButton("Import appearance", { import.launch(arrayOf("application/json", "text/plain")) }, Modifier.fillMaxWidth())
         result?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     }
+}
+
+@Composable
+private fun ThemeMode.displayLabel(): String = when (this) {
+    ThemeMode.SYSTEM -> stringResource(R.string.lib_theme_system)
+    ThemeMode.LIGHT -> stringResource(R.string.lib_theme_light)
+    ThemeMode.DARK -> stringResource(R.string.lib_theme_dark)
+    ThemeMode.PAPER -> stringResource(R.string.lib_theme_paper)
+    ThemeMode.BLACK -> stringResource(R.string.lib_theme_black)
+    ThemeMode.YELLOW -> stringResource(R.string.lib_theme_yellow)
+    ThemeMode.CREAM -> stringResource(R.string.lib_theme_cream)
+    else -> label
 }

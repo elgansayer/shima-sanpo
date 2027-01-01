@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.elgansayer.shimasanpo.core.content.parseObject
 import com.elgansayer.shimasanpo.data.NativeSettings
 import com.elgansayer.shimasanpo.ui.ChipRow
@@ -91,8 +92,12 @@ internal fun AppearanceSetup(
                 Heading(stringResource(R.string.setup_preview), style = MaterialTheme.typography.titleMedium)
                 Text(
                     if (japanese) "おはようございます" else stringResource(R.string.lib_continue_lesson),
-                    style = if (japanese) Ri.jp.body else MaterialTheme.typography.bodyLarge,
+                    style = if (japanese) Ri.jp.body else MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = (16 * Ri.studyScale).sp,
+                        lineHeight = (16 * Ri.studyScale * Ri.display.lineGap.factor).sp,
+                    ),
                 )
+                Text(stringResource(R.string.setup_preview_translation), style = Ri.english)
                 Surface(
                     Modifier.fillMaxWidth().padding(top = Space.sm).heightIn(min = Ri.control),
                     color = Ri.c.primary, contentColor = Ri.c.onPrimary, shape = Radius.md,

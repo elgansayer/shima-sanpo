@@ -34,6 +34,7 @@ import com.elgansayer.shimasanpo.data.NativeSettings
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.IslandPostcard
 import com.elgansayer.shimasanpo.ui.LinkRow
+import com.elgansayer.shimasanpo.ui.Meter
 import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.SliderRow
@@ -164,13 +165,14 @@ internal fun LibrarySettingsDetail(
                             model.display { it.copy(bold = value) }
                         }
                     }
-                    PresetChoices(native, model::native)
-                    RememberedAppearanceSection("library-sizes", "Fine-tune sizes and spacing") {
+                    var revealSizes by remember { mutableStateOf(false) }
+                    PresetChoices(native, model::native) { revealSizes = true }
+                    RememberedAppearanceSection("library-sizes", "Fine-tune sizes and spacing", reveal = revealSizes, onRevealed = { revealSizes = false }) {
                         SizeControls(native, model::native, includeFurigana = studyLanguageMatches(learning, "ja"))
                     }
                     RememberedAppearanceSection("library-theme", "Theme and colour", initiallyOpen = true) { ColourOptions(model, learner) }
                     RememberedAppearanceSection("library-layout", "Layout and navigation") { LayoutOptions(native, model::native) }
-                    RememberedAppearanceSection("library-transfer", "Import or export appearance") { AppearanceTransfer(native, model::native) }
+                    RememberedAppearanceSection("library-transfer", "Import or export appearance") { AppearanceTransfer(native) }
                 }
                 val aids = remember(packs) {
                     packs.asSequence().flatMap { it.islands.asSequence() }.flatMap { it.items.asSequence() }

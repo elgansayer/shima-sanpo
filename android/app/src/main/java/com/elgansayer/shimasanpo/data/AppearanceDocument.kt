@@ -80,6 +80,8 @@ internal object AppearanceDocument {
     const val VERSION = 1
     const val MAX_BYTES = 16_384
     private val lineSpacing = mapOf("tight" to LineGap.COMPACT, "normal" to LineGap.COMFORT, "relaxed" to LineGap.EXTRA)
+    private val portableFields = setOf("theme", "accent", "density", "uiScale", "menuScale", "studyScale",
+        "translationScale", "furiganaScale", "lineSpacing", "cardSpacing", "icons")
     private val portableThemes = setOf("system", "light", "dark", "paper", "midnight", "oled", "matcha", "sakura", "ocean", "contrast")
 
     fun encode(s: NativeSettings): JsonObject = buildJsonObject {
@@ -114,6 +116,7 @@ internal object AppearanceDocument {
             return requireNotNull((o[key] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull?.takeIf { it in range }) { key }
         }
         require(string("format") == FORMAT && number("version", VERSION..VERSION) == VERSION)
+        require(o.keys.any { it in portableFields })
         val theme = string("theme")?.also { require(it in portableThemes) }
         val accent = string("accent")?.also { require(it == "default" || AppearanceTuning.ACCENT_HEX.matches(it)) }
         val density = string("density")?.let { requireNotNull(UiDensity.fromKey(it)) }

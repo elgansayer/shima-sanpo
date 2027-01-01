@@ -166,7 +166,7 @@ fun Heading(text: String, modifier: Modifier = Modifier, style: androidx.compose
 @Composable
 fun IconTile(icon: ImageVector, colors: Accent, modifier: Modifier = Modifier) {
     Box(modifier.size(Ri.tile).clip(Radius.md).background(colors.container), contentAlignment = Alignment.Center) {
-        Icon(icon, null, Modifier.size(24.dp), tint = colors.fg)
+        Icon(icon, null, Modifier.size(24.dp * Ri.tuning.iconSize.factor), tint = colors.fg)
     }
 }
 

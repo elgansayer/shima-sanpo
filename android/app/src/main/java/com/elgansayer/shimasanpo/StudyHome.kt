@@ -567,12 +567,13 @@ private fun LibraryScreen(
                                     }
                                 }
                             }
+                            key(open.second.key) {
                             Column(
                                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
                                 verticalArrangement = Arrangement.spacedBy(Space.md),
                             ) {
                                 Reader(
-                                    open.second, meaning, strings, open.first.activities,
+                                    open.second, meaning, strings, open.first.activities, practiceLanguage = learn,
                                     startListeningOffered = offerStartListening,
                                     startInReview = tab == "review",
                                     onStartListening = { offerStartListening = false },
@@ -600,6 +601,7 @@ private fun LibraryScreen(
                                         }
                                     },
                                 )
+                            }
                             }
                             }
                         }

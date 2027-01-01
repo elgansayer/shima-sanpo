@@ -49,7 +49,7 @@ private fun Action(label: String, run: () -> Unit) = SecondaryButton(label, run)
 
 @Composable
 internal fun Reader(
-    island: StudyIsland, meaning: String, strings: Context, activities: Set<String>,
+    island: StudyIsland, meaning: String, strings: Context, activities: Set<String>, practiceLanguage: String,
     startListeningOffered: Boolean = false, onStartListening: () -> Unit = {}, startInReview: Boolean = false,
     model: AppModel? = null, onFindWord: (String, List<String>) -> Unit = { _, _ -> }, onAddExample: (String, String) -> Unit = { _, _ -> },
 ) {
@@ -63,7 +63,6 @@ internal fun Reader(
     var index by remember { mutableIntStateOf(prefs.getInt(island.key, 0).coerceIn(island.items.indices)) }
     val library = remember { Library(context) }
     val schedule = remember(island, meaning) { StudyReviews(island, meaning) }
-    val practiceLanguage = island.items.first().forms.getValue("text").language
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val lastInput = remember(island.key) { longArrayOf(android.os.SystemClock.elapsedRealtime()) }
     LaunchedEffect(lifecycle, library, practiceLanguage, island.key) {

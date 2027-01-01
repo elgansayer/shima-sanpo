@@ -354,10 +354,19 @@ internal fun RubyText(pieces: List<Piece>, style: TextStyle, modifier: Modifier 
 @Composable
 internal fun Expandable(
     title: String, initiallyOpen: Boolean, summary: String? = null, onExpanded: (Boolean) -> Unit = {},
+    revealRequested: Boolean = false, onRevealed: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     var open by rememberSaveable(title) { mutableStateOf(initiallyOpen) }
     var reveal by remember(title) { mutableStateOf(false) }
+    LaunchedEffect(revealRequested) {
+        if (revealRequested) {
+            open = true
+            reveal = true
+            onExpanded(true)
+            onRevealed()
+        }
+    }
     val top = remember { BringIntoViewRequester() }
     var size by remember { mutableStateOf(IntSize.Zero) }
     if (open && reveal) {

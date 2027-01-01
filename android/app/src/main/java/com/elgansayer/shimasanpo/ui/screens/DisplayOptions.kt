@@ -58,7 +58,6 @@ import com.elgansayer.shimasanpo.PresetChoices
 import com.elgansayer.shimasanpo.RememberedAppearanceSection
 import com.elgansayer.shimasanpo.SizeControls
 import com.elgansayer.shimasanpo.ThemeChoices
-import com.elgansayer.shimasanpo.data.AppearanceTuning
 import com.elgansayer.shimasanpo.DisplaySizeOptions
 import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.core.display.JapaneseFont
@@ -207,9 +206,10 @@ private fun TextOptions(model: AppModel, japanese: Boolean, fullSettings: Boolea
         // Applied when the finger lifts: this slider changes the size of its own row.
         SliderRow("All app text", native.textScale, NativeSettings.TEXT_SCALE, 5, percent, live = false) { v -> model.native { it.copy(textScale = v) } }
         DisplaySizeOptions(native.uiDensity) { v -> model.native { it.copy(uiDensity = v) } }
-        PresetChoices(native, model::native)
+        var revealSizes by remember { mutableStateOf(false) }
+        PresetChoices(native, model::native) { revealSizes = true }
         if (japanese) SliderRow("Romaji", d.romajiScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(romajiScale = v) } }
-        RememberedAppearanceSection("reader-sizes", "Fine-tune sizes and spacing") {
+        RememberedAppearanceSection("reader-sizes", "Fine-tune sizes and spacing", reveal = revealSizes, onRevealed = { revealSizes = false }) {
             SizeControls(native, model::native, includeFurigana = japanese)
         }
         val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("study", android.content.Context.MODE_PRIVATE)
@@ -228,7 +228,7 @@ private fun TextOptions(model: AppModel, japanese: Boolean, fullSettings: Boolea
     }
     if (fullSettings) {
         RememberedAppearanceSection("layout", "Layout and navigation") { LayoutOptions(native, model::native) }
-        RememberedAppearanceSection("appearance-transfer", "Import or export appearance") { AppearanceTransfer(native, model::native) }
+        RememberedAppearanceSection("appearance-transfer", "Import or export appearance") { AppearanceTransfer(native) }
     }
     Presets(model, japanese)
 }
