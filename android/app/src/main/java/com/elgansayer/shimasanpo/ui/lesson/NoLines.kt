@@ -24,7 +24,7 @@ internal fun NoLines(model: AppModel, s: UserState, deck: List<Sentence>, onChan
     val level = LessonRules.LEVELS.firstOrNull { it.first == LessonRules.levelFilter(s) }?.second
     EmptyState(
         Icons.Filled.FilterAltOff, "Your study choices hide every line",
-        body = "They are set to " + listOfNotNull(focus, level).joinToString(" and ") { "“$it”" } + ". You can change them in the Listen tab.",
+        body = "They are set to " + listOfNotNull(focus, level).joinToString(" and ") { "“$it”" } + ". You can change them in the Repeat tab.",
         action = "Show all lines",
         onAction = {
             model.update { LessonRules.withSetting(LessonRules.withSetting(it, "deckFocus", "all"), "levelFilter", "all") }

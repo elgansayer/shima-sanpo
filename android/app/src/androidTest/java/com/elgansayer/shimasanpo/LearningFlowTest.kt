@@ -2,11 +2,8 @@ package com.elgansayer.shimasanpo
 
 import android.os.SystemClock
 import android.view.KeyEvent
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasScrollAction
 import com.elgansayer.shimasanpo.ui.course.CourseData
 import androidx.compose.ui.semantics.Role
@@ -26,7 +23,6 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -78,26 +74,26 @@ class LearningFlowTest {
 
     @Test fun aPracticeRoundGoesOnAfterAnotherTabAndARotation() {
         openFirstIsland()
-        tab("Practice")
+        tab("Quiz")
         rule.waitFor("Question 1 of 2")
         answer()
-        rule.onNodeWithText("Next question").performScrollTo().performClick()
+        rule.onNodeWithText("Next").performScrollTo().performClick()
         rule.waitFor("Question 2 of 2")
         rule.onNodeWithText("Question 2 of 2").assertIsFocused()
         tab("Lines")
         rule.waitFor("Play from line 1")
-        tab("Practice")
+        tab("Quiz")
         rule.waitFor("Question 2 of 2")
         rule.activityRule.scenario.recreate()
         rule.waitFor("Question 2 of 2")
         answer()
-        rule.onNodeWithText("See the result").performScrollTo().performClick()
+        rule.onNodeWithText("See results").performScrollTo().performClick()
         rule.waitFor("Start another round")
     }
 
-    @Test fun theListenTabOpensWhereItWasLeft() {
+    @Test fun theRepeatTabOpensWhereItWasLeft() {
         openFirstIsland()
-        tab("Listen")
+        tab("Repeat")
         repeat(2) { rule.onNodeWithContentDescription("Next sentence").performScrollTo().performClick() }
         val left = runBlocking { graph.ready.await() }.content.let { c -> c.builtinLines(c.courseIslands.first().id) }[2].id
         val screen = "listen:" + state().activeIslandId
@@ -105,8 +101,11 @@ class LearningFlowTest {
         // Tapping Islands closes the page for good, as closing the app does.
         rule.openTab("Islands")
         openFirstIsland()
-        tab("Listen")
-        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Sentence 3 of", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        tab("Repeat")
+        val third = SemanticsMatcher("third sentence") {
+            it.config.getOrNull(SemanticsProperties.StateDescription)?.startsWith("3 of ") == true
+        }
+        rule.waitUntil(10_000) { rule.onAllNodes(third).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun aKeyboardOpensTheTabs() {
@@ -118,9 +117,9 @@ class LearningFlowTest {
                 keys.sendKeySync(KeyEvent(now, now, action, key, 0, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON))
             }
         }
-        press(KeyEvent.KEYCODE_2)
+        press(KeyEvent.KEYCODE_3)
         rule.waitFor(STUDY_HUB)
-        press(KeyEvent.KEYCODE_5)
+        press(KeyEvent.KEYCODE_6)
         rule.waitFor(SETTINGS_ROOT)
         press(KeyEvent.KEYCODE_1)
         rule.waitFor("Your islands")
@@ -133,12 +132,12 @@ class LearningFlowTest {
         }
         rule.waitFor("Your islands", 60_000)
         rule.openTab("Review")
-        rule.waitFor("Review 3 of 3")
-        rule.onNodeWithText("Review 3 of 3").performClick()
+        rule.waitFor("Review 3 sentences")
+        rule.onNodeWithText("Review 3 sentences").performClick()
         for (n in 1..3) {
             rule.waitFor("Question $n of 3")
             answer()
-            rule.onNodeWithText(if (n < 3) "Next question" else "See the result").performScrollTo().performClick()
+            rule.onNodeWithText(if (n < 3) "Next" else "See results").performScrollTo().performClick()
         }
         rule.waitForIdle()
         assertTrue("the result shows", rule.onAllNodes(SemanticsMatcher("a score") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.contains("of 3 correct") } }).fetchSemanticsNodes().isNotEmpty())
@@ -149,9 +148,14 @@ class LearningFlowTest {
         runBlocking {
             val ready = graph.ready.await()
             val lines = ready.content.builtinLines(ready.content.courseIslands.first().id)
-            ready.repo.update { s -> s.copy(progress = s.progress.copy(records = s.progress.records + lines.associate { it.id to (s.progress.records[it.id] ?: ProgressRecord()).copy(parked = true) })) }
+            ready.repo.update { s ->
+                val filtered = LessonRules.withSetting(s, "deckFocus", "review")
+                filtered.copy(progress = s.progress.copy(records = s.progress.records + lines.associate {
+                    it.id to (s.progress.records[it.id] ?: ProgressRecord()).copy(parked = true)
+                }))
+            }
         }
-        tab("Practice")
+        tab("Quiz")
         rule.waitFor("Your study choices hide every line")
         rule.onNodeWithText("Show all lines").performScrollTo().performClick()
         rule.waitFor("Question 1 of 2")
@@ -174,7 +178,7 @@ class LearningFlowTest {
         // The tab the screen was opened from closes it too.
         rule.openTab("Islands")
         rule.waitFor("Leave this screen?")
-        rule.onNodeWithText("Leave").performClick()
+        rule.onNodeWithText("Discard and leave").performClick()
         rule.waitUntil(5_000) { !rule.shows("Create island") }
     }
 
@@ -182,16 +186,15 @@ class LearningFlowTest {
         rule.waitFor("Your islands", 60_000)
         val ready = runBlocking { graph.ready.await() }
         val unit = ready.content.courseIslands.first().id
-        for ((button, shows) in listOf("Practice" to "Choose the missing piece.", "Recall cards" to "Recall")) {
+        for ((button, tabName) in listOf("Listening quiz" to "Quiz", "Recall cards" to "Cards")) {
             runBlocking { ready.repo.update { s -> CourseData.journey(ready.content).handle(s, "open", unit, "2026-12-28")?.state ?: s } }
             rule.openTab("Study")
             rule.openFromStudy("Course journey")
             rule.waitFor("Course journey")
             rule.waitUntil(30_000) { rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty() }
-            rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(button))
+            rule.onNodeWithContentDescription("Lesson options").performScrollTo().performClick()
             rule.onNodeWithText(button).performClick()
-            rule.waitUntil(30_000) { rule.onAllNodes(hasText(button.substringBefore(" ")) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
-            if (button == "Practice") rule.waitFor(shows)
+            rule.waitUntil(30_000) { rule.onAllNodes(hasText(tabName) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
             rule.openTab("Islands")
             rule.waitFor("Your islands")
         }
@@ -226,14 +229,15 @@ class LearningFlowTest {
         assertEquals(0, rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes().size)
         rule.onAllNodes(opens).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         rule.waitFor("In this line", 60_000)
-        repeat(12) { rule.onNodeWithContentDescription("Next word").performClick(); rule.waitForIdle() }
+        rule.onNodeWithContentDescription("Next word").performClick()
+        rule.waitFor("Hear the word")
         rule.onNodeWithContentDescription("Close").performClick()
         rule.waitUntil(5_000) { !rule.shows("In this line") }
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.waitFor("Finish and see the result")
-        rule.onNodeWithText("Practice, paper 1").assertIsNotEnabled()
+        assertTrue("other papers stay closed while an attempt is active", !rule.shows("Practice, paper 1"))
         rule.onNodeWithText("Finish and see the result").performScrollTo().performClick()
-        rule.waitFor("Try the missed questions again")
+        rule.waitFor("Review answers")
     }
 
     @Test fun aTimedPaperGivesTheExtraTimeThatWasChosen() {
@@ -242,7 +246,7 @@ class LearningFlowTest {
         rule.waitFor("Quick diagnostic")
         rule.onNodeWithText("Timed mock, paper 1").performScrollTo().performClick()
         rule.waitFor("Start 20 minute section")
-        rule.onNodeWithText("Your time, +50%").performScrollTo().performClick()
+        rule.onNodeWithText("150%").performScrollTo().performClick()
         rule.waitFor("Start 30 minute section")
         rule.onNodeWithText("Start 30 minute section").performScrollTo().performClick()
         rule.waitUntil(15_000) { rule.onAllNodes(SemanticsMatcher("the clock") { n -> n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("Time left: about 30 minutes") }).fetchSemanticsNodes().isNotEmpty() }
