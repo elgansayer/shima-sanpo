@@ -36,7 +36,9 @@ class DraftNavigationTest {
         val name = rule.onNode(hasSetTextAction() and hasText("Island name", substring = true))
         val sentences = rule.onNode(hasSetTextAction() and hasText("English | kana | note", substring = true))
         name.performScrollTo().performTextInput("Station phrases")
+        dismissKeyboard()
         sentences.performScrollTo().assertIsDisplayed().performTextInput("I walk. | あるきます。")
+        dismissKeyboard()
 
         rule.openTab("Settings")
         rule.waitFor("Leave this screen?")
@@ -106,6 +108,10 @@ class DraftNavigationTest {
     private fun edit(label: String, text: String) {
         rule.waitFor(label)
         rule.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextReplacement(text)
+        dismissKeyboard()
+    }
+
+    private fun dismissKeyboard() {
         // Leave the field value in place while making the navigation controls available.
         val ime = WindowInsetsCompat.Type.ime()
         val decor = rule.runOnUiThread {
