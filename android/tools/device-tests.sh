@@ -1,34 +1,58 @@
 #!/usr/bin/env bash
-# Runs the instrumented tests of built debug APKs on the connected device or emulator.
-#
-# Usage: device-tests.sh APKS OUT FONT_SCALE [am instrument options...]
-#   APKS        directory that holds app-debug.apk and app-debug-androidTest.apk
-#   OUT         directory for the test output, the log and the pictures of the screens
-#   FONT_SCALE  Android's own text size during the run (1.0 is the default, 2.0 the largest)
-# Example: device-tests.sh apks out 2.0 -e shots true -e class com.elgansayer.shimasanpo.KeyboardTest
-#
-# It installs over an existing debug build and the tests replace that app's data, so give it a
-# device of its own. Set ANDROID_SERIAL when more than one is connected.
-set -uo pipefail
+# Run the debug APK tests on a dedicated emulator.
+# Usage: device-tests.sh APK_DIR OUT FONT_SCALE [am instrument options...]
+set -euo pipefail
+
 apks=$1 out=$2 font=$3
 shift 3
 app=com.elgansayer.shimasanpo
+adb_cmd=${ADB:-adb}
 mkdir -p "$out"
 
-adb install -r -g "$(find "$apks" -name app-debug.apk | head -1)" || exit 1
-adb install -r "$(find "$apks" -name app-debug-androidTest.apk | head -1)" || exit 1
-adb shell settings put system font_scale "$font"
-adb shell settings put secure show_ime_with_hard_keyboard 1
-adb logcat -c
+font_before=$("$adb_cmd" shell settings get system font_scale)
+ime_before=$("$adb_cmd" shell settings get secure show_ime_with_hard_keyboard)
+collect_results() {
+  "$adb_cmd" logcat -d > "$out/logcat.txt" || true
+  "$adb_cmd" exec-out screencap -p > "$out/device.png" || true
+  if [[ $font_before == null ]]; then
+    "$adb_cmd" shell settings delete system font_scale || true
+  else
+    "$adb_cmd" shell settings put system font_scale "$font_before" || true
+  fi
+  if [[ $ime_before == null ]]; then
+    "$adb_cmd" shell settings delete secure show_ime_with_hard_keyboard || true
+  else
+    "$adb_cmd" shell settings put secure show_ime_with_hard_keyboard "$ime_before" || true
+  fi
+}
+trap collect_results EXIT
 
-# Shows each test as it starts, so that one that hangs has a name; tests.txt gets everything.
-timeout 45m adb shell am instrument -w -r "$@" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/tests.txt" |
-  awk '/^INSTRUMENTATION_STATUS: test=/ { t = substr($0, 30) }
-       /^INSTRUMENTATION_STATUS_CODE: 1/ { print strftime("%H:%M:%S"), t; fflush() }
-       /^INSTRUMENTATION_RESULT: stream=/ { on = 1 } on'
-adb logcat -d > "$out/logcat.txt"
-adb exec-out run-as "$app" tar -c files/shots 2>/dev/null | tar -x -C "$out" 2>/dev/null
-adb shell settings put system font_scale 1.0
+"$adb_cmd" install -r -g "$apks/app-debug.apk"
+"$adb_cmd" install -r "$apks/app-debug-androidTest.apk"
+"$adb_cmd" shell settings put system font_scale "$font"
+"$adb_cmd" shell settings put secure show_ime_with_hard_keyboard 1
+"$adb_cmd" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+"$adb_cmd" shell wm dismiss-keyguard >/dev/null 2>&1 || true
+# Android 15 pre-starts the default IME at boot, which then ignores show_ime_with_hard_keyboard
+# being set afterwards. Restart it there so the keyboard opens when a test focuses a field.
+sdk=$("$adb_cmd" shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || true)
+ime=$("$adb_cmd" shell ime list -s 2>/dev/null | head -n1 | tr -d '\r' || true)
+if [[ ${sdk:-0} -eq 35 && -n $ime ]]; then
+  "$adb_cmd" shell am force-stop "${ime%%/*}" >/dev/null 2>&1 || true
+fi
+# Some API 26 emulators refuse to clear logd over adb (exit 1); stale logcat is harmless.
+"$adb_cmd" logcat -c >/dev/null 2>&1 || "$adb_cmd" shell logcat -b all -c >/dev/null 2>&1 || true
 
-# "am instrument" ends with 0 whatever the tests did; only its last lines say how they went.
-grep -Eq '^OK \([1-9][0-9]* tests?\)' "$out/tests.txt"
+# Record raw output and surface the running test in CI, including when a shard times out.
+timeout --kill-after=15s 45m "$adb_cmd" shell am instrument -w -r "$@" "$app.test/$app.CourseTestRunner" 2>&1 |
+  tee "$out/tests.txt" |
+  awk '/^INSTRUMENTATION_STATUS: test=/ { test = substr($0, index($0, "test=") + 5) }
+       /^INSTRUMENTATION_STATUS_CODE: 1[[:space:]]*$/ { print strftime("%H:%M:%S"), test; fflush() }
+       /^INSTRUMENTATION_RESULT: stream=/ { summary = 1 } summary'
+
+# am instrument can return zero on an assertion failure or an empty test selection.
+if ! grep -Eq '^OK \([1-9][0-9]* tests?\)[[:space:]]*$' "$out/tests.txt" ||
+   ! grep -Eq '^INSTRUMENTATION_CODE: -1[[:space:]]*$' "$out/tests.txt"; then
+  echo "Instrumentation did not report a passing, nonempty test run. See $out/tests.txt." >&2
+  exit 1
+fi

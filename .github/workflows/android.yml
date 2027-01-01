@@ -40,6 +40,26 @@ jobs:
             android/*/build/test-results/
             android/app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
+      - name: Test APK and shrunk release APK
+        run: ./gradlew assembleDebugAndroidTest assembleRelease --console=plain
+      - name: Stage APKs for emulator jobs
+        run: |
+          apk_dir="$RUNNER_TEMP/android-apks"
+          mkdir -p "$apk_dir"
+          cp app/build/outputs/apk/debug/app-debug.apk "$apk_dir/"
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk "$apk_dir/"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/smoke.p12" -storepass smoke-test \
+            -alias smoke -dname CN=CI -keyalg RSA -validity 2
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/smoke.p12" --ks-pass pass:smoke-test \
+            --out "$apk_dir/walk-release.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk_dir/walk-release.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-device-apks
+          path: ${{ runner.temp }}/android-apks/*.apk
+          if-no-files-found: error
+          retention-days: 5
 
   publish-script:
     runs-on: ubuntu-latest
@@ -50,42 +70,11 @@ jobs:
       - name: Play upload script against a mock API
         run: make test-publish
 
-  apks:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: android
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools platforms;android-37.2 build-tools;37.0.0"
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Debug app, its tests, and the shrunk release app
-        run: ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease --console=plain
-      - name: Sign the release app with a key of its own
-        run: |
-          keytool -genkeypair -keystore /tmp/walk.keystore -storepass walkwalk -alias walk -dname CN=walk -keyalg RSA -validity 2
-          apk=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks /tmp/walk.keystore --ks-pass pass:walkwalk --out walk-release.apk "$apk"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apks
-          path: |
-            android/app/build/outputs/apk/**/*debug*.apk
-            android/walk-release.apk
-          retention-days: 5
-
-  # The oldest and the newest Android the app runs on, and Android's largest text.
   device:
-    needs: apks
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
@@ -93,27 +82,34 @@ jobs:
           - { name: Android 8 part 1, api: "26", font: "1.0", args: "-e numShards 3 -e shardIndex 0" }
           - { name: Android 8 part 2, api: "26", font: "1.0", args: "-e numShards 3 -e shardIndex 1" }
           - { name: Android 8 part 3, api: "26", font: "1.0", args: "-e numShards 3 -e shardIndex 2" }
-          - { name: Android 17 part 1, api: "37.0", font: "1.0", args: "-e shots true -e numShards 3 -e shardIndex 0" }
-          - { name: Android 17 part 2, api: "37.0", font: "1.0", args: "-e shots true -e numShards 3 -e shardIndex 1" }
-          - { name: Android 17 part 3, api: "37.0", font: "1.0", args: "-e shots true -e numShards 3 -e shardIndex 2" }
+          - { name: Android 17 part 1, api: "37.0", font: "1.0", args: "-e numShards 3 -e shardIndex 0" }
+          - { name: Android 17 part 2, api: "37.0", font: "1.0", args: "-e numShards 3 -e shardIndex 1" }
+          - { name: Android 17 part 3, api: "37.0", font: "1.0", args: "-e numShards 3 -e shardIndex 2" }
           - name: Android 15 largest text
             api: "35"
             font: "2.0"
-            args: "-e shots true -e class com.elgansayer.shimasanpo.LargestTextTest,com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.KeyboardTest"
+            args: >-
+              -e class
+              com.elgansayer.shimasanpo.LargestTextTest,com.elgansayer.shimasanpo.AccessibilityTest
+          # #38's matrix also included soft-keyboard checks in the largest-text job and a
+          # broader learning-flow suite in the tablet job. The keyboard check is ported to
+          # LargestTextTest below; the remaining learning-flow coverage is documented as
+          # deferred in android/docs/KNOWN-GAPS.md because those behaviors are not on current main.
           - name: Android 15 tablet
             api: "35"
             font: "1.0"
             profile: pixel_tablet
-            args: "-e shots true -e class com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.LearningFlowTest"
-          - { name: Release build, api: "35", font: "2.0", walk: true }
-    name: ${{ matrix.name }}
+            args: >-
+              -e class
+              com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.ProductFlowTest,com.elgansayer.shimasanpo.WalkUiTest#reviewKeepsAllFiveQuestionsAndTheLastAnswer
+          - { name: Release build, api: "35", font: "2.0", release: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: apks
+          name: android-device-apks
           path: apks
-      - name: Let the emulator use the machine's own virtualisation
+      - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -127,13 +123,13 @@ jobs:
           cores: 4
           ram-size: 4096M
           script: >-
-            ${{ matrix.walk
-              && 'android/tools/walk-release.sh apks/walk-release.apk out 2.0'
+            ${{ matrix.release
+              && format('android/tools/walk-release.sh apks out {0}', matrix.font)
               || format('android/tools/device-tests.sh apks out {0} {1}', matrix.font, matrix.args) }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ${{ matrix.name }}
           path: out
-          if-no-files-found: ignore
+          if-no-files-found: warn
           retention-days: 14

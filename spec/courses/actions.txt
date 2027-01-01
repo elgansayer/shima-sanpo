@@ -1,0 +1,24 @@
+fr|Lecture des leçons|Réécouter la phrase|Île suivante|Importer une île
+zh|课程播放|重播句子|下一座岛|导入岛屿
+hi|पाठ सुनें|पंक्ति दोहराएँ|अगला द्वीप|द्वीप आयात करें
+es|Reproducción de lecciones|Repetir frase|Siguiente isla|Importar isla
+ar|تشغيل الدرس|إعادة الجملة|الجزيرة التالية|استيراد جزيرة
+bn|পাঠ শুনুন|আবার শুনুন|পরের দ্বীপ|দ্বীপ আমদানি করুন
+pt|Reprodução de aulas|Repetir frase|Próxima ilha|Importar ilha
+id|Pemutaran pelajaran|Ulangi kalimat|Pulau berikutnya|Impor pulau
+ur|سبق سنیں|جملہ دہرائیں|اگلا جزیرہ|جزیرہ درآمد کریں
+ja|レッスン再生|もう一度聞く|次の島|島を読み込む
+de|Lektionswiedergabe|Satz wiederholen|Nächste Insel|Insel importieren
+ko|수업 재생|문장 다시 듣기|다음 섬|섬 가져오기
+it|Riproduzione lezioni|Ripeti frase|Isola successiva|Importa isola
+th|เล่นบทเรียน|ฟังประโยคอีกครั้ง|เกาะถัดไป|นำเข้าเกาะ
+ru|Воспроизведение урока|Повторить фразу|Следующий остров|Импорт острова
+tr|Ders oynatma|Cümleyi tekrarla|Sonraki ada|Ada içe aktar
+vi|Phát bài học|Phát lại câu|Đảo tiếp theo|Nhập đảo
+nl|Les afspelen|Zin herhalen|Volgend eiland|Eiland importeren
+pl|Odtwarzanie lekcji|Powtórz zdanie|Następna wyspa|Importuj wyspę
+sv|Lektionsuppspelning|Upprepa mening|Nästa ö|Importera ö
+el|Αναπαραγωγή μαθήματος|Επανάληψη πρότασης|Επόμενο νησί|Εισαγωγή νησιού
+sw|Usikilizaji wa somo|Rudia sentensi|Kisiwa kinachofuata|Ingiza kisiwa
+uk|Відтворення уроку|Повторити речення|Наступний острів|Імпорт острова
+cy|Chwarae gwers|Ailchwarae’r frawddeg|Ynys nesaf|Mewnforio ynys

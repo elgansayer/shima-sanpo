@@ -31,16 +31,9 @@ class AppUiTest {
     @Test
     fun onboardingThenIslandsThenIsland() {
         rule.waitUntil(30_000) { rule.onAllNodesWithText("Check your voices").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Hear a bilingual sample").performScrollTo().assertIsDisplayed()
-        // Either button finishes onboarding; which one shows depends on the installed voices.
-        rule.waitUntil(30_000) {
-            rule.onAllNodesWithText("Start learning").fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithText("Continue without both voices").fetchSemanticsNodes().isNotEmpty()
-        }
-        val start = if (rule.onAllNodesWithText("Start learning").fetchSemanticsNodes().isNotEmpty()) "Start learning" else "Continue without both voices"
-        rule.onNodeWithText(start).performScrollTo().performClick()
-
-        rule.waitUntil(30_000) { rule.onAllNodesWithText("Your islands").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Good morning.").assertIsDisplayed()
+        rule.onNodeWithText("Start learning").assertExists()
+        rule.finishOnboarding()
         rule.onNodeWithText("N4").performClick()
         rule.onNodeWithText("N5").performClick()
         rule.openFromSettings("Backup & restore")

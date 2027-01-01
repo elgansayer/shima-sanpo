@@ -1,39 +1,38 @@
 package com.elgansayer.shimasanpo.ui.screens
 
 import androidx.compose.material.icons.filled.BookmarkBorder
-import com.elgansayer.shimasanpo.ui.lesson.EqualButtons
-import com.elgansayer.shimasanpo.ui.words.asShown
-import com.elgansayer.shimasanpo.ui.words.EnglishText
-import com.elgansayer.shimasanpo.ui.words.LineText
-import com.elgansayer.shimasanpo.ui.SpeedSlider
-import com.elgansayer.shimasanpo.ui.RiIconButton
 import android.os.SystemClock
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import com.elgansayer.shimasanpo.ui.Toggle
-import com.elgansayer.shimasanpo.ui.theme.Radius
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -44,22 +43,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.backup.UserState
-import com.elgansayer.shimasanpo.core.content.Island
-import com.elgansayer.shimasanpo.data.ContentStore
+import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.walk.ListenOrder
 import com.elgansayer.shimasanpo.core.walk.WalkMode
 import com.elgansayer.shimasanpo.core.walk.WalkScope
@@ -68,22 +69,39 @@ import com.elgansayer.shimasanpo.playback.Cmd
 import com.elgansayer.shimasanpo.playback.PlayerView
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Choices
-import com.elgansayer.shimasanpo.ui.Heading
-import com.elgansayer.shimasanpo.ui.IslandArtwork
 import com.elgansayer.shimasanpo.ui.EmptyState
+import com.elgansayer.shimasanpo.ui.Heading
+import com.elgansayer.shimasanpo.ui.IslandScene
+import com.elgansayer.shimasanpo.ui.LinkRow
 import com.elgansayer.shimasanpo.ui.Page
+import com.elgansayer.shimasanpo.ui.PresetSlider
+import com.elgansayer.shimasanpo.ui.PlayPauseMark
 import com.elgansayer.shimasanpo.ui.PrimaryButton
+import com.elgansayer.shimasanpo.ui.ReadingOtter
 import com.elgansayer.shimasanpo.ui.RiCard
+import com.elgansayer.shimasanpo.ui.RiIconButton
+import com.elgansayer.shimasanpo.ui.ScreenHeader
 import com.elgansayer.shimasanpo.ui.SecondaryButton
+import com.elgansayer.shimasanpo.ui.SliderRow
+import com.elgansayer.shimasanpo.ui.SpeedSlider
+import com.elgansayer.shimasanpo.ui.StarOtter
+import com.elgansayer.shimasanpo.ui.Toggle
 import com.elgansayer.shimasanpo.ui.display
-import com.elgansayer.shimasanpo.ui.islandColor
-import com.elgansayer.shimasanpo.ui.isParked
+import com.elgansayer.shimasanpo.ui.islandProgress
+import com.elgansayer.shimasanpo.ui.lesson.EqualButtons
 import com.elgansayer.shimasanpo.ui.line
+import com.elgansayer.shimasanpo.ui.secondsLabel
+import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
+import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.walkCaption
 import com.elgansayer.shimasanpo.ui.withSetting
+import com.elgansayer.shimasanpo.ui.words.EnglishText
+import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.words.Picker
+import com.elgansayer.shimasanpo.ui.words.asShown
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.elgansayer.shimasanpo.ui.theme.Space
 
 /** Guided routines as one choice; the web `walk` fields they map to. */
 enum class Routine(val label: String) {
@@ -117,124 +135,219 @@ enum class Routine(val label: String) {
     }
 }
 
-private fun secs(ms: Int) = if (ms % 1000 == 0) "${ms / 1000} s" else "%.1f s".format(ms / 1000.0)
-
 @Composable
-fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Unit, openVoices: () -> Unit) {
+fun PlayerScreen(model: AppModel, onBack: () -> Unit, openIsland: (String, String?) -> Unit, openVoices: () -> Unit, openRoutine: () -> Unit) {
     val v by model.player.view.collectAsStateWithLifecycle()
     val s by model.learner.collectAsStateWithLifecycle()
     val native by model.native.collectAsStateWithLifecycle()
     val ready by model.ready.collectAsStateWithLifecycle()
     val content = ready?.content
-    val t = Ri.c
-    val line = content?.line(s, v.lineId ?: s.walk.id)
-    val romaji = Ri.display.playerRomaji ?: s.settingBool("romaji")
-    var showRoutine by rememberSaveable { mutableStateOf(false) }
-    val playing = v.ready && line != null
-
-    Page("Player", onBack = onBack, actions = {
-        if (playing) RiIconButton("Stop", Icons.Filled.Stop, { model.player.stop() })
-    }) {
-        if (!playing) {
+    val line = ready?.content?.line(s, v.lineId ?: s.walk.id)
+    var showTimer by rememberSaveable { mutableStateOf(false) }
+    if (!v.ready || line == null) {
+        Page("Player", onBack = onBack, actions = { DisplayButton(model) }) {
             EmptyState(
                 Icons.Filled.Headphones, "Nothing is playing",
                 body = if (s.walk.id != null) "Continue from your bookmark, or open an island and press Play." else "Open an island and press Play to start a listening route.",
                 action = if (s.walk.id != null) "Continue from my bookmark" else null,
-                onAction = { model.player.start(null, null, true) },
+                onAction = { model.resumeAudio() },
             )
-            return@Page
         }
-        // Now playing: the island, where the learner is in it, and a way into it.
-        Row(
-            Modifier.fillMaxWidth().clip(Radius.md).clickable(role = Role.Button, onClickLabel = "Open this island") { v.islandId?.let(openIsland) }
-                .padding(vertical = Space.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IslandArtwork(islandColor(null, v.level), v.level, Modifier.size(80.dp))
-            Column(Modifier.weight(1f).padding(start = Space.md)) {
-                Heading(v.islandName, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    listOfNotNull(v.level.takeIf { it.isNotEmpty() }, v.islandNumber.takeIf { it > 0 }?.let { "Island $it" }, "Line ${v.lineInIsland} of ${v.islandLineCount}").joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
+        return
+    }
+
+    Column(
+        Modifier.fillMaxSize().then(if (showTimer) Modifier.clearAndSetSemantics { } else Modifier),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val playerWidth = 1120.dp
+        // Align the title and the top of the picture with Your islands on tall phones.
+        // Leave shorter windows and large type all their space for the sentence.
+        val window = LocalWindowInfo.current.containerSize
+        val roomy = window.height > window.width && with(LocalDensity.current) { window.height.toDp() >= 840.dp }
+        val inset = if (roomy && Ri.fontScale <= 1.3f) Space.md else 0.dp
+        ScreenHeader("Player", Modifier.padding(vertical = inset), onBack = onBack, maxWidth = playerWidth, actions = {
+            DisplayButton(model)
+            RiIconButton("Stop", Icons.Filled.Stop, { model.player.stop() })
+        })
+        BoxWithConstraints(Modifier.widthIn(max = playerWidth).fillMaxWidth().weight(1f)) {
+            val sideBySide = maxWidth >= 512.dp && maxWidth > maxHeight
+            val compact = maxHeight < 500.dp || Ri.fontScale > 1.3f
+            val reading = rememberScrollState()
+            val scope = rememberCoroutineScope()
+            // Moving the line is a request to read it. Automatic playback should never
+            // pull a learner away from a tool or the end of a long translation.
+            fun showSentence() {
+                if (reading.value > 0) scope.launch { reading.animateScrollTo(0) }
+            }
+
+            // Only expand the moving bookmark when the sentence and controls still fit.
+            // Keep long translations independently scrollable, even with the picture visible.
+            val readingWidth = 720.dp
+            val sceneWidth = (if (sideBySide) maxWidth else minOf(maxWidth, readingWidth)) - Space.gutter * 2
+            val sceneHeight = sceneWidth / 3
+            val roomForControls = if (sideBySide) 420.dp else 700.dp
+            val showScene = maxWidth >= 600.dp && maxHeight >= sceneHeight + roomForControls &&
+                Ri.fontScale <= 1.3f && Ri.jp.heroSp <= 40f
+            if (showScene) {
+                IslandScene(
+                    v.islandProgress,
+                    Modifier.align(Alignment.TopCenter).size(sceneWidth, sceneHeight).clip(Radius.md),
+                    islandId = v.islandId,
                 )
-                if (v.islandCount > 1) Text("Island ${v.islandIndex + 1} of ${v.islandCount} on this route", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.textSecondary)
-        }
-
-        if (v.error != null) {
-            RiCard(highlighted = true) {
-                Text("Audio stopped", style = MaterialTheme.typography.titleMedium, color = t.danger)
-                Text(v.error ?: "", color = t.textPrimary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                Text("Your place is saved.", style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(Space.sm))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    PrimaryButton("Retry", { model.player.send(Cmd.RETRY) })
-                    SecondaryButton("Choose a voice", openVoices)
+            val body = Modifier.fillMaxSize().padding(top = if (showScene) sceneHeight + Space.md else 0.dp)
+            if (sideBySide) {
+                val margin = if (maxWidth < 620.dp) Space.sm else Space.gutter
+                val side = (maxWidth * .43f).coerceIn(302.dp, 404.dp)
+                Row(
+                    body.padding(horizontal = margin),
+                    horizontalArrangement = Arrangement.spacedBy(Space.md),
+                ) {
+                    Column(
+                        Modifier.weight(1f).verticalScroll(reading).padding(bottom = Space.md),
+                        verticalArrangement = Arrangement.spacedBy(Space.md),
+                    ) {
+                        CurrentLine(model, s, v, line, native.announcePhases, openVoices)
+                        CurrentIsland(v, openIsland, thumbnail = !showScene, aboveLine = false)
+                    }
+                    Column(Modifier.width(side)) {
+                        RiCard(padding = 0.dp) { Transport(model, v, compact, ::showSentence) }
+                        Column(
+                            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = Space.md),
+                            verticalArrangement = Arrangement.spacedBy(Space.md),
+                        ) {
+                            if (compact) LineSlider(model, v, ::showSentence)
+                            ListeningTools(model, v, s.walk, openRoutine) { showTimer = true }
+                        }
+                    }
+                }
+            } else {
+                val lineFirst = compact
+                Column(body, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        Modifier.widthIn(max = readingWidth).weight(1f).verticalScroll(reading)
+                            .padding(horizontal = Space.gutter).padding(bottom = Space.xl),
+                        verticalArrangement = Arrangement.spacedBy(Space.md),
+                    ) {
+                        if (!lineFirst) CurrentIsland(v, openIsland, thumbnail = !showScene)
+                        CurrentLine(model, s, v, line, native.announcePhases, openVoices)
+                        if (lineFirst) CurrentIsland(v, openIsland, thumbnail = !showScene, aboveLine = false)
+                        if (compact) LineSlider(model, v, ::showSentence)
+                        ListeningTools(model, v, s.walk, openRoutine) { showTimer = true }
+                    }
+                    HorizontalDivider(color = Ri.c.borderSubtle)
+                    Transport(model, v, compact, ::showSentence)
                 }
             }
         }
+    }
+    if (showTimer) WalkTimerSheet(model, v, onDismiss = { showTimer = false })
+}
 
-        // Past the last island of a route the lesson goes on with the next one of the course, on the same kind of route.
-        val onward = if (v.islandIndex < v.islandCount - 1) null else content?.let { islandAfter(it, s, line.islandId) }
-        val goOn = onward?.let { (_, first) -> { model.playFrom(first, s.walk.scope) } }
-        if (v.done) {
-            RiCard(highlighted = true) {
-                Text("End of playlist", style = MaterialTheme.typography.titleMedium, color = t.primary)
-                Text("You reached the end of this route. Nothing was marked as known just for listening.", color = t.textSecondary)
-                Spacer(Modifier.height(Space.sm))
-                val again = { model.player.send(Cmd.RESTART_ROUTE) }
-                if (goOn == null) PrimaryButton("Play again from the start", again, Modifier.fillMaxWidth())
-                else {
-                    PrimaryButton("Play the next island: ${onward?.first?.name}", goOn, Modifier.fillMaxWidth(), icon = Icons.Filled.PlayArrow)
-                    Spacer(Modifier.height(Space.sm))
-                    SecondaryButton("Play again from the start", again, Modifier.fillMaxWidth(), icon = Icons.Filled.Replay)
-                }
-            }
+@Composable
+private fun CurrentIsland(v: PlayerView, openIsland: (String, String?) -> Unit, thumbnail: Boolean, aboveLine: Boolean = true) {
+    val t = Ri.c
+    Row(
+        Modifier.fillMaxWidth().clip(Radius.md).clickable(role = Role.Button, onClickLabel = "Open this island") { v.islandId?.let { openIsland(it, v.lineId) } }
+            .padding(vertical = Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val width = if (Ri.fontScale > 1.3f) 64.dp else 96.dp
+        if (thumbnail) {
+            val height = 60.dp
+            IslandScene(
+                v.islandProgress,
+                Modifier.width(width).clip(Radius.md),
+                // In a short window the picture sits below the sentence. Never cross it.
+                islandId = v.islandId.takeIf { aboveLine }, frameHeight = height,
+            )
         }
+        val caption = if (thumbnail && aboveLine) Modifier.walkCaption(width) else Modifier
+        Column(Modifier.weight(1f).then(caption).padding(start = Space.md)) {
+            Heading(v.islandName, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                listOfNotNull(v.level.takeIf { it.isNotEmpty() }, v.islandNumber.takeIf { it > 0 }?.let { "Island $it" }).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
+            )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, caption, tint = t.textSecondary)
+    }
+}
 
-        // The line, with the answer hidden while the learner is meant to recall it.
-        RiCard {
-            PhaseLine(v, native.announcePhases)
-            Spacer(Modifier.height(Space.md))
-            val reveal = v.revealJapanese
-            Box(Modifier.fillMaxWidth().heightIn(min = 96.dp), contentAlignment = Alignment.Center) {
-                if (reveal && !(v.englishOnly && v.mode == "listen")) {
-                    LineText(model, s, line.asShown(), style = Ri.jp.hero, center = true, romaji = romaji)
-                } else {
-                    Text("Say it in Japanese…", color = t.textSecondary, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = "Japanese hidden until the answer" })
-                }
-            }
+@Composable
+private fun CurrentLine(model: AppModel, s: UserState, v: PlayerView, line: Sentence, announce: Boolean, openVoices: () -> Unit) {
+    val t = Ri.c
+    val romaji = Ri.display.playerRomaji ?: s.settingBool("romaji")
+    if (v.error != null) {
+        RiCard(highlighted = true) {
+            Text("Audio stopped", style = MaterialTheme.typography.titleMedium, color = t.danger)
+            Text(v.error, color = t.textPrimary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Text("Your place is saved.", style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(Space.sm))
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { EnglishText(line.english, line.id, center = true) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                PrimaryButton("Retry", { model.player.send(Cmd.RETRY) })
+                SecondaryButton("Choose a voice", openVoices)
+            }
         }
+    }
 
-        Transport(model, v, goOn)
-
-        EqualButtons {
-            SecondaryButton("Replay line", { model.player.send(Cmd.REPLAY) }, icon = Icons.Filled.Replay)
-            SecondaryButton("Skip pause", { model.player.send(Cmd.SKIP_GAP) }, icon = Icons.Filled.FastForward, enabled = v.inGap)
-        }
-        SecondaryButton("Save this line to an island", { model.savingLine.value = line.asShown() }, Modifier.fillMaxWidth(), icon = Icons.Filled.BookmarkBorder)
-
-        SleepTimer(model, v)
-
+    if (v.done || v.pauseReason == "SLEEP_TIMER") {
         RiCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                StarOtter(Modifier.size(80.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Routine", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-                    Text(Routine.of(s.walk).label + " · " + scopeLabel(s.walk.scope), color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                    Heading(if (v.done) "End of playlist" else "Walk complete")
+                    Text(
+                        if (v.done) "You reached the last line of this route." else "Your place is saved. Press Play when you’re ready for the next line.",
+                        color = t.textSecondary,
+                    )
                 }
-                SecondaryButton(if (showRoutine) "Done" else "Change", { showRoutine = !showRoutine }, expanded = showRoutine, spoken = if (showRoutine) "Done with the routine" else "Change the routine")
             }
-            if (showRoutine) {
-                Spacer(Modifier.height(Space.md))
-                RoutineEditor(model)
+        }
+    }
+
+    if (!v.done && v.error == null) {
+        RiCard {
+            PhaseLine(v, announce)
+            Spacer(Modifier.height(Space.sm))
+            val englishOnly = v.englishOnly && v.mode == "listen"
+            if (!englishOnly) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 112.dp), contentAlignment = Alignment.Center) {
+                    if (v.revealJapanese) {
+                        LineText(model, s, line.asShown(), style = Ri.jp.hero, center = true, romaji = romaji)
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                            ReadingOtter(Modifier.size(72.dp))
+                            Text("Say it in Japanese…", color = t.textPrimary, style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(Space.sm))
             }
+            Box(Modifier.fillMaxWidth().heightIn(min = if (englishOnly) 112.dp else 0.dp), contentAlignment = Alignment.Center) {
+                EnglishText(line.english, line.id, center = true)
+            }
+            SecondaryButton("Save this line to an island", { model.savingLine.value = line.asShown() }, icon = Icons.Filled.BookmarkBorder)
         }
     }
 }
 
+@Composable
+private fun ListeningTools(model: AppModel, v: PlayerView, walk: WalkSettings, openRoutine: () -> Unit, openTimer: () -> Unit) {
+    val t = Ri.c
+    if (!v.done && v.error == null) {
+        EqualButtons {
+            SecondaryButton("Replay line", { model.player.send(Cmd.REPLAY) }, icon = Icons.Filled.Replay)
+            SecondaryButton("Skip pause", { model.player.send(Cmd.SKIP_GAP) }, icon = Icons.Filled.FastForward, enabled = v.inGap)
+        }
+    }
+    RiCard(padding = 0.dp) {
+        LinkRow("Sleep timer", timerSummary(v) ?: "Off", Icons.Filled.Timer, t.violet, openTimer)
+        HorizontalDivider(color = t.borderSubtle)
+        LinkRow("Playback routine", Routine.of(walk).label + " · " + scopeLabel(walk.scope), Icons.Filled.Tune, t.blue, openRoutine)
+    }
+}
 
 private fun scopeLabel(s: WalkScope) = when (s) { WalkScope.ALL -> "All islands"; WalkScope.LEVEL -> "This level"; WalkScope.ISLAND -> "This island" }
 
@@ -256,166 +369,181 @@ private fun PhaseLine(v: PlayerView, announce: Boolean) {
         v.clipLang == "en-GB" -> "English"
         else -> "Ready"
     }
-    Text(
-        label, color = t.primary, style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier.semantics { if (announce) liveRegion = LiveRegionMode.Polite },
-    )
-    if (v.inGap && v.gapMs > 0) {
-        val remaining = v.gapRemainingMs(now)
-        Spacer(Modifier.height(Space.sm))
-        // Visual countdown only: TalkBack hears the label once, not every tick.
-        Row(Modifier.clearAndSetSemantics { stateDescription = "${secs(v.gapMs.toInt())} pause" }, verticalAlignment = Alignment.CenterVertically) {
-            LinearProgressIndicator(progress = { 1f - remaining.toFloat() / v.gapMs }, modifier = Modifier.weight(1f), color = t.primary, trackColor = t.borderSubtle)
-            Text("  %.1f s".format(remaining / 1000.0), color = t.textSecondary, style = MaterialTheme.typography.bodySmall)
+    val counting = v.inGap && v.gapMs > 0
+    val remaining = v.gapRemainingMs(now)
+    val accent = when {
+        !v.playWhenReady -> t.violet
+        counting -> t.amber
+        v.clipLang == "en-GB" -> t.blue
+        else -> t.green
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
+            Text(
+                label, color = accent.fg, style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.clip(Radius.sm).background(accent.container).padding(horizontal = Space.sm, vertical = Space.xs)
+                    .semantics { if (announce) liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (counting) {
+            // TalkBack hears the duration once, never the ten visual ticks per second.
+            Text(
+                "  %.1f s".format(remaining / 1000.0), color = accent.fg, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = "${secondsLabel(v.gapMs.toInt())} pause" },
+            )
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(Space.sm), contentAlignment = Alignment.Center) {
+        if (counting) LinearProgressIndicator(
+            progress = { 1f - remaining.toFloat() / v.gapMs }, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+            color = accent.fg, trackColor = t.borderSubtle,
+        )
+    }
+}
+
+@Composable
+private fun Transport(model: AppModel, v: PlayerView, compact: Boolean, showSentence: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Ri.c.surface1), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (!compact) LineSlider(model, v, showSentence)
+        TransportButtons(model, v, showSentence)
+    }
+}
+
+@Composable
+private fun LineSlider(model: AppModel, v: PlayerView, showSentence: () -> Unit) {
+    val id = v.islandId
+    val count = v.islandLineCount
+    if (id != null && count > 1 && !v.done && v.error == null) {
+        androidx.compose.runtime.key(id, count) {
+            SliderRow(
+                "Line", v.lineInIsland, 1..count, 1, { "$it of $count" },
+                Modifier.widthIn(max = 560.dp).padding(horizontal = Space.gutter), live = false,
+                stepControls = {},
+                compactValue = if (Ri.fontScale > 1.3f) { n -> "$n / $count" } else null,
+            ) {
+                model.player.seekInIsland(id, it)
+                showSentence()
+            }
         }
     }
 }
 
-/** The course island after [id] that is not skipped, and its first line that is not set aside. */
-private fun islandAfter(content: ContentStore, s: UserState, id: String): Pair<Island, String>? {
-    val at = content.courseIslands.indexOfFirst { it.id == id }
-    if (at < 0) return null
-    return content.courseIslands.drop(at + 1).firstNotNullOfOrNull { next ->
-        if (next.id in s.retired) null else content.builtinLines(next.id).firstOrNull { !s.isParked(it.id) }?.let { next to it.id }
+@Composable
+private fun TransportButtons(model: AppModel, v: PlayerView, showSentence: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = Space.xs), contentAlignment = Alignment.Center) {
+        val compact = maxWidth < 320.dp || Ri.fontScale > 1.3f
+        val side = if (compact) 48.dp else 56.dp
+        val playSize = if (maxWidth < 256.dp) 48.dp else if (compact) 64.dp else 76.dp
+        val islands = v.islandCount > 1
+        Row(
+            Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (islands) RiIconButton("Previous island", Icons.Filled.FastRewind, { model.player.send(Cmd.PREVIOUS_ISLAND); showSentence() }, size = side, iconSize = 28.dp)
+            RiIconButton("Previous line", Icons.Filled.SkipPrevious, { model.player.previousLine(); showSentence() }, size = side, iconSize = 32.dp)
+            RiIconButton(
+                when { v.done -> "Play again from the start"; v.playWhenReady -> "Pause"; else -> "Play" },
+                { model.player.playPause() }, size = playSize, filled = true,
+            ) { PlayPauseMark(v.playWhenReady, 40.dp) }
+            RiIconButton("Next line", Icons.Filled.SkipNext, { model.player.nextLine(); showSentence() }, enabled = !v.done, size = side, iconSize = 32.dp)
+            if (islands) RiIconButton("Next island", Icons.Filled.FastForward, { model.player.send(Cmd.NEXT_ISLAND); showSentence() }, size = side, iconSize = 28.dp)
+        }
     }
 }
 
 @Composable
-private fun Transport(model: AppModel, v: PlayerView, goOn: (() -> Unit)?) {
-    val t = Ri.c
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        RiIconButton("Previous island", Icons.Filled.FastRewind, { model.player.send(Cmd.PREVIOUS_ISLAND) }, enabled = v.islandIndex > 0, size = 56.dp, iconSize = 28.dp)
-        RiIconButton("Previous line", Icons.Filled.SkipPrevious, { model.player.previousLine() }, size = 56.dp, iconSize = 32.dp)
-        RiIconButton(
-            if (v.playWhenReady) "Pause" else if (v.done) "Play again from the start" else "Play", if (v.playWhenReady) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-            { model.player.playPause() }, size = 76.dp, iconSize = 40.dp, filled = true,
-        )
-        RiIconButton("Next line", Icons.Filled.SkipNext, { model.player.nextLine() }, enabled = !v.done, size = 56.dp, iconSize = 32.dp)
-        val last = v.islandIndex >= v.islandCount - 1
-        RiIconButton("Next island", Icons.Filled.FastForward, { if (last) goOn?.invoke() else model.player.send(Cmd.NEXT_ISLAND) }, enabled = !last || goOn != null, size = 56.dp, iconSize = 28.dp)
-    }
-}
-
-@Composable
-private fun SleepTimer(model: AppModel, v: PlayerView) {
-    val t = Ri.c
-    val active = v.sleepEndOfIsland || v.sleepDeadlineMs > 0
-    val current = when {
-        v.sleepEndOfIsland -> -1
-        v.sleepDeadlineMs > 0 -> 1
-        else -> 0
-    }
-    RiCard {
-        Text("Sleep timer", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-        Text(
-            when {
-                v.sleepEndOfIsland -> "Stops at the end of this island."
-                v.sleepDeadlineMs > 0 -> "Stops after the line playing at " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(v.sleepDeadlineMs)) + "."
-                else -> "Off. Playback continues across islands until you stop it."
-            },
-            style = MaterialTheme.typography.bodySmall, color = t.textSecondary,
-        )
-        Spacer(Modifier.height(Space.sm))
-        Choices(
-            listOf(0 to "Off", 10 to "10 min", 20 to "20 min", 30 to "30 min", 60 to "60 min", -1 to "End of island"),
-            if (active) (if (current == -1) -1 else 1000) else 0,
-            { m -> model.player.sleep(if (m > 0) m else 0, m == -1) }, group = "Sleep timer",
-        )
-    }
-}
-
-@Composable
-fun RoutineEditor(model: AppModel) {
+private fun RoutineEditor(model: AppModel, openExtras: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
-    val native by model.native.collectAsStateWithLifecycle()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val w = s.walk
     val routine = Routine.of(w)
     val t = Ri.c
     fun walk(f: (WalkSettings) -> WalkSettings) = model.update { it.copy(walk = f(it.walk)) }
     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        Text("How each line plays", style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
-        Choices(Routine.entries.map { it to it.label }, routine, { r -> walk { r.apply(it) } }, group = "How each line plays")
+        Picker("How each line plays", Routine.entries.map { it to it.label }, routine, { r -> walk { r.apply(it) } })
         Text(routineHelp(routine), style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
 
+        SpeedSlider(s.settingNumber("speed")) { v -> model.update { it.withSetting("speed", v) } }
         when (routine) {
             Routine.GUIDED -> {
-                Label("Answer time")
-                Choices(WalkSettings.ANSWER_CHOICES.map { it to secs(it) }, w.answer, { v -> walk { it.copy(answer = v) } }, group = "Answer time")
-                Label("Pause after each clip")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } }, group = "Pause after each clip")
+                TimingSlider("Answer time", WalkSettings.ANSWER_CHOICES, w.answer) { v -> walk { it.copy(answer = v) } }
+                TimingSlider("Pause after each clip", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
             }
             Routine.JA_EN, Routine.EN_JA, Routine.JA -> {
                 Label("Japanese plays")
                 Choices(listOf(1 to "Once", 2 to "Twice"), w.listenCount, { v -> walk { it.copy(listenCount = v) } }, group = "Japanese plays")
-                Label("Pause after each clip")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } }, group = "Pause after each clip")
+                TimingSlider("Pause after each clip", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
             }
             Routine.EN -> {
-                Label("Pause after each line")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } }, group = "Pause after each line")
+                TimingSlider("Pause after each line", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
             }
             Routine.REPEAT -> {
-                Label("Japanese plays")
-                Choices((1..5).map { it to "$it" }, s.settingNumber("shadowReps").toInt(), { v -> model.update { it.withSetting("shadowReps", v) } }, group = "Japanese plays")
-                Label("Your turn after each play")
-                Choices(listOf(0, 1000, 1500, 2000, 2500, 3000, 4000).map { it to secs(it) }, s.settingNumber("shadowGap").toInt(), { v -> model.update { it.withSetting("shadowGap", v) } }, group = "Your turn after each play")
+                SliderRow("Japanese plays", s.settingNumber("shadowReps").toInt(), 1..5, 1, Int::toString, live = false) { v -> model.update { it.withSetting("shadowReps", v) } }
+                TimingSlider("Your turn after each play", (1000..4000 step 500).toList(), s.settingNumber("shadowGap").toInt().takeIf { it != 0 } ?: 2500) { v -> model.update { it.withSetting("shadowGap", v) } }
                 Toggle("English first", w.meaning) { on -> walk { it.copy(meaning = on) } }
             }
             Routine.SHADOW -> {
-                Label("Japanese plays")
-                Choices((2..5).map { it to "$it" }, maxOf(2, s.settingNumber("shadowReps").toInt()), { v -> model.update { it.withSetting("shadowReps", v) } }, group = "Japanese plays")
-                Label("Pause between plays")
-                Choices(WalkSettings.GAP_CHOICES.map { it to secs(it) }, w.gap, { v -> walk { it.copy(gap = v) } }, group = "Pause between plays")
+                SliderRow("Japanese plays", s.settingNumber("shadowReps").toInt().coerceAtLeast(2), 2..5, 1, Int::toString, live = false) { v -> model.update { it.withSetting("shadowReps", v) } }
+                TimingSlider("Pause between plays", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
                 Toggle("English first", w.meaning) { on -> walk { it.copy(meaning = on) } }
             }
             Routine.RECALL -> {
-                Label("Time to answer")
-                Choices(listOf(1500, 2000, 2500, 3000, 3500, 4000).map { it to secs(it) }, s.settingNumber("handsFreeGap").toInt(), { v -> model.update { it.withSetting("handsFreeGap", v) } }, group = "Time to answer")
+                TimingSlider("Time to answer", listOf(1500, 2000, 2500, 3000, 3500, 4000), s.settingNumber("handsFreeGap").toInt()) { v -> model.update { it.withSetting("handsFreeGap", v) } }
                 Label("Answer plays")
                 Choices(listOf(1 to "Once", 2 to "Twice"), s.settingNumber("handsFreeJpReps").toInt(), { v -> model.update { it.withSetting("handsFreeJpReps", v) } }, group = "Answer plays")
             }
         }
 
-        Label("Route")
-        Choices(listOf(WalkScope.ALL to "All islands", WalkScope.LEVEL to "This level", WalkScope.ISLAND to "This island"), w.scope, { v -> walk { it.copy(scope = v) } }, group = "Route")
-        Toggle("Mix my personal islands into the course", w.mix) { on -> walk { it.copy(mix = on) } }
-        Toggle("Announce each island's name in English", w.announce) { on -> walk { it.copy(announce = on) } }
-        Label("Speaking breaks")
-        Choices(WalkSettings.TALK_EVERY_CHOICES.map { it to if (it == 0) "Off" else "Every $it lines" }, w.talkEvery, { v -> walk { it.copy(talkEvery = v) } }, group = "Speaking breaks")
-        if (w.talkEvery > 0) {
-            Choices(WalkSettings.TALK_SECONDS_CHOICES.map { it to if (it < 60) "$it s" else "${it / 60} min" }, w.talkSeconds, { v -> walk { it.copy(talkSeconds = v) } }, group = "Length of a speaking break")
-        }
-        Text(
-            "A pause to talk about what you just heard, in Japanese, using the sentences you know. Say it as if you were leaving a voice message.",
-            style = MaterialTheme.typography.bodySmall, color = t.textSecondary,
-        )
-        Toggle("More speaking time for long sentences", native.longSentenceTime) { on -> scope.launch { model.graph.prefs.update { it.copy(longSentenceTime = on) } } }
-        SpeedSlider(s.settingNumber("speed")) { v -> model.update { it.withSetting("speed", v) } }
+        Picker("Route", WalkScope.entries.map { it to scopeLabel(it) }, w.scope, { v -> walk { it.copy(scope = v) } })
+        LinkRow("Breaks and extras", null, Icons.Filled.Tune, t.blue, openExtras)
     }
 }
 
+@Composable
+fun RoutineExtrasScreen(model: AppModel, onBack: () -> Unit) {
+    val s by model.learner.collectAsStateWithLifecycle()
+    val native by model.native.collectAsStateWithLifecycle()
+    val w = s.walk
+    fun walk(f: (WalkSettings) -> WalkSettings) = model.update { it.copy(walk = f(it.walk)) }
+    Page("Breaks and extras", onBack) {
+        RiCard {
+            PresetSlider(
+                "Speaking breaks", w.talkEvery, WalkSettings.TALK_EVERY_CHOICES,
+                { if (it == 0) "Off" else "Every $it lines" },
+            ) { v -> walk { it.copy(talkEvery = v) } }
+            if (w.talkEvery > 0) {
+                PresetSlider(
+                    "Break length", w.talkSeconds, WalkSettings.TALK_SECONDS_CHOICES,
+                    { if (it < 60) "$it s" else "${it / 60} min" },
+                ) { v -> walk { it.copy(talkSeconds = v) } }
+            }
+            Toggle("Extra time for long lines", native.longSentenceTime) { on -> model.native { it.copy(longSentenceTime = on) } }
+            Toggle("Include personal islands", w.mix) { on -> walk { it.copy(mix = on) } }
+            Toggle("Say island names in English", w.announce) { on -> walk { it.copy(announce = on) } }
+        }
+    }
+}
+
+@Composable
+private fun TimingSlider(label: String, values: List<Int>, millis: Int, onChange: (Int) -> Unit) =
+    PresetSlider(label, millis, values, ::secondsLabel, onChange)
+
 /** Settings, Playback routine: the Player's routine options, reachable without starting playback. */
 @Composable
-fun RoutineScreen(model: AppModel, onBack: () -> Unit) {
+fun RoutineScreen(model: AppModel, onBack: () -> Unit, openExtras: () -> Unit) {
     Page("Playback routine", onBack) {
-        Text(
-            "How each line is spoken, how long the player waits for you, and which islands it plays. Changes apply straight away.",
-            style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary,
-        )
-        RiCard { RoutineEditor(model) }
+        RiCard { RoutineEditor(model, openExtras) }
     }
 }
 
 private fun routineHelp(r: Routine) = when (r) {
-    Routine.GUIDED -> "Japanese, a short pause, the English meaning, time for you to say it, then the Japanese answer."
-    Routine.JA_EN -> "Each line in Japanese, then its English meaning."
-    Routine.EN_JA -> "The English meaning first, then the Japanese."
-    Routine.JA -> "Japanese only. Good once you know the meanings."
-    Routine.EN -> "English meanings only, to preview a route. Not counted as Japanese listening."
+    Routine.GUIDED -> "Japanese → English → Your turn → Japanese"
+    Routine.JA_EN -> "Japanese → English"
+    Routine.EN_JA -> "English → Japanese"
+    Routine.JA -> "Japanese only"
+    Routine.EN -> "Excluded from Japanese listening time."
     Routine.REPEAT -> "Hear the Japanese, then repeat it in the pause."
     Routine.SHADOW -> "Speak along with the Japanese several times."
-    Routine.RECALL -> "Hear the English, say the Japanese, then hear the answer."
+    Routine.RECALL -> "English → Your turn → Japanese"
 }
 
 @Composable

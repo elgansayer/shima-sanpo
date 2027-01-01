@@ -31,6 +31,18 @@ test('files that are not usable version 1 Japanese packs are refused whole', () 
   rejects(ok.replace('"id": "kanapanel"', '"id": "Kana Panel"'), '(app)');
 });
 
+test('version 2 multilingual Anki export keeps each language label, escapes HTML, and leaves untranslated backs empty',()=>{
+  const pack={format:'island-pack',version:2,language:'fr',app:{id:'renshuu-islands',name:'Renshuu Islands'},islands:[{id:'greeting',name:'Greetings',items:[
+    {id:'bonjour',text:'Bonjour <ami>',translation:{en:'Hello & welcome',de:'Hallo'}},
+    {id:'raw',text:'Au revoir',translation:{}}
+  ]}]};
+  const lines=RIPack.anki(pack).split('\n');
+  assert(lines.at(-3).includes('<div lang="fr">Bonjour &lt;ami&gt;</div>'));
+  assert(lines.at(-3).includes('<span lang="en">Hello &amp; welcome</span>'));
+  assert(lines.at(-3).includes('<span lang="de">Hallo</span>'));
+  assert.equal(lines.at(-2).split('\t')[4],'');
+});
+
 test('the same GUID is written once', () => {
   const pack = RIPack.parse(example('renshuu-islands.json'));
   const twice = { ...pack, islands: [...pack.islands, ...pack.islands.map(i => ({ ...i, id: 'copy' }))] };
@@ -46,4 +58,128 @@ test('Anki fields escape HTML and keep tabs and line breaks out of the columns',
   const [, deck, , , back] = line.split('\t');
   assert.equal(deck, "KanaPanel::Wind : 'Trees'");
   assert.ok(back.endsWith('<small>a b<br>c &quot;d&quot; &amp; &lt;e&gt;</small>'), back);
+});
+
+const greeting = (color, track = 'personal') => RIPack.fromIslands([{
+  island: { id: 'custom-greetings', name: 'Greetings', track, color },
+  sentences: [{ id: 's1', kana: 'おはよう。', english: 'Good morning.' }]
+}]);
+
+test('only a valid personal island colour travels with an exported island', () => {
+  const pack = greeting('#A02fc4');
+  assert.equal(pack.islands[0].extra['renshuu-islands'].color, '#A02fc4');
+  assert.equal(greeting('#A02fc4', 'course').islands[0].extra, undefined);
+  assert.equal(greeting('red').islands[0].extra, undefined);
+  assert.equal(RIPack.anki(pack), RIPack.anki(greeting(undefined)));
+});
+
+test('a new island takes its pack colour and an existing island keeps its local choice', () => {
+  const imported = (pack, customIslands = []) => RIPack.merge(RIPack.parse(RIPack.stringify(pack)), {
+    customIslands, customSentences: [], builtinIslandIds: new Set(), builtinSentenceIds: new Set(),
+    validateSentence: s => s
+  }).customIslands[0];
+  const pack = greeting('#A02fc4');
+  const first = imported(pack);
+  assert.equal(first.color, '#A02fc4');
+  assert.equal(imported(pack, [{ ...first, color: '#135a6d' }]).color, '#135a6d');
+  assert.equal(imported(greeting(undefined)).color, '#9dbb8d');
+  for (const color of ['#abc', '#ffffff00', 'red', ['#135a6d']]) {
+    pack.islands[0].extra['renshuu-islands'].color = color;
+    assert.equal(imported(pack).color, '#9dbb8d');
+  }
+});
+
+const packedLine = (id, english) => ({id, kind:'sentence', kana:'おはよう。', translation:{en:english}});
+const mergeIslands = (islands, state = {}, app = 'reader') => RIPack.merge(
+  RIPack.parse(JSON.stringify({format:'island-pack', version:1, language:'ja', app:{id:app, name:'Reader'}, islands})),
+  {customIslands:[], customSentences:[], ...state, builtinIslandIds:new Set(), builtinSentenceIds:new Set(), validateSentence:s => s}
+);
+
+test('long imported island IDs stay distinct and re-import updates them even in a different order', () => {
+  const prefix = 'x'.repeat(90);
+  const first = {id:prefix + 'a', name:'Morning', items:[packedLine('greeting', 'Good morning.')]};
+  const second = {id:prefix + 'b', name:'Afternoon', items:[packedLine('greeting', 'Good afternoon.')]};
+  const state = mergeIslands([first, second]);
+  assert.equal(state.added, 2);
+  assert.equal(new Set(state.customIslands.map(i => i.id)).size, 2);
+  assert.deepEqual(Array.from(state.customSentences, s => s.english), ['Good morning.', 'Good afternoon.']);
+  const updated = mergeIslands([{...second, name:'Afternoon walk'}, first], state);
+  assert.equal(updated.added, 0);
+  assert.deepEqual(Array.from(updated.customIslands, i => i.name), ['Morning', 'Afternoon walk']);
+  assert.deepEqual(updated.customSentences, state.customSentences);
+});
+
+test('a different pack source cannot update an island with the same combined ID', () => {
+  const state = mergeIslands([{id:'a-b', name:'First', items:[packedLine('greeting', 'Good morning.')]}]);
+  const updated = mergeIslands([{id:'b', name:'Second', items:[packedLine('greeting', 'Hello.')]}], state, 'reader-a');
+  assert.equal(updated.added, 1);
+  assert.deepEqual(Array.from(updated.customSentences, s => s.english), ['Good morning.', 'Hello.']);
+});
+
+test('an exact native ID cannot replace the truncated ID of another native island', () => {
+  const prefix = 'x'.repeat(90);
+  const state = mergeIslands([
+    {id:prefix + 'a', name:'First', items:[packedLine('greeting', 'Good morning.')]},
+    {id:prefix, name:'Second', items:[packedLine('greeting', 'Hello.')]}
+  ], {}, RIPack.APP.id);
+  assert.equal(state.added, 2);
+  assert.deepEqual(Array.from(state.customSentences, s => s.english), ['Good morning.', 'Hello.']);
+});
+
+test('a native repack recognizes an older local island with an exact 90-character ID', () => {
+  const id = 'x'.repeat(90);
+  const first = {id, name:'Greetings', items:[packedLine('greeting', 'Good morning.')]};
+  const olderState = mergeIslands([first], {}, RIPack.APP.id);
+  delete olderState.customIslands[0].packSource;
+  assert.equal(olderState.customSentences[0].origin, undefined);
+
+  const updated = mergeIslands([{...first, items:[packedLine('greeting', 'Hello.')]}], olderState, RIPack.APP.id);
+  assert.equal(updated.added, 0);
+  assert.equal(updated.updated, 1);
+  assert.deepEqual(Array.from(updated.customIslands, i => i.id), [id]);
+  assert.deepEqual(Array.from(updated.customSentences, s => [s.id, s.english]), [['greeting', 'Hello.']]);
+});
+
+test('an exact native ID does not claim an older truncated island that shares a source item ID', () => {
+  const prefix = 'x'.repeat(90);
+  const truncated = {id:prefix + 'a', name:'Morning', items:[packedLine('greeting', 'Good morning.')]};
+  const olderState = mergeIslands([truncated], {}, RIPack.APP.id);
+  delete olderState.customIslands[0].packSource;
+  assert.notEqual(olderState.customSentences[0].id, 'greeting');
+
+  const exact = {id:prefix, name:'Afternoon', items:[packedLine('greeting', 'Hello.')]};
+  const updated = mergeIslands([exact], olderState, RIPack.APP.id);
+  assert.equal(updated.added, 1);
+  assert.equal(updated.updated, 0);
+  assert.deepEqual(Array.from(updated.customIslands, i => i.name), ['Morning', 'Afternoon']);
+  assert.deepEqual(Array.from(updated.customSentences, s => s.english), ['Good morning.', 'Hello.']);
+});
+
+test('a native re-export of an imported island updates that island by its local ID', () => {
+  const state = mergeIslands([{id:'greetings', name:'Greetings', items:[packedLine('greeting', 'Good morning.')]}]);
+  const [island] = state.customIslands;
+  const [line] = state.customSentences;
+  const updated = mergeIslands([{id:island.id, name:'Morning', items:[
+    {...packedLine(line.id, 'Hello.'), origin:line.origin}
+  ]}], state, RIPack.APP.id);
+  assert.equal(updated.added, 0);
+  assert.equal(updated.customIslands[0].name, 'Morning');
+  assert.deepEqual(updated.customIslands[0].packSource, island.packSource);
+  assert.equal(updated.customSentences[0].id, line.id);
+  assert.equal(updated.customSentences[0].english, 'Hello.');
+});
+
+test('re-import keeps each line ID with its origin and preserves unmentioned lines', () => {
+  const morning = packedLine('x'.repeat(100) + 'a', 'Good morning.');
+  const afternoon = packedLine('x'.repeat(100) + 'b', 'Good afternoon.');
+  const first = {id:'greetings', name:'Greetings', items:[morning, afternoon]};
+  const state = mergeIslands([first]);
+  // Simulate an island imported before source metadata was recorded.
+  delete state.customIslands[0].packSource;
+  const updated = mergeIslands([{...first, items:[packedLine(afternoon.id, 'Hello.')]}], state);
+  assert.equal(updated.added, 0);
+  assert.deepEqual(Array.from(updated.customSentences, s => [s.id, s.english]), [
+    [state.customSentences[0].id, 'Good morning.'],
+    [state.customSentences[1].id, 'Hello.']
+  ]);
 });

@@ -119,7 +119,7 @@ data class VocabSummary(val entries: Int, val setAside: Int, val checked: Map<Sk
 /** Example lines for a word: exact matches, or lines that share the stem of a verb or adjective. */
 data class WordExamples(val exact: Boolean, val lines: List<LineRef>)
 
-/** A word drill (`ui.wordDrill`): up to ten words in one skill. */
+/** A word drill (`ui.wordDrill`), with each word assigned a skill in a daily quiz. */
 data class WordDrill(
     val skill: Skill,
     val words: List<VocabWord>,
@@ -134,12 +134,14 @@ data class WordDrill(
     val heard: Boolean = false,
     /** The schedule written by the last answer ("Next review …"). */
     val review: Review? = null,
+    val dailySkills: Map<String, Skill> = emptyMap(),
 ) {
     val word: VocabWord? get() = words.getOrNull(at)
+    fun skillFor(word: VocabWord): Skill = dailySkills[word.id] ?: skill
     val finished: Boolean get() = at >= words.size
     val answered: Boolean get() = choice != null
     val correct: Boolean get() = choice != null && options.getOrNull(choice) == answer
-    val canAnswer: Boolean get() = !finished && choice == null && (skill != Skill.LISTENING || heard)
+    val canAnswer: Boolean get() = word?.let { choice == null && (skillFor(it) != Skill.LISTENING || heard) } == true
 }
 
 /** Word list, drill and example rules of dictionary.js over words.json and the course lines. */
@@ -147,7 +149,8 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
     val byId: Map<String, VocabWord> = entries.associateBy { it.id }
     private val spellings: Map<String, Int> = entries.groupingBy { it.jp }.eachCount()
     private val sounds: Map<String, Int> = entries.groupingBy { fold(it.k) }.eachCount()
-    private val haystack: Map<String, String> = entries.associate { it.id to fold(it.jp + " " + it.k + " " + it.meaning) }
+    // A separator keeps a substring from spanning two fields after Japanese spacing is folded.
+    private val haystack = entries.associate { it.id to fold("\u0000${it.jp}\u0000${it.k}\u0000${it.meaning}\u0000") }
     private val foldedKana: Map<String, String> = lines.associate { it.id to fold(it.kana) }
     private val relatedIndex = HashMap<String, List<VocabWord>>()
 
@@ -166,7 +169,7 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
     /** `matches()`: substring search over folded spelling, reading and meaning, then level and filter. */
     fun matches(bank: WordBank, query: String, level: String, filter: WordFilter, today: String): List<VocabWord> {
         val input = fold(query)
-        return entries.filter { w ->
+        val matches = entries.filter { w ->
             if (level != "all" && w.level != level) return@filter false
             val r = bank[w.id]
             if (input.isNotEmpty() && !haystack.getValue(w.id).contains(input)) return@filter false
@@ -181,11 +184,19 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
                 }
             }
         }
+        if (input.isEmpty()) return matches
+        // Put "rain" ahead of "train", preserving the authored order for all other results.
+        val wholeField = "\u0000$input\u0000"
+        val (exact, related) = matches.partition { wholeField in haystack.getValue(it.id) }
+        return exact + related
     }
 
-    /** Skills offered as drill buttons for the current matches. */
-    fun skillsFor(words: List<VocabWord>, bank: WordBank): List<Skill> =
-        Skill.entries.filter { m -> words.any { !bank.parked(it.id) && eligible(it, m) } }
+    /** Only offer a practice mode if at least one word can actually start that drill. */
+    fun skillsFor(words: List<VocabWord>, bank: WordBank, dueOn: String? = null): List<Skill> =
+        Skill.entries.filter { skill -> words.any { canPractise(it, skill, bank, dueOn) } }
+
+    private fun canPractise(word: VocabWord, skill: Skill, bank: WordBank, dueOn: String?): Boolean =
+        !bank.parked(word.id) && eligible(word, skill) && (dueOn == null || bank.due(word.id, skill, dueOn))
 
     /** Words due for review in [level] (map indicator "n vocabulary reviews due"). */
     fun dueCount(bank: WordBank, level: String, today: String): Int =
@@ -265,17 +276,39 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
 
     /** "Meaning" / "Kanji reading" / "Listening": up to ten words, due first, then new, then the rest. */
     fun startDrill(skill: Skill, matches: List<VocabWord>, bank: WordBank, filter: WordFilter, today: String, random: Random): WordDrill? {
-        val list = matches.filter { !bank.parked(it.id) && eligible(it, skill) && (filter != WordFilter.DUE || bank.due(it.id, skill, today)) }.shuffled(random)
+        val dueOn = today.takeIf { filter == WordFilter.DUE }
+        val list = matches.filter { canPractise(it, skill, bank, dueOn) }.shuffled(random)
         val words = list.sortedBy { priority(it, skill, bank, today) }.take(10)
         if (words.isEmpty()) return null
         return assemble(WordDrill(skill, words), random)
     }
 
-    /** "Retry missed": the missed words in the same skill, in the order they were missed. */
+    /** A short mix of due and new reading and meaning questions, with one question per word. */
+    fun startDailyQuiz(level: String, bank: WordBank, today: String, random: Random): WordDrill? {
+        val questions = entries.asSequence()
+            .filter { (level == "all" || it.level == level) && !bank.parked(it.id) }
+            .flatMap { word ->
+                listOf(Skill.MEANING, Skill.READING).asSequence()
+                    .filter { eligible(word, it) && priority(word, it, bank, today) < 2 }
+                    .map { word to it }
+            }
+            .toList()
+            .shuffled(random)
+            .sortedWith(compareBy<Pair<VocabWord, Skill>> { (word, skill) -> priority(word, skill, bank, today) }
+                .thenBy { (word, skill) -> bank.review(word.id, skill)?.due }
+                .thenByDescending { (word, _) -> bank.misses(word.id) })
+            .distinctBy { (word, _) -> word.id }
+            .take(DAILY_QUESTIONS)
+        if (questions.isEmpty()) return null
+        return assemble(WordDrill(Skill.MEANING, questions.map { it.first },
+            dailySkills = questions.associate { (word, skill) -> word.id to skill }), random)
+    }
+
+    /** "Retry missed": ask each missed word in its original skill. */
     fun retry(d: WordDrill, bank: WordBank, today: String, random: Random): WordDrill? {
-        val words = d.misses.sortedBy { priority(it, d.skill, bank, today) }.take(10)
+        val words = d.misses.sortedBy { priority(it, d.skillFor(it), bank, today) }.take(10)
         if (words.isEmpty()) return null
-        return assemble(WordDrill(d.skill, words, unit = d.unit), random)
+        return assemble(WordDrill(d.skill, words, unit = d.unit, dailySkills = d.dailySkills), random)
     }
 
     /** "Practise these words" on an island: a meaning drill of its related words. */
@@ -288,11 +321,12 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
     /** Four shuffled options: the answer and three from the same level with another spelling and reading. */
     fun assemble(d: WordDrill, random: Random): WordDrill {
         val w = d.word ?: return d
-        val answer = answerOf(w, d.skill)
+        val skill = d.skillFor(w)
+        val answer = answerOf(w, skill)
         val choices = LinkedHashSet<String>().apply { add(answer) }
-        for (x in entries.filter { it.level == w.level && it.jp != w.jp && it.k != w.k && eligible(it, d.skill) }.shuffled(random)) {
+        for (x in entries.filter { it.level == w.level && it.jp != w.jp && it.k != w.k && eligible(it, skill) }.shuffled(random)) {
             if (choices.size == 4) break
-            choices.add(answerOf(x, d.skill))
+            choices.add(answerOf(x, skill))
         }
         return d.copy(options = choices.toList().shuffled(random), answer = answer, choice = null, heard = false, review = null)
     }
@@ -308,7 +342,7 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
         return d.copy(
             choice = index,
             misses = if (right) d.misses else d.misses + w,
-            review = WordBank.nextReview(bank.review(w.id, d.skill), right, today),
+            review = WordBank.nextReview(bank.review(w.id, d.skillFor(w)), right, today),
         )
     }
 
@@ -319,6 +353,7 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
         private val NUMERALS = Regex("^[一二三四五六七八九十百千]+$")
         private val INFLECTING = Regex("[一-龯][うくぐすつぬぶむるい]$")
         const val PER_PAGE = 12
+        const val DAILY_QUESTIONS = 5
         const val NONE_DUE = "No words due in this skill. Try another skill or choose In rotation."
     }
 }

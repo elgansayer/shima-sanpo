@@ -1,0 +1,25 @@
+en|Basics|Idioms|Hello!|Thank you.|Yes.|No.|Goodbye!|Break the ice.|Make people feel at ease.|Mettre les gens à l’aise.|Once in a blue moon|Very rarely|Très rarement
+zh|基础|成语|你好！|谢谢。|是的。|不是。|再见！|画蛇添足|Spoil something by adding too much.|Gâcher une chose en ajoutant du superflu.|一举两得|Achieve two goals at once.|Faire d’une pierre deux coups.
+hi|बुनियादी बातें|मुहावरे|नमस्ते!|धन्यवाद।|हाँ।|नहीं।|अलविदा!|नाक में दम करना|To pester someone constantly.|Harceler quelqu’un sans répit.|हाथ बँटाना|To lend a hand.|Donner un coup de main.
+es|Lo básico|Modismos|¡Hola!|Gracias.|Sí.|No.|¡Adiós!|Estar en las nubes|To be daydreaming.|Être dans la lune.|Echar una mano|To help out.|Donner un coup de main.
+ar|الأساسيات|تعابير اصطلاحية|مرحبًا!|شكرًا.|نعم.|لا.|إلى اللقاء!|على عيني وراسي|With pleasure and respect.|Avec plaisir et respect.|بلغ السيل الزبى|Things have gone too far.|La coupe est pleine.
+fr|Les bases|Expressions|Bonjour !|Merci.|Oui.|Non.|Au revoir !|Donner sa langue au chat|To give up guessing.|Renoncer à deviner.|Avoir le cafard|To feel down.|Être triste.
+bn|প্রাথমিক পাঠ|বাগধারা|নমস্কার!|ধন্যবাদ।|হ্যাঁ।|না।|বিদায়!|চোখের মণি|A very dear person.|Une personne très chère.|আকাশ কুসুম|An impossible dream.|Un rêve irréalisable.
+pt|Noções básicas|Expressões|Olá!|Obrigado.|Sim.|Não.|Adeus!|Meter os pés pelas mãos|To get things in a muddle.|Tout embrouiller.|Dar uma mão|To lend a hand.|Donner un coup de main.
+id|Dasar-dasar|Idiom|Halo!|Terima kasih.|Ya.|Tidak.|Sampai jumpa!|Buah tangan|A souvenir brought back from a trip.|Un souvenir de voyage.|Kambing hitam|A scapegoat.|Un bouc émissaire.
+ur|بنیادی باتیں|محاورے|السلام علیکم!|شکریہ۔|جی ہاں۔|نہیں۔|خدا حافظ!|ہاتھ بٹانا|To lend a hand.|Donner un coup de main.|آنکھوں کا تارا|Someone dearly loved.|Une personne très chère.
+ja|基本|慣用句|こんにちは！|ありがとうございます。|はい。|いいえ。|さようなら！|猫の手も借りたい|So busy that any help is welcome.|Être débordé au point d’accepter toute aide.|顔が広い|To know a lot of people.|Avoir beaucoup de relations.
+de|Grundlagen|Redewendungen|Hallo!|Danke.|Ja.|Nein.|Auf Wiedersehen!|Tomaten auf den Augen haben|To miss something obvious.|Ne pas voir une évidence.|Ins Schwarze treffen|To hit the nail on the head.|Viser juste.
+ko|기초|관용구|안녕하세요!|감사합니다.|네.|아니요.|안녕히 가세요!|발이 넓다|To have many connections.|Avoir beaucoup de relations.|입이 무겁다|To be good at keeping secrets.|Savoir garder un secret.
+it|Basi|Modi di dire|Ciao!|Grazie.|Sì.|No.|Arrivederci!|In bocca al lupo!|Good luck!|Bonne chance !|Avere la testa fra le nuvole|To be daydreaming.|Être dans la lune.
+th|พื้นฐาน|สำนวน|สวัสดี!|ขอบคุณ|ใช่|ไม่ใช่|ลาก่อน!|จับปลาสองมือ|To pursue two goals at the risk of losing both.|Courir deux lièvres à la fois.|น้ำขึ้นให้รีบตัก|Take advantage of an opportunity.|Saisir l’occasion quand elle se présente.
+ru|Основы|Идиомы|Здравствуйте!|Спасибо.|Да.|Нет.|До свидания!|Водить за нос|To deceive someone.|Mener quelqu’un en bateau.|Как снег на голову|Completely unexpectedly.|De façon tout à fait inattendue.
+tr|Temel bilgiler|Deyimler|Merhaba!|Teşekkürler.|Evet.|Hayır.|Hoşça kal!|Kulak vermek|To listen carefully.|Écouter attentivement.|Etekleri zil çalmak|To be overjoyed.|Être fou de joie.
+vi|Cơ bản|Thành ngữ|Xin chào!|Cảm ơn.|Vâng.|Không.|Tạm biệt!|Nước đến chân mới nhảy|To wait until the last minute to act.|Attendre le dernier moment pour agir.|Một công đôi việc|To achieve two things at once.|Faire d’une pierre deux coups.
+nl|Basis|Uitdrukkingen|Hallo!|Dank je.|Ja.|Nee.|Tot ziens!|De kat uit de boom kijken|To wait and see.|Attendre de voir.|Met de deur in huis vallen|To get straight to the point.|Entrer dans le vif du sujet.
+pl|Podstawy|Idiomy|Cześć!|Dziękuję.|Tak.|Nie.|Do widzenia!|Trzymać kciuki|To keep one’s fingers crossed.|Croiser les doigts.|Mieć muchy w nosie|To be in a bad mood.|Être de mauvaise humeur.
+sv|Grunder|Idiom|Hej!|Tack.|Ja.|Nej.|Hej då!|Ingen ko på isen|There is no immediate danger.|Il n’y a pas de danger immédiat.|Ha is i magen|To stay calm under pressure.|Garder son sang-froid.
+el|Βασικά|Ιδιωματισμοί|Γεια σας!|Ευχαριστώ.|Ναι.|Όχι.|Αντίο!|Βάζω τα δυνατά μου|To do my best.|Faire de mon mieux.|Βρέχει καρεκλοπόδαρα|It is pouring rain.|Il pleut des cordes.
+sw|Misingi|Nahau|Habari!|Asante.|Ndiyo.|Hapana.|Kwaheri!|Piga moyo konde|Take courage.|Prendre courage.|Kata tamaa|To lose hope.|Perdre espoir.
+uk|Основи|Ідіоми|Вітаю!|Дякую.|Так.|Ні.|До побачення!|Бити байдики|To idle away time.|Se tourner les pouces.|Знати як свої п’ять пальців|To know like the back of one’s hand.|Connaître comme sa poche.
+cy|Hanfodion|Idiomau|Helo!|Diolch.|Ie.|Na.|Hwyl fawr!|Bwrw hen wragedd a ffyn|To rain very heavily.|Pleuvoir des cordes.|Ar ben fy nigon|Very happy and content.|Très heureux et satisfait.

@@ -52,7 +52,7 @@ class KanjiJourney(val index: KanjiIndex) {
             KanjiSource.STARTER -> index.start
             else -> index.sorted
         }
-        return base.filter { k ->
+        val matches = base.filter { k ->
             val i = index.info(k) ?: return@filter false
             if (page.source != KanjiSource.MISSED && page.level != "all" && i.level != page.level) return@filter false
             if (query.isNotEmpty() && searchText[k]?.contains(query) != true) return@filter false
@@ -63,6 +63,9 @@ class KanjiJourney(val index: KanjiIndex) {
                 else -> true
             }
         }
+        // When the learner enters 日, show 日 before the many characters with 日 in an example.
+        if (query.isEmpty() || matches.firstOrNull() == query || query !in matches) return matches
+        return listOf(query) + (matches - query)
     }
 
     /** Page clamped to the pool size (`library()`). */

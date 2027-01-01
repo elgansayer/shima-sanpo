@@ -3,11 +3,12 @@
 #
 # Checks what can run offline on this host:
 #   1. SHA256SUMS         - tracked files match their recorded checksums.
-#   2. web tests          - node --test web/tests/*.mjs (the README's test command).
-#   3. server tests       - node --test server/*.test.mjs (no network beyond 127.0.0.1).
-#   4. web build          - node build.mjs in a temporary copy, so tracked web/dist
+#   2. UI tokens         - generated Kotlin/CSS and the DESIGN.md mirror match the source.
+#   3. web tests          - node --test web/tests/*.mjs (the README's test command).
+#   4. server tests       - node --test server/*.test.mjs (no network beyond 127.0.0.1).
+#   5. web build          - node build.mjs in a temporary copy, so tracked web/dist
 #                           stays untouched, then verify the generated index.html.
-#   5. android tooling    - Python syntax check of android/tools/*.py without
+#   6. android tooling    - Python syntax check of android/tools/*.py without
 #                           creating __pycache__.
 #
 # Deliberately skipped (not available/compatible on this host):
@@ -25,6 +26,9 @@ cd "$(dirname "$0")/.."
 echo "== checksums =="
 sha256sum -c SHA256SUMS
 
+echo "== UI tokens =="
+node design/ui-tokens.mjs --check
+
 echo "== web tests =="
 if command -v node >/dev/null 2>&1; then
   (cd web && node --test tests/*.mjs)
@@ -41,9 +45,11 @@ fi
 
 echo "== web build =="
 if command -v node >/dev/null 2>&1; then
-  tmp=$(mktemp -d)
+  mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}"
+  tmp=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/shima-verify.XXXXXX")
   trap 'rm -rf "$tmp"' EXIT
   cp -r web "$tmp/web"
+  cp -r dictionary "$tmp/dictionary"
   node "$tmp/web/build.mjs"
   test -s "$tmp/web/dist/index.html"
 else

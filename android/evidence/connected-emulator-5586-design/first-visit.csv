@@ -1,0 +1,212 @@
+build,screen,role,label,enabled,clickable,left,top,right,bottom
+before,welcome,TextView,Check your voices,1,0,42,158,558,231
+before,welcome,TextView,Welcome to Shima Sanpo,1,0,42,231,457,274
+before,welcome,TextView,Lessons are spoken on this phone with offline voices: a Japanese voice for Japanese and a UK English voice for meanings. Nothing is sent anywhere and no account is needed.,1,0,42,332,1038,570
+before,welcome,TextView,Speech engine: Speech Recognition and Synthesis from Google,1,0,42,602,1038,698
+before,welcome,TextView,Japanese (ja-JP),1,0,179,772,502,821
+before,welcome,TextView,Offline voice ready · ja-JP-language,1,0,179,832,741,875
+before,welcome,View,Hear this voice,1,1,84,907,524,1033
+before,welcome,TextView,Hear this voice,1,0,200,946,482,995
+before,welcome,View,Choose a different voice,1,1,84,1054,607,1180
+before,welcome,TextView,Choose a different voice,1,0,116,1093,575,1142
+before,welcome,TextView,English (en-GB),1,0,179,1296,474,1345
+before,welcome,TextView,Offline voice ready · en-US-language,1,0,179,1356,752,1399
+before,welcome,TextView,"No British English voice installed, so English (United States) is used. Install English (United Kingdom) voice data for en-GB.",1,0,179,1410,996,1559
+before,welcome,View,Hear this voice,1,1,84,1591,524,1717
+before,welcome,TextView,Hear this voice,1,0,200,1630,482,1679
+before,welcome,View,Choose a different voice,1,1,84,1738,607,1864
+before,welcome,TextView,Choose a different voice,1,0,116,1777,575,1826
+before,welcome,TextView,Hear a bilingual sample,1,0,84,1980,528,2029
+before,welcome,TextView,おはようございます。,1,0,84,2040,513,2101
+before,welcome,TextView,Good morning.,1,0,84,2112,361,2161
+before,welcome,View,Play sample,1,1,84,2193,473,2319
+before,welcome,TextView,Play sample,1,0,200,2232,431,2281
+before,welcome,View,Check again,1,1,494,2193,809,2319
+before,welcome,TextView,Check again,1,0,536,2232,767,2281
+after,welcome,TextView,Welcome to Shima Sanpo,1,0,42,180,765,253
+after,welcome,TextView,Hear a bilingual sample,1,0,84,706,528,755
+after,welcome,TextView,おはようございます。,1,0,84,776,513,837
+after,welcome,TextView,Good morning.,1,0,84,858,361,907
+after,welcome,View,Play sample,1,1,84,928,996,1054
+after,welcome,TextView,Play sample,1,0,462,967,693,1016
+after,welcome,View,Start learning,1,1,42,1128,1038,1254
+after,welcome,TextView,Start learning,1,0,412,1167,669,1216
+after,welcome,TextView,Lessons use offline voices on this phone. No account needed.,1,0,42,1286,1037,1329
+after,welcome,View,Text and display · Make it comfortable to read,1,1,42,1361,1038,1541
+after,welcome,TextView,Text and display,1,0,242,1405,550,1454
+after,welcome,TextView,Make it comfortable to read,1,0,242,1454,689,1497
+after,welcome,View,Check your voices,1,1,42,1573,1038,1699
+after,welcome,TextView,Check your voices,1,0,42,1612,385,1661
+before,home,TextView,Your islands,1,0,42,222,389,295
+before,home,Button,Text and display options,1,1,786,195,912,321
+before,home,Button,More options,1,1,912,195,1038,321
+before,home,TextView,Continue,1,0,305,440,473,489
+before,home,TextView,Meeting your neighbours,1,0,305,489,775,538
+before,home,TextView,N5 · Line 1 · Nice to meet you. I’m Mina.,1,0,305,538,941,581
+before,home,View,Resume audio,1,1,84,637,996,763
+before,home,TextView,Resume audio,1,0,443,676,712,725
+before,home,View,Open island,1,1,84,784,996,910
+before,home,TextView,Open island,1,0,429,823,652,872
+before,home,TextView,N5,1,0,132,1023,186,1072
+before,home,View,N4,1,1,239,984,365,1110
+before,home,TextView,N4,1,0,275,1023,329,1072
+before,home,View,N3,1,1,386,984,512,1110
+before,home,TextView,N3,1,0,422,1023,476,1072
+before,home,View,N2,1,1,533,984,659,1110
+before,home,TextView,N2,1,0,569,1023,623,1072
+before,home,View,My islands,1,1,680,984,948,1110
+before,home,TextView,My islands,1,0,712,1023,916,1072
+before,home,TextView,First conversations,1,0,42,1142,351,1185
+before,home,EditText,Find an island or a sentence,1,1,42,1217,1038,1390
+before,home,TextView,Find an island or a sentence,1,0,179,1285,698,1348
+before,home,View,N5 · Island 1 · Meeting your neighbours · はじめまして · 0 / 15 heard · 0 known · 0 of 15 lines heard,1,1,42,1422,1038,1763
+before,home,TextView,N5,1,0,389,1475,435,1515
+before,home,TextView,Island 1,1,0,477,1474,604,1517
+before,home,TextView,Meeting your neighbours,1,0,368,1526,838,1575
+before,home,TextView,はじめまして,1,0,368,1575,619,1636
+before,home,TextView,0 / 15 heard · 0 known,1,0,368,1636,723,1679
+before,home,View,0 of 15 lines heard,1,0,368,1700,996,1721
+before,home,View,N5 · Island 2 · Meet the neighbours · わたしは やまだです,1,1,42,1795,1038,1956
+before,home,TextView,N5,1,0,389,1848,435,1888
+before,home,TextView,Island 2,1,0,477,1847,604,1890
+before,home,TextView,Meet the neighbours,1,0,368,1899,757,1948
+before,home,TextView,わたしは やまだです,1,0,368,1948,756,1956
+before,home,View,Meeting your neighbours · Line 1 of 15 · Play · Next line,1,1,0,1959,1080,2127
+before,home,TextView,Meeting your neighbours,1,0,200,1997,670,2046
+before,home,TextView,Line 1 of 15,1,0,200,2046,388,2089
+before,home,Button,Play,1,1,817,1980,943,2106
+before,home,Button,Next line,1,1,943,1980,1069,2106
+before,home,TextView,Islands,1,0,42,2254,158,2294
+before,home,View,Study,1,1,221,2127,420,2337
+before,home,TextView,Study,1,0,275,2254,366,2294
+before,home,View,Review,1,1,441,2127,640,2337
+before,home,TextView,Review,1,0,484,2254,596,2294
+before,home,View,Progress,1,1,661,2127,860,2337
+before,home,TextView,Progress,1,0,689,2254,831,2294
+before,home,View,Settings,1,1,881,2127,1080,2337
+before,home,TextView,Settings,1,0,915,2254,1046,2294
+after,home,TextView,Your islands,1,0,42,201,389,274
+after,home,Button,Text and display options,1,1,786,174,912,300
+after,home,Button,More options,1,1,912,174,1038,300
+after,home,View,Meeting your neighbours · Island 1 · N5 · Line 1 of 15,1,1,84,727,996,862
+after,home,TextView,Meeting your neighbours,1,0,84,727,668,789
+after,home,TextView,Island 1,1,0,105,811,230,851
+after,home,TextView,N5 · Line 1 of 15,1,0,272,810,533,853
+after,home,View,Start listening,1,1,84,894,849,1020
+after,home,TextView,Start listening,1,0,371,933,637,982
+after,home,Button,Start a timed walk,1,1,870,894,996,1020
+after,home,TextView,First conversations,1,0,42,1133,912,1182
+after,home,Button,Search all islands,1,1,912,1094,1038,1220
+after,home,TextView,N5,1,0,132,1280,186,1329
+after,home,View,N4,1,1,239,1241,365,1367
+after,home,TextView,N4,1,0,275,1280,329,1329
+after,home,View,N3,1,1,386,1241,512,1367
+after,home,TextView,N3,1,0,422,1280,476,1329
+after,home,View,N2,1,1,533,1241,659,1367
+after,home,TextView,N2,1,0,569,1280,623,1329
+after,home,View,My islands,1,1,680,1241,948,1367
+after,home,TextView,My islands,1,0,712,1280,916,1329
+after,home,View,Island 2 · 15 lines · Meet the neighbours · わたしは やまだです,1,1,42,1399,1038,1677
+after,home,TextView,Island 2,1,0,105,1452,230,1492
+after,home,TextView,15 lines,1,0,272,1451,397,1494
+after,home,TextView,Meet the neighbours,1,0,84,1514,473,1563
+after,home,TextView,わたしは やまだです,1,0,84,1574,472,1635
+after,home,View,Island 3 · 15 lines · Find the right person · やまださんは がくせいですか,1,1,42,1709,1038,1987
+after,home,TextView,Island 3,1,0,105,1762,230,1802
+after,home,TextView,15 lines,1,0,272,1761,397,1804
+after,home,TextView,Find the right person,1,0,84,1824,473,1873
+after,home,TextView,やまださんは がくせいですか,1,0,84,1884,639,1945
+after,home,View,Island 4 · 15 lines,1,1,42,2019,1038,2127
+after,home,TextView,Island 4,1,0,105,2072,230,2112
+after,home,TextView,15 lines,1,0,272,2071,397,2114
+after,home,TextView,Islands,1,0,42,2254,158,2294
+after,home,View,Study,1,1,221,2127,420,2337
+after,home,TextView,Study,1,0,275,2254,366,2294
+after,home,View,Review,1,1,441,2127,640,2337
+after,home,TextView,Review,1,0,484,2254,596,2294
+after,home,View,Progress,1,1,661,2127,860,2337
+after,home,TextView,Progress,1,0,689,2254,831,2294
+after,home,View,Settings,1,1,881,2127,1080,2337
+after,home,TextView,Settings,1,0,915,2254,1046,2294
+before,player,Button,Back,1,1,11,143,137,269
+before,player,TextView,Player,1,0,148,178,280,234
+before,player,Button,Text and display options,1,1,817,143,943,269
+before,player,Button,Stop,1,1,943,143,1069,269
+before,player,View,Meeting your neighbours · N5 · Island 1 · Line 1 of 15 · Island 1 of 620 on this route,1,1,42,279,1038,531
+before,player,TextView,Meeting your neighbours,1,0,284,331,868,393
+before,player,TextView,N5 · Island 1 · Line 1 of 15,1,0,284,393,699,436
+before,player,TextView,Island 1 of 620 on this route,1,0,284,436,735,479
+before,player,TextView,Paused,1,0,84,605,226,654
+before,player,TextView,はじめまして ミナです。,1,1,125,749,955,875
+before,player,TextView,Nice to meet you. I’m Mina.,1,0,288,959,792,1008
+before,player,Button,Previous island,1,1,77,1109,224,1256
+before,player,Button,Previous line,1,1,258,1109,405,1256
+before,player,Button,Play,1,1,440,1082,640,1282
+before,player,Button,Next line,1,1,675,1109,822,1256
+before,player,Button,Next island,1,1,856,1109,1003,1256
+before,player,View,Replay line,1,1,42,1314,529,1440
+before,player,TextView,Replay line,1,0,219,1353,426,1402
+before,player,View,Skip pause,0,1,550,1314,1037,1440
+before,player,TextView,Skip pause,1,0,727,1353,935,1402
+before,player,TextView,Sleep timer,1,0,84,1514,300,1563
+before,player,TextView,Off. Playback continues across islands until you stop it.,1,0,84,1563,978,1606
+before,player,TextView,Off,1,0,174,1666,233,1715
+before,player,View,10 min,1,1,286,1627,478,1753
+before,player,TextView,10 min,1,0,318,1666,446,1715
+before,player,View,20 min,1,1,499,1627,691,1753
+before,player,TextView,20 min,1,0,531,1666,659,1715
+before,player,View,30 min,1,1,712,1627,904,1753
+before,player,TextView,30 min,1,0,744,1666,872,1715
+before,player,View,60 min,1,1,84,1774,276,1900
+before,player,TextView,60 min,1,0,116,1813,244,1862
+before,player,View,End of island,1,1,297,1774,605,1900
+before,player,TextView,End of island,1,0,329,1813,573,1862
+before,player,TextView,Routine,1,0,84,2033,229,2082
+before,player,TextView,Guided bilingual · All islands,1,0,84,2082,535,2125
+before,player,View,Change,1,1,769,2016,996,2127
+before,player,TextView,Change,1,0,811,2055,954,2104
+before,player,TextView,Islands,1,0,42,2254,158,2294
+before,player,View,Study,1,1,221,2127,420,2337
+before,player,TextView,Study,1,0,275,2254,366,2294
+before,player,View,Review,1,1,441,2127,640,2337
+before,player,TextView,Review,1,0,484,2254,596,2294
+before,player,View,Progress,1,1,661,2127,860,2337
+before,player,TextView,Progress,1,0,689,2254,831,2294
+before,player,View,Settings,1,1,881,2127,1080,2337
+before,player,TextView,Settings,1,0,915,2254,1046,2294
+after,player,Button,Back,1,1,11,143,137,269
+after,player,TextView,Player,1,0,148,178,280,234
+after,player,Button,Text and display options,1,1,817,143,943,269
+after,player,Button,Stop,1,1,943,143,1069,269
+after,player,View,Meeting your neighbours · N5 · Island 1,1,1,42,279,1038,459
+after,player,TextView,Meeting your neighbours,1,0,326,317,910,379
+after,player,TextView,N5 · Island 1,1,0,326,379,526,422
+after,player,TextView,Paused,1,0,105,544,247,593
+after,player,TextView,はじめまして ミナです。,1,1,125,730,955,856
+after,player,TextView,Nice to meet you. I’m Mina.,1,0,288,961,792,1010
+after,player,View,Replay line,1,1,42,1084,529,1210
+after,player,TextView,Replay line,1,0,219,1123,426,1172
+after,player,View,Skip pause,0,1,550,1084,1037,1210
+after,player,TextView,Skip pause,1,0,727,1123,935,1172
+after,player,View,Sleep timer · Off,1,1,42,1242,1038,1422
+after,player,TextView,Sleep timer,1,0,242,1286,458,1335
+after,player,TextView,Off,1,0,242,1335,293,1378
+after,player,View,Playback routine · Guided bilingual · All islands,1,1,42,1425,1038,1605
+after,player,TextView,Playback routine,1,0,242,1469,558,1518
+after,player,TextView,Guided bilingual · All islands,1,0,242,1518,693,1561
+after,player,SeekBar,,1,0,225,1808,1064,1876
+after,player,View,Line,1,0,225,1808,1064,1876
+after,player,Button,Previous island,1,1,77,1943,224,2090
+after,player,Button,Previous line,1,1,258,1943,405,2090
+after,player,Button,Play,1,1,440,1916,640,2116
+after,player,Button,Next line,1,1,675,1943,822,2090
+after,player,Button,Next island,1,1,856,1943,1003,2090
+after,player,TextView,Islands,1,0,42,2254,158,2294
+after,player,View,Study,1,1,221,2127,420,2337
+after,player,TextView,Study,1,0,275,2254,366,2294
+after,player,View,Review,1,1,441,2127,640,2337
+after,player,TextView,Review,1,0,484,2254,596,2294
+after,player,View,Progress,1,1,661,2127,860,2337
+after,player,TextView,Progress,1,0,689,2254,831,2294
+after,player,View,Settings,1,1,881,2127,1080,2337
+after,player,TextView,Settings,1,0,915,2254,1046,2294

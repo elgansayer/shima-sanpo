@@ -1,85 +1,85 @@
 package com.elgansayer.shimasanpo.ui
 
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.SemanticsPropertyReceiver
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.runtime.SideEffect
-import androidx.compose.material3.SliderState
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.stateDescription
-import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -87,23 +87,33 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.theme.Accent
 import com.elgansayer.shimasanpo.ui.theme.Radius
+import com.elgansayer.shimasanpo.R
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.tagged
+import java.math.BigDecimal
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /** Level colours used by the island artwork and level tiles. */
 fun levelColor(level: String): String = when (level) { "N5" -> "#adc788"; "N4" -> "#7fbdb6"; "N3" -> "#a0b5df"; "N2" -> "#d9ac72"; else -> "#a5cda0" }
@@ -158,27 +168,6 @@ fun Heading(text: String, modifier: Modifier = Modifier, style: androidx.compose
     Text(tagged(text), modifier.semantics { heading() }, style = style, color = Ri.c.textPrimary)
 }
 
-/** A short label. [colors] tints it with a colour family (a JLPT level, for example). */
-@Composable
-fun Tag(text: String, accent: Boolean = false, colors: Accent? = null) {
-    val t = Ri.c
-    val fill = colors?.container ?: if (accent) t.primaryContainer else t.surface2
-    val ink = colors?.fg ?: if (accent) t.onPrimaryContainer else t.textSecondary
-    Box(
-        Modifier
-            .clip(Radius.sm)
-            .background(fill)
-            .then(if (accent || colors != null) Modifier else Modifier.border(1.dp, t.borderSubtle, Radius.sm))
-            .padding(horizontal = Space.sm, vertical = Space.xs),
-    ) {
-        Text(tagged(text.replaceFirstChar { it.uppercase() }), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink)
-    }
-}
-
-/** A JLPT level ("N5") or "mine" in its level colour. [label] replaces the text, never the colour. */
-@Composable
-fun LevelTag(level: String, label: String = level) = Tag(label, colors = Ri.c.level(level))
-
 /** An icon on a rounded tile of its colour family: the lead of a link or list row. */
 @Composable
 fun IconTile(icon: ImageVector, colors: Accent, modifier: Modifier = Modifier) {
@@ -213,67 +202,6 @@ fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = Ri.c.pr
     }
 }
 
-/** Narrower than Material's 24dp sides, so labels keep their room in equal-width rows and at large font sizes. */
-private val ButtonPadding = PaddingValues(horizontal = Space.lg, vertical = Space.sm)
-
-@Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
-    Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-/**
- * An outlined action. Disabled, it drops its fill and strong edge so it never looks available.
- * [selected] marks the current choice and [expanded] a button that opens a part below it; both show as
- * a filled button and are spoken. [state] says anything else that is on now ("Correct answer"), and
- * [spoken] replaces a [text] that does not say enough on its own.
- */
-@Composable
-fun SecondaryButton(
-    text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false,
-    expanded: Boolean? = null, state: String? = null, spoken: String? = null,
-) {
-    val t = Ri.c
-    val on = selected || expanded == true
-    val edge = when { on -> t.primary; enabled -> t.borderStrong; else -> t.borderSubtle }
-    OutlinedButton(
-        onClick,
-        modifier.heightIn(min = 48.dp).semantics {
-            val now = state ?: expanded?.let(::openState)
-            if (now != null) stateDescription = now else if (selected) this.selected = true
-        },
-        enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
-        border = BorderStroke(if (on) 2.dp else 1.dp, edge),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (on) t.primaryContainer else t.surface2,
-            contentColor = if (on) t.onPrimaryContainer else t.textPrimary,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = t.textSecondary.copy(alpha = 0.6f),
-        ),
-    ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        ButtonText(text, spoken)
-    }
-}
-
-/** What TalkBack says about a control that opens and closes a part of the screen. */
-fun openState(open: Boolean): String = if (open) "Expanded" else "Collapsed"
-
-/** A button's label. [spoken] takes its place for TalkBack, with Japanese tagged as Japanese. */
-@Composable
-private fun ButtonText(text: String, spoken: String?) = Text(
-    tagged(text), if (spoken == null) Modifier else Modifier.clearAndSetSemantics { this.text = tagged(spoken) },
-    style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-)
-
-/** Names a control without a label. A content description cannot carry a language, so a name with Japanese in it is set as text. */
-fun SemanticsPropertyReceiver.name(label: String) {
-    val words = tagged(label)
-    if (words.spanStyles.isEmpty()) contentDescription = label else text = words
-}
-
 /**
  * Where a new question or page starts. When [key] changes, this place comes into view and TalkBack and
  * the keyboard go on from it, instead of staying where the last button was. [now] is for a screen that
@@ -291,43 +219,6 @@ fun Modifier.startsHere(key: Any?, now: Boolean = false): Modifier {
         focus.requestFocus()
     }
     return bringIntoViewRequester(view).focusRequester(focus).focusable()
-}
-@Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = Ri.c.primary, expanded: Boolean? = null, spoken: String? = null) {
-    TextButton(
-        onClick, modifier.heightIn(min = 48.dp).semantics { if (expanded != null) stateDescription = openState(expanded) },
-        shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color),
-    ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        ButtonText(text, spoken)
-    }
-}
-
-/** A quieter filled action: the second most important action in an area. */
-@Composable
-fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
-    val t = Ri.c
-    Button(
-        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
-        colors = ButtonDefaults.buttonColors(containerColor = t.primaryContainer, contentColor = t.onPrimaryContainer),
-    ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-    }
-}
-
-/** An action that deletes or resets something. Pair it with [ConfirmDialog] unless it can be undone. */
-@Composable
-fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
-    val t = Ri.c
-    OutlinedButton(
-        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
-        border = BorderStroke(1.dp, if (enabled) t.danger else t.borderSubtle),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = t.danger, disabledContentColor = t.textSecondary.copy(alpha = 0.6f)),
-    ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-    }
 }
 
 @Composable
@@ -385,10 +276,19 @@ fun RiIconButton(
     label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = Ri.c.textPrimary,
     size: Dp = 48.dp, iconSize: Dp = 24.dp, state: String? = null, filled: Boolean = false, outlined: Boolean = false,
 ) {
+    RiIconButton(label, onClick, modifier, enabled, tint, size, state, filled, outlined) {
+        Icon(icon, null, Modifier.size(iconSize * Ri.iconScale))
+    }
+}
+
+@Composable
+internal fun RiIconButton(
+    label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = Ri.c.textPrimary,
+    size: Dp = 48.dp, state: String? = null, filled: Boolean = false, outlined: Boolean = false, body: @Composable () -> Unit,
+) {
     val t = Ri.c
     WithTooltip(label, modifier) {
-        val named = Modifier.size(size).semantics { name(label); if (state != null) stateDescription = state }
-        val body = @Composable { Icon(icon, null, Modifier.size(iconSize * Ri.iconScale)) }
+        val named = Modifier.size(size).semantics { contentDescription = label; if (state != null) stateDescription = state }
         when {
             filled -> FilledIconButton(onClick, named, enabled, CircleShape, IconButtonDefaults.filledIconButtonColors(containerColor = t.primary, contentColor = t.onPrimary), content = body)
             outlined -> OutlinedIconButton(
@@ -420,34 +320,57 @@ fun Toggle(label: String, checked: Boolean, help: String? = null, onChange: (Boo
  * A slider with its value in words and large minus and plus buttons, so it never needs a drag.
  * [onChange] runs at every step when [live]; otherwise once the finger lifts, for a change that would
  * move the slider itself. TalkBack changes it one step at a time and reads [show].
+ * The player supplies [stepControls] below the track so Previous and Next stay in one place.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SliderRow(
     label: String, value: Int, range: IntRange, step: Int, show: (Int) -> String, modifier: Modifier = Modifier,
-    help: String? = null, live: Boolean = true, buttonStep: Int = step, onDraft: (Int) -> Unit = {}, onChange: (Int) -> Unit,
+    help: String? = null, live: Boolean = true, buttonStep: Int = step, onDraft: (Int) -> Unit = {},
+    stepControls: (@Composable () -> Unit)? = null, compactValue: ((Int) -> String)? = null, onChange: (Int) -> Unit,
 ) {
     val t = Ri.c
-    var draft by remember { mutableIntStateOf(value.coerceIn(range)) }
-    var held by remember { mutableStateOf(false) }
+    val feedback = LocalHapticFeedback.current
+    val intervals = (range.last - range.first) / step
+    // A new set of stops can be shorter (for example a lesson after a story).
+    // Reset immediately, before show() can look up the old index in the new list.
+    var draft by remember(range, step) { mutableIntStateOf(value.coerceIn(range)) }
+    var held by remember(range, step) { mutableStateOf(false) }
+    var awaitingCommit by remember(range, step) { mutableStateOf(false) }
     // The saved value follows a moment after each step. Take it over only once the finger is up and it has settled.
-    LaunchedEffect(value, held) { if (!held && value != draft) { delay(300); draft = value.coerceIn(range) } }
+    LaunchedEffect(value, held, awaitingCommit, range, step) {
+        if (held) return@LaunchedEffect
+        if (value != draft) {
+            if (awaitingCommit) delay(300)
+            draft = value.coerceIn(range)
+        }
+        awaitingCommit = false
+    }
     // The buttons announce the new value; the slider already reads its own.
-    var spoken by remember { mutableStateOf(false) }
+    var spoken by remember(range, step) { mutableStateOf(false) }
     fun set(v: Int, commit: Boolean) {
         val next = v.coerceIn(range)
         val moved = next != draft
         draft = next
-        if (moved) onDraft(next)
-        if (commit || (live && moved)) onChange(next)
+        if (moved) {
+            // Only the learner's changes tick. Playback and settings restoration stay quiet.
+            val tick = if (held && intervals >= 20) HapticFeedbackType.SegmentFrequentTick else HapticFeedbackType.SegmentTick
+            feedback.performHapticFeedback(tick)
+            onDraft(next)
+        }
+        if (commit || (live && moved)) {
+            awaitingCommit = true
+            onChange(next)
+        }
     }
     val bar = remember(range, step) {
-        SliderState(draft.toFloat(), ((range.last - range.first) / step - 1).coerceAtLeast(0), range.first.toFloat()..range.last.toFloat())
+        SliderState(draft.toFloat(), (intervals - 1).coerceAtLeast(0), range.first.toFloat()..range.last.toFloat())
     }
     SideEffect { bar.value = draft.toFloat() }
+    val interaction = remember(bar) { MutableInteractionSource() }
     Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Text(label, Modifier.weight(1f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = t.textPrimary, fontWeight = FontWeight.Medium)
+        if (stepControls == null) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, Modifier.padding(end = Space.sm).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = t.textPrimary, fontWeight = FontWeight.Medium)
             Text(
                 show(draft), Modifier.semantics { if (spoken) { contentDescription = "$label, ${show(draft)}"; liveRegion = LiveRegionMode.Polite } },
                 style = MaterialTheme.typography.titleMedium, color = t.primary,
@@ -455,32 +378,102 @@ fun SliderRow(
         }
         if (help != null) Text(help, style = MaterialTheme.typography.bodySmall)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            val name = label.replaceFirstChar { it.lowercase() }
-            RiIconButton("Decrease $name", Icons.Filled.Remove, { spoken = true; set(draft - buttonStep, true) }, enabled = draft > range.first, outlined = true)
+            val name = if (LocalResources.current.configuration.locales[0].language == "en") {
+                label.replaceFirstChar { it.lowercase() }
+            } else label
+            if (stepControls == null) {
+                RiIconButton(
+                    stringResource(R.string.lib_decrease, name), Icons.Filled.Remove,
+                    { spoken = true; set(draft - buttonStep, true) }, enabled = draft > range.first, outlined = true,
+                )
+            } else {
+                Text(
+                    compactValue?.invoke(draft) ?: "$label ${show(draft)}",
+                    Modifier.widthIn(max = 156.dp).clearAndSetSemantics {},
+                    style = MaterialTheme.typography.bodyMedium, color = t.textPrimary,
+                )
+            }
             Slider(
-                state = bar,
-                modifier = Modifier.weight(1f).semantics { contentDescription = label; stateDescription = show(draft) },
+                state = bar, interactionSource = interaction,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = label; stateDescription = show(draft) },
                 onValueChange = { v: Float -> spoken = false; held = true; set(range.first + ((v - range.first) / step).roundToInt() * step, false) },
-                onValueChangeFinished = { held = false; onChange(draft) },
+                onValueChangeFinished = {
+                    if (held && !live && draft != value) set(draft, true)
+                    held = false
+                },
                 colors = SliderDefaults.colors(thumbColor = t.primary),
-                track = { SliderTrack(it.coercedValueAsFraction) },
+                thumb = { SliderThumb(interaction) },
+                track = { SliderTrack(it.coercedValueAsFraction, intervals) },
             )
-            RiIconButton("Increase $name", Icons.Filled.Add, { spoken = true; set(draft + buttonStep, true) }, enabled = draft < range.last, outlined = true)
+            if (stepControls == null) {
+                RiIconButton(
+                    stringResource(R.string.lib_increase, name), Icons.Filled.Add,
+                    { spoken = true; set(draft + buttonStep, true) }, enabled = draft < range.last, outlined = true,
+                )
+            }
+        }
+        stepControls?.invoke()
+    }
+}
+
+/** Uneven steps, such as pauses of 1, 1.5, 2 or 3 seconds. Keep a valid imported value visible too. */
+@Composable
+internal fun <T : Comparable<T>> PresetSlider(
+    label: String,
+    value: T,
+    choices: List<T>,
+    show: (T) -> String,
+    onChange: (T) -> Unit,
+) {
+    val stops = if (value in choices) choices else (choices + value).sorted()
+    // After leaving an imported value the extra stop disappears, so discard its old thumb index.
+    androidx.compose.runtime.key(stops) {
+        SliderRow(label, stops.indexOf(value), stops.indices, 1, { show(stops[it]) }, live = false) { index ->
+            onChange(stops[index])
         }
     }
 }
+
+internal fun secondsLabel(ms: Int) = "${BigDecimal.valueOf(ms.toLong(), 3).stripTrailingZeros().toPlainString()} s"
 
 /** Speaking speed, the same control wherever it is offered. */
 @Composable
 fun SpeedSlider(speed: Double, onChange: (Double) -> Unit) =
     SliderRow("Speaking speed", (speed * 100).roundToInt(), 70..110, 5, { "$it%" }, live = false) { onChange(it / 100.0) }
 
+/** The ring opens under the finger. Only paint changes, so the stops and hit area never shift. */
+@Composable
+private fun SliderThumb(interaction: InteractionSource) {
+    val t = Ri.c
+    val pressed by interaction.collectIsPressedAsState()
+    val dragging by interaction.collectIsDraggedAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val grip by animateFloatAsState(if (pressed || dragging) 1f else 0f, tween(140), label = "Slider grip")
+    Canvas(Modifier.size(26.dp)) {
+        val f = grip
+        if (f > 0f) drawCircle(t.primary.copy(alpha = .18f * f), 22.dp.toPx())
+        if (focused) drawCircle(t.primary, 20.dp.toPx(), style = Stroke(2.dp.toPx()))
+        drawCircle(t.primary, (13 + 3 * f).dp.toPx())
+        drawCircle(t.onPrimary, (4.5f + 3 * f).dp.toPx(), style = Stroke(3.dp.toPx()))
+    }
+}
+
 /** An outlined bar filled up to [part], so how far along it is shows by shape as well as by colour. */
 @Composable
-private fun SliderTrack(part: Float) {
+private fun SliderTrack(part: Float, intervals: Int) {
     val t = Ri.c
-    Box(Modifier.fillMaxWidth().height(16.dp).clip(Radius.sm).background(t.surface3).border(1.dp, t.borderStrong, Radius.sm)) {
+    Box(Modifier.fillMaxWidth().height(12.dp).clip(Radius.sm).background(t.surface3).border(1.dp, t.borderStrong, Radius.sm)) {
         Box(Modifier.fillMaxWidth(part).fillMaxHeight().background(t.primary))
+        Canvas(Modifier.matchParentSize()) {
+            if (size.width / intervals < 12.dp.toPx()) return@Canvas
+            for (index in 1 until intervals) {
+                val fraction = index.toFloat() / intervals
+                drawCircle(
+                    if (fraction < part) t.onPrimary else t.borderStrong,
+                    2.dp.toPx(), Offset(size.width * fraction, size.height / 2f),
+                )
+            }
+        }
     }
 }
 
@@ -539,7 +532,12 @@ private fun SheetEdge() {
 @Composable
 fun RiSheet(onDismiss: () -> Unit, colour: Color, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
-        onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
+        onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+        shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
         dragHandle = { SheetEdge() },
         containerColor = colour, contentColor = Ri.c.textPrimary, content = content,
     )

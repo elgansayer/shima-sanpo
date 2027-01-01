@@ -1,5 +1,7 @@
 package com.elgansayer.shimasanpo.core.exams
 
+import com.elgansayer.shimasanpo.core.translate.GlossEntry
+import com.elgansayer.shimasanpo.core.translate.WordGlosses
 import com.elgansayer.shimasanpo.core.words.JapaneseText
 import com.elgansayer.shimasanpo.core.words.WordSplitter
 import com.elgansayer.shimasanpo.core.words.WordsFixture
@@ -9,14 +11,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExamWordsTest {
-    private val splitter = WordSplitter(WordsFixture.glosses, WordsFixture.writing)
+    private val dictionary = Dictionary.value
+    private val splitter = WordSplitter(dictionary, WordsFixture.writing)
     private fun item(passage: String, ask: String = "", options: List<String> = listOf(""), why: String = "") = ExamItem("Vocabulary", "", passage, ask, options, why, null)
-    private fun lines(item: ExamItem, text: String = item.passage) = ExamWords.lines(item, text, WordsFixture.glosses, splitter)
+    private fun lines(item: ExamItem, text: String = item.passage) = ExamWords.lines(item, text, dictionary, splitter)
 
-    /** The word a tap on [on] in the passage opens, in kana. */
-    private fun tapped(item: ExamItem, on: String): String {
-        val lines = lines(item)
-        val (i, at) = checkNotNull(ExamWords.find(lines, item.passage.indexOf(on)))
+    /** The word a tap on [on] in [text] opens, in kana. */
+    private fun tapped(item: ExamItem, on: String, text: String = item.passage): String {
+        val lines = lines(item, text)
+        val (i, at) = checkNotNull(ExamWords.find(lines, text.indexOf(on)))
         return lines[i].kana.drop(at).substringBefore(' ')
     }
 
@@ -44,6 +47,25 @@ class ExamWordsTest {
     @Test fun `the other gaps of a text do not give their answers away`() {
         val q = item("春になる（1）花が咲きます。花を見に行け（2）。", "（2）に入るものはどれですか。", listOf("ませんでした", "ます"))
         assertEquals(listOf("春になる花が咲きます。", "花を見に行けませんでした。"), lines(q).map { it.written })
+    }
+
+    @Test fun `a real prompt keeps its blank and opens its words`() {
+        val bank = PaperBank.of(WordsFixture.papers)
+        for ((form, index, answer) in listOf(Triple(0, 10, "舗"), Triple(3, 12, "識"))) {
+            val q = bank.paper("N2", form)[index]
+            assertEquals("（　）に入る漢字はどれですか。", q.ask)
+            assertEquals(answer, q.options.first())
+            val passage = lines(q, q.passage).joinToString("") { it.written }
+            assertTrue(passage, passage.contains(answer))
+            val prompt = lines(q, q.ask).joinToString("") { it.written }
+            assertFalse(prompt, prompt.contains(answer))
+            assertEquals("に入る漢字はどれですか。", prompt)
+            assertTrue(tapped(q, "入", q.ask).startsWith("はいる"))
+        }
+    }
+
+    private object Dictionary {
+        val value by lazy { WordGlosses((WordsFixture.words + WordsFixture.extra).map { GlossEntry(it.jp, it.k, it.meaning) }) }
     }
 
     @Test fun `every question of every paper opens as words`() {

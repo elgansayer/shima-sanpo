@@ -37,6 +37,7 @@ import com.elgansayer.shimasanpo.core.progress.ListeningSession
 import com.elgansayer.shimasanpo.notify.Reminders
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Choices
+import com.elgansayer.shimasanpo.ui.PresetSlider
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
@@ -66,7 +67,7 @@ fun ListeningScreen(model: AppModel, onBack: () -> Unit, openLab: () -> Unit) {
     var rating by rememberSaveable { mutableStateOf<Int?>(null) }
     var understood by rememberSaveable { mutableStateOf<Int?>(null) }
     var note by rememberSaveable { mutableStateOf("") }
-    var minutes by rememberSaveable { mutableIntStateOf(native.listeningMinutes.takeIf { it in ListeningLog.MINUTE_CHOICES } ?: 5) }
+    var minutes by rememberSaveable { mutableIntStateOf(native.listeningMinutes) }
     val endsAt = native.listeningEndsAt
     val running = endsAt > 0 && now < endsAt
     val finished = endsAt in 1..now
@@ -146,8 +147,7 @@ fun ListeningScreen(model: AppModel, onBack: () -> Unit, openLab: () -> Unit) {
                         }
                     }
                     else -> {
-                        Text("Timer", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-                        Choices(ListeningLog.MINUTE_CHOICES.map { it to "$it min" }, minutes, { minutes = it }, group = "Timer")
+                        PresetSlider("Timer", minutes, ListeningLog.MINUTE_CHOICES, { "$it min" }) { minutes = it }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                             PrimaryButton("Start", {
                                 if (Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(context)) permission.launch(Manifest.permission.POST_NOTIFICATIONS)

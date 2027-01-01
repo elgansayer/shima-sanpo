@@ -88,7 +88,9 @@ internal fun LazyListScope.atlasList(ctl: CourseController, s: UserState, c: Cou
         }
     }
     for (u in visible) item("atlas-${u.id}") { AtlasRow(ctl, s, c, u, writer, grammar, u == active) }
-    if (pages > 1) block("atlas-pager") { Pager(page, pages, { ui.filter = f.copy(page = it) }, select = true) }
+    if (pages > 1) block("atlas-pager") {
+        Pager(page, pages, { ui.filter = f.copy(page = it) }) { items[it * PAGE].name }
+    }
 }
 
 @Composable
@@ -218,5 +220,7 @@ internal fun LazyListScope.wordsView(ctl: CourseController, s: UserState, c: Cou
             }
         }
     }
-    if (pages > 1) block("words-pager") { Pager(page, pages, { ui.lexPage = it }) }
+    if (pages > 1) block("words-pager") {
+        Pager(page, pages, { ui.lexPage = it }) { pool[it * 8].english }
+    }
 }

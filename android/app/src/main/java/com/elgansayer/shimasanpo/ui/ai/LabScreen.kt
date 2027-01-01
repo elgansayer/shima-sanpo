@@ -1,6 +1,5 @@
 package com.elgansayer.shimasanpo.ui.ai
 
-import com.elgansayer.shimasanpo.ui.askBeforeLeaving
 import com.elgansayer.shimasanpo.ui.words.tagged
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -63,6 +62,7 @@ import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.androidSelectable
 import com.elgansayer.shimasanpo.ui.islandOf
 import com.elgansayer.shimasanpo.ui.Page
+import com.elgansayer.shimasanpo.ui.confirmDraftNavigation
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
@@ -83,7 +83,8 @@ fun LabScreen(model: AppModel, onBack: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     val t = Ri.c
 
-    val back = askBeforeLeaving(session.unsaved(s), onBack)
+    val back = confirmDraftNavigation(session.hasUnsavedLabText(s), session::discardLabText, onBack)
+
     Page("Lab", back) {
         Text(
             "Turn a transcript or a topic into a kana-only island to study before you listen.",
@@ -93,8 +94,8 @@ fun LabScreen(model: AppModel, onBack: () -> Unit) {
         StatusLine(session.error, color = t.warning)
         TranscriptPanel(model, session)
         LevelChoice(session, s)
-        TopicPanel(model, session, s)
-        OwnListPanel(model, session, s)
+        TopicPanel(model, session)
+        OwnListPanel(model, session)
         QuestionsPanel(model, session, s)
         NewIsland(model, session, s)
         StickyWords(model, session, s)
@@ -151,7 +152,7 @@ private fun HowTo() {
 }
 
 @Composable
-private fun TopicPanel(model: AppModel, session: AiSession, s: UserState) {
+private fun TopicPanel(model: AppModel, session: AiSession) {
     AiPanel {
         Heading("Make an island of your own.")
         Muted("Describe a topic, a situation, or paste the English sentences you wish you could say.")
@@ -192,7 +193,7 @@ private fun NewIsland(model: AppModel, session: AiSession, s: UserState) {
 private fun LevelChoice(session: AiSession, s: UserState) {
     AiPanel {
         Text("Challenge level", style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
-        Muted("For a topic, your own sentences and questions, all below.")
+        Muted("For topics, your own sentences and questions.")
         val level = session.topicLevel ?: s.courseLevel.takeIf { it in AiPrompts.LEVELS } ?: "N4"
         Choices(AiPrompts.LEVEL_CHOICES, level, { session.topicLevel = it }, group = "Challenge level")
     }
@@ -200,7 +201,7 @@ private fun LevelChoice(session: AiSession, s: UserState) {
 
 /** Native: the learner's own sentences, translated one for one (the core of a personal island). */
 @Composable
-private fun OwnListPanel(model: AppModel, session: AiSession, s: UserState) {
+private fun OwnListPanel(model: AppModel, session: AiSession) {
     val lines = AiPrompts.listLines(session.ownList).size
     AiPanel {
         Heading("Translate my own sentences.")
@@ -227,7 +228,7 @@ private fun QuestionsPanel(model: AppModel, session: AiSession, s: UserState) {
     val playing by model.preview.playing.collectAsStateWithLifecycle()
     AiPanel {
         Heading("Questions people will ask you.")
-        Muted("Get the questions a Japanese speaker might ask about a topic, answer them in English in your own words, and turn them into a question-and-answer island. Practise it in Recall with Answer the questions.")
+        Muted("Get the questions a Japanese speaker might ask about a topic, answer them in English in your own words, and turn them into a question-and-answer island. Open Cards and choose “Answer the questions” to practise.")
         OutlinedTextField(
             session.questionTopic, { session.questionTopic = it.take(AiPrompts.TOPIC_MAX) }, Modifier.fillMaxWidth(),
             label = { Text("Topic") },

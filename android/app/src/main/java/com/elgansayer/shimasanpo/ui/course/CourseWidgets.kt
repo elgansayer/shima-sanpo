@@ -113,6 +113,7 @@ internal fun JpLine(model: AppModel, s: UserState, writer: Writer, line: LineSho
         val words = remember(line, writer) { writer.words(line) }
         WordsText(
             words, words.joinToString("") { it.written }, wordGap(s, Ri.display), style, ruby = true,
+            highlight = com.elgansayer.shimasanpo.ui.words.spokenJapanese(line, words),
             onWord = if (tappable) ({ w -> model.openWord(line, w.start) }) else null,
         )
     }

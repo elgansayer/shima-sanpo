@@ -184,7 +184,7 @@ fun PatternsTab(model: AppModel, s: UserState, ui: PatternsUi, runner: LessonRun
                 Text(tagged(title), style = MaterialTheme.typography.titleMedium, color = t.textPrimary, modifier = Modifier.semantics { heading() })
                 Text(tagged(sub), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
                 Spacer(Modifier.height(Space.sm))
-                if (ui.mode != PatternMode.MONOLOGUES) Toggle("Recall mask · hide the kana", ui.mask) { on -> ui.mask = on; ui.unmasked = emptySet() }
+                if (ui.mode != PatternMode.MONOLOGUES) Toggle("Hide kana", ui.mask) { on -> ui.mask = on; ui.unmasked = emptySet() }
                 PrimaryButton(
                     if (playing) "Stop playing" else if (ui.mode == PatternMode.MONOLOGUES) "Listen to this passage" else "Shadow this set",
                     ::play, Modifier.fillMaxWidth(), icon = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,

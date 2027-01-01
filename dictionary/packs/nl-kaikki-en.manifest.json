@@ -1,0 +1,23 @@
+{
+  "id": "nl-kaikki-en",
+  "studyLanguage": "nl",
+  "meaningLanguage": "en",
+  "schemaVersion": 1,
+  "source": "Kaikki English-Wiktionary extract",
+  "sourceDate": "2026-10-30",
+  "sourceUrl": "https://kaikki.org/dictionary/Dutch/index.html",
+  "dataUrl": "https://kaikki.org/dictionary/Dutch/kaikki.org-dictionary-Dutch.jsonl",
+  "sourceSha256": "6e3335a4bcf9739cae0a7490beb1f31d8e8dcec61475fc701a6cfe63cdd65438",
+  "sourceBytes": 257235436,
+  "license": "CC-BY-SA-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "wiktionaryTerms": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+  "entryCount": 68757,
+  "compressedBytes": 1974333,
+  "uncompressedBytes": 7933542,
+  "sha256": "279b89731481047be7870e9ef467d0669fcd3aaeb8e0d371a3d1f902d1dcdd4e",
+  "path": "packs/nl-kaikki-en.jsonl.gz",
+  "selection": "Target-language single-token entries with English lexical glosses after form-of senses are removed. Retained at most 2 senses, 2 glosses per sense, 8 selected single-token forms and part of speech; filtered multiword headwords and template noise. Form selection prioritizes present, participle, past, gerund and plural forms. Italian inflection forms lose internal Wiktionary stress accents while final lexical accents are retained. Source links are derived from headword and section.",
+  "sectionName": "Dutch",
+  "sourceUrlTemplate": "https://en.wiktionary.org/wiki/{encodedHeadword}#Dutch"
+}

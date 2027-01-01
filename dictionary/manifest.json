@@ -1,0 +1,20 @@
+{
+  "id": "ja-jmdict-common",
+  "studyLanguage": "ja",
+  "meaningLanguage": "en",
+  "schemaVersion": 1,
+  "source": "JMdict via scriptin/jmdict-simplified",
+  "sourceVersion": "3.6.2+20261228215504",
+  "sourceUpdated": "2026-12-28",
+  "sourceUrl": "https://github.com/scriptin/jmdict-simplified/releases/download/3.6.2%2B20261228215504/jmdict-eng-common-3.6.2%2B20261228215504.json.zip",
+  "sourceBytes": 1466153,
+  "sourceSha256": "c4757a2ec83627c30123b2deecdaa4ea3836355794ea820bc524c19e8ce3b4a2",
+  "sourceUncompressedBytes": 16746456,
+  "license": "CC-BY-SA-4.0",
+  "licenseUrl": "https://www.edrdg.org/edrdg/licence.html",
+  "entryCount": 22685,
+  "compressedBytes": 1019395,
+  "uncompressedBytes": 3779015,
+  "sha256": "29d1b25cb2c7c170b8d7411c9777dfa44d27a69985bb5c8c3f93f5c782b6d816",
+  "path": "packs/ja-jmdict-common.jsonl.gz"
+}

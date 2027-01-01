@@ -1,0 +1,18 @@
+[19:43:13] device: sdk_gphone64_x86_64 / Android 17
+[19:43:17] display: mWakefulness=Dozing
+[19:43:23] after play: 3	Next to the bank there is a bus stop., Say it in Japanese
+[19:43:23] PASS play starts playback with the display off
+[19:43:42] after pause: 2	I’ll wait next to the bank., Say it in Japanese
+[19:43:42] PASS pause stops playback
+[19:44:12] 30 s later: 2	I’ll wait next to the bank., Say it in Japanese
+[19:44:12] PASS still paused on the same sentence after 30 s (no auto-resume)
+[19:44:13] after play: 3	I’ll wait next to the bank., Say it in Japanese
+[19:44:13] PASS play resumes the same sentence
+[19:44:14] after next: 3	石田さんは公園の右にいます。, Listen
+[19:44:15] PASS next moves to another sentence and keeps playing
+[19:44:16] after previous (within 3 s): 3	銀行の隣で待ちます。, Listen
+[19:44:16] PASS previous within 3 s goes back a sentence and keeps playing
+[19:44:17] after next: 3	石田さんは公園の右にいます。, Listen
+[19:44:22] after previous (after 4 s): 3	石田さんは公園の右にいます。, Listen
+[19:44:22] PASS previous after 3 s restarts the same sentence
+[19:44:23] done: 0 failure(s)

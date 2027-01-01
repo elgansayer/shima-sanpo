@@ -141,6 +141,16 @@ class WordsAndIslandsTest {
         rule.waitFor("The stars are beautiful.")
     }
 
+    @Test fun aSharedV2PackOpensTheLibraryEvenFromJapaneseStudy() {
+        rule.finishOnboarding()
+        open("""{"format":"island-pack","version":2,"language":"fi","app":{"id":"example"},"islands":[
+            {"id":"night","name":"Night","items":[{"id":"a","text":"Hyvää yötä!","translation":{"et":"Head ööd!"}}]}]}""")
+        rule.waitFor("Import island into Shima Sanpo")
+        rule.onNodeWithText("Cancel").performClick()
+        rule.waitFor("Library backup")
+        assertTrue(state().customIslands.isEmpty())
+    }
+
     @Test fun aFileThatIsNotAPackChangesNothing() {
         rule.finishOnboarding()
         open("""{"hello":"world"}""")

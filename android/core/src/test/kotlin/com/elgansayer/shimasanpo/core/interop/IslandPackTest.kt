@@ -92,6 +92,118 @@ class IslandPackTest {
         assertEquals(first.customSentences.size + 1, again.customSentences.size)
     }
 
+    @Test fun `long island and item IDs stay distinct when imported again in a different order`() {
+        val example = IslandPack.parse(example("kanapanel.json"))
+        val sample = example["islands"]!!.jsonArray.first().jsonObject["items"]!!.jsonArray.first().jsonObject
+        val prefix = "source".repeat(16)
+        fun row(suffix: String, english: String) = JsonObject(sample + mapOf(
+            "id" to JsonPrimitive(prefix + suffix),
+            "translation" to buildJsonObject { put("en", english) },
+        ))
+        fun island(suffix: String, vararg rows: JsonObject) = buildJsonObject {
+            put("id", prefix + suffix)
+            put("name", "Island $suffix")
+            put("items", JsonArray(rows.toList()))
+        }
+        fun pack(vararg islands: JsonObject) = IslandPack.check(JsonObject(example + ("islands" to JsonArray(islands.toList()))))
+        val first = IslandPack.merge(
+            pack(island("one", row("a", "First"), row("b", "Second")), island("two", row("c", "Third"))),
+            emptyList(), emptyList(), ids,
+        )
+        assertEquals(2 to 0, first.added to first.updated)
+        assertEquals(2, first.customIslands.map { it.s("id") }.toSet().size)
+        assertEquals(3, first.customSentences.map { it.s("id") }.toSet().size)
+        val backup = buildJsonObject {
+            put("version", 1); put("customIslands", JsonArray(first.customIslands)); put("customSentences", JsonArray(first.customSentences))
+        }
+        val restored = WebNormaliser.normalise(backup, ids).state
+        val again = IslandPack.merge(
+            pack(island("two", row("c", "Third revised")), island("one", row("b", "Second revised"), row("a", "First revised"))),
+            restored.customIslands, restored.customSentences, ids,
+        )
+        assertEquals(0 to 2, again.added to again.updated)
+        assertEquals(first.customIslands.map { it.s("id") }, again.customIslands.map { it.s("id") })
+        assertEquals(first.customSentences.map { it.s("id") to it.s("islandId") }, again.customSentences.map { it.s("id") to it.s("islandId") })
+        assertEquals(listOf("First revised", "Second revised", "Third revised"), again.customSentences.map { it.s("english") })
+    }
+
+    @Test fun `legacy imports can be reclaimed when their item origins match`() {
+        val pack = IslandPack.parse(example("kanapanel.json"))
+        val first = IslandPack.merge(pack, emptyList(), emptyList(), ids)
+        val legacy = first.customIslands.map { JsonObject(it - "packSource") }
+        val again = IslandPack.merge(pack, legacy, first.customSentences, ids)
+        assertEquals(0 to 2, again.added to again.updated)
+        assertEquals(first.customIslands, again.customIslands)
+        assertEquals(first.customSentences, again.customSentences)
+    }
+
+    @Test fun `a long native ID cannot claim another native island with its exact prefix`() {
+        val example = IslandPack.parse(example("renshuu-islands.json"))
+        val sample = example["islands"]!!.jsonArray.first().jsonObject
+        val prefix = "source".repeat(15)
+        val long = JsonObject(sample + ("id" to JsonPrimitive(prefix + "-long")))
+        val exact = JsonObject(sample + mapOf(
+            "id" to JsonPrimitive(prefix),
+            "items" to JsonArray(sample["items"]!!.jsonArray.map {
+                JsonObject(it.jsonObject + ("id" to JsonPrimitive("exact-${it.jsonObject.s("id")}")))
+            }),
+        ))
+        val pack = IslandPack.check(JsonObject(example + ("islands" to JsonArray(listOf(long, exact)))))
+        val first = IslandPack.merge(pack, emptyList(), emptyList(), ids)
+        assertEquals(2 to 0, first.added to first.updated)
+        assertEquals(2, first.customIslands.map { it.s("id") }.toSet().size)
+        val again = IslandPack.merge(pack, first.customIslands, first.customSentences, ids)
+        assertEquals(0 to 2, again.added to again.updated)
+        assertEquals(first.customIslands, again.customIslands)
+        assertEquals(first.customSentences, again.customSentences)
+    }
+
+    @Test fun `a native island preserves remapped line IDs on repeat imports`() {
+        val example = IslandPack.parse(example("renshuu-islands.json"))
+        val island = example["islands"]!!.jsonArray.first().jsonObject
+        val item = island["items"]!!.jsonArray.first().jsonObject
+        val longItemId = "source".repeat(19)
+        val builtinId = ids.builtinSentenceIds.first()
+        val directId = "native-lines-$longItemId".take(100)
+        val items = listOf(longItemId, builtinId, directId).map { id ->
+            JsonObject(item + mapOf(
+                "id" to JsonPrimitive(id),
+                "translation" to buildJsonObject { put("en", if (id == directId) "Direct ID" else "Remapped ID") },
+            ))
+        }
+        fun pack(rows: List<JsonObject>): JsonObject {
+            val native = JsonObject(island + mapOf("id" to JsonPrimitive("native-lines"), "items" to JsonArray(rows)))
+            return IslandPack.check(JsonObject(example + ("islands" to JsonArray(listOf(native)))))
+        }
+        val first = IslandPack.merge(pack(items), emptyList(), emptyList(), ids)
+        assertEquals(3, first.customSentences.size)
+        assertTrue(first.customSentences.none { it.s("id") in setOf(longItemId, builtinId) })
+        assertEquals("Direct ID", first.customSentences.single { it.s("id") == directId }.s("english"))
+        val again = IslandPack.merge(pack(items.reversed()), first.customIslands, first.customSentences, ids)
+        assertEquals(first.customSentences, again.customSentences)
+    }
+
+    @Test fun `an exact length native ID preserves legacy islands with matching local lines only`() {
+        val example = IslandPack.parse(example("renshuu-islands.json"))
+        val sample = example["islands"]!!.jsonArray.first().jsonObject
+        val prefix = "source".repeat(15)
+        fun pack(id: String, name: String): JsonObject {
+            val island = JsonObject(sample + mapOf("id" to JsonPrimitive(id), "name" to JsonPrimitive(name)))
+            return IslandPack.check(JsonObject(example + ("islands" to JsonArray(listOf(island)))))
+        }
+
+        val original = pack(prefix, "Exact island")
+        val grouped = IslandPack.merge(original, emptyList(), emptyList(), ids)
+        assertEquals(0 to 1, IslandPack.merge(original, grouped.customIslands, grouped.customSentences, ids).let { it.added to it.updated })
+
+        val older = IslandPack.merge(pack(prefix + "-long", "Different island"), emptyList(), emptyList(), ids)
+        val unmarked = older.customIslands.map { JsonObject(it - "packSource") }
+        val both = IslandPack.merge(original, unmarked, older.customSentences, ids)
+        assertEquals(1 to 0, both.added to both.updated)
+        assertEquals(listOf("Different island", "Exact island"), both.customIslands.map { it.s("name") })
+        assertEquals(2, both.customIslands.map { it.s("id") }.toSet().size)
+    }
+
     @Test fun `a personal island survives the trip out and back exactly`() {
         val built = IslandBuilder.create(
             "My commute", "N5", "I take the train. | でんしゃ に のります。\nI get off at Ueno. | うえの で おります。 | で marks the place.",
@@ -120,30 +232,46 @@ class IslandPackTest {
         assertEquals("#7fbdb6", colour(text, listOf(JsonObject(built.island + ("color" to JsonPrimitive("#7fbdb6"))))))
     }
 
-    @Test fun `the category of a personal island travels in packs and backups, and a bad one is dropped`() {
+    @Test fun `categories survive a backup and pack while repeat imports keep local categories`() {
         val built = IslandBuilder.create("My commute", "N5", "I take the train. | でんしゃ に のります。", emptyList(), emptyList(), "seed")
-        val sorted = JsonObject(built.island + ("category" to JsonPrimitive("Travel")))
-        val text = IslandPack.encode(IslandPack.fromIslands(listOf(Island.from(sorted, custom = true) to built.sentences.map { Sentence.from(it, custom = true) }), null))
-        fun category(pack: String, mine: List<JsonObject> = emptyList()) =
-            Island.from(IslandPack.merge(IslandPack.parse(pack), mine, emptyList(), ids).customIslands.single(), custom = true).category
-        assertEquals("Travel", category(text))
-        assertEquals(null, category(text.replace("Travel", "<i>")))
-        assertEquals("an island the learner has keeps its place", "Work", category(text, listOf(JsonObject(sorted + ("category" to JsonPrimitive("Work"))))))
-        fun backup(island: JsonObject) = buildJsonObject {
-            put("version", 1); put("customIslands", JsonArray(listOf(island))); put("customSentences", JsonArray(built.sentences))
+        val rawIsland = JsonObject(built.island + ("category" to JsonPrimitive(" Rail  trips ")))
+        val backup = buildJsonObject {
+            put("version", 1)
+            put("customIslands", JsonArray(listOf(rawIsland)))
+            put("customSentences", JsonArray(built.sentences))
         }
-        assertEquals("Travel", WebNormaliser.normalise(backup(sorted), ids).state.islands.single().category)
-        assertFalse("an island without one is stored as the website stores it", "category" in WebNormaliser.normalise(backup(built.island), ids).state.customIslands.single())
+        val restored = WebNormaliser.normalise(backup, ids).state
+        val island = restored.islands.single()
+        assertEquals("Rail trips", island.category)
+        val text = IslandPack.encode(IslandPack.fromIslands(listOf(island to restored.sentences), null))
+        fun category(pack: String, mine: List<JsonObject> = emptyList()): String? {
+            val imported = IslandPack.merge(IslandPack.parse(pack), mine, emptyList(), ids).customIslands.single()
+            return Island.from(imported, custom = true).category
+        }
+        assertEquals("Rail trips", category(text))
+        assertEquals(null, category(text.replace("Rail trips", "<invalid>")))
+        assertEquals("Commute", category(text, listOf(JsonObject(rawIsland + ("category" to JsonPrimitive("Commute"))))))
     }
 
-    @Test fun `a spreadsheet has one quoted row for each line and no formulas`() {
-        val built = IslandBuilder.create("Trip, part 1", "N5", "=SUM(1) \"now\" | でんしゃ に のります。\nI get off. | おります。 | で marks it.", emptyList(), emptyList(), "seed")
+    @Test fun `CSV export quotes each line and escapes spreadsheet formulas`() {
+        val built = IslandBuilder.create(
+            "Trip, part 1", "N5", "I take the train. | でんしゃ に のります。\nI get off. | おります。 | で marks it.",
+            emptyList(), emptyList(), "seed",
+        )
         val island = Island.from(JsonObject(built.island + ("category" to JsonPrimitive("Travel"))), custom = true)
-        val rows = IslandPack.csv(IslandPack.fromIslands(listOf(island to built.sentences.map { Sentence.from(it, custom = true) }), null)).split("\r\n")
-        assertEquals("\uFEFF\"Island\",\"Category\",\"Japanese\",\"Kana\",\"Romaji\",\"English\",\"Level\",\"Note\"", rows[0])
-        assertTrue(rows[1], rows[1].startsWith("\"Trip, part 1\",\"Travel\",\"でんしゃにのります。\",\"でんしゃ に のります。\",\"densha ni norimasu\",\"'=SUM(1) \"\"now\"\"\",\"N5\","))
-        assertTrue(rows[2], rows[2].endsWith("\"で marks it.\""))
-        assertEquals(listOf(""), rows.drop(3))
+        val formula = JsonObject(built.sentences.first() - "patternNote" + ("english" to JsonPrimitive(" =SUM(1,2) \"now\"")))
+        val sentences = listOf(formula, built.sentences.last()).map { Sentence.from(it, custom = true) }
+        val rows = IslandPack.csv(IslandPack.fromIslands(listOf(island to sentences), null)).split("\r\n")
+
+        assertEquals(
+            listOf(
+                "\uFEFF\"Island\",\"Category\",\"Japanese\",\"Kana\",\"Romaji\",\"English\",\"Level\",\"Note\"",
+                "\"Trip, part 1\",\"Travel\",\"でんしゃにのります。\",\"でんしゃ に のります。\",\"densha ni norimasu\",\"' =SUM(1,2) \"\"now\"\"\",\"N5\",\"\"",
+                "\"Trip, part 1\",\"Travel\",\"おります。\",\"おります。\",\"orimasu\",\"I get off.\",\"N5\",\"で marks it.\"",
+                "",
+            ),
+            rows,
+        )
     }
 
     @Test fun `a course island exports with its glosses and comes back as a renamed personal copy`() {
@@ -170,6 +298,30 @@ class IslandPackTest {
         val ourGuids = IslandPack.anki(pack).lines().drop(7).filter(String::isNotEmpty).map { it.substringBefore('\t') }
         assertEquals(3, ourGuids.size)
         assertTrue(ourGuids.toString(), kanaPanelGuids.containsAll(ourGuids))
+
+        val nativeImport = IslandPack.merge(IslandPack.check(pack), r.customIslands, r.customSentences, ids)
+        assertEquals(0 to 2, nativeImport.added to nativeImport.updated)
+        assertEquals(r.customIslands.map { it["packSource"] }, nativeImport.customIslands.map { it["packSource"] })
+        val repeat = IslandPack.merge(IslandPack.parse(example("kanapanel.json")), nativeImport.customIslands, nativeImport.customSentences, ids)
+        assertEquals(0 to 2, repeat.added to repeat.updated)
+        assertEquals(r.customSentences, repeat.customSentences)
+    }
+
+    @Test fun `categories survive backups and packs and appear in quoted UTF-8 CSV rows`() {
+        val built = IslandBuilder.create("My commute", "N5", "I take the train. | でんしゃ に のります。", emptyList(), emptyList(), "seed")
+        val rawIsland = JsonObject(built.island + ("category" to JsonPrimitive("Rail trips")))
+        val backup = buildJsonObject {
+            put("version", 1); put("customIslands", JsonArray(listOf(rawIsland))); put("customSentences", JsonArray(built.sentences))
+        }
+        val restored = WebNormaliser.normalise(backup, ids).state
+        val line = Sentence.from(JsonObject(built.sentences.single() + ("english" to JsonPrimitive(" =SUM(1,2) \"train\""))), custom = true)
+        val pack = IslandPack.fromIslands(listOf(restored.islands.single() to listOf(line)), null)
+        assertEquals("Rail trips", IslandPack.merge(IslandPack.check(pack), emptyList(), emptyList(), ids).customIslands.single().s("category"))
+        val csv = IslandPack.csv(pack)
+        assertTrue(csv.startsWith("\uFEFF\"Island\",\"Category\",\"Japanese\",\"Kana\",\"Romaji\",\"English\",\"Level\",\"Note\"\r\n"))
+        assertTrue(csv.contains("\"My commute\",\"Rail trips\",\"でんしゃにのります。\""))
+        assertTrue(csv.contains("\"' =SUM(1,2) \"\"train\"\"\""))
+        assertTrue(csv.endsWith("\r\n"))
     }
 
     @Test fun `backups keep a line's origin and context`() {

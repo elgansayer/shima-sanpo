@@ -1,6 +1,5 @@
 package com.elgansayer.shimasanpo.ui.screens
 
-import com.elgansayer.shimasanpo.ui.askBeforeLeaving
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +39,7 @@ import com.elgansayer.shimasanpo.ui.words.Jp
 import kotlinx.serialization.json.JsonPrimitive
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.Page
+import com.elgansayer.shimasanpo.ui.confirmDraftNavigation
 
 @Composable
 fun BuilderScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> Unit) {
@@ -50,7 +50,12 @@ fun BuilderScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> U
     var source by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val back = askBeforeLeaving(name.isNotBlank() || source.isNotBlank(), onBack)
+    val back = confirmDraftNavigation(
+        name.isNotBlank() || source.isNotBlank(),
+        onDiscard = { name = ""; source = ""; error = null },
+        onBack = onBack,
+    )
+
     Page("New personal island", back, backLabel = "Close island builder") {
         Text(
             "Write the phrases you wish you’d had in a conversation. You can practise them straight away, with no API key.",
@@ -59,7 +64,7 @@ fun BuilderScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> U
         OutlinedTextField(name, { name = it.take(120) }, Modifier.fillMaxWidth(), label = { Text("Island name") }, placeholder = { Text("My morning train") }, singleLine = true)
         Column(Modifier.padding(top = Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Heading("Level", style = MaterialTheme.typography.titleMedium)
-            Choices(IslandBuilder.LEVELS.map { it to it }, level, { level = it }, group = "Level")
+            Choices(IslandBuilder.LEVELS.map { it to it }, level, { level = it }, group = "Island level")
         }
         Column(Modifier.padding(top = Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Heading("Sentences", style = MaterialTheme.typography.titleMedium)

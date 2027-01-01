@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Shima Sanpo’da ara</string>
+    <string name="selected_text_lookup_title">Japonca sözlük</string>
+    <string name="selected_text_lookup_close">Aramayı kapat</string>
+    <string name="selected_text_lookup_empty">Aramak için Japonca bir kelime veya cümle seçin.</string>
+    <string name="selected_text_lookup_too_long">Aramak için daha kısa bir bölüm seçin.</string>
+    <string name="selected_text_lookup_loading">Japonca sözlükte aranıyor…</string>
+    <string name="selected_text_lookup_unavailable">Çevrimdışı sözlük açılamadı.</string>
+    <string name="selected_text_lookup_no_match">Çevrimdışı sözlükte anlam bulunamadı.</string>
+    <string name="selected_text_lookup_words">Seçilen metindeki kelimeler</string>
+    <string name="selected_text_lookup_dictionary_form">Sözlük biçimi · %1$s</string>
+    <string name="selected_text_lookup_source">JMdict / EDRDG ve Shima Sanpo dil bilgisi notlarından İngilizce anlamlar.</string>
+</resources>

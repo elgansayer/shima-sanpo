@@ -2,7 +2,6 @@ package com.elgansayer.shimasanpo.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import android.util.Log
 import com.elgansayer.shimasanpo.core.backup.ContentIds
 import com.elgansayer.shimasanpo.core.backup.ContentIdsBuilder
 import com.elgansayer.shimasanpo.core.content.ContentSchema
@@ -16,6 +15,7 @@ import com.elgansayer.shimasanpo.core.content.parseArray
 import com.elgansayer.shimasanpo.core.content.parseObject
 import com.elgansayer.shimasanpo.core.content.questions
 import com.elgansayer.shimasanpo.core.walk.CourseCatalog
+import com.elgansayer.shimasanpo.core.words.JapaneseText
 import com.elgansayer.shimasanpo.core.words.WordGloss
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -29,7 +29,7 @@ data class WordEntry(val ord: Int, val level: String, val written: String, val r
 }
 
 /**
- * Read-only bundled course content. The database is built at compile time, copied from assets,
+ * Read-only Japanese course content. The database is downloaded to staging,
  * validated, then published atomically; learner records live in a separate database.
  */
 class ContentStore private constructor(private val db: SQLiteDatabase, val sha256: String) : CourseCatalog {
@@ -144,47 +144,50 @@ class ContentStore private constructor(private val db: SQLiteDatabase, val sha25
         )
     }
 
-    private val search by lazy { LineSearch(linesByIsland.values.flatten()) }
+    // Build only on the first search. Keep field boundaries so the end of a translation
+    // never matches the beginning of the reading. Personal lines can change between queries.
+    private fun Sentence.searchKey() = fold("$english\u0000$kana\u0000$ttsText\u0000$romaji")
+    private val searchIndex by lazy {
+        linesByIsland.values.flatten().map { it to it.searchKey() }
+    }
 
-    /** Every line that has [query], the best first. The first search prepares the text of the whole course. */
-    fun searchLines(query: String): List<Sentence> = search.find(query)
+    /** Case and kana-insensitive substring search over lines (NFKC, katakana folded to hiragana). */
+    fun searchLines(query: String, limit: Int = 60, personal: List<Sentence> = emptyList()): List<Sentence> {
+        val q = fold(query)
+        if (q.isEmpty()) return emptyList()
+        // Give personal phrases a chance to appear even for a common word. Use course order
+        // for the remaining matches, so the same search works across phones and restarts.
+        val own = personal.asSequence().filter { q in it.searchKey() }
+        val bundled = searchIndex.asSequence().filter { q in it.second }.map { it.first }
+        return (own + bundled).take(limit).toList()
+    }
 
     fun close() = db.close()
 
     companion object {
-        private const val TAG = "ContentStore"
 
-        fun fold(v: String): String = java.text.Normalizer.normalize(v, java.text.Normalizer.Form.NFKC).lowercase()
-            .map { c -> if (c in 'ァ'..'ヶ') (c.code - 0x60).toChar() else c }.joinToString("").replace(Regex("\\s"), "")
+        fun fold(v: String): String = JapaneseText.fold(v)
 
         private fun kotlinx.serialization.json.JsonElement.str() = (this as JsonPrimitive).content
 
-        /**
-         * Installs (if needed) and opens the bundled content. A new asset is copied to a temp file,
-         * validated (integrity, schema, reference counts) and only then swapped in, so a damaged
-         * copy never replaces a working database.
-         */
+        /** Reuse the upgraded installation in place, including the original content digest. */
         fun open(context: Context): ContentStore {
-            val dir = File(context.noBackupFilesDir, "content").apply { mkdirs() }
-            val target = File(dir, "content.db")
-            val assetSha = context.assets.open("content/content.sha256").use { it.readBytes().decodeToString().trim() }
-            val installed = File(dir, "content.sha256").takeIf { it.exists() }?.readText()?.trim()
-            if (!target.exists() || installed != assetSha) {
-                val tmp = File(dir, "content.db.tmp")
-                context.assets.open(ContentSchema.ASSET_PATH).use { input -> tmp.outputStream().use { input.copyTo(it) } }
-                validate(tmp, assetSha)
-                if (!tmp.renameTo(target)) {
-                    target.delete()
-                    check(tmp.renameTo(target)) { "could not publish content" }
-                }
-                File(dir, "content.sha256").writeText(assetSha)
-                Log.i(TAG, "installed content $assetSha")
-            }
+            val target = File(context.noBackupFilesDir, "content/content.db")
             val db = SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READONLY)
-            return ContentStore(db, assetSha)
+            try {
+                fun meta(key: String) = db.rawQuery("SELECT value FROM meta WHERE key=?", arrayOf(key)).use {
+                    check(it.moveToFirst())
+                    it.getString(0)
+                }
+                check(meta("schema") == ContentSchema.VERSION.toString()) { "Download the current Japanese course." }
+                return ContentStore(db, meta("sha256"))
+            } catch (failure: Exception) {
+                db.close()
+                throw failure
+            }
         }
 
-        private fun validate(file: File, expectedSha: String) {
+        internal fun validate(file: File, expectedSha: String) {
             val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
             try {
                 db.rawQuery("PRAGMA integrity_check", null).use { c -> c.moveToFirst(); check(c.getString(0) == "ok") { "content integrity" } }

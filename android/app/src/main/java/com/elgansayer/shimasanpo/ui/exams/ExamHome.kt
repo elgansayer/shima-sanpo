@@ -1,7 +1,5 @@
 package com.elgansayer.shimasanpo.ui.exams
 
-import com.elgansayer.shimasanpo.ui.startsHere
-import com.elgansayer.shimasanpo.core.exams.ExamRun
 import com.elgansayer.shimasanpo.ui.Choices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,13 +59,8 @@ internal fun ExamHome(ctl: ExamController, e: ExamsState) {
     val l = e.level
     val r = e.active
     val t = Ri.c
-    if (r == null) RiCard {
-        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Heading("Not sure where to start?")
-            Body("12 questions from level $l with no time limit. The result suggests a level and what to practise.")
-            PrimaryButton("Quick diagnostic", { ctl.start(c::diagnostic) })
-        }
-    } else OpenPaper(ctl, r)
+    if (r == null) PrimaryButton("Quick diagnostic", { ctl.start(c::diagnostic) })
+    else PrimaryButton("Resume ${r.level}", { ctl.resume() })
 
     // The level choice, each in its level's colour: the selected tile is filled, has a thicker edge and a tick.
     FlowRow(
@@ -96,11 +89,30 @@ internal fun ExamHome(ctl: ExamController, e: ExamsState) {
         }
     }
 
+    if (r != null) RiCard(highlighted = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Heading(ExamCentre.label(r))
+            Body("${r.answers.count { it >= 0 }} of ${r.ids.size} answered" + if (r.timed && !r.pause) " · Timer continues even if you leave this screen." else "")
+            Actions {
+                PrimaryButton("Resume", { ctl.resume() })
+                if (ctl.discard) {
+                    DangerButton("Discard this attempt", { if (ctl.discard) ctl.act(c::discard); ctl.discard = false })
+                    SecondaryButton("Keep attempt", { ctl.discard = false })
+                } else {
+                    if (!r.timed) SecondaryButton("Finish and see the result", { ctl.confirm = true })
+                    SecondaryButton("End attempt", { ctl.discard = true })
+                }
+            }
+        }
+    }
+
+    if (r != null && !r.timed && ctl.confirm) ExamSubmitDialog(ctl, r)
+
     // The chosen level: its size and section timings up front, the explanations folded away.
     RiCard {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Heading("$l · ${c.bank.paper(l, 0).size} questions · ${c.sectionTimes(l).sum()} minutes")
-            SectionTimes(c, l)
+            SectionTimes(l, ctl.centre)
             Expandable("About this paper", initiallyOpen = false) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Body("Even JLPT N5 tests how to read kanji and choose a word’s spelling. Exam papers keep the original Japanese even when you study with kana.")
@@ -117,11 +129,11 @@ internal fun ExamHome(ctl: ExamController, e: ExamsState) {
             if (r?.mode != "timed" && missed.isNotEmpty()) SecondaryButton("Study kanji from recent $l mistakes", { ctl.studyKanji(emptyList(), "", l) })
             Actions {
                 SecondaryButton(if (ctl.audio == "test") "Playing…" else "Check audio", { ctl.checkAudio() }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-                SecondaryButton("Practise one skill", { ctl.drills = !ctl.drills }, enabled = r == null, expanded = ctl.drills && r == null)
+                if (r == null) SecondaryButton("Practise one skill", { ctl.drills = !ctl.drills }, selected = ctl.drills)
             }
             if (ctl.warning.isNotEmpty()) Warning(ctl.warning)
             if (ctl.drills && r == null) {
-                Body("Choose a section from Paper 1 for untimed practice.", Modifier.startsHere("drills", now = true))
+                Body("Choose a section from Paper 1 for untimed practice.")
                 Actions { ExamCentre.SKILLS.forEach { k -> SecondaryButton(k, { ctl.start { s, n, d, rnd -> c.drill(s, k, n, d, rnd) } }) } }
             }
         }
@@ -130,7 +142,6 @@ internal fun ExamHome(ctl: ExamController, e: ExamsState) {
     // One row per paper: its last result, then its two ways in side by side.
     RiCard {
         val forms = c.bank.forms(l)
-        if (r != null) Body("One paper at a time. Finish or discard the open one to start another.", Modifier.padding(bottom = Space.md))
         for (n in 0 until forms) {
             val done = e.history.filter { it.level == l && it.form == n }
             val mock = done.firstOrNull { it.timed }
@@ -150,39 +161,15 @@ internal fun ExamHome(ctl: ExamController, e: ExamsState) {
                         muted = true,
                     )
                 }
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    SecondaryButton("Practice", { ctl.start { s, now, d, rnd -> c.practice(s, n, now, d, rnd) } }, Modifier.weight(1f).fillMaxHeight(), enabled = r == null, spoken = "Practice, paper ${n + 1}")
-                    SecondaryButton("Timed mock", { ctl.stopAudio(); ctl.preview = n }, Modifier.weight(1f).fillMaxHeight(), enabled = r == null, spoken = "Timed mock, paper ${n + 1}")
+                if (r == null) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    SecondaryButton("Practice", { ctl.start { s, now, d, rnd -> c.practice(s, n, now, d, rnd) } }, Modifier.weight(1f).fillMaxHeight())
+                    SecondaryButton("Timed mock", { ctl.stopAudio(); ctl.preview = n }, Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
     }
 
     if (e.history.isNotEmpty()) Fold("Attempt history · ${e.history.size}", id = "history") { HistoryRows(ctl, e) }
-}
-
-/** The paper that was begun and not handed in. */
-@Composable
-private fun OpenPaper(ctl: ExamController, r: ExamRun) {
-    val c = ctl.centre
-    RiCard(highlighted = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Heading(ExamCentre.label(r))
-            Body("${r.answers.count { it >= 0 }} of ${r.ids.size} answered" + if (r.timed && !r.pause) " · Timer continues even if you leave this screen." else "")
-            if (ctl.discard) {
-                Body("Its answers are lost. Discard it?")
-                Actions {
-                    DangerButton("Discard this attempt", { if (ctl.discard) ctl.act(c::discard); ctl.discard = false })
-                    SecondaryButton("Keep attempt", { ctl.discard = false })
-                }
-            } else Actions {
-                PrimaryButton("Resume ${r.level}", { ctl.resume() })
-                // A timed paper ends section by section, from inside it.
-                if (!r.timed) SecondaryButton("Finish and see the result", { ctl.act { s -> c.submitSection(s, ctl.today()) } })
-                QuietButton("Discard", { ctl.discard = true })
-            }
-        }
-    }
 }
 
 @Composable
@@ -192,7 +179,7 @@ internal fun HistoryRows(ctl: ExamController, e: ExamsState) {
         Column(Modifier.fillMaxWidth()) {
             Text(ExamCentre.label(h), style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary, fontWeight = FontWeight.SemiBold)
             Body("${h.date} · ${ctl.centre.score(h).yes} / ${h.ids.size} correct", muted = true)
-            QuietButton("View results", { ctl.showResult(i) }, spoken = "View results of ${ExamCentre.label(h)}, ${h.date}")
+            QuietButton("View results", { ctl.showResult(i) })
         }
     }
 }
@@ -200,18 +187,19 @@ internal fun HistoryRows(ctl: ExamController, e: ExamsState) {
 /** exam.js `preview()`: the timed mock's briefing. */
 @Composable
 internal fun ExamPreview(ctl: ExamController, l: String, n: Int) {
+    val native by ctl.model.native.collectAsState()
     QuietButton("Exam centre", { ctl.goHome() })
     RiCard {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Kicker("$l · Paper ${n + 1}")
             Heading("Ready for the timed mock?", style = MaterialTheme.typography.headlineSmall)
-            SectionTimes(ctl.centre, l)
-            val native by ctl.model.native.collectAsState()
-            Text("Your time", style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
-            Choices(ExamCentre.TIME_PERCENT.map { it to if (it == 100) "Standard" else "+${it - 100}%" }, native.examTime, { v -> ctl.model.native { it.copy(examTime = v) } }, group = "Your time")
-            Body("Extra time suits large text, a screen reader or slow reading. The JLPT has special arrangements too, if you ask for them when you apply. Your choice stays set for your next papers.", muted = true)
+            SectionTimes(l, ctl.centre)
             Body("Each clock keeps running if you leave. You can review and change answers within a section. Listening plays once per question. A failed clip can be retried. Unanswered questions count as incorrect.")
             Body("Use the button below to check that you hear Japanese clearly.")
+            Body("Time allowed")
+            Choices(ExamCentre.TIME_PERCENT.map { it to "$it%" }, native.examTime, { percent ->
+                ctl.model.native { it.copy(examTime = percent) }
+            }, group = "Time allowed")
             if (ctl.warning.isNotEmpty()) Warning(ctl.warning)
             Actions {
                 SecondaryButton(if (ctl.audio == "test") "Playing…" else "Check audio", { ctl.checkAudio() }, icon = Icons.AutoMirrored.Filled.VolumeUp)

@@ -41,7 +41,7 @@ pkg = sys.argv[1]; on = False; state = desc = "?"
 for l in sys.stdin.read().splitlines():
     s = l.strip()
     if s == "package=" + pkg: on = True
-    elif on and s.startswith("package=") and pkg not in s: break
+    elif on and s.startswith("package="): break
     if on:
         m = re.search(r"state=PlaybackState \{state=(?:\w+\()?(\d+)", s)
         if m: state = m.group(1)

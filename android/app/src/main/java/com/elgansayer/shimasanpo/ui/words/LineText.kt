@@ -1,6 +1,11 @@
 package com.elgansayer.shimasanpo.ui.words
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.ui.res.stringResource
+import com.elgansayer.shimasanpo.R
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,6 +33,13 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.elgansayer.shimasanpo.core.interop.SpokenPosition
+import com.elgansayer.shimasanpo.core.walk.Lang
+import com.elgansayer.shimasanpo.graph
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,9 +50,16 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.withLink
+import com.elgansayer.shimasanpo.core.interop.StudyLine
+import com.elgansayer.shimasanpo.core.words.Piece
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
@@ -116,38 +135,46 @@ internal fun LineText(
     val d = Ri.display
     val writing = rememberWordsData(model)?.writing
     val words = remember(line, kanji, writing) { LineWords.of(line.written, line.kana, kanji, writing, WordCut.read(line.cuts)) }
+    val active = highlight ?: spokenJapanese(line, words)
     val gap = wordGap(s, d)
     Column(modifier, horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start) {
         WordsText(
             words, spoken = if (kanji) line.written else LineWords.phrases(words), gap = gap, style = style, color = color, center = center,
-            ruby = kanji && d.kanaReading == KanaReading.ABOVE, highlight = highlight, mark = mark,
+            ruby = kanji && d.kanaReading == KanaReading.ABOVE, highlight = active, mark = mark,
             onWord = if (tappable) ({ w -> model.openWord(line, w.start) }) else null,
         )
         // The spoken line already carries the reading, so TalkBack does not hear it twice.
         if (kanji && d.kanaReading == KanaReading.UNDER) WordsText(
             remember(line, writing) { LineWords.of(line.written, line.kana, false, writing, WordCut.read(line.cuts)) }, spoken = null, gap = gap,
-            style = Ri.jp.reading, color = Ri.c.reading, center = center,
+            style = Ri.jp.reading, color = Ri.c.reading, center = center, highlight = active,
         )
         val latin = if (line.cuts.isEmpty()) line.romaji else remember(words) { LineWords.romaji(words) }
-        if (romaji && latin.isNotEmpty()) Romaji(latin, center = center)
+        if (romaji && latin.isNotEmpty()) Romaji(latin, center = center, active = latinRange(words, active, latin))
     }
 }
 
 @Composable
-internal fun Romaji(text: String, modifier: Modifier = Modifier, center: Boolean = false) {
-    Text(text, modifier, style = Ri.romaji, color = Ri.c.textSecondary, textAlign = if (center) TextAlign.Center else TextAlign.Start)
+internal fun Romaji(text: String, modifier: Modifier = Modifier, center: Boolean = false, active: IntRange? = null) {
+    Text(accented(AnnotatedString(text), active), modifier, style = Ri.romaji, color = Ri.c.textSecondary, textAlign = if (center) TextAlign.Center else TextAlign.Start)
 }
 
 /**
- * The English of a line. When the learner hides English, a button takes its place until it is
- * tapped; [key] keeps each line's choice apart.
+ * When English is hidden, [key] keeps each reveal separate. In a list, [lineNumber]
+ * lets a screen reader distinguish the repeated buttons without giving the answer away.
  */
 @Composable
-internal fun EnglishText(text: String, key: String, modifier: Modifier = Modifier, center: Boolean = false) {
-    var shown by rememberSaveable(key) { mutableStateOf(false) }
-    if (Ri.display.englishShown || shown) {
-        Text(text, modifier, style = Ri.english, color = Ri.c.textSecondary, textAlign = if (center) TextAlign.Center else TextAlign.Start)
-    } else QuietButton("Show English", { shown = true }, icon = Icons.Filled.Visibility)
+internal fun EnglishText(
+    text: String, key: String, modifier: Modifier = Modifier, center: Boolean = false, lineNumber: Int? = null,
+) {
+    val always = Ri.display.englishShown
+    var shown by rememberSaveable(key, always) { mutableStateOf(false) }
+    if (always || shown) {
+        val mapping = remember(text) { SpokenPosition.english(text) }
+        Text(accented(tagged(text), spokenRange(key, text, Lang.EN, mapping)), modifier, style = Ri.english, color = Ri.c.textSecondary, textAlign = if (center) TextAlign.Center else TextAlign.Start)
+    } else {
+        val button = if (lineNumber == null) Modifier else Modifier.semantics { contentDescription = "Show English for line $lineNumber" }
+        QuietButton("Show English", { shown = true }, button, icon = Icons.Filled.Visibility)
+    }
 }
 
 /**
@@ -176,13 +203,13 @@ internal fun WordsText(
             words.forEachIndexed { i, w ->
                 val inkColor = if (d.colourWords && i % 2 == 1) t.info else color
                 val wordStyle = if (d.underlineWords && tappable) style.copy(textDecoration = TextDecoration.Underline) else style
-                val on = highlight != null && highlight >= w.start && highlight < w.end
-                val word = if (on) Modifier.clip(Radius.sm).background(t.primaryContainer).border(1.dp, t.primary, Radius.sm) else Modifier
-                if (!ruby || w.pieces.all { it.ruby == null }) Text(marked(w.written), word, style = wordStyle, color = inkColor)
+                val on = highlight != null && (highlight == -1 || highlight in w.start until w.end)
+                val word = if (on) Modifier.clip(Radius.sm).background(t.primary) else Modifier
+                if (!ruby || w.pieces.all { it.ruby == null }) Text(marked(w.written), word, style = wordStyle, color = if (on) t.onPrimary else inkColor)
                 else FlowRow(word) {
                     for (p in w.pieces) Column(Modifier.align(Alignment.Bottom), horizontalAlignment = Alignment.CenterHorizontally) {
-                        p.ruby?.let { Text(it, style = Ri.jp.ruby(style), color = t.reading) }
-                        Text(marked(p.text), style = wordStyle, color = inkColor)
+                        p.ruby?.let { Text(it, style = Ri.jp.ruby(style), color = if (on) t.onPrimary else t.reading) }
+                        Text(marked(p.text), style = wordStyle, color = if (on) t.onPrimary else inkColor)
                     }
                 }
             }
@@ -192,7 +219,8 @@ internal fun WordsText(
             .clearAndSetSemantics {
                 if (spoken != null) {
                     text = japanese(spoken)
-                    if (tappable) onClick(LOOK_UP) { open?.invoke(first); true }
+                    if (highlight != null) testTag = "speech-offset-$highlight"
+                    if (tappable) onClick("Look up its words") { open?.invoke(first); true }
                 }
             },
     ) { items, constraints ->
@@ -262,5 +290,125 @@ private fun nearest(places: Array<Rect?>, at: Offset): Int? {
     return places.indices.filter { places[it] != null }.minByOrNull { i ->
         val r = checkNotNull(places[i])
         away(at.y, r.top, r.bottom) * 10 + away(at.x, r.left, r.right)
+    }
+}
+
+/** Offsets always refer to the unmodified source. Presentation gaps never enter the speech text. */
+@Composable
+internal fun LineText(
+    line: StudyLine, key: String, active: IntRange?, size: androidx.compose.ui.unit.TextUnit,
+    spaced: Boolean, markers: Boolean, ruby: Boolean, inspect: (Int) -> Unit,
+) {
+    val form = line.forms.getValue(key)
+    val text = form.text
+    val ranges = remember(line, key) { line.spans.mapNotNull { it[key] }.sortedBy { it.first } }
+    val style = androidx.compose.material3.LocalTextStyle.current.copy(
+        color = Ri.c.textPrimary, fontSize = size, lineHeight = size * Ri.display.lineGap.factor,
+        localeList = androidx.compose.ui.text.intl.LocaleList(form.language),
+    )
+    val ink = Ri.c
+    if (ruby) {
+        val words = remember(line, markers) {
+            ranges.mapIndexed { i, range ->
+                val start = if (i == 0) 0 else range.first
+                val end = ranges.getOrNull(i+1)?.first ?: text.length
+                val kana = line.forms.getValue("kana").text.substring(line.token(key, range.first)!!.getValue("kana"))
+                val base = text.substring(range)
+                val pieces = buildList {
+                    if (start < range.first) add(Piece(text.substring(start, range.first)))
+                    add(Piece(base, kana.takeUnless { it == base }))
+                    if (range.last+1 < end) add(Piece(text.substring(range.last+1, end)))
+                    if (markers && i < ranges.lastIndex) add(Piece("·"))
+                }
+                LineWord(range.first, end, kana, pieces)
+            }
+        }
+        val whole = active == text.indices
+        WordsText(words, text, if (spaced) Ri.display.wordGap else WordGap.NONE, style,
+            modifier = if (whole) Modifier.background(ink.primaryContainer) else Modifier,
+            ruby = true, highlight = active?.first, onWord = { inspect(it.start) })
+        return
+    }
+    val current by rememberUpdatedState(inspect)
+    val annotated = remember(text, ranges, active, markers, spaced, ink) {
+        buildAnnotatedString {
+            fun part(from: Int, until: Int, word: Boolean = false) {
+                if (from >= until) return
+                val start = length
+                if (word) {
+                    withLink(LinkAnnotation.Clickable("study-$from") { current(from) }) {
+                        append(text.substring(from, until))
+                    }
+                } else {
+                    append(text.substring(from, until))
+                    if (ranges.isEmpty()) addStyle(
+                        SpanStyle(color = ink.primary, textDecoration = TextDecoration.Underline), start, length,
+                    )
+                }
+                if (active != null && active.first < until && active.last >= from) addStyle(
+                    SpanStyle(color = ink.onPrimary, background = ink.primary),
+                    start + maxOf(0, active.first - from), start + minOf(until, active.last + 1) - from)
+            }
+            var pos = 0
+            for ((i, range) in ranges.withIndex()) {
+                part(pos, range.first)
+                if (i > 0) {
+                    if (markers) append("·")
+                    if (spaced) append("\u2002")
+                }
+                part(range.first, range.last + 1, word = true)
+                pos = range.last+1
+            }
+            part(pos, text.length)
+        }
+    }
+    // Inline links keep direct touch and keyboard lookup. Announce one intact sentence, with
+    // a full-size action to open it and step through every aligned word in the sheet.
+    val spoken = remember(text, form.language) { AnnotatedString(text, SpanStyle(localeList = style.localeList)) }
+    Box(
+        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(onClickLabel = stringResource(R.string.lib_sentence)) { current(-1) }
+            .clearAndSetSemantics { this.text = spoken },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(annotated, style = style)
+    }
+}
+
+@Composable
+private fun spokenRange(id: String?, text: String, lang: Lang, mapping: SpokenPosition): IntRange? {
+    val context = LocalContext.current
+    val flow = remember(context, id, text, lang, mapping) {
+        val prefs = context.getSharedPreferences("study", android.content.Context.MODE_PRIVATE)
+        context.graph.spoken.map { frame ->
+            if (frame == null || frame.lang != lang || frame.text != text ||
+                (frame.id != null && id != frame.id) || !prefs.getBoolean("highlight", true)) null
+            else mapping.at(frame.position, frame.duration, frame.offset)
+        }.distinctUntilChanged()
+    }
+    return flow.collectAsStateWithLifecycle(initialValue = null).value
+}
+
+@Composable
+internal fun spokenJapanese(line: LineShown, words: List<LineWord>): Int? {
+    val mapping = remember(line, words) { SpokenPosition.japanese(line.written, words, WordCut.read(line.cuts)) }
+    val range = spokenRange(line.id, line.written, Lang.JA, mapping) ?: return null
+    return if (words.size > 1 && range.last >= words.last().end - 1 && range.first == words.first().start) -1 else range.first
+}
+
+internal fun latinRange(words: List<LineWord>, active: Int?, text: String): IntRange? {
+    if (active == null) return null
+    val parts = Regex("""\S+""").findAll(text).toList()
+    if (parts.size != words.size || active == -1) return text.indices
+    return parts.getOrNull(words.indexOfFirst { active in it.start until it.end })?.range
+}
+
+@Composable
+internal fun accented(text: AnnotatedString, range: IntRange?): AnnotatedString {
+    if (range == null) return text
+    val ink = Ri.c
+    return buildAnnotatedString {
+        append(text)
+        addStyle(SpanStyle(color = ink.onPrimary, background = ink.primary), range.first, range.last + 1)
     }
 }

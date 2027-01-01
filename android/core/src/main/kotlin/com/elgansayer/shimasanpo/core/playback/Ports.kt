@@ -59,7 +59,7 @@ interface SinkListener {
     fun onSinkError(message: String) {}
 }
 
-enum class PauseReason { USER, FOCUS_LOSS_TRANSIENT, FOCUS_LOSS, NOISY, ERROR, NONE }
+enum class PauseReason { USER, SLEEP_TIMER, FOCUS_LOSS_TRANSIENT, FOCUS_LOSS, NOISY, ERROR, NONE }
 
 /**
  * The real timeline (Media3 ExoPlayer in the app, a virtual player in tests). Speech and timed
@@ -68,6 +68,8 @@ enum class PauseReason { USER, FOCUS_LOSS_TRANSIENT, FOCUS_LOSS, NOISY, ERROR, N
 interface AudioSink {
     var listener: SinkListener?
     fun append(items: List<SinkItem>)
+    /** Removes the queued suffix starting at [id] while keeping the current item and its position. */
+    fun discardQueuedFrom(id: String)
     /** Removes everything and stops output. No natural end events are produced. */
     fun clear()
     fun play()

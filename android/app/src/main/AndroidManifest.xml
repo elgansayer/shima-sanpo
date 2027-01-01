@@ -48,6 +48,7 @@
         android:theme="@style/Theme.ShimaSanpo"
         tools:targetApi="37">
 
+        <service android:name=".StudySpeech" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -69,6 +70,31 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/json" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".SelectedTextLookupActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter android:label="@string/lookup_selected_text">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".SharedStudyActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/share_to_study"
+            android:taskAffinity="">
+            <intent-filter android:label="@string/share_to_study">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

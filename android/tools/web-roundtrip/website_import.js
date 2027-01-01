@@ -32,6 +32,7 @@ const FILE = process.argv[2], SHOT = process.argv[3];
     let fails = 0;
     const same = (what, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log((ok ? 'PASS ' : 'FAIL ') + what + (ok ? '' : `: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`)); };
     same('round trip keeps personal islands', (s.customIslands || []).map(i => [i.id, i.name, i.level]), orig.customIslands.map(i => [i.id, i.name, i.level]));
+    same('round trip keeps personal island colours', (s.customIslands || []).map(i => i.color), orig.customIslands.map(i => i.color));
     same('round trip keeps personal sentences', (s.customSentences || []).map(x => [x.id, x.english]), orig.customSentences.map(x => [x.id, x.english]));
     same('round trip keeps favourites', s.favorites, orig.favorites);
     same('round trip keeps the bookmark', s.walk.id, orig.walk.id);

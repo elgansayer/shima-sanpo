@@ -64,14 +64,12 @@ fun ComposeTestRule.waitFor(text: String, millis: Long = 30_000) {
     }
 }
 
-/**
- * Leaves first-run set-up with whichever button the installed voices give. The voice check can swap
- * one button for the other while it is being tapped, so this tries until the islands show.
- */
+/** Voice detection is optional. Reading is available as soon as the welcome page appears. */
 fun ComposeTestRule.finishOnboarding() {
-    waitUntil(60_000) {
-        for (start in listOf("Start learning", "Continue without both voices")) if (shows(start)) runCatching { onNodeWithText(start).performScrollTo().performClick() }
-        shows("Your islands")
+    waitUntil(60_000) { shows("Your islands") || shows("Start learning") }
+    if (!shows("Your islands")) {
+        onNodeWithText("Start learning").performScrollTo().performClick()
+        waitFor("Your islands", 30_000)
     }
 }
 

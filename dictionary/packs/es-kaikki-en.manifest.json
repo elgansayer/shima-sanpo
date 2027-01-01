@@ -1,0 +1,23 @@
+{
+  "id": "es-kaikki-en",
+  "studyLanguage": "es",
+  "meaningLanguage": "en",
+  "schemaVersion": 1,
+  "source": "Kaikki English-Wiktionary extract",
+  "sourceDate": "2026-10-30",
+  "sourceUrl": "https://kaikki.org/dictionary/Spanish/index.html",
+  "dataUrl": "https://kaikki.org/dictionary/Spanish/kaikki.org-dictionary-Spanish.jsonl",
+  "sourceSha256": "336903d1290968d77bd361c620d7d799ad7a7a9bc6ad353ec35954f2e15fbe6f",
+  "sourceBytes": 1119672965,
+  "license": "CC-BY-SA-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "wiktionaryTerms": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+  "entryCount": 124487,
+  "compressedBytes": 3044083,
+  "uncompressedBytes": 12000432,
+  "sha256": "ea7f87ea457277c5d16d7b4f0ba75812a2cbd4616bcd874df791e1faed5f1a62",
+  "path": "packs/es-kaikki-en.jsonl.gz",
+  "selection": "Target-language entries with English lexical glosses after form-of senses are removed. Retained at most 2 senses, 2 glosses per sense, 8 distinct single-token surface forms, and part of speech. Omitted source-page URLs and derive them from the headword and section name.",
+  "sectionName": "Spanish",
+  "sourceUrlTemplate": "https://en.wiktionary.org/wiki/{encodedHeadword}#Spanish"
+}

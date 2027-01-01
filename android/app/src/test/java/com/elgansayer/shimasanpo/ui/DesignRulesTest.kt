@@ -38,7 +38,10 @@ class DesignRulesTest {
 
     @Test
     fun `colours come from the theme`() =
-        assertEquals(emptyList<String>(), breaches(Regex("""Color\(0x|Color\.(Black|White|Red|Green|Blue|Gray|Yellow)\b"""), "theme/Theme.kt"))
+        assertEquals(
+            emptyList<String>(),
+            breaches(Regex("""Color\(0x|Color\.(Black|White|Red|Green|Blue|Gray|Yellow)\b"""), "theme/Theme.kt", "theme/UiTokens.kt"),
+        )
 
     /** Unit tests run on the JVM's regex engine, which accepts them, so only the source can tell. */
     @Test

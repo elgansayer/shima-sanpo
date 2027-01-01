@@ -98,6 +98,44 @@ function runtime(settings = {}, fetchOverride) {
   engine.cachePut = async (key, blob) => { cache.set(key, blob); return true; };
   return { engine, window, clock, document, requests, utterances, media, revoked, statuses, cache, keysRead, get cancelCount() { return cancelCount; } };
 }
+
+test('sentence explanation sends only raw selected input and validates Android-compatible spans', async () => {
+  const sentence=' 帰ったら電話してね ';
+  const settings={geminiKey:'fixture-key'};
+  let requestBody;
+  const answer={naturalMeaning:'When you get home, call me, okay?',structure:'帰ったら sets a time condition; 電話して is a request softened by ね.',
+    grammar:[{sourceStart:1,sourceEnd:5,text:'帰ったら',explanation:'Sets the time condition.'},{sourceStart:5,sourceEnd:9,text:'電話して',explanation:'A casual request.'},{sourceStart:9,sourceEnd:10,text:'ね',explanation:'Softens the request.'}],register:'Friendly and casual.',ambiguity:'The condition can mean when or if in other contexts.'};
+  const r=runtime(settings,async(url,init)=>{
+    requestBody=JSON.parse(init.body);
+    return Response.json({steps:[{type:'model_output',content:[{type:'text',text:JSON.stringify(answer)}]}]});
+  });
+  const result=await r.window.RI_AI.explainSentence(sentence,'ja','en','When you get home, call me.',settings,signal());
+  assert.equal(result.meaningLanguage,'en');
+  assert.equal(result.grammar[2].text,'ね');
+  assert.equal(result.structure,'帰ったら sets a time condition; 電話して is a request softened by ね.');
+  const input=JSON.parse(requestBody.input.slice(requestBody.input.indexOf('{')));
+  assert.deepEqual(input,{sentence,studyLanguage:'ja',meaningLanguage:'en',suppliedMeaning:'When you get home, call me.'});
+  assert.equal(requestBody.store,false);
+  assert.equal(JSON.stringify(requestBody).includes('unrelated island text'),false);
+});
+
+test('sentence explanation rejects malformed, empty, split-surrogate and stale spans and supports cancellation', async () => {
+  const bad={naturalMeaning:'Good.',structure:'Structure',grammar:[],register:'',ambiguity:''};
+  const r=runtime({geminiKey:'fixture'},async()=>Response.json({steps:[{type:'model_output',content:[{type:'text',text:JSON.stringify(bad)}]}]}));
+  await assert.rejects(r.window.RI_AI.explainSentence('帰ったら電話してね','ja','en','',r.engine.getSettings(),signal()),/invalid source spans/i);
+  for (const grammar of [
+    [{sourceStart:0.5,sourceEnd:1,text:'😀',explanation:'bad'}],
+    [{sourceStart:1,sourceEnd:2,text:'😀',explanation:'split surrogate'}],
+    [{sourceStart:0,sourceEnd:2,text:'😃',explanation:'wrong source'}],
+    [{sourceStart:0,sourceEnd:2,text:'😀',explanation:'<b>markup</b>'}]
+  ]) {
+    const invalid={naturalMeaning:'Meaning',structure:'Structure',grammar,register:'',ambiguity:''};
+    const rr=runtime({geminiKey:'fixture'},async()=>Response.json({steps:[{type:'model_output',content:[{type:'text',text:JSON.stringify(invalid)}]}]}));
+    await assert.rejects(rr.window.RI_AI.explainSentence('😀','ja','en','',rr.engine.getSettings(),signal()));
+  }
+  const aborted=new AbortController();aborted.abort();
+  await assert.rejects(r.window.RI_AI.explainSentence('帰ったら電話してね','ja','en','',r.engine.getSettings(),aborted.signal));
+});
 const signal = () => new AbortController().signal;
 
 test('Japanese v2 cache entries remain usable without keys or network', async () => {
@@ -297,4 +335,19 @@ test('Stop while hidden cancels existing device speech and cleans up without rep
   assert.equal(r.utterances.length, 1);
   assert.equal(r.document.count(), 0);
   assert.equal(r.clock.tasks.size, 0);
+});
+
+test('Japanese walk reports spoken offsets and ignores late events after cancellation', async () => {
+  const r = runtime({provider:'browser'});
+  const seen = [];
+  const pending = r.engine.speak('私はケンです。', {position:at=>seen.push(at)});
+  const u = r.utterances[0];
+  u.onstart();
+  const boundary = u.onboundary;
+  boundary({name:'word',charIndex:0});
+  boundary({name:'word',charIndex:2});
+  r.engine.stop();
+  boundary({name:'word',charIndex:4});
+  assert.equal((await pending).canceled,true);
+  assert.deepEqual(seen,[null,0,2]);
 });

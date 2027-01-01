@@ -1,0 +1,77 @@
+Android 8.0, API 26, emulator-5584
+Git tree for android/app   34d4a13cbfafa8a9d4039cf4e5a1ad4d5c5d0e79
+Git tree for android/core  5cd61c14f7ec7881ab01a943fd7229eaf27bd102
+
+adb -s emulator-5584 shell am instrument -w com.elgansayer.shimasanpo.test/androidx.test.runner.AndroidJUnitRunner
+com.elgansayer.shimasanpo.AiFlowTest:......
+com.elgansayer.shimasanpo.AppUiTest:...
+com.elgansayer.shimasanpo.BackupImportTest:...
+com.elgansayer.shimasanpo.LargestTextTest:...
+com.elgansayer.shimasanpo.MigrationTest:..
+com.elgansayer.shimasanpo.PlaybackJourneyTest:.
+com.elgansayer.shimasanpo.ProductFlowTest:..
+com.elgansayer.shimasanpo.ProviderSetupTest:.
+com.elgansayer.shimasanpo.RegexCompatTest:.
+com.elgansayer.shimasanpo.SliderInteractionTest:...
+com.elgansayer.shimasanpo.VoicePackDecodeTest:.
+com.elgansayer.shimasanpo.WalkUiTest:.....................
+com.elgansayer.shimasanpo.WordsAndIslandsTest:......
+
+Time: 588.752
+
+OK (53 tests)
+
+Finished tests from TestRunner logcat, in order
+aNewServerForgetsTheOldKeyAndAgreement(com.elgansayer.shimasanpo.AiFlowTest)
+withdrawingTheAgreementStopsARunningJob(com.elgansayer.shimasanpo.AiFlowTest)
+deletingTheKeyStopsARunningJob(com.elgansayer.shimasanpo.AiFlowTest)
+talkTranslatesExplainsTheWordsAndSaves(com.elgansayer.shimasanpo.AiFlowTest)
+labTopicBecomesASavedIsland(com.elgansayer.shimasanpo.AiFlowTest)
+coachFeedbackCanBeAddedToTheIsland(com.elgansayer.shimasanpo.AiFlowTest)
+onboardingThenIslandsThenIsland(com.elgansayer.shimasanpo.AppUiTest)
+reselectingIslandsTabReturnsToTheMap(com.elgansayer.shimasanpo.AppUiTest)
+everyStudyAndSettingsDestinationOpensAndReturns(com.elgansayer.shimasanpo.AppUiTest)
+previewCommitAndReimportAreIdempotent(com.elgansayer.shimasanpo.BackupImportTest)
+resetKeepsASafetyBackupThenClearsLearnerDataKeysAndRecordings(com.elgansayer.shimasanpo.BackupImportTest)
+damagedBackupLeavesDataUnchanged(com.elgansayer.shimasanpo.BackupImportTest)
+everyToolAndSettingCanBeReached(com.elgansayer.shimasanpo.LargestTextTest)
+everyLessonControlCanBeReached(com.elgansayer.shimasanpo.LargestTextTest)
+tabLabelsFitEachButton(com.elgansayer.shimasanpo.LargestTextTest)
+interruptedUpgradeRollsBackAndCanBeRetried(com.elgansayer.shimasanpo.MigrationTest)
+v1ToV2KeepsLearnerData(com.elgansayer.shimasanpo.MigrationTest)
+guidedBilingualAcrossIslandsWithScreenOffPauseAndResume(com.elgansayer.shimasanpo.PlaybackJourneyTest)
+quickDiagnosticRunsToResultsAndIsSavedInHistory(com.elgansayer.shimasanpo.ProductFlowTest)
+builderCreatesAPersonalIslandFromTheScreen(com.elgansayer.shimasanpo.ProductFlowTest)
+choosingGeminiOpensItsSetupAndSwitchesOnceReady(com.elgansayer.shimasanpo.ProviderSetupTest)
+scriptClassesCompileAndMatchOnThisDevice(com.elgansayer.shimasanpo.RegexCompatTest)
+rightArrowCommitsExactlyOneStep(com.elgansayer.shimasanpo.SliderInteractionTest)
+dragPreviewsSeveralStopsAndCommitsOnlyOnRelease(com.elgansayer.shimasanpo.SliderInteractionTest)
+aShorterLessonNeverLooksUpTheOldSection(com.elgansayer.shimasanpo.SliderInteractionTest)
+speaksARecordedClipAtEverySpeed(com.elgansayer.shimasanpo.VoicePackDecodeTest)
+backFromADeepSearchResultReturnsToTheSameItem(com.elgansayer.shimasanpo.WalkUiTest)
+keyboardSkipsTheIslandListAndFindsSearch(com.elgansayer.shimasanpo.WalkUiTest)
+resumeKeepsScopeAndSeekingKeepsPausedPlaybackPaused(com.elgansayer.shimasanpo.WalkUiTest)
+wordLookupAndPracticeStayAvailableWithFiltersClosed(com.elgansayer.shimasanpo.WalkUiTest)
+lessonSliderChangesSectionsWithoutMovingAudio(com.elgansayer.shimasanpo.WalkUiTest)
+aFavouriteOpensInPlaceWithoutSeeking(com.elgansayer.shimasanpo.WalkUiTest)
+reviewKeepsAllFiveQuestionsAndTheLastAnswer(com.elgansayer.shimasanpo.WalkUiTest)
+greetingDoesNotPauseAnUnstartedWalk(com.elgansayer.shimasanpo.WalkUiTest)
+feedbackSurvivesRecreationAndAMissedSentenceCanBeRetried(com.elgansayer.shimasanpo.WalkUiTest)
+kanjiExampleOpensInPlaceWithoutSeeking(com.elgansayer.shimasanpo.WalkUiTest)
+dictionaryPreviewsPagesWithoutTurningThemUntilConfirmed(com.elgansayer.shimasanpo.WalkUiTest)
+searchOpensTheMatchedLineAndKeepsTheBookmark(com.elgansayer.shimasanpo.WalkUiTest)
+timedWalkCanBeChangedAndCancelledOnThePlayer(com.elgansayer.shimasanpo.WalkUiTest)
+openOverdueSentenceAndReturnToMap(com.elgansayer.shimasanpo.WalkUiTest)
+studySettingsAdjustTheCurrentLessonWithoutStartingAPlayer(com.elgansayer.shimasanpo.WalkUiTest)
+savedPhraseRespectsHiddenEnglish(com.elgansayer.shimasanpo.WalkUiTest)
+searchIncludesPersonalLinesAndFindsMoreThanOnePage(com.elgansayer.shimasanpo.WalkUiTest)
+vocabularyExampleOpensInPlaceAndBackKeepsItVisible(com.elgansayer.shimasanpo.WalkUiTest)
+tappingIslandsAgainReturnsToTheWalk(com.elgansayer.shimasanpo.WalkUiTest)
+timerCanBeAdjustedWithoutStarting(com.elgansayer.shimasanpo.WalkUiTest)
+openingDetailsAtTheBottomRevealsTheFirstResult(com.elgansayer.shimasanpo.WalkUiTest)
+aWordCanStartANewIsland(com.elgansayer.shimasanpo.WordsAndIslandsTest)
+aFileThatIsNotAPackChangesNothing(com.elgansayer.shimasanpo.WordsAndIslandsTest)
+aPhraseOpensWordByWord(com.elgansayer.shimasanpo.WordsAndIslandsTest)
+japaneseIsTaggedAsJapaneseForScreenReaders(com.elgansayer.shimasanpo.WordsAndIslandsTest)
+aPackFromAnotherAppIsShownBeforeItIsAdded(com.elgansayer.shimasanpo.WordsAndIslandsTest)
+aWordOpensFromItsLineAndIsSavedAndRemoved(com.elgansayer.shimasanpo.WordsAndIslandsTest)

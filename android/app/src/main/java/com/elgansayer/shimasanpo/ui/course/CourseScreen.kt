@@ -48,10 +48,19 @@ import com.elgansayer.shimasanpo.ui.EmptyNote
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
 import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.ScreenHeader
+import com.elgansayer.shimasanpo.ui.screens.ReviewRound
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+
+/** Keep the Study card and the screen it opens in sync, including old or incomplete saves. */
+internal fun Journey.savedView(c: Course): String = when (c.view) {
+    "lesson" -> if (book.unit(c.unit) != null) "lesson" else "map"
+    "quiz" -> if (c.quiz?.let { book.targets(it.type, it.key) } != null) "quiz" else "map"
+    "kana", "grammar", "words" -> c.view
+    else -> "map"
+}
 
 /**
  * The guided course (journey.js): island map by level, unit lessons, checks, spoken recall, the
@@ -61,9 +70,7 @@ import kotlinx.coroutines.launch
 fun CourseScreen(
     model: AppModel,
     onBack: () -> Unit,
-    /** An island, and the part of it to open (the `entry` of its route), or null for its lines. */
-    onOpenIsland: (String, entry: String?) -> Unit,
-    /** The kanji journey, on a set of characters with its title when there are any. */
+    onOpenIsland: (String, String?) -> Unit,
     onOpenKanji: (List<String>, String) -> Unit,
     onOpenDictionary: () -> Unit,
     onOpenExams: () -> Unit,
@@ -91,16 +98,8 @@ fun CourseScreen(
     DisposableEffect(ctl) { onDispose { ctl.stopAudio() } }
 
     val retell = ui.retell?.let(journey.book::unit)
-    val chosen = c.view
-    val view = when {
-        retell != null -> "retell"
-        chosen == "lesson" && journey.book.unit(c.unit) != null -> "lesson"
-        chosen == "quiz" && c.quiz != null && journey.book.targets(c.quiz!!.type, c.quiz!!.key) != null -> "quiz"
-        chosen in setOf("kana", "grammar", "words") -> chosen
-        else -> "map"
-    }
-    BackHandler { if (view == "map") onBack() else ctl.act("map") }
-    EndRetellTake(retell?.id)
+    val view = if (retell != null) "retell" else journey.savedView(c)
+    BackHandler(enabled = ui.reviewIds.isEmpty()) { if (view == "map") onBack() else ctl.act("map") }
     val full by rememberFullLines(content, if (view == "lesson") c.unit else null)
 
     val quizAt = c.quiz?.let { journey.position(it) } ?: 0
@@ -113,6 +112,10 @@ fun CourseScreen(
         else -> ""
     }
     val list = rememberSaveable(view, page, saver = LazyListState.Saver) { LazyListState() }
+    if (ui.reviewIds.isNotEmpty()) {
+        ReviewRound(model, s, content, ui.reviewIds) { ui.reviewIds = emptyList() }
+        return
+    }
     val caption = when (view) {
         "lesson" -> journey.book.unit(c.unit)!!.let { "${it.level} · Island ${it.number} · ${journey.evidence(s, c, it)}" }
         "retell" -> "${retell!!.level} · Spoken recall"
@@ -155,7 +158,7 @@ private fun TopBar(backLabel: String, caption: String?, onBack: () -> Unit, onSt
 /** The six screen callbacks (app.js actions that leave the course). */
 internal class CourseNav(
     val back: () -> Unit,
-    val island: (String, entry: String?) -> Unit,
+    val island: (String, String?) -> Unit,
     val kanji: (List<String>, String) -> Unit,
     val dictionary: () -> Unit,
     val exams: () -> Unit,
@@ -177,6 +180,8 @@ internal object CourseData {
 @Stable
 internal class CourseUiState {
     var retell by mutableStateOf<String?>(null)
+    // Keep the promised sentences fixed while a correct answer changes the live due queue.
+    var reviewIds by mutableStateOf(emptyList<String>())
     var model by mutableStateOf(false)
     var showAsk by mutableStateOf(false)
     var heardAsk by mutableStateOf(false)
@@ -213,7 +218,7 @@ internal class CourseUiState {
                 listOf(
                     u.retell, u.model, u.showAsk, u.heardAsk, u.heard, ArrayList(u.order), u.hideSounds,
                     u.filter.query, u.filter.level, u.filter.topic, u.filter.status, u.filter.page,
-                    u.bulk, ArrayList(u.selected), ArrayList(u.lastSkipped), u.lexQuery, u.lexLevel, u.lexPage, u.view, u.unit, u.part,
+                    u.bulk, ArrayList(u.selected), ArrayList(u.lastSkipped), u.lexQuery, u.lexLevel, u.lexPage, u.view, u.unit, u.part, ArrayList(u.reviewIds),
                 )
             },
             restore = { a ->
@@ -226,6 +231,7 @@ internal class CourseUiState {
                     @Suppress("UNCHECKED_CAST") run { selected = (a[13] as List<String>).toSet(); lastSkipped = a[14] as List<String> }
                     lexQuery = a[15] as String; lexLevel = a[16] as String; lexPage = a[17] as Int
                     view = a[18] as String?; unit = a[19] as String?; part = a[20] as Int
+                    reviewIds = (a.getOrNull(21) as? List<*>)?.filterIsInstance<String>().orEmpty()
                 }
             },
         )
@@ -261,7 +267,7 @@ internal class CourseController(
             "mask" -> { ui.hideSounds = !ui.hideSounds; return }
             "sample" -> { book.sentence(id)?.let { listen(id, listOf(Say(it.ttsText, Lang.JA, it.id))) }; return }
             "walk" -> { stopAudio(); nav.play(id); return }
-            "choose-island" -> { stopAudio(); nav.island(id, null); return }
+            "choose-island" -> { stopAudio(); nav.island(id, "shadow:"); return }
             "kanji-open" -> return openKanji("", "")
             "wordlist-open" -> { stopAudio(); nav.dictionary(); return }
             "exam-home" -> { stopAudio(); nav.exams(); return }
@@ -324,8 +330,8 @@ internal class CourseController(
     private fun go(g: CourseGo) {
         stopAudio()
         when (g) {
-            is CourseGo.Study -> nav.island(g.islandId, when (g.mode) { "shadow" -> g.lineId?.let { "study:$it" } ?: "study"; else -> g.mode })
-            is CourseGo.Review -> if (g.ids.isNotEmpty()) model.toast("Your due sentences are waiting in the Review tab.")
+            is CourseGo.Study -> nav.island(g.islandId, "${g.mode}:${g.lineId.orEmpty()}")
+            is CourseGo.Review -> ui.reviewIds = g.ids
             is CourseGo.Build -> nav.island(g.parent, null)
         }
     }

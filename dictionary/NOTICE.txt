@@ -1,0 +1,37 @@
+JMdict common-entry index
+
+JMdict copyright © Electronic Dictionary Research and Development Group (EDRDG).
+JMdict is distributed under the Creative Commons Attribution-ShareAlike 4.0
+International license. License information: https://www.edrdg.org/edrdg/licence.html
+
+This index is adapted from scriptin/jmdict-simplified 3.6.2+20261228215504,
+which distributes JMdict data in JSON form: https://github.com/scriptin/jmdict-simplified
+Changes made for this index: retained common entries, Japanese written spellings,
+kana readings, English glosses and part-of-speech codes; removed other fields and
+non-English glosses; emitted compact JSON Lines compressed with gzip.
+
+No endorsement by EDRDG is implied.
+
+Kaikki / Wiktionary-derived optional dictionary packs
+
+French, Spanish, German, Portuguese, Italian and Dutch lookup packs are derived from the English-language
+Wiktionary extracts published by Kaikki.org using Wiktextract. The source content
+is available under CC BY-SA 4.0 and GFDL, as stated by Wiktionary and Kaikki.
+This adapted selection is distributed under CC BY-SA 4.0. It retains target-
+language headwords, parts of speech, selected English glosses and inflection
+forms. All packs remove form-of-only entries and unrelated metadata. The Portuguese,
+Italian and Dutch packs also omit multiword lookup keys and template noise.
+Italian forms remove internal Wiktionary stress accents while retaining final
+lexical accents. Source-page links are derived from each headword and language
+section using its manifest template.
+
+Attribution: Derived from Wiktionary content extracted by Kaikki/Wiktextract.
+Changes: retained target-language headwords, part of speech, selected English
+glosses and inflection forms; removed form-of senses and other metadata. Derive
+the source link from the headword and `sourceUrlTemplate` in the pack manifest.
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+Wikimedia Terms of Use, section 7: https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content
+Kaikki data catalogue: https://kaikki.org/dictionary/rawdata.html
+
+These notices document the data source and intended attribution. They are not a
+legal review of redistribution obligations.

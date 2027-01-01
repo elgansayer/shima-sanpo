@@ -1,20 +1,5 @@
 package com.elgansayer.shimasanpo.ui.exams
 
-import kotlinx.coroutines.delay
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import com.elgansayer.shimasanpo.ui.words.Expandable
-import com.elgansayer.shimasanpo.ui.ConfirmDialog
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.semantics.heading
-import com.elgansayer.shimasanpo.ui.words.LOOK_UP
-import com.elgansayer.shimasanpo.ui.startsHere
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -60,10 +45,12 @@ import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.exams.ExamCentre
 import com.elgansayer.shimasanpo.core.exams.ExamRun
 import com.elgansayer.shimasanpo.core.walk.Lang
+import com.elgansayer.shimasanpo.ui.ConfirmDialog
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
 import com.elgansayer.shimasanpo.ui.Meter
 import com.elgansayer.shimasanpo.ui.PrimaryButton
+import com.elgansayer.shimasanpo.ui.QuietButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.theme.Ri
@@ -89,12 +76,9 @@ internal fun ExamBreak(ctl: ExamController, r: ExamRun) {
     }
 }
 
-/**
- * exam.js `running()`. Nothing here exposes which option is correct before an answer is given, and
- * words open only after it. [moved]: another question was open before this one.
- */
+/** exam.js `running()`. Nothing here exposes which option is correct before an answer is given. */
 @Composable
-internal fun ExamRunner(ctl: ExamController, r: ExamRun, moved: Boolean) {
+internal fun ExamRunner(ctl: ExamController, r: ExamRun, now: () -> Long) {
     val c = ctl.centre
     val t = Ri.c
     val i = r.at
@@ -103,22 +87,28 @@ internal fun ExamRunner(ctl: ExamController, r: ExamRun, moved: Boolean) {
     val a = r.answers[i]
     val heard = i in r.played
     val audio = q.listening
-    val assessed = q.testsKanji && a == -1
     val answered = !timed && a >= 0
+    val assessed = q.testsKanji && a == -1
     val help = !timed && (i in r.revealed || a != -1)
     val range = c.bounds(r)
+    val first = range.first()
+    val title = if (timed) ExamCentre.sectionTitle(r.level, c.currentSection(r)) else ExamCentre.LABELS[r.mode] ?: ""
     val answeredInSection = range.count { r.answers[it] >= 0 }
-    Meter(answeredInSection.toFloat() / range.size, label = "$answeredInSection of ${range.size} answered in this section")
 
-    // The answer brings its explanation into view.
-    val explained = remember { BringIntoViewRequester() }
-    val before = remember { answered }
-    LaunchedEffect(answered) { if (answered && !before) explained.bringIntoView() }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        QuietButton("Exam centre", { ctl.goHome() })
+        Spacer(Modifier.weight(1f))
+        if (timed) ExamClock { c.remainingSeconds(r, now()) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Text("${r.level} · $title · ${i + 1 - first} / ${range.size}", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
+        Meter(answeredInSection.toFloat() / range.size, label = "$answeredInSection of ${range.size} answered in this section")
+    }
 
     RiCard {
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Text("Question ${i + 1 - range.first()} · ${q.type}", Modifier.weight(1f).startsHere("question", now = moved).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = t.textSecondary)
+                Text("${i + 1} · ${q.type}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = t.textSecondary)
                 val flagged = i in r.flag
                 SecondaryButton(
                     if (flagged) "Flagged" else "Flag", { ctl.act(c::flag) },
@@ -142,15 +132,8 @@ internal fun ExamRunner(ctl: ExamController, r: ExamRun, moved: Boolean) {
                 SecondaryButton("Hear options", { ctl.speak("options", ExamCentre.optionsAloud(q, r.order!![i]).map { it to Lang.JA }) { ctl.act { s -> c.markHelped(s, i) } } })
             }
             if (audio && !timed) SecondaryButton("Hear options", { ctl.speak("options", ExamCentre.optionsAloud(q, r.order!![i]).map { it to Lang.JA }) })
-            // Above a long text stands what to look for in it, and the text folds away to reach the answers.
-            if (!audio && q.passage.length >= LONG_TEXT) {
-                ExamText(ctl, q, q.ask, opens = answered, bold = true)
-                Expandable("Text", initiallyOpen = true) { ExamText(ctl, q, q.passage, opens = answered) }
-            } else {
-                if (!audio || help) ExamText(ctl, q, q.passage, opens = answered)
-                ExamText(ctl, q, q.ask, opens = answered, bold = true)
-            }
-            if (answered) Body("Tap any word here, or an answer, to look it up.", muted = true)
+            if (!audio || help) ExamText(ctl, q, q.passage, answered)
+            ExamText(ctl, q, q.ask, answered, bold = true)
             if (audio && timed) Body("Listen once. You can change your answer until the end of this section.", muted = true)
 
             val open = c.canAnswer(r)
@@ -163,17 +146,21 @@ internal fun ExamRunner(ctl: ExamController, r: ExamRun, moved: Boolean) {
                         a == k -> OptionMark.Wrong
                         else -> OptionMark.None
                     }
-                    OptionButton(j + 1, q.options[k], selected = a == k, mark = mark, enabled = open, lookUp = if (answered) ({ ctl.lookUp(q, q.options[k]) }) else null) { ctl.act { s -> c.answer(s, k) } }
+                    val option = q.options[k]
+                    OptionButton(
+                        j + 1, option, selected = a == k, mark = mark, enabled = open,
+                        lookUp = if (answered) ({ offset -> ctl.lookUp(q, option, offset) }) else null,
+                    ) { ctl.act { s -> c.answer(s, k) } }
                 }
             }
 
             if (answered) Column(
-                Modifier.bringIntoViewRequester(explained).fillMaxWidth().clip(Radius.md).background(t.surface2).padding(Space.lg)
+                Modifier.fillMaxWidth().clip(Radius.md).background(t.surface2).padding(Space.lg)
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 if (a == 0) Heading("Correct", style = MaterialTheme.typography.titleMedium)
-                else Text(answerText("Answer", q.options[0]), style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
+                else ExamAnswer(ctl, q, "Answer", q.options[0], lookUp = true)
                 Body(q.why)
                 SecondaryButton(if (ctl.audio == "explain") "Playing…" else "Hear explanation", { ctl.speak("explain", ExamCentre.explanation(q)) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
             }
@@ -183,9 +170,8 @@ internal fun ExamRunner(ctl: ExamController, r: ExamRun, moved: Boolean) {
     Fold("Question list · ${range.count { r.answers[it] < 0 }} unanswered", id = "questions") {
         Actions {
             range.forEach { j ->
-                val number = j + 1 - range.first()
-                val label = "$number" + (if (j in r.flag) " ⚑" else "") + (if (r.answers[j] >= 0) " ✓" else "")
-                val spoken = "Question $number" + (if (j in r.flag) ", flagged" else "") + (if (r.answers[j] >= 0) ", answered" else ", unanswered")
+                val label = "${j + 1}" + (if (j in r.flag) " ⚑" else "") + (if (r.answers[j] >= 0) " ✓" else "")
+                val spoken = "Question ${j + 1}" + (if (j in r.flag) ", flagged" else "") + (if (r.answers[j] >= 0) ", answered" else ", unanswered")
                 SecondaryButton(
                     label, { ctl.act { s -> c.go(s, j) }; ctl.confirm = false },
                     Modifier.semantics { contentDescription = spoken }, selected = j == i,
@@ -196,18 +182,16 @@ internal fun ExamRunner(ctl: ExamController, r: ExamRun, moved: Boolean) {
     }
 }
 
-/** A text at least this long, about four lines at the usual size, comes after its question and can be folded away. */
-private const val LONG_TEXT = 80
+private fun closing(c: ExamCentre, r: ExamRun) =
+    if (c.bounds(r).last() == r.ids.size - 1) "Finish paper" else "Submit section"
 
-private fun closing(c: ExamCentre, r: ExamRun) = if (c.bounds(r).last() == r.ids.size - 1) "Finish paper" else "Submit section"
-
-/** The way to the question before and after this one. Two equal halves that keep their places; labels wrap rather than overflow. */
+/** Fixed navigation leaves long passages independently scrollable. */
 @Composable
-internal fun ExamSteps(ctl: ExamController, r: ExamRun) {
+internal fun ExamSteps(ctl: ExamController, r: ExamRun, modifier: Modifier = Modifier) {
     val c = ctl.centre
-    val i = r.at
     val range = c.bounds(r)
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+    val i = r.at
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         if (i > range.first()) SecondaryButton("Previous", { ctl.act { s -> c.go(s, i - 1) }; ctl.confirm = false }, Modifier.weight(1f).fillMaxHeight())
         else Spacer(Modifier.weight(1f))
         if (i < range.last()) PrimaryButton("Next question", { ctl.act { s -> c.go(s, i + 1) }; ctl.confirm = false }, Modifier.weight(1f).fillMaxHeight())
@@ -215,46 +199,49 @@ internal fun ExamSteps(ctl: ExamController, r: ExamRun) {
     }
 }
 
-/** Asks before a section or a paper is handed in. */
 @Composable
-internal fun SubmitDialog(ctl: ExamController, r: ExamRun) {
+internal fun ExamSubmitDialog(ctl: ExamController, r: ExamRun) {
     val c = ctl.centre
     val range = c.bounds(r)
+    val close = closing(c, r)
     ConfirmDialog(
-        "${closing(c, r)}?",
+        "$close?",
         "${range.count { r.answers[it] == -1 }} unanswered · ${range.count { it in r.flag }} flagged. Submitted answers are final.",
-        "${closing(c, r)} now", { ctl.act { s -> c.submitSection(s, ctl.today()) } }, { ctl.confirm = false }, destructive = false,
+        "$close now",
+        { ctl.act { s -> c.submitSection(s, ctl.today()) } },
+        { ctl.confirm = false },
+        destructive = false,
     )
 }
 
 private enum class OptionMark { None, Selected, Correct, Wrong }
 
-/** "Answer · …" with the answer in Japanese for TalkBack. */
-internal fun answerText(label: String, answer: String) = buildAnnotatedString { append("$label · "); append(ja(answer)) }
-
 /**
  * An answer choice. TalkBack hears "Option 2, <text>" and the selection; correctness is announced
  * only once an untimed answer has been given. Besides colour, the chosen option's number is filled
- * in, and a tick or a cross marks the right and the wrong answer. Then it opens its words with [lookUp].
+ * in, and a tick or a cross marks the right and the wrong answer.
  */
 @Composable
-private fun OptionButton(number: Int, text: String, selected: Boolean, mark: OptionMark, enabled: Boolean, lookUp: (() -> Unit)?, onClick: () -> Unit) {
+private fun OptionButton(
+    number: Int, text: String, selected: Boolean, mark: OptionMark, enabled: Boolean,
+    lookUp: ((Int) -> Unit)?, onClick: () -> Unit,
+) {
     val t = Ri.c
     val border = when (mark) { OptionMark.Correct -> t.primary; OptionMark.Wrong -> t.danger; OptionMark.Selected -> t.primary; OptionMark.None -> t.borderStrong }
     val tinted = mark == OptionMark.Correct || mark == OptionMark.Selected
     val fill = if (tinted) t.primaryContainer else t.surface2
     val ink = if (tinted) t.onPrimaryContainer else t.textPrimary
     val state = when (mark) { OptionMark.Correct -> "Correct answer"; OptionMark.Wrong -> "Your answer, incorrect"; else -> null }
+    val action = if (lookUp == null) {
+        Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) { if (state != null) stateDescription = state }
+    } else Modifier
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .clip(Radius.md)
             .background(fill)
             .border(if (mark == OptionMark.None) 1.dp else 2.dp, border, Radius.md)
-            .then(
-                if (lookUp != null) Modifier.clickable(role = Role.Button, onClickLabel = LOOK_UP, onClick = lookUp)
-                else Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
-            )
-            .semantics(mergeDescendants = true) { if (state != null) stateDescription = state }
+            .then(action)
             .padding(horizontal = Space.md, vertical = Space.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -270,10 +257,13 @@ private fun OptionButton(number: Int, text: String, selected: Boolean, mark: Opt
             )
         }
         Spacer(Modifier.width(Space.md))
-        Text(
-            ja(text), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-            color = if (enabled || lookUp != null || mark != OptionMark.None) ink else t.textSecondary,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        LookupText(
+            text, japanese = true, modifier = Modifier.weight(1f).semantics {
+                if (lookUp != null && state != null) stateDescription = state
+            },
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+            color = if (enabled || mark != OptionMark.None) ink else t.textSecondary,
+            lookUp = lookUp,
         )
         when (mark) {
             OptionMark.Correct -> Icon(Icons.Filled.CheckCircle, null, Modifier.padding(start = Space.sm).size(24.dp), tint = t.primary)
@@ -284,11 +274,11 @@ private fun OptionButton(number: Int, text: String, selected: Boolean, mark: Opt
 }
 
 /**
- * The section clock, in a strip of its own. It shows m:ss but tells TalkBack only whole minutes, and
- * speaks up by itself just three times: when ten, five and one minute are left.
+ * The section clock. It shows m:ss but tells TalkBack only whole minutes and is not a live region,
+ * so screen readers are never interrupted every second.
  */
 @Composable
-internal fun ExamClock(remaining: () -> Long) {
+private fun ExamClock(remaining: () -> Long) {
     val seconds = remaining()
     val minutesLeft = (seconds + 59) / 60
     val spoken = when {
@@ -296,30 +286,12 @@ internal fun ExamClock(remaining: () -> Long) {
         seconds < 60 -> "Time left: less than a minute"
         else -> "Time left: about $minutesLeft minute" + if (minutesLeft == 1L) "" else "s"
     }
-    // The warning in force, or null before the first. Only passing one speaks, so opening a question late does not.
-    val warning = ExamCentre.WARNINGS.lastOrNull { seconds in 1..it }
-    var passed by remember { mutableStateOf(warning) }
-    var says by remember { mutableStateOf("") }
-    LaunchedEffect(warning) {
-        val news = warning != null && warning != passed
-        passed = warning
-        if (!news) return@LaunchedEffect
-        says = if (warning == 60L) "One minute left" else "${warning!! / 60} minutes left"
-        // Beside a clock that runs on, it would soon be wrong.
-        delay(8_000)
-        says = ""
-    }
-    val last = seconds < 60
-    val ink = if (last) Ri.c.danger else Ri.c.textPrimary
+    val ink = if (seconds < 60) Ri.c.danger else Ri.c.textPrimary
     Row(
-        Modifier.fillMaxWidth().background(Ri.c.surface1).padding(horizontal = Space.gutter, vertical = Space.xs),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        Modifier.clearAndSetSemantics { contentDescription = spoken },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
-        Icon(Icons.Outlined.Timer, null, Modifier.size(24.dp * Ri.iconScale), tint = ink)
-        Text(
-            "${seconds / 60}:${"%02d".format(seconds % 60)}", Modifier.clearAndSetSemantics { contentDescription = spoken },
-            style = MaterialTheme.typography.headlineSmall, color = ink,
-        )
-        Text(says, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Assertive }, style = MaterialTheme.typography.titleMedium, color = ink)
+        Icon(Icons.Outlined.Timer, null, Modifier.size(24.dp), tint = ink)
+        Text("${seconds / 60}:${"%02d".format(seconds % 60)}", style = MaterialTheme.typography.headlineSmall, color = ink)
     }
 }

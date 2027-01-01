@@ -4,6 +4,17 @@ This lists what the Android app does not yet do, what differs from the website o
 what has not been verified. `PARITY.md` has the item-by-item table; rows marked `MISSING` there
 are summarised here.
 
+## Deferred from #38's CI matrix
+
+The Android workflow restores #38's device matrix on the current app. Its largest-text job now
+includes the IME/soft-keyboard check that a focused field stays above the keyboard, in the current
+largest-text suite. Its tablet job runs the current accessibility, product-flow and review
+checks. #38's remaining learning-flow coverage is deferred because it depends on
+behavior not yet on current main: practice-round continuity across tabs and rotation, keeping the
+Listen place, recovering study choices that hide every line, asking before losing typed text,
+lesson buttons opening what they say, saving a whole line to an island, opening exam-question words
+once answered, extra time on a timed paper and two-finger text sizing.
+
 ## Not verified
 
 - **Physical device.** No physical phone was available. Everything was tested on emulators only:
@@ -76,7 +87,7 @@ are summarised here.
 
 - **British English voice on the emulator.** The Android 17 emulator has Google offline voices
   for ja-JP and en-US but no offline en-GB pack. English then uses the installed English voice.
-  The voice screen says so ("No British English voice installed, so … is used"). Japanese is
+  The voice screen shows the locale and quality reported by the engine. Japanese is
   never read with an English voice. That rule is tested.
 - **Playback resumption after the process is killed.** If Android kills the app while paused,
   a headset Play press does not restart it, because Media3's playback-resumption receiver is
@@ -146,16 +157,16 @@ are summarised here.
   only while the exam screen is open. "View results" on the Progress card opens the Exam centre
   rather than that specific result.
 - **Course journey:** outside links (official workbooks, Irodori, Tadoku) show as plain text.
-  Build, Personalise and New island from inside the course are hidden; use More > New personal
-  island. "Practise these lines" in sentence search is hidden. Related words and the due-words
-  daily fallback from the vocabulary module are not shown in the course. Word tokens show kana only.
-- **Island lessons:** the Study, Pattern and Story resume point inside an island is not saved
-  (the player bookmark is). "Prepare this session" for screen-off audio is not offered on Study
-  or Patterns; use the player instead. There are no keyboard shortcuts. Pattern text shows kana
+  Build, Personalise and New island from inside the course are hidden. Use Islands > My islands >
+  New island. "Practise these lines" in sentence search is hidden. Related words and the due-words
+  daily fallback from the vocabulary module are not shown in the course. Word tokens show kana only. Exam
+  questions and the Japanese names of islands are plain text, so their words cannot be tapped.
+- **Island lessons:** the Repeat, Pattern and Story resume point inside an island is not saved
+  (the player bookmark is). "Prepare this session" for screen-off audio is not offered on Repeat
+  or Patterns. Use the player for background audio. Pattern text shows kana
   under the written form rather than per-kanji furigana.
 - **Vocabulary and kanji:** kana-first furigana is used in the meaning drill only. Back in the
-  kanji journey goes up one level at a time. The standalone kanji screen has no "Open island"
-  on example lines, and opening an island from the vocabulary does not jump to the line.
+  kanji journey goes up one level at a time.
 - **Coach:** "Record & transcribe" only transcribes. There is no "Listen to my take", because
   recording and recognition cannot reliably share the microphone. The Lab's word-review
   grading buttons are not ported.

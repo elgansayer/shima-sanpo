@@ -1,16 +1,12 @@
 package com.elgansayer.shimasanpo.ui
 
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.platform.LocalView
-import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Box
@@ -31,17 +27,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.theme.Accent
 import com.elgansayer.shimasanpo.ui.theme.Radius
@@ -49,13 +48,9 @@ import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.tagged
 
-/** Opens the display options, or null on the screens that hold them. */
-val LocalDisplayOptions = staticCompositionLocalOf<(() -> Unit)?> { null }
-
 /**
- * The header of every screen. The button for text and display options is always in the same place, before
- * the screen's own [actions]. A screen opened from another passes [onBack] and places the header
- * above its scrolling content, full width; its title is the only title on the screen. A tab's first
+ * The header of every screen. A screen opened from another passes [onBack] and places the header
+ * above its scrolling content. [maxWidth] keeps Back and actions by the text on wide screens. A tab's first
  * screen leaves [onBack] out and places the header as the first item of its padded content, where it
  * shows a large title. [context] is a short line under the title (a level, a count, a position),
  * never a repeat of it.
@@ -67,12 +62,16 @@ fun ScreenHeader(
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
     context: String? = null,
+    onTitleOverflow: ((Boolean) -> Unit)? = null,
+    maxWidth: Dp = 760.dp,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val t = Ri.c
     val pushed = onBack != null
     Row(
-        modifier.fillMaxWidth().heightIn(min = if (pushed) 56.dp else 64.dp).padding(start = if (pushed) Space.xs else 0.dp, end = if (pushed) Space.xs else 0.dp),
+        modifier.fillMaxWidth().wrapContentWidth().widthIn(max = maxWidth).fillMaxWidth()
+            .heightIn(min = if (pushed) 56.dp else 64.dp)
+            .padding(horizontal = if (pushed) Space.xs else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) RiIconButton(backLabel, Icons.AutoMirrored.Filled.ArrowBack, onBack)
@@ -84,6 +83,7 @@ fun ScreenHeader(
                 Text(
                     tagged(title), Modifier.semantics { heading() }, color = t.textPrimary, style = type.titleLarge,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { layout -> onTitleOverflow?.invoke(layout.isLineEllipsized(0)) },
                     autoSize = TextAutoSize.StepBased(minFontSize = type.titleMedium.fontSize, maxFontSize = type.titleLarge.fontSize),
                 )
                 if (context != null) Text(tagged(context), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -92,7 +92,6 @@ fun ScreenHeader(
                 if (context != null) Text(tagged(context), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
             }
         }
-        LocalDisplayOptions.current?.let { RiIconButton("Text and display options", Icons.Filled.FormatSize, it) }
         actions()
     }
 }
@@ -216,28 +215,7 @@ fun ConfirmDialog(title: String, body: String, confirm: String, onConfirm: () ->
     )
 }
 
-/** What a screen with unsaved text does when something else in the app is about to close it. */
-class LeaveGuard { var ask: ((leave: () -> Unit) -> Unit)? = null }
-val LocalLeaveGuard = staticCompositionLocalOf { LeaveGuard() }
-
-/**
- * Asks before text that was typed on a screen and kept nowhere is lost, by Back or by the tab the screen
- * belongs to. Returns what the screen's own Back button runs.
- */
-@Composable
-fun askBeforeLeaving(typed: Boolean, leave: () -> Unit): () -> Unit {
-    val guard = LocalLeaveGuard.current
-    var going by remember { mutableStateOf<(() -> Unit)?>(null) }
-    DisposableEffect(typed) {
-        guard.ask = if (typed) { go -> going = go } else null
-        onDispose { guard.ask = null }
-    }
-    BackHandler(enabled = typed) { going = leave }
-    going?.let { go -> ConfirmDialog("Leave this screen?", "What you typed here is not saved yet and will be lost.", "Leave", onConfirm = go, onDismiss = { going = null }) }
-    return { if (typed) going = leave else leave() }
-}
-
-/** Keeps the screen from switching itself off while [on]. */
+/** Keeps the screen awake while the current activity needs it. */
 @Composable
 fun KeepScreenOn(on: Boolean) {
     val view = LocalView.current

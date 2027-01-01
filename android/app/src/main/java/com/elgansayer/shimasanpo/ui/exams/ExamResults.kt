@@ -41,7 +41,7 @@ internal fun ExamResults(ctl: ExamController, e: ExamsState, index: Int) {
     val r = e.history[index]
     val t = Ri.c
     val total = c.score(r)
-    val weak = c.weakestSkills(r)
+    val weak = c.weakest(r)
     val errors = r.ids.indices.filter { r.answers[it] != 0 }
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -75,31 +75,19 @@ internal fun ExamResults(ctl: ExamController, e: ExamsState, index: Int) {
 
     KanjiReview(ctl, e, r)
 
-    if (errors.isEmpty()) Body("Try a different form to check how well this carries over to new questions.")
-    else {
-        RiCard {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Heading("Try the missed questions again")
-                if (e.active == null) PrimaryButton("Retry ${errors.size} missed", { ctl.start { s, now, d, rnd -> c.retry(s, index, now, d, rnd) } })
-                else Body("Finish or discard the open paper first.")
+    if (errors.isNotEmpty() && weak != null) RiCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Heading("Focus on ${weak.lowercase()}")
+            Body(errors.map { c.item(r, it) }.filter { it.kind == weak }.map { it.type }.distinct().joinToString(" · "))
+            if (e.active == null) PrimaryButton("Retry ${errors.size} missed", { ctl.start { s, now, d, rnd -> c.retry(s, index, now, d, rnd) } })
+            // exam.js:212 `course.suggest(level, passages + first options of the weak skill's misses, weak)`.
+            val links = remember(r, weak) {
+                val text = errors.map { c.item(r, it) }.filter { it.kind == weak }.joinToString(" ") { it.passage + " " + (it.options.firstOrNull() ?: "") }
+                com.elgansayer.shimasanpo.ui.course.courseSuggestions(ctl.model, r.level, text, weak)
             }
+            links.forEach { (id, name) -> SecondaryButton(name, { ctl.openIsland(id) }) }
         }
-        val missed = errors.map { c.item(r, it) }.filter { it.kind in weak }
-        RiCard {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                val names = weak.map { it.lowercase() }
-                Heading("Focus on " + if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString(", ") + " and " + names.last())
-                if (names.size > 1) Body("These had the same score.")
-                Body(missed.map { it.type }.distinct().joinToString(" · "))
-                // exam.js:212 `course.suggest(level, passages + first options of the weak skill's misses, weak)`.
-                val links = remember(r, weak) {
-                    com.elgansayer.shimasanpo.ui.course.courseSuggestions(ctl.model, r.level, missed.joinToString(" ") { it.passage + " " + (it.options.firstOrNull() ?: "") }, weak.singleOrNull())
-                }
-                if (links.isNotEmpty()) Heading("Lessons that use these", style = MaterialTheme.typography.titleMedium)
-                links.forEach { (id, name) -> SecondaryButton(name, { ctl.openIsland(id) }) }
-            }
-        }
-    }
+    } else Body("Try a different form to check how well this carries over to new questions.")
 
     if (ctl.warning.isNotEmpty()) Warning(ctl.warning)
     Row(Modifier.fillMaxWidth().padding(top = Space.md), verticalAlignment = Alignment.CenterVertically) {
@@ -112,9 +100,9 @@ internal fun ExamResults(ctl: ExamController, e: ExamsState, index: Int) {
         val a = r.answers[i]
         val status = if (a == 0) "Correct" else if (a < 0) "Unanswered" else "Review"
         Fold("${i + 1} · ${q.type} · $status", id = "review-$index-$i") {
-            // No looking things up in an old paper while a timed one is running.
-            ExamText(ctl, q, q.passage, opens = e.active?.timed != true)
-            ExamText(ctl, q, q.ask, opens = e.active?.timed != true, bold = true)
+            val canLookUp = e.active?.timed != true
+            ExamText(ctl, q, q.passage, canLookUp)
+            ExamText(ctl, q, q.ask, canLookUp, bold = true)
             SecondaryButton(
                 if (ctl.audio == "replay-$i") "Playing…" else if (q.listening) "Listen again" else "Read aloud",
                 { ctl.speak("replay-$i", listOf(q.script to Lang.JA)) }, icon = Icons.AutoMirrored.Filled.VolumeUp,
@@ -123,12 +111,12 @@ internal fun ExamResults(ctl: ExamController, e: ExamsState, index: Int) {
             if (a > 0) Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Cancel, null, Modifier.size(24.dp), tint = t.danger)
                 Spacer(Modifier.width(Space.sm))
-                Text(answerText("Your answer", q.options[a]), style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
+                ExamAnswer(ctl, q, "Your answer", q.options[a], canLookUp, style = MaterialTheme.typography.bodyLarge)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.CheckCircle, null, Modifier.size(24.dp), tint = t.primary)
                 Spacer(Modifier.width(Space.sm))
-                Text(answerText("Answer", q.options[0]), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = t.textPrimary)
+                ExamAnswer(ctl, q, "Answer", q.options[0], canLookUp, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
             }
             Body(q.why)
             if (e.active?.timed != true) SecondaryButton(

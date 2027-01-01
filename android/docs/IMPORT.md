@@ -76,11 +76,11 @@ Island packs move islands, not progress. The format is in
 - Each line keeps where it came from (`origin`, plus series and chapter in `context`). Backups
   carry both, and exports write them back, so the line keeps a single Anki note.
 - To export, use **Export my islands** in the menu of the Islands tab and tick the islands you want, or
-  **Export or share island** in an island's own menu for just that one, course islands included. Both offer an
-  island pack, Anki cards, a CSV table for a spreadsheet or the spoken audio as WAV files, and **Save to a file**
-  or **Share**. Only an island pack can be imported again.
-- The colour and category you gave an island travel inside the pack (`extra.renshuu-islands`). Other apps
-  ignore them. A later import does not change the ones you have set here.
+  **Export or share island** in an island's own menu for just that one, course islands included. Both offer
+  an island pack, Anki cards or a spreadsheet (CSV), with **Save to a file** and **Share**. For one island,
+  **Audio** makes a WAV using the current listening settings and skips lines you have set aside.
+- An export keeps running when you leave the island or rotate the phone. The progress message follows you
+  so you can cancel from another screen.
 - Words you save from a line are lines of an island too (**Words island**, or one you name), so they
   travel the same way.
 

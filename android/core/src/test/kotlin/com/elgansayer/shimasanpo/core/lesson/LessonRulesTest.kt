@@ -177,6 +177,31 @@ class LessonRulesTest {
         assertTrue("routine-3" in due)
     }
 
+    @Test fun courseLessonFindsTheChosenLineAfterParkedLinesAreRemoved() {
+        var s = UserState()
+        s = LessonRules.difficulty(s, "routine-1", "easy", day)!!.state
+        s = LessonRules.setStage(s, 3)
+        s = LessonRules.withDeckSetting(s, "levelFilter", "N2")
+        s = LessonRules.withDeckSetting(s, "deckFocus", "review")
+        val jump = LessonRules.courseLesson(s, deck, ids[3], day)
+        assertEquals(1, jump.stage)
+        assertEquals(2, jump.index)
+        assertEquals("learning", LessonRules.deckFocus(jump.state))
+        assertEquals("all", LessonRules.levelFilter(jump.state))
+        assertEquals(ids[3], LessonRules.studyDeck(jump.state, deck, day)[jump.index].id)
+    }
+
+    @Test fun courseCardsOnARetiredIslandWrapBeforeApplyingTheSessionLimit() {
+        val s = UserState()
+        val retired = s.copy(course = JsonObject(s.course + ("retired" to JsonArray(listOf(JsonPrimitive("routine"))))))
+        val jump = LessonRules.courseLesson(retired, deck, ids.last(), day)
+        assertEquals(1, jump.stage)
+        assertEquals("all", LessonRules.deckFocus(jump.state))
+        assertEquals(ids.lastIndex, jump.index)
+        val queue = LessonRules.recallQueue(deck, jump.state, Random(1), ids[jump.index])
+        assertEquals(listOf(ids.last(), ids.first()), queue)
+    }
+
     @Test fun recallQueueIsCutToTheSessionSize() {
         val s = UserState()
         assertEquals(2, LessonRules.recallQueue(deck, s, Random(1)).size)

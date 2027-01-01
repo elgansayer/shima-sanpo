@@ -1,0 +1,11 @@
+{
+  "format":"island-pack","version":2,"language":"es",
+  "app":{"id":"renshuu-islands","name":"Shima Sanpo"},
+  "islands":[{"id":"es-saludos","name":"Saludos","items":[
+    {"id":"es-hola","kind":"sentence","text":"¡Hola, María!","translation":{"fr":"Bonjour, María !"},
+     "spans":[{"text":[1,5],"@fr":[0,7]},{"text":[7,12],"@fr":[9,14]}]},
+    {"id":"es-gracias","kind":"sentence","text":"Muchas gracias.","translation":{"fr":"Merci beaucoup."},
+     "spans":[{"text":[0,6],"@fr":[6,14]},{"text":[7,14],"@fr":[0,5]}]},
+    {"id":"es-manana","kind":"sentence","text":"¡Hasta mañana!","translation":{"fr":"À demain !"}}
+  ]}]
+}

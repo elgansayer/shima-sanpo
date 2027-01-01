@@ -1,0 +1,378 @@
+package com.elgansayer.shimasanpo
+
+import android.content.Context
+import com.elgansayer.shimasanpo.core.progress.ProgressState
+import com.elgansayer.shimasanpo.core.time.Days
+import android.content.Intent
+import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.core.content.edit
+import com.elgansayer.shimasanpo.ui.*
+import com.elgansayer.shimasanpo.ui.theme.Space
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextAlign
+import com.elgansayer.shimasanpo.core.interop.*
+import com.elgansayer.shimasanpo.core.analysis.AnalysisSpan
+import com.elgansayer.shimasanpo.core.words.WordToSave
+import com.elgansayer.shimasanpo.core.walk.Lang
+import com.elgansayer.shimasanpo.explain.JapaneseAnalysisRuntime
+import com.elgansayer.shimasanpo.explain.SentenceExplanationCache
+import com.elgansayer.shimasanpo.ui.AppModel
+import com.elgansayer.shimasanpo.ui.theme.Ri
+import com.elgansayer.shimasanpo.core.display.KanaReading
+import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.words.WordSheet
+import kotlinx.coroutines.*
+
+@Composable
+private fun Action(label: String, run: () -> Unit) = SecondaryButton(label, run)
+
+@Composable
+internal fun Reader(
+    island: StudyIsland, meaning: String, strings: Context, activities: Set<String>,
+    startListeningOffered: Boolean = false, onStartListening: () -> Unit = {},
+    model: AppModel? = null, onFindWord: (String, List<String>) -> Unit = { _, _ -> }, onAddExample: (String, String) -> Unit = { _, _ -> },
+) {
+    val context = LocalContext.current
+    fun label(id: Int) = strings.getString(id)
+    val prefs = remember { context.getSharedPreferences("study", Context.MODE_PRIVATE) }
+    val translation = "@" + meaning.lowercase()
+    val locale = strings.resources.configuration.locales[0]
+    val meaningName = remember(locale, meaning) { languageName(meaning, locale) }
+    val speaking by StudySpeech.state.collectAsState()
+    var index by remember { mutableIntStateOf(prefs.getInt(island.key, 0).coerceIn(island.items.indices)) }
+    val library = remember { Library(context) }
+    val schedule = remember(island, meaning) { StudyReviews(island, meaning) }
+    var progress by remember(schedule) { mutableStateOf<ProgressState?>(null) }
+    LaunchedEffect(schedule) {
+        progress = withContext(Dispatchers.IO) { schedule.load(library.reviews()) }
+    }
+    fun today() = Days.of(System.currentTimeMillis())
+    var review by rememberSaveable { mutableStateOf(false) }
+    var answer by rememberSaveable(index, review) { mutableStateOf(false) }
+    val display = Ri.display
+    val language = island.items.first().forms.getValue("text").language
+    val primaryKey = "main/$language"
+    var mainSize by remember { mutableIntStateOf(prefs.getInt("mainSize", display.japaneseSp.takeIf { it > 0 } ?: 30)) }
+    var aidSize by remember { mutableIntStateOf(prefs.getInt("aidSize", 21)) }
+    var options by rememberSaveable { mutableStateOf(false) }
+    var inspect by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var detailsOpen by remember { mutableStateOf(false) }
+    var resumeCue by remember { mutableStateOf<String?>(null) }
+    val explanationCache = remember(context) { SentenceExplanationCache(java.io.File(context.noBackupFilesDir, "analysis/explanations.json")) }
+    var primary by remember { mutableStateOf(prefs.getString(primaryKey, prefs.getString("main", "text"))!!) }
+    var speed by remember { mutableFloatStateOf(StudySpeech.speed) }
+    val flags = remember { mutableStateMapOf<String, Boolean>() }
+    fun enabled(key: String) = flags[key] ?: prefs.getBoolean(key, when (key) {
+        "ruby" -> display.kanaReading == KanaReading.ABOVE
+        "spacing", "markers" -> false
+        "linereading" -> display.kanaReading != KanaReading.OFF
+        "wordlatin" -> display.wordRomaji
+        "linemeaning" -> display.englishShown
+        else -> true
+    })
+    val line = island.items[index]
+    val main = primary.takeIf { it in line.forms } ?: "text"
+    LaunchedEffect(speaking.cue) { speaking.cue?.let { if (it.line in island.items.indices) index = it.line } }
+    LaunchedEffect(index) { prefs.edit { putInt(island.key, index) } }
+    fun walk(start: Int) {
+        PlaybackHandoff.toStudySpeech(
+            pauseLesson = {
+                val connection = model?.player
+                if (connection?.view?.value?.playWhenReady == true) connection.pause()
+            },
+            stopLessonSpeech = { StudySpeech.current?.finish() },
+            start = {
+                StudySpeech.pending = (start..island.items.lastIndex).flatMap { i ->
+                    listOf("text", translation).mapNotNull { key -> island.items[i].forms[key]?.let { Cue(i, key, it) } }
+                }
+                context.startForegroundService(Intent(context, StudySpeech::class.java))
+            },
+        )
+    }
+    fun move(delta: Int) {
+        val playing = speaking.cue != null && !speaking.paused
+        StudySpeech.current?.finish()
+        index = (index + delta + island.items.size) % island.items.size
+        answer = false
+        if (playing) walk(index)
+    }
+    fun grade(correct: Boolean) {
+        val next = schedule.grade(progress ?: return, index, correct, today())
+        library.grade(schedule.key(index), next.record(schedule.ids[index]))
+        progress = next
+        move(schedule.next(next, today(), index) - index)
+    }
+    @Composable fun toggle(key: String, title: String) {
+        val checked = enabled(key)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox) {
+                flags[key] = it
+                prefs.edit { putBoolean(key, it) }
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked, null, Modifier.padding(Space.md))
+            Text(title)
+        }
+    }
+    @Composable fun forms(area: String, token: Map<String, IntRange>? = null, reveal: Boolean = false) {
+        val first = if (token == null || main in token) main else token.keys.firstOrNull { !it.startsWith("@") } ?: "text"
+        val ruby = area == "line" && first == "text" && enabled("ruby") && enabled("linereading") && line.canShowRuby()
+        for (key in (listOf(first) + line.forms.keys).distinct()) {
+            if (ruby && key == "kana") continue
+            val form = line.forms.getValue(key)
+            if (key.startsWith("@") && key != translation || token != null && key !in token) continue
+            val aid = when {
+                key == translation -> "meaning"
+                form.latin -> "latin"
+                else -> "reading"
+            }
+            if (key != first && !enabled(area + aid) && !(reveal && key == translation)) continue
+            val text = token?.get(key)?.let { form.text.substring(it) } ?: form.text
+            if (area == "line") {
+                val cue = speaking.cue
+                val active = if (enabled("highlight") && cue?.line == index && cue.speech == line.forms[cue.form])
+                    line.highlight(cue.form, speaking.offset, key) else null
+                val size = when {
+                    key == first -> mainSize.sp
+                    key == translation -> (aidSize * display.englishScale / 100f).sp
+                    form.latin -> (aidSize * display.romajiScale / 100f).sp
+                    else -> (aidSize * display.readingScale / 100f).sp
+                }
+                LineText(line, key, active, size, enabled("spacing"), enabled("markers"), ruby && key == first) {
+                    StudySpeech.current?.pause()
+                    inspect = key to it
+                }
+            } else {
+                val size = if (key == first) mainSize.sp else aidSize.sp
+                Text(
+                    text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                    color = if (key == first) Ri.c.textPrimary else Ri.c.textSecondary,
+                    style = LocalTextStyle.current.copy(
+                        fontSize = size, lineHeight = size * Ri.display.lineGap.factor,
+                        localeList = LocaleList(form.language),
+                    ),
+                )
+            }
+        }
+        if (translation !in (token?.keys ?: line.forms.keys)) {
+            val gloss = line.gloss(token, translation)
+            if (gloss == null) Text(label(R.string.lib_missing) + " · " + meaningName)
+            else if (enabled(area+"meaning") || reveal) Text(gloss)
+        }
+    }
+    val total = island.items.size
+    val window = LocalWindowInfo.current.containerSize
+    val showBay = !review && with(LocalDensity.current) { window.height.toDp() >= 680.dp } &&
+        window.height > window.width && Ri.fontScale <= 1.3f
+    val progressInIsland = if (showBay) index.toFloat() / (total - 1).coerceAtLeast(1) else null
+    val hidden = review && !answer
+    if (startListeningOffered && "walk" in activities) PrimaryButton("Start listening", {
+        walk(index)
+        onStartListening()
+    }, Modifier.fillMaxWidth())
+    IslandPostcard(progressInIsland, arrive = false) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = 136.dp).padding(Space.card),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.md, Alignment.CenterVertically),
+        ) {
+            if (hidden) {
+                ReadingOtter(Modifier.size(72.dp))
+                Text(line.forms[translation]?.text ?: line.forms.getValue("text").text, fontSize = 26.sp)
+                if (total == 1) PrimaryButton(label(R.string.lib_show), { answer = true }, Modifier.fillMaxWidth())
+            } else {
+                forms("line")
+                if (review) FlowRow(
+                    Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                    verticalArrangement = Arrangement.spacedBy(Space.sm),
+                ) {
+                    SecondaryButton(label(R.string.lib_again), { grade(false) }, Modifier.weight(1f), enabled = progress != null)
+                    PrimaryButton(label(R.string.lib_known), { grade(true) }, Modifier.weight(1f), enabled = progress != null)
+                }
+            }
+        }
+    }
+    val playing = speaking.cue != null && !speaking.paused
+    val audio = if (hidden || "walk" !in activities) null else label(when {
+        speaking.cue == null -> R.string.lib_listen
+        speaking.paused -> R.string.lib_resume
+        else -> R.string.lib_pause
+    })
+    if (total > 1 || audio != null) RiCard {
+        StudyTransport(index, total, audio, playing, ::move, reveal = if (hidden) { { answer = true } } else null, review = review) {
+            when {
+                speaking.cue == null -> walk(index)
+                speaking.paused -> StudySpeech.current?.play()
+                else -> StudySpeech.current?.pause()
+            }
+        }
+        if (speaking.duration > 0) SliderRow(
+            label(R.string.lib_listen), speaking.position / 100, 0..(speaking.duration / 100).coerceAtLeast(1), 1,
+            { "${it / 10.0} s" }, live = false, buttonStep = 10,
+        ) { StudySpeech.current?.seek(it * 100) }
+        if (audio != null) StudySpeed(speed, locale) {
+            speed = it
+            StudySpeech.speed = it
+            StudySpeech.current?.rate(it)
+        }
+    }
+    speaking.missing?.let { Text(label(R.string.lib_voice) + " · " + languageName(it, locale)) }
+    FlowRow(
+        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        if ("review" in activities && progress != null) TonalButton(
+            label(if (review) R.string.lib_close else R.string.lib_review), {
+                StudySpeech.current?.finish()
+                if (!review) index = schedule.next(requireNotNull(progress), today(), -1)
+                review = !review
+            }, Modifier.weight(1f),
+        )
+        SecondaryButton("Explore sentence", {
+            val activeCue = StudySpeech.state.value.cue
+            resumeCue = activeCue?.takeIf { it.line == index && !StudySpeech.state.value.paused }?.let { "${it.line}|${it.form}|${it.speech.text}" }
+            if (resumeCue != null) StudySpeech.current?.pause()
+            detailsOpen = true
+        }, Modifier.weight(1f))
+        SecondaryButton(label(R.string.lib_display), { options = !options }, Modifier.weight(1f), selected = options)
+    }
+    if (detailsOpen) ReaderSentenceDetails(
+        model, line, language, meaning, explanationCache, translationVisible = Ri.display.englishShown && !hidden && enabled("linemeaning"),
+        onAddExample = onAddExample, onFindWord = onFindWord,
+    ) {
+        detailsOpen = false
+        val saved = resumeCue
+        val current = StudySpeech.state.value
+        val cue = current.cue?.let { "${it.line}|${it.form}|${it.speech.text}" }
+        if (saved != null && current.paused && cue == saved) StudySpeech.current?.play()
+        resumeCue = null
+    }
+    if (options) {
+        val tracks = listOfNotNull(line.forms["text"], line.forms[translation]).filter { it.audio != null }.map { it.language }.toSet()
+        StudyVoices(strings, setOf(line.forms.getValue("text").language, meaning).filter { it.isNotBlank() }.toSet(), tracks)
+        line.forms.filterKeys { !it.startsWith("@") }.forEach { (key, form) ->
+            Action((if (key == main) "✓ " else "") + if (key == "text") label(R.string.lib_original) else form.name) {
+                primary = key
+                prefs.edit { putString(primaryKey, key) }
+            }
+        }
+        SliderRow(label(R.string.lib_original), mainSize, 16..48, 1, { "$it sp" }) {
+            mainSize = it
+            prefs.edit { putInt("mainSize", it) }
+        }
+        SliderRow(label(R.string.lib_reading), aidSize, 14..40, 1, { "$it sp" }) {
+            aidSize = it
+            prefs.edit { putInt("aidSize", it) }
+        }
+        toggle("highlight", label(R.string.lib_highlight))
+        if (line.spans.size > 1) {
+            toggle("spacing", label(R.string.lib_spacing))
+            toggle("markers", label(R.string.lib_markers))
+        }
+        if (main == "text" && line.canShowRuby()) toggle("ruby", label(R.string.lib_ruby))
+        for (area in listOf("line", "word", "sentence")) {
+            Text(label(when(area) { "word" -> R.string.lib_word; "line" -> R.string.lib_line; else -> R.string.lib_sentence }))
+            if (line.forms.any { (k,v) -> k != main && !k.startsWith("@") && !v.latin }) toggle(area+"reading", label(R.string.lib_reading))
+            if (line.forms.any { (k,v) -> k != main && v.latin }) toggle(area+"latin", label(R.string.lib_latin))
+            if (translation in line.forms) toggle(area+"meaning", label(R.string.lib_mean) + " · " + meaningName)
+        }
+    }
+    inspect?.let { (key, at) ->
+        val words = remember(line, key, translation) {
+            line.spans.filter { span ->
+                key in span && "text" in span &&
+                    (translation in span || line.gloss(span, translation) != null || translation !in line.forms)
+            }.sortedBy { it.getValue(key).first }
+        }
+        val selected = words.indexOfFirst { at in it.getValue(key) }
+        val token = words.getOrNull(selected)
+        val area = if (token == null) "sentence" else "word"
+        val tapped = line.forms.getValue(key)
+        val sample = token?.get(key)?.let { tapped.word(it) } ?: tapped
+        WordSheet({ inspect = null }) {
+            var reveal by remember(key, at) { mutableStateOf(false) }
+            forms(area, token, reveal)
+            if (token == null && words.isEmpty() && at >= 0) Text(label(R.string.lib_sentence))
+            if (!enabled(area + "meaning") && !reveal && translation in line.forms) {
+                SecondaryButton(label(R.string.lib_show), { reveal = true }, Modifier.fillMaxWidth())
+            }
+            if (words.isNotEmpty()) {
+                // Keep the selector above the fixed actions, so a long translation grows upwards.
+                SliderRow(
+                    label(R.string.lib_word), selected + 1, 0..words.size, 1,
+                    { if (it == 0) label(R.string.lib_sentence) else "$it / ${words.size}" },
+                ) { position ->
+                    inspect = key to (words.getOrNull(position - 1)?.getValue(key)?.first ?: -1)
+                }
+            }
+            fun playSample() {
+                val service = StudySpeech.current
+                if (service == null) {
+                    StudySpeech.pending = listOf(Cue(index, key, sample))
+                    context.startForegroundService(Intent(context, StudySpeech::class.java))
+                } else service.play(sample)
+            }
+            FlowRow(
+                Modifier.fillMaxWidth().padding(top = Space.sm),
+                maxItemsInEachRow = if (Ri.fontScale > 1.3f) 1 else 2,
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+            ) {
+                QuietButton(label(R.string.lib_close), { inspect = null }, Modifier.weight(1f))
+                PrimaryButton(
+                    label(R.string.lib_listen) + " · " + languageName(sample.language, locale), ::playSample,
+                    Modifier.weight(2f), Icons.AutoMirrored.Filled.VolumeUp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderSentenceDetails(
+    model: AppModel?, line: StudyLine, studyLanguage: String, meaningLanguage: String,
+    cache: SentenceExplanationCache, translationVisible: Boolean,
+    onAddExample: (String, String) -> Unit, onFindWord: (String, List<String>) -> Unit, onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val source = line.forms["text"]?.text.orEmpty()
+    val spans by produceState(emptyList<AnalysisSpan>(), source, studyLanguage, meaningLanguage) {
+        value = emptyList()
+        if (source.isNotBlank()) try {
+            value = JapaneseAnalysisRuntime.analyze(context, source, studyLanguage, meaningLanguage)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            android.util.Log.e("ReaderSentenceDetails", "Local sentence analysis failed", failure)
+        }
+    }
+    val notes by produceState(emptyList<com.elgansayer.shimasanpo.explain.JapaneseTeachingNote>(), studyLanguage) {
+        value = if (studyLanguage.equals("ja", true)) runCatching { JapaneseAnalysisRuntime.teachingNotes(context) }.getOrDefault(emptyList()) else emptyList()
+    }
+    SentenceDetailsDialog(
+        model = model, sentence = source, studyLanguage = studyLanguage, meaningLanguage = meaningLanguage,
+        suppliedMeaning = line.forms["@${meaningLanguage.lowercase()}"]?.text,
+        spans = spans, notes = notes, cache = cache, translationVisible = translationVisible,
+        onMeaningEdited = {}, onAddExample = onAddExample,
+        onFindOccurrences = { span -> onFindWord(studyLanguage, listOf(span.base, span.text).distinct()) }, onDismiss = onDismiss,
+        editableMeaning = false,
+        onAddWordExample = { _, example, exampleMeaning ->
+            onAddExample(example, exampleMeaning.takeIf { meaningLanguage.equals("en", true) }.orEmpty())
+        },
+    )
+}

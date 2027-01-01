@@ -155,8 +155,8 @@ object WebNormaliser {
                 put("color", o["color"].string()?.takeIf { COLOR.matches(it) } ?: "#9dbb8d")
                 put("track", "personal")
                 put("level", o["level"].string()?.takeIf { it in LEVELS } ?: "Mixed")
-                // Android only, so left out when there is none: the website's own backups stay as they are.
-                IslandPack.cleanCategory(o["category"])?.let { put("category", it) }
+                IslandPack.cleanOrigin(o["packSource"])?.let { put("packSource", it) }
+                o["category"].string()?.let(IslandPack::cleanCategory)?.let { put("category", it) }
             }
         }
         // 2. Custom sentences

@@ -1,9 +1,17 @@
 # UX and accessibility score
 
-Two lists of 20 points, 5 marks each: how the app looks, works and adapts, and how well it works for
-blind and low-vision people. A point earns 5 when all of it is true, 1 to 4 when part of it is, and 0 when
-it is missing or nobody has tried it. "Before" is commit `da021ef` (26 December 2026). The marks were
-given by the app's own developer tools and reviewers, not by an outside judge.
+> This is a historical record for 1.0.1. The [walk redesign](DESIGN-REVIEW.md) adds brief motion
+> for the boat and completed goals. Check the [current motion rules](DESIGN-SYSTEM.md#illustration-and-motion)
+> with Android’s Remove animations option. The scores below have not been reassessed for this version.
+
+Two checklists of 20 points, 5 marks each: how the app looks, works and adapts, and how well it works
+for blind and low-vision people. A point earns 5 when all of it is true, 2 or 3 when part of it is, and
+0 when it is missing. "Before" is commit `da021ef` (26 December 2026); "Now" is version 1.0.1.
+
+**What the score is not.** It says that every item on these lists is in the app and passed the check named
+beside it, on emulators. It is not a verdict from the people it is for: no blind or low-vision person
+has tested the app, and nobody has listened to TalkBack from start to end. Do that before calling the
+app fully accessible (`DEVICE-CHECKLIST.md` has the steps).
 
 | | Before | Now |
 |---|---|---|
@@ -82,4 +90,8 @@ Play is the way to reach them.
 | `WordsAndIslandsTest` | Word window, saving, import and export, with the names TalkBack gets |
 | `DisplaySettingsTest`, `LineWordsTest`, `IslandPackTest`, `WordIslandsTest`, `ExamWordsTest` | The rules behind the options, words and islands |
 
-Points without a test were checked by reading the code and by looking at screenshots.
+- Testing by blind and low-vision learners, with TalkBack and with Android's magnifier.
+- Words in exam questions and in the Japanese names of islands cannot be tapped.
+- Tab alone traverses the island list first. Ctrl+Tab and Ctrl+Shift+Tab switch main tabs
+  directly. Ctrl+F opens search from Islands.
+- Words are cut by a dictionary, not by a person (see `KNOWN-GAPS.md`).

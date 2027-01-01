@@ -106,6 +106,8 @@ class VocabularyTest {
         dict = WordBank.togglePark(dict, parked.id)
         val bank = WordBank.from(dict)
         assertEquals(listOf(rain), vocab.matches(bank, "", "N5", WordFilter.DUE, today))
+        assertEquals(listOf(Skill.MEANING), vocab.skillsFor(listOf(rain), bank, dueOn = today))
+        assertTrue(vocab.skillsFor(listOf(eat), bank, dueOn = today).isEmpty())
         assertEquals(listOf(rain, eat).sortedBy { vocab.entries.indexOf(it) }, vocab.matches(bank, "", "N5", WordFilter.DUE, "2026-12-21"))
         assertEquals(listOf(parked), vocab.matches(bank, "", "N5", WordFilter.KNOWN, today))
         assertFalse(vocab.matches(bank, "", "N5", WordFilter.ACTIVE, today).contains(parked))
@@ -113,6 +115,57 @@ class VocabularyTest {
         assertEquals(998, vocab.matches(bank, "", "N5", WordFilter.NEW, today).size)
         assertEquals(1, vocab.dueCount(bank, "N5", today))
         assertEquals(VocabSummary(5602, 1, mapOf(Skill.MEANING to 0, Skill.READING to 0, Skill.LISTENING to 0)), vocab.summary(bank))
+    }
+
+    @Test
+    fun exactSearchComesFirstWithoutJoiningFields() {
+        val train = VocabWord("N5", "電車", "でんしゃ", "train")
+        val rain = VocabWord("N5", "雨", "あめ", "rain")
+        val sample = Vocabulary(listOf(train, rain), emptyList())
+        assertEquals(listOf(rain, train), sample.matches(empty, "ＲＡＩＮ", "N5", WordFilter.ALL, today))
+        assertEquals(emptyList<VocabWord>(), sample.matches(empty, "車で", "all", WordFilter.ALL, today))
+    }
+
+    @Test
+    fun `daily quiz puts missed due skills first and keeps the skill when retrying`() {
+        val rain = word("雨")
+        val me = word("私")
+        val parked = word("あなた")
+        var rows = WordBank.answer(JsonObject(emptyMap()), rain.id, Skill.READING, false, today)
+        rows = WordBank.answer(rows, rain.id, Skill.READING, false, today)
+        rows = WordBank.answer(rows, me.id, Skill.MEANING, false, today)
+        rows = WordBank.togglePark(rows, parked.id)
+        val bank = WordBank.from(rows)
+        val random = Random(17)
+        val drill = vocab.startDailyQuiz("N5", bank, today, random)!!
+
+        assertEquals(Vocabulary.DAILY_QUESTIONS, drill.words.distinct().size)
+        assertTrue(drill.words.all { it.level == "N5" && it != parked })
+        assertEquals(listOf(rain, me), drill.words.take(2))
+        assertEquals(rain.k, drill.answer)
+        val missed = vocab.answer(drill, drill.options.indexOfFirst { it != drill.answer }, bank, today)!!
+        assertEquals(listOf(rain), missed.misses)
+        val next = vocab.next(missed, random)
+        assertEquals(me.meaning, next.answer)
+        val retry = vocab.retry(next, bank, today, random)!!
+        assertEquals(listOf(rain), retry.words)
+        assertEquals(Skill.READING, retry.skillFor(rain))
+        assertEquals(rain.k, retry.answer)
+    }
+
+    @Test
+    fun `daily quiz skips future skills and words outside the selected level`() {
+        val rain = word("雨")
+        val sample = Vocabulary(listOf(rain), emptyList())
+        var rows = WordBank.answer(JsonObject(emptyMap()), rain.id, Skill.READING, true, today)
+        val random = Random(17)
+
+        val drill = sample.startDailyQuiz("N5", WordBank.from(rows), today, random)!!
+        assertEquals(Skill.MEANING, drill.skillFor(rain))
+        assertEquals(rain.meaning, drill.answer)
+        rows = WordBank.answer(rows, rain.id, Skill.MEANING, true, today)
+        assertNull(sample.startDailyQuiz("N5", WordBank.from(rows), today, random))
+        assertNull(sample.startDailyQuiz("N4", empty, today, random))
     }
 
     @Test

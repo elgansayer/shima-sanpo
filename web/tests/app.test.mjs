@@ -97,6 +97,7 @@ function runtime({ initial, storage = new Map(), now, failWrites = false, deferr
   if (now) clock.now = now;
   const media = { streams: [], recorders: [], recognizers: [], permission: null };
   const urls = new Map(), downloads = [], engines = [], players = [];
+  const aiCalls=[];
   let nextURL = 1;
   class TestDate extends Date { constructor(...args) { super(...(args.length ? args : [clock.now])); } static now() { return clock.now; } }
   class TestURL extends URL {
@@ -141,9 +142,16 @@ function runtime({ initial, storage = new Map(), now, failWrites = false, deferr
     abort() { this.stop(); }
   }
   const navigator = { onLine: true, mediaDevices: { getUserMedia: () => new Promise(resolve => { media.permission = resolve; }) } };
+  const RI_AI={setGeminiKeyForSession(){},hasGeminiKeyForSession(){return true},explainSentence:async(...args)=>{aiCalls.push(args);const sentence=args[0],first=sentence.slice(0,Math.min(2,sentence.length));return {naturalMeaning:'A fixture meaning.',structure:'The sentence has a subject and predicate.',grammar:[{text:first,explanation:'A fixture grammar note.',sourceStart:0,sourceEnd:first.length}],register:'',ambiguity:'',meaningLanguage:'en'}}};
+  const fixturePhrase={id:'ja-grammar-tara',title:'Time or condition',explanation:'A context-dependent condition.',formation:'past + ら',contrast:'Compare 〜てから.',examples:[{ja:'帰ったら電話してね。',en:'Call me when you get home.'}]};
+  const RISentenceAnalysis={keyFor:(sentence,study,meaning)=>JSON.stringify([sentence,study,meaning,'local-analysis-v1']),analyze:async sentence=>({sentence,studyLanguage:'ja',meaningLanguage:'en',dictionaryAvailable:true,
+    tokens:[{text:sentence.slice(0,2),start:0,end:Math.min(2,sentence.length),word:true,base:'辞書形',reading:'よみ',meaning:'fixture meaning',entry:{headword:'辞書形',readings:['よみ'],pos:['v1'],senses:[['dictionary sense']],source:'JMdict',sourceUrl:'https://example.test/dictionary'}}],
+    phrases:[{text:sentence.slice(0,2),start:0,end:Math.min(2,sentence.length),entry:fixturePhrase}],teaching:[fixturePhrase]})};
+  const webStores=new Map(),webCache=new Map(),addedExamples=[];
+  const RIWebSentenceTools={cachedExplanation:async(text,study,meaning,supplied)=>webCache.get(JSON.stringify([text,study,meaning,supplied]))||null,storeExplanation:async(text,study,meaning,supplied,result)=>webCache.set(JSON.stringify([text,study,meaning,supplied]),result),storage:async(store,operation,value,key)=>{const id=key||value?.key||'fixture';if(operation==='get')return webStores.get(store+':'+id);if(operation==='put'){webStores.set(store+':'+id,value);return;}if(operation==='delete'){webStores.delete(store+':'+id);return;}if(operation==='entries')return [...webStores.entries()].filter(([name])=>name.startsWith(store+':')).map(([name,row])=>[name.slice(store.length+1),row]);},addExample:async(...args)=>addedExamples.push(args)};
   const context = vm.createContext({
-    document, navigator, console, structuredClone, Blob, DOMException, AbortController, Uint8Array, ArrayBuffer,
-    Date: TestDate, URL: TestURL, Math, RIEngine: Engine, RIBackgroundPlayer: Background, MediaRecorder: Recorder,
+    RIWebSentenceTools, document, navigator, console, structuredClone, Blob, DOMException, AbortController, Uint8Array, ArrayBuffer,
+    Date: TestDate, URL: TestURL, Math, RIEngine: Engine, RIBackgroundPlayer: Background, MediaRecorder: Recorder, RI_AI, RISentenceAnalysis, confirm:()=>true, prompt:()=> 'Useful examples',
     SpeechRecognition: Recognition, Audio: class { play() { return Promise.resolve(); } pause() {} },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => { if (failWrites) throw new Error('Quota exceeded'); storage.set(key, String(value)); } },
     setTimeout: clock.setTimeout.bind(clock), clearTimeout: clock.clear.bind(clock),
@@ -183,7 +191,7 @@ function runtime({ initial, storage = new Map(), now, failWrites = false, deferr
     const answer = p.mode === 'blank' ? s.tokens[s.blankIndex].kana : s.english;
     await action('answer', { index: String(p.options.indexOf(answer)) });
   };
-  return { context, document, windowEvents, navigator, clock, storage, media, urls, engines, players, action, setting, importBackup, correctAnswer, snapshot, get html() { return document.querySelector('#app').innerHTML; }, data: context.RI_DATA, hooks: context.__test };
+  return { context, document, windowEvents, navigator, clock, storage, media, urls, engines, players, aiCalls, webStores, webCache, addedExamples, action, setting, importBackup, correctAnswer, snapshot, get html() { return document.querySelector('#app').innerHTML; }, data: context.RI_DATA, hooks: context.__test };
 }
 
 function legacyFixture() {
@@ -208,6 +216,46 @@ test('existing progress, content, preferences and legacy known marks survive sta
   const reloaded = runtime({ storage: r.storage }).snapshot();
   assert.deepEqual(reloaded.customSentences, s.customSentences); assert.deepEqual(reloaded.activity, s.activity);
   assert.equal(reloaded.progress.records['routine-1'].legacyKnown, true);
+});
+
+test('course reader opens dictionary and grammar details, plays sourced examples, and explains only the selected line',async()=>{
+  const r=runtime({initial:legacyFixture()}),line=r.data.sentences.find(s=>s.id==='routine-1');
+  await r.action('analysis-toggle',{id:line.id});await flush();
+  assert.match(r.html,/Dictionary: JMdict/);
+  assert.match(r.html,/aria-label="Grammar phrase/);
+  await r.action('analysis-word',{id:line.id,index:'0'});
+  assert.match(r.html,/Dictionary form: 辞書形/);
+  assert.match(r.html,/Meaning in this sentence: fixture meaning/);
+  await r.action('analysis-phrase',{id:line.id,index:'0'});
+  assert.match(r.html,/Usage comparison: Compare/);
+  await r.action('analysis-example',{id:line.id,index:'0'});
+  assert.equal(r.engines[0].calls.at(-1).text,'帰ったら電話してね。');
+  await r.action('analysis-example-add',{id:line.id,index:'0'});
+  assert.deepEqual(r.addedExamples[0].slice(0,5),['帰ったら電話してね。','Call me when you get home.','ja','en','Useful examples']);
+  await r.action('analysis-word',{id:line.id,index:'0'});
+  await r.action('analysis-star',{id:line.id,index:'0'});
+  assert.ok([...r.webStores.entries()].some(([key,value])=>key.startsWith('starred:')&&value.sourceSentence===line.ttsText));
+  await r.action('analysis-find',{id:line.id});
+  assert.match(r.html,/Play occurrence/);
+  await r.action('explain-sentence',{id:line.id});
+  assert.equal(r.aiCalls.length,1);
+  assert.deepEqual(r.aiCalls[0].slice(0,4),[line.ttsText,'ja','en',line.english]);
+  await r.action('explain-sentence',{id:line.id});
+  assert.equal(r.aiCalls.length,1,'a still-current cached explanation does not call the provider again');
+  assert.match(r.html,/AI explanation/);
+  assert.match(r.html,/A fixture meaning/);
+  r.hooks.getUI().stage=2;r.hooks.getUI().peek=false;
+  await r.action('analysis-phrase',{id:line.id,index:'0'});
+  assert.doesNotMatch(r.html,/Call me when you get home\./,'hidden translation is omitted from grammar examples');
+  await r.action('analysis-example-add',{id:line.id,index:'0'});
+  assert.equal(r.addedExamples.at(-1)[1],'','hidden translation is not copied with a grammar example');
+  await r.action('analysis-word',{id:line.id,index:'0'});
+  assert.doesNotMatch(r.html,/Meaning in this sentence: fixture meaning/);
+  await r.action('analysis-star',{id:line.id,index:'0'});
+  await r.action('analysis-star',{id:line.id,index:'0'});
+  assert.ok([...r.webStores.entries()].some(([key,value])=>key.startsWith('starred:')&&value.meaning===''&&value.sourceSentence===line.ttsText));
+  await r.action('explain-sentence',{id:line.id});
+  assert.equal(r.aiCalls.at(-1)[3],'','hidden translation is not sent to sentence explanation');
 });
 
 test('marking known and clearing it persist honestly without inflating daily practice', async () => {
@@ -1393,6 +1441,9 @@ test('a KanaPanel island pack becomes personal islands that keep their origin, a
   assert.deepEqual(r.snapshot().customSentences, s.customSentences);
   assert.match(r.document.querySelector('#toast').textContent, /2 updated, 3 sentences/);
   const reloaded = runtime({ storage: r.storage }).snapshot();
+  assert.deepEqual(reloaded.customIslands.map(i => i.packSource), [
+    { app: 'kanapanel', id: 'hoshi-no-machi' }, { app: 'kanapanel', id: 'kaze-to-ki' }
+  ]);
   assert.deepEqual(reloaded.customSentences.map(x => x.context?.work), ['ほしの まち', 'ほしの まち', undefined]);
   // Exported again from here, each line names the note KanaPanel itself writes for it in Anki.
   await r.action('export-my-islands');
@@ -1415,10 +1466,64 @@ test('a personal island goes out as an island pack and comes back unchanged in a
   await r.action('export-pack');
   const file = await exported(r);
   assert.match(file.name, /^Renshuu-Islands-custom-.*\.island-pack\.json$/);
+  assert.equal(JSON.parse(file.text).islands[0].extra['renshuu-islands'].color, before.customIslands[0].color);
   const other = runtime();
   await importPackText(other, file.text);
-  assert.deepEqual(other.snapshot().customIslands.map(i => [i.id, i.name, i.level]), before.customIslands.map(i => [i.id, i.name, i.level]));
+  assert.deepEqual(other.snapshot().customIslands.map(i => [i.id, i.name, i.level, i.color]), before.customIslands.map(i => [i.id, i.name, i.level, i.color]));
   assert.deepEqual(other.snapshot().customSentences, before.customSentences);
+});
+
+test('long island IDs with the same prefix stay separate across pack imports', async () => {
+  const r = runtime();
+  const pack = JSON.parse(await examplePack('kanapanel.json'));
+  const prefix = 'a'.repeat(127);
+  pack.islands.forEach((island, index) => {
+    island.id = prefix + index;
+    island.description = island.name;
+    island.items = [{ ...island.items[0], id: 'line' }];
+  });
+  await importPackText(r, JSON.stringify(pack));
+  const first = r.snapshot();
+  assert.equal(first.customIslands.length, 2);
+  assert.equal(new Set(first.customIslands.map(i => i.id)).size, 2);
+  assert.deepEqual(first.customSentences.map(s => s.islandId), first.customIslands.map(i => i.id));
+  assert.match(r.document.querySelector('#toast').textContent, /2 new islands, 2 sentences/);
+
+  const reloaded = runtime({ storage: r.storage });
+  assert.deepEqual(reloaded.snapshot().customIslands, first.customIslands);
+  const translations = ['First updated line.', 'Second updated line.'];
+  pack.islands.forEach((island, index) => {
+    island.items[0].translation.en = translations[index];
+  });
+  pack.islands.reverse();
+  await importPackText(reloaded, JSON.stringify(pack));
+  const second = reloaded.snapshot();
+  assert.deepEqual(second.customIslands, first.customIslands);
+  assert.deepEqual(second.customSentences.map(s => [s.id, s.islandId]), first.customSentences.map(s => [s.id, s.islandId]));
+  assert.deepEqual(second.customSentences.map(s => s.english), translations);
+  assert.match(reloaded.document.querySelector('#toast').textContent, /2 updated, 2 sentences/);
+
+  await reloaded.action('export-my-islands');
+  await importPackText(reloaded, (await exported(reloaded)).text);
+  assert.deepEqual(reloaded.snapshot().customIslands, second.customIslands);
+  assert.deepEqual(reloaded.snapshot().customSentences.map(s => s.id), second.customSentences.map(s => s.id));
+});
+
+test('a shortened pack island ID leaves an existing island with that ID intact', async () => {
+  const r = runtime();
+  const pack = JSON.parse(await examplePack('kanapanel.json'));
+  pack.islands.length = 1;
+  const island = pack.islands[0];
+  island.id = 'a'.repeat(90 - 'kanapanel-'.length);
+  await importPackText(r, JSON.stringify(pack));
+  const before = r.snapshot();
+  island.id += 'long';
+  island.name = 'Another island';
+  await importPackText(r, JSON.stringify(pack));
+  const after = r.snapshot();
+  assert.equal(after.customIslands.length, 2);
+  assert.deepEqual(after.customIslands[0], before.customIslands[0]);
+  assert.deepEqual(after.customSentences.slice(0, before.customSentences.length), before.customSentences);
 });
 
 test('the Anki export is the spec text file with one note per line of the island', async () => {

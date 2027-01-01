@@ -1,7 +1,12 @@
 package com.elgansayer.shimasanpo
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
+import android.os.Build
+import android.os.Process
 import com.elgansayer.shimasanpo.ai.AiHelper
 import com.elgansayer.shimasanpo.ai.AiPrefs
 import com.elgansayer.shimasanpo.core.ai.AiFailure
@@ -43,9 +48,15 @@ class ShimaSanpoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG && currentProcessName() == "$packageName:ui_gallery") return
         // Re-arms the optional daily reminder (after a restore, or if Android dropped the alarm).
         graph.scope.launch { com.elgansayer.shimasanpo.notify.Reminders.scheduleDaily(this@ShimaSanpoApp, graph.prefs.current()) }
     }
+
+    private fun currentProcessName(): String? =
+        if (Build.VERSION.SDK_INT >= 28) getProcessName()
+        else getSystemService(ActivityManager::class.java)?.runningAppProcesses
+            ?.firstOrNull { it.pid == Process.myPid() }?.processName
 }
 
 val Context.graph: AppGraph get() = (applicationContext as ShimaSanpoApp).graph
@@ -74,13 +85,22 @@ class AppGraph(private val app: Application) {
 
     val cache = ClipCache(File(app.noBackupFilesDir, "speech")) { _native.value.cacheCapMb.toLong() * 1024 * 1024 }
     val providerPrefs = ProviderPrefs(app)
-    private val deviceRenderer = DeviceSpeechRenderer(app, cache) { _native.value }
+    internal val deviceRenderer = DeviceSpeechRenderer(app, cache) { _native.value }
     private val providerRenderer = ProviderSpeechRenderer(cache, providerPrefs, secrets,
         learner = { runCatching { ready.getCompleted().repo.state.value }.getOrDefault(UserState()) },
         providers = SpeechProviders(endpoints = ProviderEndpoints(plus = BuildConfig.PLUS_URL)))
     /** Recorded voices. The bundled list is empty until packs are published; then nothing about them is shown. */
     val packs = VoicePacks(File(app.noBackupFilesDir, "voice-packs"), VoicePack.catalog(app.assets.open("voice-packs.json").use { it.readBytes().decodeToString() }), cache)
     /** Device voices unless the learner chose a recorded voice or a consented provider; never falls back silently. */
+    internal var lessonFrame: (() -> com.elgansayer.shimasanpo.playback.SpokenFrame?)? = null
+    internal var previewFrame: (() -> com.elgansayer.shimasanpo.playback.SpokenFrame?)? = null
+    internal val spoken = kotlinx.coroutines.flow.flow {
+        while (true) {
+            emit((previewFrame ?: lessonFrame)?.invoke())
+            kotlinx.coroutines.delay(45)
+        }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Main.immediate)
+        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(0, 0), null)
     val renderer = RoutedSpeechRenderer(deviceRenderer, providerRenderer, packs, { providerPrefs.current().packVoice })
     /** Audio downloaded ahead for offline use (Settings, Offline downloads). */
     val offline by lazy { com.elgansayer.shimasanpo.offline.OfflineDownloads(this) }
@@ -98,7 +118,7 @@ class AppGraph(private val app: Application) {
     }
 
     /** Opens the content database (copied and verified on first run) and loads learner state. */
-    val ready: Deferred<Ready> = scope.async(Dispatchers.IO) {
+    val ready: Deferred<Ready> = scope.async(Dispatchers.IO, start = kotlinx.coroutines.CoroutineStart.LAZY) {
         val content = ContentStore.open(app)
         val repo = StateRepository(db, { content.contentIds }, clock)
         repo.load()

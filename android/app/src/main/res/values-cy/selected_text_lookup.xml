@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Chwilio yn Shima Sanpo</string>
+    <string name="selected_text_lookup_title">Geiriadur Japaneeg</string>
+    <string name="selected_text_lookup_close">Cau’r chwiliad</string>
+    <string name="selected_text_lookup_empty">Dewiswch air neu frawddeg Japaneeg i chwilio amdani.</string>
+    <string name="selected_text_lookup_too_long">Dewiswch ddarn byrrach i chwilio amdano.</string>
+    <string name="selected_text_lookup_loading">Yn chwilio yn y geiriadur Japaneeg…</string>
+    <string name="selected_text_lookup_unavailable">Doedd dim modd agor y geiriadur all-lein.</string>
+    <string name="selected_text_lookup_no_match">Ni chanfuwyd ystyr yn y geiriadur all-lein.</string>
+    <string name="selected_text_lookup_words">Geiriau yn y testun a ddewiswyd</string>
+    <string name="selected_text_lookup_dictionary_form">Ffurf y geiriadur · %1$s</string>
+    <string name="selected_text_lookup_source">Ystyron Saesneg o JMdict / EDRDG a nodiadau gramadeg Shima Sanpo.</string>
+</resources>

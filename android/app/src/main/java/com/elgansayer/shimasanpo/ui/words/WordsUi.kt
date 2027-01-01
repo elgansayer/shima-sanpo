@@ -1,6 +1,5 @@
 package com.elgansayer.shimasanpo.ui.words
 
-import com.elgansayer.shimasanpo.ui.RiMenu
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,24 +15,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,9 +47,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -56,8 +68,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.core.words.JapaneseText
@@ -71,15 +85,17 @@ import com.elgansayer.shimasanpo.core.words.Vocabulary
 import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
+import com.elgansayer.shimasanpo.ui.RiIconButton
+import com.elgansayer.shimasanpo.ui.RiMenu
+import com.elgansayer.shimasanpo.ui.ScreenHeader
+import com.elgansayer.shimasanpo.ui.theme.JA
+import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.elgansayer.shimasanpo.ui.theme.Space
 import java.text.NumberFormat
 import java.util.Locale
-import com.elgansayer.shimasanpo.ui.theme.Radius
-import com.elgansayer.shimasanpo.ui.theme.Space
-import com.elgansayer.shimasanpo.ui.theme.JA
-import com.elgansayer.shimasanpo.ui.ScreenHeader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Word and character rules built from the bundled content (once per content database). */
 internal class WordsData(val content: ContentStore) {
@@ -194,7 +210,7 @@ internal fun Small(text: String, modifier: Modifier = Modifier) {
     Text(tagged(text), modifier, style = MaterialTheme.typography.bodySmall, color = Ri.c.textSecondary)
 }
 
-/** A button with the speaker icon ("Japanese", "English", "Hear meaning"). */
+/** A button with the speaker icon for an audio preview. */
 @Composable
 internal fun AudioButton(label: String, onClick: () -> Unit, primary: Boolean = false, spoken: String? = null) {
     if (primary) com.elgansayer.shimasanpo.ui.PrimaryButton(label, onClick, icon = Icons.AutoMirrored.Filled.VolumeUp)
@@ -205,6 +221,22 @@ internal fun AudioButton(label: String, onClick: () -> Unit, primary: Boolean = 
 @Composable
 internal fun Actions(content: @Composable () -> Unit) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) { content() }
+}
+
+/** Live filtering with a one-tap reset. Search on the keyboard reveals the results. */
+@Composable
+internal fun LookupField(label: String, hint: String, query: String, onChange: (String) -> Unit) {
+    val focus = LocalFocusManager.current
+    OutlinedTextField(
+        query, onChange, Modifier.fillMaxWidth(),
+        label = { Text(label) }, placeholder = { Text(hint) }, singleLine = true,
+        leadingIcon = { Icon(Icons.Filled.Search, null) },
+        trailingIcon = if (query.isEmpty()) null else {
+            { RiIconButton("Clear search", Icons.Filled.Close, { onChange("") }) }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+    )
 }
 
 /** A labelled drop-down select (the web `<select>`). */
@@ -244,18 +276,6 @@ internal fun PickerRow(modifier: Modifier = Modifier, minWidth: Dp = 150.dp, con
     val each = minWidth * Ri.fontScale
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         content(Modifier.weight(1f).widthIn(min = each))
-    }
-}
-
-/** Previous / page select / Next. */
-@Composable
-internal fun Pager(page: Int, pages: Int, onPage: (Int) -> Unit, select: Boolean = false) {
-    if (pages <= 1) return
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        com.elgansayer.shimasanpo.ui.SecondaryButton("Previous", { onPage(page - 1) }, enabled = page > 0)
-        if (select) Picker("Page", (0 until pages).map { it to "${it + 1}" }, page, onPage, Modifier.weight(1f))
-        else Text("${page + 1} / $pages", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Ri.c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        com.elgansayer.shimasanpo.ui.SecondaryButton("Next", { onPage(page + 1) }, enabled = page + 1 < pages)
     }
 }
 
@@ -323,16 +343,35 @@ internal fun RubyText(pieces: List<Piece>, style: TextStyle, modifier: Modifier 
 
 /** A heading with a show/hide toggle (the web `<details>`). */
 @Composable
-internal fun Expandable(title: String, initiallyOpen: Boolean, content: @Composable () -> Unit) {
+internal fun Expandable(title: String, initiallyOpen: Boolean, summary: String? = null, content: @Composable () -> Unit) {
     var open by rememberSaveable(title) { mutableStateOf(initiallyOpen) }
-    Column(Modifier.fillMaxWidth()) {
+    var reveal by remember(title) { mutableStateOf(false) }
+    val top = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    if (open && reveal) {
+        // A tap at the bottom of a page can put the entire answer below the fold. Include the
+        // heading and first rows in the request, without jumping on initial load or restoration.
+        val preview = minOf(LocalWindowInfo.current.containerSize.height * .45f, with(LocalDensity.current) { 296.dp.toPx() })
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            top.bringIntoView(Rect(0f, 0f, size.width.toFloat(), minOf(preview, size.height.toFloat())))
+            reveal = false
+        }
+    }
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(top).onSizeChanged { size = it }) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .toggleable(open, role = Role.Button, onValueChange = { open = it })
-                .semantics { stateDescription = com.elgansayer.shimasanpo.ui.openState(open) },
+                .toggleable(open, role = Role.Button, onValueChange = {
+                    open = it
+                    reveal = it
+                })
+                .semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(tagged(title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
+            Column(Modifier.weight(1f)) {
+                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
+                if (summary != null && !open) Small(summary)
+            }
             Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = Ri.c.textSecondary)
         }
         if (open) {

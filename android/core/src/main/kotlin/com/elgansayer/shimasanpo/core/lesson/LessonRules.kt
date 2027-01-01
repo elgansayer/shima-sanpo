@@ -95,9 +95,11 @@ object LessonRules {
     /** app.js:461 `nav(delta)`: wraps around the deck. */
     fun nav(index: Int, delta: Int, size: Int): Int = Math.floorMod(index + delta + size, maxOf(1, size))
 
-    /** app.js:537 `recallDeck`: shuffled study deck, cut to the session size. */
-    fun recallQueue(studyDeck: List<Sentence>, s: UserState, random: kotlin.random.Random): List<String> {
-        val ids = studyDeck.map { it.id }.shuffled(random)
+    /** Course cards start at the chosen sentence and wrap. Ordinary rounds shuffle before the size limit. */
+    fun recallQueue(studyDeck: List<Sentence>, s: UserState, random: kotlin.random.Random, firstId: String? = null): List<String> {
+        val lines = studyDeck.map { it.id }
+        val at = lines.indexOfFirst { it == firstId }
+        val ids = if (at < 0) lines.shuffled(random) else lines.drop(at) + lines.take(at)
         return sessionLimit(s)?.let { ids.take(it) } ?: ids
     }
 
@@ -139,6 +141,20 @@ object LessonRules {
     }
 
     data class Jump(val state: UserState, val stage: Int, val index: Int)
+
+    /** app.js courseStudy. Start at the selected section, even after studying another level.
+     * Keep parked lines out unless the entire island was set aside. Leave the audio bookmark alone.
+     */
+    fun courseLesson(s: UserState, deck: List<Sentence>, firstId: String?, day: String): Jump {
+        val stage = Stage.STUDY.value
+        var next = setStage(withSetting(withSetting(s, "levelFilter", "all"), "deckFocus", "learning"), stage)
+        var available = studyDeck(next, deck, day)
+        if (available.isEmpty()) {
+            next = withSetting(next, "deckFocus", "all")
+            available = deck
+        }
+        return Jump(next, stage, available.indexOfFirst { it.id == firstId }.coerceAtLeast(0))
+    }
 
     /**
      * app.js:726 `jump`: show every line (sentence set and level become "all"), then open [id] in

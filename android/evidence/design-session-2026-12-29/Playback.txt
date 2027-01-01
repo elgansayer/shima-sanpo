@@ -1,0 +1,112 @@
+Shima Sanpo • Screen-off playback on disposable emulators
+Times are UTC on 29 December 2026. Each listed sample was taken with no default network, the screen asleep and the session playing. Prompts are from the included course.
+
+The debug app used the repository scripts. The preview tests used the same scripts with the preview package and activity path.
+Each script run used --offline --doze, followed by media-keys.sh.
+
+One hour on the earlier debug build
+device: sdk_gphone64_x86_64 / Android 17 (SDK 37)
+APK SHA-256 2001e31cbb33b8a75677af1fdd4ae83788577d63e19c9367d5884ec5a5df7636
+  18:42:59   初めまして、ミナです。
+  18:48:00   私は医者です。
+  18:53:01   Is Kimura a shop assistant?
+  18:58:01   石田さんは料理人じゃありません。
+  19:03:02   Yamada is from Japan.
+  19:08:02   いいえ、その本は弟のです。
+  19:13:02   その時計は林さんのです。
+  19:18:03   Does the one over there cost 2,000 yen?
+  19:23:03   そのペンはいくらですか。
+  19:28:04   この町に学校があります。
+  19:33:05   姉は学校にいます。
+  19:38:05   Where is the white cat?
+  19:42:58   Kimura is next to the bank.
+  13 different prompts at 13 checks over 3599 s
+  [19:43:23] PASS play starts playback with the display off
+  [19:43:42] PASS pause stops playback
+  [19:44:12] PASS still paused on the same sentence after 30 s (no auto-resume)
+  [19:44:13] PASS play resumes the same sentence
+  [19:44:15] PASS next moves to another sentence and keeps playing
+  [19:44:16] PASS previous within 3 s goes back a sentence and keeps playing
+  [19:44:22] PASS previous after 3 s restarts the same sentence
+
+First Android 8 preview run, #41
+device: Android SDK built for x86_64 / Android 8.0.0 (SDK 26)
+APK SHA-256 b839311c11181be146ffe35264a48b398eb62997fa573c81d53f8104f510e6bd
+  20:33:51   初めまして、ミナです。
+  20:38:51   I am Mori.
+  20:43:51   Is Hayashi a doctor?
+  3 different prompts at 3 checks over 600 s
+  [20:44:09] PASS play starts playback with the display off
+  [20:44:15] PASS pause stops playback
+  [20:44:46] PASS still paused on the same sentence after 30 s (no auto-resume)
+  [20:44:47] PASS play resumes the same sentence
+  [20:44:49] PASS next moves to another sentence and keeps playing
+  [20:44:51] PASS previous within 3 s goes back a sentence and keeps playing
+  [20:44:58] PASS previous after 3 s restarts the same sentence
+
+First Android 17 preview run, #41
+device: sdk_gphone64_x86_64 / Android 17 (SDK 37)
+APK SHA-256 b839311c11181be146ffe35264a48b398eb62997fa573c81d53f8104f510e6bd
+  20:43:45   私はケンです。
+  20:48:46   I am a doctor.
+  20:53:46   木村さんは店員ですか。
+  3 different prompts at 3 checks over 601 s
+  [20:54:26] PASS play starts playback with the display off
+  [20:55:09] FAIL pause stops playback
+  [20:55:39] FAIL still paused on the same sentence after 30 s (no auto-resume)
+  [20:55:40] PASS play resumes the same sentence
+  [20:55:41] PASS next moves to another sentence and keeps playing
+  [20:55:42] PASS previous within 3 s goes back a sentence and keeps playing
+  [20:55:49] PASS previous after 3 s restarts the same sentence
+
+Wake failure during the first Android 17 preview run
+  Timestamp: 2026-12-29 20:53:58.846+0000
+  Android reported an input timeout for process 21436 on the focus event.
+  The main thread was waiting inside HardwareRenderer.syncAndDrawFrame.
+  The render thread was in qemu_pipe_read during eglSwapBuffers.
+  Android stopped the app. The two failed checks above reported idle instead of paused.
+  This identifies where the emulator stalled. The underlying cause remains uncertain.
+
+Current preview for 6186f9eb8fa9cb0e7cec0199f69aecbe4e1159f0
+
+Repeat on API 26, #42
+device: Android SDK built for x86_64 / Android 8.0.0 (SDK 26)
+APK SHA-256 35f35c00af320c7dc9cea3c7e51e7d7e3823c20836981d2d99b7c5323d0ab8aa
+  21:07:05   初めまして、ミナです。
+  21:12:05   私は会社員です。
+  21:17:04   いいえ、森さんはあの人です。
+  3 different prompts at 3 checks over 599 s
+  [21:17:20] PASS play starts playback with the display off
+  [21:17:25] PASS pause stops playback
+  [21:17:55] PASS still paused on the same sentence after 30 s (no auto-resume)
+  [21:17:56] PASS play resumes the same sentence
+  [21:17:58] PASS next moves to another sentence and keeps playing
+  [21:18:00] PASS previous within 3 s goes back a sentence and keeps playing
+  [21:18:07] PASS previous after 3 s restarts the same sentence
+  Process 18679 at all 71 positive PID checks. The system list of application timeouts stayed the same.
+
+Repeat on API 37, #42
+device: sdk_gphone64_x86_64 / Android 17 (SDK 37)
+APK SHA-256 35f35c00af320c7dc9cea3c7e51e7d7e3823c20836981d2d99b7c5323d0ab8aa
+  21:20:27   初めまして、ミナです。
+  21:25:28   私は医者です。
+  21:30:27   木村さんは店員ですか。
+  3 different prompts at 3 checks over 600 s
+  [21:30:45] PASS play starts playback with the display off
+  [21:30:55] PASS pause stops playback
+  [21:31:25] PASS still paused on the same sentence after 30 s (no auto-resume)
+  [21:31:26] PASS play resumes the same sentence
+  [21:31:27] PASS next moves to another sentence and keeps playing
+  [21:31:28] PASS previous within 3 s goes back a sentence and keeps playing
+  [21:31:35] PASS previous after 3 s restarts the same sentence
+  Process 26772 at all 73 positive PID checks. The system list of application timeouts stayed the same.
+
+Android 17 touch checks after the walk
+  Each cycle started with a tap on Play, followed by sleep, wake and a tap on Pause.
+  Times include the Android test tool reading all the screen labels. They do not measure perceived speed.
+  Cycle 1 playing asleep (3, 'This is Kimura’s younger sister., Meaning') paused by touch (2, 'This is Kimura’s younger sister., Say it in Japanese') wake to dumped controls 3.13 s
+  Cycle 2 playing asleep (3, 'こちらは木村さんの妹です。, Next line') paused by touch (2, '石田さんは料理人ですか。, Listen') wake to dumped controls 3.89 s
+  Cycle 3 playing asleep (3, '石田さんは料理人ですか。, Answer') paused by touch (2, '石田さんは料理人ですか。, Next line') wake to dumped controls 2.85 s
+  Cycle 4 playing asleep (3, 'Is this person Ishida?, Meaning') paused by touch (2, 'Is this person Ishida?, Say it in Japanese') wake to dumped controls 3.28 s
+  Cycle 5 playing asleep (3, 'ええ、レストランの料理人です。, Listen') paused by touch (2, 'Yes, a cook at the restaurant., Meaning') wake to dumped controls 3.83 s
+  Cycle 6 playing asleep (3, 'ええ、レストランの料理人です。, Answer') paused by touch (2, 'ええ、レストランの料理人です。, Next line') wake to dumped controls 2.68 s

@@ -12,6 +12,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,10 +24,12 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.AppRoot
-import com.elgansayer.shimasanpo.ui.TABS
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
+    private var routing: Job? = null
+    private var sharedPack by mutableStateOf<Uri?>(null)
+    private var course by mutableStateOf(false)
     private var openPlayer by mutableIntStateOf(0)
     /** A screen to open from a reminder notification, with a counter so repeats still navigate. */
     private var openRoute by mutableStateOf<Pair<String, Int>?>(null)
@@ -35,10 +42,46 @@ class MainActivity : ComponentActivity() {
         if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer++
         intent.getStringExtra(EXTRA_OPEN_ROUTE)?.takeIf { it in OPENABLE }?.let { openRoute = it to ((openRoute?.second ?: 0) + 1) }
-        packIn(intent)?.let { model.incomingPack.value = it }
+        packIn(intent)?.let { uri ->
+            routing?.cancel()
+            routing = lifecycleScope.launch {
+                // A learner in the Japanese course keeps its v1 preview, Anki identity
+                // and import diagnostics. A clean installation needs no course to import.
+                if (course && !withContext(Dispatchers.IO) { usesLibrary(uri) }) {
+                    model.incomingPack.value = uri
+                } else {
+                    if (course) {
+                        model.player.release()
+                        model.preview.stop()
+                    }
+                    sharedPack = uri
+                    course = false
+                    openPlayer = 0
+                    openRoute = null
+                }
+            }
+        }
         intent.removeExtra(EXTRA_OPEN_PLAYER)
         intent.removeExtra(EXTRA_OPEN_ROUTE)
     }
+
+    private fun usesLibrary(uri: Uri): Boolean = runCatching {
+        val input = requireNotNull(contentResolver.openInputStream(uri))
+        android.util.JsonReader(input.bufferedReader()).use { reader ->
+            var format = ""
+            var version = 0
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "format" -> format = reader.nextString()
+                    "version" -> version = reader.nextInt()
+                    else -> reader.skipValue()
+                }
+                if (format == "island-library" || format.isNotEmpty() && version > 0) break
+            }
+            format == "island-library" || (format == "island-pack" && version >= 2)
+        }
+    }.getOrDefault(false)
 
     /** The island pack another app opened or shared with this one. Only content links are read, never file paths. */
     private fun packIn(intent: Intent): Uri? = when (intent.action) {
@@ -50,8 +93,63 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        course = savedInstanceState?.getBoolean("course") ?: java.io.File(noBackupFilesDir, "content/content.sha256").exists() &&
+            java.io.File(noBackupFilesDir, "content/content.db").exists()
         if (savedInstanceState == null) handle(intent)
-        setContent { AppRoot(model, openPlayer, openRoute) }
+        if (!java.io.File(noBackupFilesDir,"content/content.db").isFile) {
+            openRoute = null
+            openPlayer = 0
+        }
+        setContent {
+            androidx.activity.compose.BackHandler(course || openPlayer > 0 || openRoute != null) {
+                openPlayer = 0
+                openRoute = null
+                course = false
+                model.player.release()
+                model.preview.stop()
+            }
+            if (course || openPlayer > 0 || openRoute != null) AppRoot(model, openPlayer, openRoute)
+            else StudyHome(sharedPack, { sharedPack = null }, japanese = { course = true; model.player.connect() }, model = model)
+        }
+    }
+
+    /** The active screen advertises only the shortcuts it can handle. The first key can arrive
+     * before any Compose item has focus, so route these shortcuts at the window. */
+    internal var shortcuts = emptyMap<KeyboardShortcutInfo, () -> Unit>()
+
+    // Ctrl+Tab can be routed to focus navigation before Android calls onKeyShortcut.
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
+        handleShortcut(event) || super.onKeyDown(keyCode, event)
+
+    // Android 8 can use the first Tab down after a tap to move focus out of touch mode.
+    // It still sends the release. Only use that release if we missed the matching press.
+    private var lastTabDown: Long? = null
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        handleShortcut(event) || super.onKeyUp(keyCode, event)
+
+    internal fun handleShortcut(event: KeyEvent): Boolean {
+        val tab = event.keyCode == KeyEvent.KEYCODE_TAB
+        val firstPress = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+        if (tab && firstPress) lastTabDown = event.downTime
+        if (!event.isCtrlPressed) return false
+        val match = shortcuts.entries.firstOrNull { (key, _) ->
+            key.keycode == event.keyCode && event.hasModifiers(key.modifiers)
+        } ?: return false
+        val missedPress = tab && event.action == KeyEvent.ACTION_UP &&
+            !event.isCanceled && event.downTime != lastTabDown
+        if (firstPress || missedPress) match.value()
+        return true
+    }
+
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        if (shortcuts.isNotEmpty()) data.add(KeyboardShortcutGroup("Shima Sanpo", shortcuts.keys.toList()))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("course", course)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -61,29 +159,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (!course && openPlayer == 0 && openRoute == null) return
         model.player.connect()
         model.graph.checkPlus()
     }
 
     override fun onStop() {
         // Release the controller so the service can stop when nothing plays (Media3 guidance).
+        if (!course && openPlayer == 0 && openRoute == null) { super.onStop(); return }
         model.player.release()
         model.preview.stop()
         super.onStop()
-    }
-
-    /** Ctrl and 1 to 5 open the tabs, which Tab alone reaches only after everything on the screen. */
-    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
-        val tab = keyCode - KeyEvent.KEYCODE_1
-        if (tab !in TABS.indices || !event.isCtrlPressed || model.ready.value == null) return super.onKeyShortcut(keyCode, event)
-        if (event.repeatCount == 0) model.tabKey.tryEmit(tab)
-        return true
-    }
-
-    /** What Android lists when the learner asks for the keyboard shortcuts (the search key and /). */
-    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
-        super.onProvideKeyboardShortcuts(data, menu, deviceId)
-        data += KeyboardShortcutGroup(getString(R.string.app_name), TABS.mapIndexed { i, t -> KeyboardShortcutInfo(t.label, KeyEvent.KEYCODE_1 + i, KeyEvent.META_CTRL_ON) })
     }
 
     companion object {

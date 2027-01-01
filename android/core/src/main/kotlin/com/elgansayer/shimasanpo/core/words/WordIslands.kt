@@ -38,12 +38,11 @@ object WordIslands {
         "#e59ab4" to "Blossom", "#d9ac72" to "Sand", "#d98a72" to "Clay", "#a9b0ab" to "Stone",
     )
 
-    /** Categories offered for a personal island. A learner can also type their own. */
     val CATEGORIES = listOf("Words", "Everyday", "Travel", "Food", "Work", "Study", "People", "Stories")
 
-    /** The categories in use, in the order they are offered, then the learner's own by name. */
+    /** Categories in use, with suggested categories first and custom categories in name order. */
     fun categories(islands: List<Island>): List<String> {
-        val used = islands.mapNotNull { it.category }.distinct()
+        val used = islands.mapNotNull { it.category }.toSet()
         return CATEGORIES.filter { it in used } + (used - CATEGORIES.toSet()).sorted()
     }
 
@@ -175,17 +174,26 @@ object WordIslands {
         favorites = state.favorites - lineId,
     )
 
-    /** Renames, recolours and sorts a personal island; an empty [category] takes it out of its category. */
+    /** Edits a personal island's name, colour and category. A blank category clears it. */
     fun edit(state: UserState, islandId: String, name: String, colour: String, category: String): UserState {
+        val island = state.customIslands.firstOrNull { it.str("id") == islandId }
+            ?: throw BackupException("That island is no longer there.")
         val clean = IslandBuilder.checkName(name, state.customIslands.filter { it.str("id") != islandId })
-        if (COLOURS.none { it.first == colour } && state.customIslands.none { it.str("id") == islandId && it.str("color") == colour }) {
+        if (COLOURS.none { it.first == colour } && island.str("color") != colour) {
             throw BackupException("Choose one of the colours.")
         }
-        val sorted = IslandPack.cleanCategory(JsonPrimitive(category))
-        if (sorted == null && category.isNotBlank()) throw BackupException("Use up to ${IslandPack.MAX_CATEGORY} characters of plain text for the category.")
+        val cleanCategory = IslandPack.cleanCategory(category)
+        if (cleanCategory == null && category.isNotBlank()) {
+            throw BackupException("Use up to ${IslandPack.MAX_CATEGORY} characters of plain text for the category.")
+        }
+        val edited = buildJsonObject {
+            island.forEach { (key, value) -> if (key != "category") put(key, value) }
+            put("name", clean)
+            put("color", colour)
+            cleanCategory?.let { put("category", it) }
+        }
         return state.copy(customIslands = state.customIslands.map {
-            if (it.str("id") != islandId) it
-            else JsonObject(it - "category" + mapOf("name" to JsonPrimitive(clean), "color" to JsonPrimitive(colour)) + listOfNotNull(sorted?.let { c -> "category" to JsonPrimitive(c) }))
+            if (it === island) edited else it
         })
     }
 }
