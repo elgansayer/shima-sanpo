@@ -39,9 +39,9 @@
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(6.3rem,11.5rem);
   align-items: center;
-  gap: var(--row-gap);
-  min-height: var(--control-height);
-  padding-block: var(--control-padding-block);
+  gap: var(--row-gap, .65rem);
+  min-height: var(--control-height, 3.15rem);
+  padding-block: var(--control-padding-block, .35rem);
   font-size: calc(.96rem * var(--app-text-scale, 1));
 }
 :is(#library,#app) .ri-settings-section .library-interface-language :is(span, select.library-menu-language) {
@@ -68,13 +68,13 @@
   border-color: var(--control-border);
 }
 #app .ri-settings-section :is(button, select) {
-  min-height: var(--control-height);
+  min-height: var(--control-height, 3rem);
   font: inherit;
   border: 1px solid var(--control-border);
   border-radius: .75rem;
   background: var(--panel);
   color: var(--text);
-  padding: var(--control-padding-block) var(--control-padding-inline);
+  padding: var(--control-padding-block, .55rem) var(--control-padding-inline, .8rem);
 }
 #app .ri-settings-section button:hover { background: var(--accent-soft); }
 
@@ -199,7 +199,7 @@
 }
 #library .ri-appearance-setup .library-chooser-actions {
   justify-content: flex-end;
-  gap: var(--row-gap);
+  gap: var(--row-gap, .65rem);
 }
 :is(#library,#app) .ri-appearance-text-size input[type="range"] {
   min-height: max(44px, 2.75rem);
@@ -209,9 +209,9 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--row-gap);
+  gap: var(--row-gap, .65rem);
   margin-block: .7rem 1rem;
-  padding: var(--row-padding) var(--control-padding-inline);
+  padding: var(--row-padding, .6rem) var(--control-padding-inline, .9rem);
   border: 1px solid var(--border);
   border-radius: .85rem;
   background: var(--panel-soft);
@@ -219,18 +219,10 @@
 #library .ri-appearance-preview-action {
   background: var(--accent);
   color: var(--accent-ink);
-  min-height: var(--control-height);
-  padding: var(--control-padding-block) var(--control-padding-inline);
+  min-height: var(--control-height, 3rem);
+  padding: var(--control-padding-block, .55rem) var(--control-padding-inline, .9rem);
   border-radius: .65rem;
   display: inline-grid;
   align-items: center;
   font-weight: 650;
-}
-body[data-ri-view="course"] #app :is(.ri-course-menu .btn, .ri-course-row-actions .btn) {
-  min-height: var(--control-height);
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  font-size: calc(.875rem * var(--app-text-scale, 1));
-}
-body[data-ri-view="course"] #app :is(.ri-course-list-copy h3, .ri-course-preview) {
-  font-size: calc(1rem * var(--app-text-scale, 1));
 }

@@ -81,11 +81,11 @@
 #library .library-language-choice {
   position: relative;
   min-width: 0;
-  min-height: var(--control-height);
+  min-height: var(--control-height, 3.25rem);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: var(--control-padding-block) .65rem;
+  padding: var(--control-padding-block, .45rem) .65rem;
   padding-inline-end: 1.85rem;
   border-color: var(--border);
   background: var(--panel);

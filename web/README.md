@@ -26,6 +26,14 @@ If startup island storage fails, Create remains available for local manual
 editing. Saving reports the storage error, and **Retry island loading** retries
 the library connection.
 
+## First-run appearance
+
+After choosing a learning language, learners can preview a theme, accent colour,
+app text size and interface size. The default is Standard interface spacing and
+100% app text size, which follow the browser’s text and zoom settings. Compact
+reduces spacing and Large adds room. Learners can skip this step or change these
+preferences later from Settings in the library or Japanese course.
+
 ## Component gallery
 
 From `web/`, run `python3 -m http.server 17644 --bind 127.0.0.1` and open

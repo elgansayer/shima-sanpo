@@ -184,7 +184,7 @@ function interfaceLanguageControl(parent,refresh=render) {
   menu.className='library-menu-language';
   menu.ariaLabel=labelText;
 }
-const appearanceDefaults={appearance:'system',accent:'teal',density:'compact','app-text-size':'100'};
+const appearanceDefaults={appearance:'system',accent:'teal',density:'standard','app-text-size':'100'};
 const appearanceOptions={
   appearance:['system','light','dark','cream','contrast'],
   accent:['teal','blue','violet','amber','pink'],

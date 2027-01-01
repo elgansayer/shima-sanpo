@@ -102,11 +102,20 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await evaluate(`!performance.getEntriesByType('resource').some(entry=>entry.name.includes('/course/ja.js'))`),true);
     await evaluate(`(()=>{const search=document.querySelector('.library-language-search');search.value='中文';search.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     await clickSelector('[data-language="zh"]');
+    const browserTextSize=await evaluate(`parseFloat(getComputedStyle(document.documentElement).fontSize)`);
+    assert.equal(await evaluate(`parseFloat(getComputedStyle(document.querySelector('[data-language="zh"]')).minHeight)`),
+      browserTextSize*3.25);
     await clickSelector('[data-language-continue]');
     assert.equal(await waitForPredicate(`document.querySelector('#library')?.dataset.learningScreen==='setup'&&document.activeElement===document.querySelector('.ri-appearance-setup h2')`,'appearance setup receives focus'),true);
-    assert.equal(await evaluate(`document.body.dataset.density==='compact'&&localStorage.getItem('islands:learn')===null`),true);
-    const compactHeight=await evaluate(`document.querySelector('.ri-appearance-preview-action').getBoundingClientRect().height`);
-    assert.ok(compactHeight>=44);
+    assert.equal(await evaluate(`document.body.dataset.density==='standard'&&localStorage.getItem('islands:learn')===null&&
+      document.querySelector('[data-appearance-setting="app-text-size"]').value==='100'`),true);
+    const previewHeight=`document.querySelector('.ri-appearance-preview-action').getBoundingClientRect().height`;
+    const standardHeight=await evaluate(previewHeight);
+    await evaluate(`(()=>{const density=document.querySelector('[data-appearance-setting="density"]');
+      density.value='compact';density.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    const compactHeight=await evaluate(previewHeight);
+    assert.ok(compactHeight>=44&&compactHeight<standardHeight);
     await clickScopedButton('.ri-appearance-setup','Back');
     assert.equal(await evaluate(`document.querySelector('[data-language="zh"]').getAttribute('aria-pressed')`),'true');
     await clickSelector('[data-language-continue]');
@@ -118,7 +127,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await evaluate(`document.body.dataset.theme==='dark'&&document.body.dataset.accent==='blue'&&
       document.body.dataset.density==='large'&&parseFloat(getComputedStyle(document.querySelector('.ri-appearance-preview')).fontSize)>20&&
       localStorage.getItem('islands:accent')===null`),true);
-    assert.ok(await evaluate(`document.querySelector('.ri-appearance-preview-action').getBoundingClientRect().height`)>compactHeight);
+    assert.ok(await evaluate(previewHeight)>standardHeight);
     await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:640,deviceScaleFactor:1,mobile:true});
     await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');
       language.value='ar';language.dispatchEvent(new Event('change',{bubbles:true}));
@@ -174,13 +183,19 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await clickSelector('[data-continue-lesson]');
     assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&document.querySelector('.library-reader [data-reading-form=text]').style.fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
     await clickSelector('[data-learning-page="settings"]');
-    await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');language.value='en';language.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    await evaluate(`(()=>{
+      const language=document.querySelector('.library-menu-language');
+      language.value='en';language.dispatchEvent(new Event('change',{bubbles:true}));
+      const density=document.querySelector('[data-appearance-setting="density"]');
+      density.value='compact';density.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
     await clickSelector('[data-settings-group="language"] [data-change-study-language]');
     await clickSelector('[data-language="ja"]');
     await clickSelector('[data-language-continue]');
     await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:catalogFixture.identifier});
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&document.querySelector('#app h1')?.textContent==='Islands'&&window.RI_BOOK?.units?.length===620`,'choosing Japanese opens its bundled course'),true);
-    assert.equal(await evaluate(`document.querySelector('#library').hidden&&document.querySelector('#library').inert`),true);
+    assert.equal(await evaluate(`document.querySelector('#library').hidden&&document.querySelector('#library').inert&&
+      document.body.dataset.density==='compact'&&localStorage.getItem('islands:density')==='compact'`),true);
     assert.equal(await evaluate(`document.querySelectorAll('#app .ri-course-list-item [lang="ja"]').length`),5);
     await clickSelector('#app .ri-course-card [data-action="walk-island"]');
     assert.equal(await waitForPredicate(`document.querySelector('#app .journey h1')?.textContent.includes('Meeting your neighbours')`,'reading opens the island lesson'),true);
@@ -455,9 +470,9 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
       density.value='large';density.dispatchEvent(new Event('change',{bubbles:true}));
     })()`);
     await clickSelector('[data-setup-skip]');
-    assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&document.body.dataset.density==='compact'&&
+    assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&document.body.dataset.density==='standard'&&
       document.body.dataset.appAppearance==='system'&&localStorage.getItem('islands:learn')==='ja'&&
-      localStorage.getItem('islands:density')===null`,'skipping preview uses compact defaults in the Japanese course'),true);
+      localStorage.getItem('islands:density')===null&&document.body.style.getPropertyValue('--app-text-scale')==='1'`,'skipping preview uses Standard and device text size in the Japanese course'),true);
     t.diagnostic('screenshots: '+path.join(cache,'create-desktop.png')+' and create-mobile.png');
   } finally {
     try{ws?.close()}catch{};
