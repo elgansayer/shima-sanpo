@@ -221,14 +221,14 @@ private fun LanguageSearch(input: String, change: (String) -> Unit, menu: Boolea
 @Composable
 private fun LanguageTile(name: String, native: String?, active: Boolean, choose: () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = Ri.density.row)
             .semantics { selected = active }.clickable(role = Role.RadioButton, onClick = choose),
         shape = Radius.lg,
         color = if (active) Ri.c.primaryContainer else Ri.c.surface1,
         border = BorderStroke(1.dp, if (active) Ri.c.primary else Ri.c.borderSubtle),
     ) {
         Row(
-            Modifier.padding(Space.md), verticalAlignment = Alignment.CenterVertically,
+            Modifier.padding(horizontal = Space.gutter, vertical = Ri.density.rowPadding), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
             Column(Modifier.weight(1f)) {
@@ -244,8 +244,9 @@ private fun LanguageTile(name: String, native: String?, active: Boolean, choose:
 @Composable
 private fun LanguageRow(name: String, detail: String?, active: Boolean, choose: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { selected = active }
-            .clickable(role = Role.Button, onClick = choose).padding(Space.md),
+        Modifier.fillMaxWidth().heightIn(min = Ri.density.row).semantics { selected = active }
+            .clickable(role = Role.Button, onClick = choose)
+            .padding(horizontal = Space.gutter, vertical = Ri.density.rowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

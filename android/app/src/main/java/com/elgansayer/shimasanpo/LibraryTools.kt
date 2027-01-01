@@ -163,6 +163,7 @@ internal fun LibrarySettingsDetail(
                         SliderRow(stringResource(R.string.lib_text_size), native.textScale, NativeSettings.TEXT_SCALE, 5, { "$it%" }, live = false) { value ->
                             model.native { it.copy(textScale = value) }
                         }
+                        DisplaySizeOptions(native.uiDensity) { value -> model.native { it.copy(uiDensity = value) } }
                         Toggle(stringResource(R.string.lib_bold), native.display.bold) { value ->
                             model.display { it.copy(bold = value) }
                         }

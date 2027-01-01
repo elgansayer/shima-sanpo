@@ -200,9 +200,9 @@ object Space {
     val xxl = 32.dp
     val xxxl = 48.dp
     /** Screen edge padding on phones. */
-    val gutter = lg
+    val gutter @Composable get() = Ri.density.padding
     /** Inside a card. */
-    val card = lg
+    val card @Composable get() = Ri.density.padding
 }
 
 /** Corner radii. A shape nested inside another uses the outer radius minus the inset. */
@@ -295,9 +295,11 @@ class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings()) {
 
 val LocalRi = staticCompositionLocalOf { DarkTokens }
 val LocalJp = staticCompositionLocalOf { JpType(44.0) }
+private val LocalUiDensity = staticCompositionLocalOf { UiDensity.COMPACT }
 val LocalTextScale = staticCompositionLocalOf { 1f }
 
 object Ri {
+    val density: UiDensity @Composable get() = LocalUiDensity.current
     val c: RiColors @Composable get() = LocalRi.current
     val jp: JpType @Composable get() = LocalJp.current
     /** How the learner wants lines shown. */
@@ -320,6 +322,13 @@ enum class ThemeMode(val key: String, val label: String, val help: String) {
     BLACK("black", "White on black", "Highest contrast, dark"),
     YELLOW("yellow", "Yellow on black", "High contrast, low glare"),
     CREAM("cream", "Cream", "Brown on warm paper");
+
+    val supportsAccent: Boolean get() = this == SYSTEM || this == LIGHT || this == DARK
+
+    fun tokens(systemDark: Boolean, accent: ThemeAccent): RiColors {
+        val base = tokens(systemDark)
+        return if (supportsAccent) accent.apply(base) else base
+    }
 
     /** The colours of this theme; the system theme is Light or Dark. */
     fun tokens(systemDark: Boolean): RiColors = when (this) {
@@ -345,7 +354,7 @@ enum class ThemeMode(val key: String, val label: String, val help: String) {
 @Composable
 fun ShimaSanpoTheme(
     t: RiColors = if (isSystemInDarkTheme()) DarkTokens else LightTokens, jpWebPx: Double = 44.0, textScale: Float = 1f,
-    display: DisplaySettings = DisplaySettings(), content: @Composable () -> Unit,
+    display: DisplaySettings = DisplaySettings(), density: UiDensity = UiDensity.COMPACT, content: @Composable () -> Unit,
 ) {
     val base = if (t.dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
@@ -367,7 +376,7 @@ fun ShimaSanpoTheme(
         typography(t, textScale, if (display.appFont == AppFont.CLEAR) ClearLatin else null, display.bold)
     }
     val focusColours = remember(t) { RippleConfiguration(focus = RippleConfiguration.Focus.InsetRing(outerStrokeColor = t.textPrimary, innerStrokeColor = t.bg)) }
-    CompositionLocalProvider(LocalRi provides t, LocalJp provides jp, LocalTextScale provides textScale) {
+    CompositionLocalProvider(LocalRi provides t, LocalJp provides jp, LocalTextScale provides textScale, LocalUiDensity provides density) {
         MaterialTheme(colorScheme = scheme, typography = type, shapes = ShapeScale) {
             CompositionLocalProvider(LocalRippleThemeConfiguration provides FOCUS_RING, LocalRippleConfiguration provides focusColours, content = content)
         }

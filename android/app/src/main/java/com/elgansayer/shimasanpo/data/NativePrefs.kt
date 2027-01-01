@@ -5,7 +5,9 @@ import com.elgansayer.shimasanpo.core.content.parseObject
 import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.core.progress.ListeningLog
 import com.elgansayer.shimasanpo.core.time.ReminderTime
+import com.elgansayer.shimasanpo.ui.theme.ThemeAccent
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
+import com.elgansayer.shimasanpo.ui.theme.UiDensity
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -52,6 +54,8 @@ data class NativeSettings(
     val listeningMinutes: Int = 5,
     /** Text, spacing, fonts and what each line shows. */
     val display: DisplaySettings = DisplaySettings(),
+    val uiDensity: UiDensity = UiDensity.COMPACT,
+    val accent: ThemeAccent = ThemeAccent.TEAL,
 ) {
     fun toJson(): JsonObject = buildJsonObject {
         put("onboardingDone", onboardingDone); put("jaEngine", jaEngine); put("jaVoice", jaVoice)
@@ -59,6 +63,7 @@ data class NativeSettings(
         put("cacheCapMb", cacheCapMb); put("longSentenceTime", longSentenceTime); put("announcePhases", announcePhases)
         put("reminderOn", reminderOn); put("reminderMinute", reminderMinute); put("listeningMinutes", listeningMinutes)
         put("themeMode", themeMode); put("textScale", textScale); put("display", display.toJson())
+        put("uiDensity", uiDensity.key); put("accent", accent.key)
     }
 
     companion object {
@@ -82,6 +87,8 @@ data class NativeSettings(
                 themeMode = s("themeMode")?.takeIf { it in THEME_MODES } ?: base.themeMode,
                 textScale = (o["textScale"] as? JsonPrimitive)?.intOrNull?.takeIf { it in TEXT_SCALE } ?: base.textScale,
                 display = DisplaySettings.from(o["display"] as? JsonObject, base.display),
+                uiDensity = UiDensity.fromKey(s("uiDensity")) ?: base.uiDensity,
+                accent = ThemeAccent.fromKey(s("accent")) ?: base.accent,
             )
         }
     }
@@ -106,6 +113,8 @@ class NativePrefs(private val context: Context) {
         val themeMode = stringPreferencesKey("theme_mode")
         val textScale = intPreferencesKey("text_scale")
         val display = stringPreferencesKey("display")
+        val uiDensity = stringPreferencesKey("ui_density")
+        val accent = stringPreferencesKey("accent")
     }
 
     private fun read(p: Preferences) = NativeSettings(
@@ -123,6 +132,8 @@ class NativePrefs(private val context: Context) {
         themeMode = p[K.themeMode]?.takeIf { it in NativeSettings.THEME_MODES } ?: "",
         textScale = p[K.textScale]?.takeIf { it in NativeSettings.TEXT_SCALE } ?: 100,
         display = DisplaySettings.from(p[K.display]?.let { runCatching { parseObject(it) }.getOrNull() }),
+        uiDensity = UiDensity.fromKey(p[K.uiDensity]) ?: UiDensity.COMPACT,
+        accent = ThemeAccent.fromKey(p[K.accent]) ?: ThemeAccent.TEAL,
     )
 
     val settings: Flow<NativeSettings> = context.nativeStore.data.map(::read)
@@ -141,6 +152,8 @@ class NativePrefs(private val context: Context) {
             if (n.themeMode in NativeSettings.THEME_MODES) p[K.themeMode] = n.themeMode
             if (n.textScale in NativeSettings.TEXT_SCALE) p[K.textScale] = n.textScale
             p[K.display] = n.display.toJson().toString()
+            p[K.uiDensity] = n.uiDensity.key
+            p[K.accent] = n.accent.key
         }
     }
 

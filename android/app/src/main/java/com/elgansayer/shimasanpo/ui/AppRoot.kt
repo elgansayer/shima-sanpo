@@ -137,9 +137,9 @@ fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = nu
     val nativeReady by model.graph.nativeReady.collectAsStateWithLifecycle()
     val ready by model.ready.collectAsStateWithLifecycle()
     val loadError by model.loadError.collectAsStateWithLifecycle()
-    val tokens = ThemeMode.of(native.themeMode, learner.setting("dark")?.booleanOrNull).tokens(isSystemInDarkTheme())
+    val tokens = ThemeMode.of(native.themeMode, learner.setting("dark")?.booleanOrNull).tokens(isSystemInDarkTheme(), native.accent)
     SystemBarIcons(tokens.dark)
-    ShimaSanpoTheme(tokens, learner.settingNumber("fontSize"), native.textScale / 100f, native.display) {
+    ShimaSanpoTheme(tokens, learner.settingNumber("fontSize"), native.textScale / 100f, native.display, native.uiDensity) {
         Surface(Modifier.fillMaxSize(), color = Ri.c.bg) {
             when {
                 // Outside the shell's Scaffold, these screens keep clear of the system bars themselves.

@@ -60,9 +60,9 @@ fun StudyHome(
     japaneseSettings: (() -> Unit)? = null, closeLibraryData: (() -> Unit)? = null,
 ) {
     val native by LocalContext.current.graph.native.collectAsState()
-    val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme())
+    val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme(), native.accent)
     SystemBarIcons(colors.dark)
-    ShimaSanpoTheme(colors, display = native.display, textScale = native.textScale / 100f) {
+    ShimaSanpoTheme(colors, display = native.display, textScale = native.textScale / 100f, density = native.uiDensity) {
         LibraryScreen(incoming, clear, japanese, startCreate, model, startLanguagePicker, languagePickerOpened, openTab, learningChanged, japaneseSettings, closeLibraryData)
     }
 }
@@ -76,6 +76,9 @@ private fun LibraryScreen(
 ) {
     val context = LocalContext.current
     val store = remember { Library(context) }
+    val graph = context.graph
+    val native by graph.native.collectAsState()
+    val nativeReady by graph.nativeReady.collectAsState()
     val prefs = remember { context.getSharedPreferences("library", Context.MODE_PRIVATE) }
     fun get(key: String, fallback: String) = prefs.getString(key, fallback)!!
     fun put(key: String, value: String) = prefs.edit { putString(key, value) }
@@ -118,6 +121,9 @@ private fun LibraryScreen(
     var creating by rememberSaveable { mutableStateOf(startCreate) }
     var startCreateHandled by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf<LanguageTarget?>(null) }
+    var setupLanguage by rememberSaveable { mutableStateOf("") }
+    var savingSetup by remember { mutableStateOf(false) }
+    var setupFailed by remember { mutableStateOf(false) }
     var tool by rememberSaveable { mutableStateOf(LibraryTool.Data.takeIf { closeLibraryData != null }) }
     var tab by rememberSaveable { mutableStateOf("islands") }
     var changingFromJapanese by rememberSaveable { mutableStateOf(false) }
@@ -438,11 +444,23 @@ private fun LibraryScreen(
             }
         }
     }
-    val picker = choosing ?: LanguageTarget.First.takeIf { learn.isBlank() && selectedKey == null }
+    val setup = setupLanguage.isNotBlank() && learn.isBlank() && incoming == null
+    val picker = choosing ?: LanguageTarget.First.takeIf { !setup && learn.isBlank() && selectedKey == null }
+    fun finishSetup() {
+        choose(LanguageTarget.First, setupLanguage)
+        setupLanguage = ""
+    }
+    fun backFromSetup() {
+        if (!savingSetup) {
+            setupFailed = false
+            setupLanguage = ""
+        }
+    }
+    BackHandler(setup, ::backFromSetup)
     val open = selected
     val nested = selectedKey != null || creating || browsed || tool != null
     // An installed island opens in the same postcard. Only move into and out of tools.
-    val depth = (if (creating || browsed) 1 else 0) + (if (picker != null) 1 else 0)
+    val depth = (if (creating || browsed) 1 else 0) + (if (picker != null || setup) 1 else 0)
     BackHandler((picker != null && picker != LanguageTarget.First) || nested || tab != "islands", ::close)
     val direction = if (strings.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
         LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -451,6 +469,29 @@ private fun LibraryScreen(
         Surface(Modifier.fillMaxSize()) {
             Box(Modifier.padding(insets).consumeWindowInsets(insets).safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 680.dp).fillMaxSize().libraryTurn(depth).padding(horizontal = Space.gutter)) {
+                    if (setup) {
+                        if (nativeReady) {
+                            AppearanceSetup(native, savingSetup, setupFailed, ::backFromSetup, ::finishSetup) { scale, theme, accent, density ->
+                                if (!savingSetup) {
+                                    savingSetup = true
+                                    setupFailed = false
+                                    scope.launch {
+                                        try {
+                                            graph.prefs.update {
+                                                it.copy(textScale = scale, themeMode = theme.key, accent = accent, uiDensity = density)
+                                            }
+                                            finishSetup()
+                                        } catch (_: java.io.IOException) {
+                                            setupFailed = true
+                                        } finally {
+                                            savingSetup = false
+                                        }
+                                    }
+                                }
+                            }
+                        } else LinearProgressIndicator(Modifier.fillMaxWidth())
+                        return@Column
+                    }
                     if (picker != null) {
                         val value = when (picker) {
                             LanguageTarget.Interface -> ui
@@ -460,7 +501,11 @@ private fun LibraryScreen(
                         LanguagePicker(
                             picker, locale, value, packs.map { it.second.language }, ::close,
                             onInterface = { choosing = LanguageTarget.Interface },
-                        ) { choose(picker, it) }
+                        ) { tag ->
+                            if (picker == LanguageTarget.First && incoming == null && !startCreate && closeLibraryData == null) {
+                                setupLanguage = tag
+                            } else choose(picker, tag)
+                        }
                         return@Column
                     }
                     if (selectedKey != null && !ready) {

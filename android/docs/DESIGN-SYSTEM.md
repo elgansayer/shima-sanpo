@@ -87,6 +87,8 @@ in view.
 | Choice | Values |
 |---|---|
 | App text | 85 to 200% |
+| Display size | Compact (default), Standard, Large |
+| Accent colour | Teal, Blue, Violet, Amber, Pink in System, Light and Dark |
 | Japanese text | 18 to 96 sp |
 | Kana reading and furigana, romaji, English of a line | 70 to 250% each |
 | Space between kana, space between words | None, Narrow, Normal, Wide, Extra wide |
@@ -117,9 +119,10 @@ word, and a line breaks only between phrases.
 
 ## Spacing and shape
 
-`Space`: 4, 8, 12, 16, 24, 32, 48 (`xs` to `xxxl`). Screens pad their edges with `Space.gutter`
-(16dp) and cards their content with `Space.card` (16dp). Gaps: 8 inside a row, 12 between cards,
-24 between sections.
+`Space`: 4, 8, 12, 16, 24, 32, 48 (`xs` to `xxxl`). Screen gutters and card padding use 12dp
+in Compact, 16dp in Standard and 20dp in Large. Shared controls and rows grow with display size
+while keeping touch targets at least 48dp. Android font scaling and the app text slider apply
+independently of display size.
 
 `Radius`: `sm` 8 (tags, chips, segmented items), `md` 12 (buttons, inputs, option tiles,
 segmented tracks), `lg` 16 (cards, sheets, dialogs), `CircleShape` for round buttons and progress

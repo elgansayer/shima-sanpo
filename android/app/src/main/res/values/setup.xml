@@ -1,0 +1,21 @@
+<resources>
+    <string name="setup_appearance">Set up your display</string>
+    <string name="setup_help">You can change these choices in Settings.</string>
+    <string name="setup_preview">Preview</string>
+    <string name="setup_preview_line">Start listening</string>
+    <string name="setup_finish">Finish setup</string>
+    <string name="setup_skip">Skip display setup</string>
+    <string name="setup_save_error">Couldn’t save display settings. Try again.</string>
+    <string name="setup_density">Display size</string>
+    <string name="setup_compact">Compact</string>
+    <string name="setup_standard">Standard</string>
+    <string name="setup_large">Large</string>
+    <string name="setup_theme">Theme</string>
+    <string name="setup_accent">Accent colour</string>
+    <string name="setup_teal">Teal</string>
+    <string name="setup_blue">Blue</string>
+    <string name="setup_violet">Violet</string>
+    <string name="setup_amber">Amber</string>
+    <string name="setup_pink">Pink</string>
+    <string name="setup_accent_help">This theme uses its own preset colours.</string>
+</resources>

@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.display.AppFont
+import com.elgansayer.shimasanpo.AccentOptions
+import com.elgansayer.shimasanpo.DisplaySizeOptions
 import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.core.display.JapaneseFont
 import com.elgansayer.shimasanpo.core.display.KanaReading
@@ -194,6 +196,7 @@ private fun TextOptions(model: AppModel) {
     OptionCard("Size") {
         // Applied when the finger lifts: this slider changes the size of its own row.
         SliderRow("All app text", native.textScale, NativeSettings.TEXT_SCALE, 5, percent, live = false) { v -> model.native { it.copy(textScale = v) } }
+        DisplaySizeOptions(native.uiDensity) { v -> model.native { it.copy(uiDensity = v) } }
         SliderRow("English translation", d.englishScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(englishScale = v) } }
         SliderRow("Romaji", d.romajiScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(romajiScale = v) } }
         val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("study", android.content.Context.MODE_PRIVATE)
@@ -260,18 +263,19 @@ internal fun ColourOptions(model: AppModel, s: UserState, sample: String = "あ"
     val mode = ThemeMode.of(native.themeMode, s.setting("dark")?.booleanOrNull)
     val systemDark = isSystemInDarkTheme()
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        AccentOptions(native.accent, mode) { value -> model.native { it.copy(accent = value) } }
         for (m in ThemeMode.entries) {
-            val c = m.tokens(systemDark)
+            val c = m.tokens(systemDark, native.accent)
             val on = m == mode
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(Radius.md).background(c.bg)
+                Modifier.fillMaxWidth().heightIn(min = Ri.density.row).clip(Radius.md).background(c.bg)
                     .border(if (on) 3.dp else 1.dp, if (on) t.primary else t.borderStrong, Radius.md)
                     .androidSelectable(on) {
                         model.native { it.copy(themeMode = m.key) }
                         // The website has only light and dark; keep its setting in step for backups.
                         if (m != ThemeMode.SYSTEM) model.update { it.withSetting("dark", c.dark) }
                     }
-                    .padding(horizontal = Space.card, vertical = Space.md),
+                    .padding(horizontal = Space.card, vertical = Ri.density.rowPadding),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
             ) {
                 Text(sample, Modifier.clip(Radius.sm).background(c.primaryContainer).padding(horizontal = Space.md, vertical = Space.xs).clearAndSetSemantics {}, style = MaterialTheme.typography.headlineSmall, color = c.onPrimaryContainer)
@@ -326,7 +330,7 @@ internal fun displaySummary(group: DisplayGroup, s: UserState, native: NativeSet
     }.joinToString(" · ")
 }
 
-private val ThemeMode.libraryLabel: Int get() = when (this) {
+internal val ThemeMode.libraryLabel: Int get() = when (this) {
     ThemeMode.SYSTEM -> com.elgansayer.shimasanpo.R.string.lib_theme_system
     ThemeMode.LIGHT -> com.elgansayer.shimasanpo.R.string.lib_theme_light
     ThemeMode.DARK -> com.elgansayer.shimasanpo.R.string.lib_theme_dark

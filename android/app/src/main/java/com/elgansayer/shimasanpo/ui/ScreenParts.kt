@@ -68,7 +68,7 @@ fun ScreenHeader(
     val pushed = onBack != null
     Row(
         modifier.fillMaxWidth().wrapContentWidth().widthIn(max = maxWidth).fillMaxWidth()
-            .heightIn(min = if (pushed) 56.dp else 64.dp)
+            .heightIn(min = if (pushed) Ri.density.control else Ri.density.row.coerceAtLeast(Ri.density.control + Space.sm))
             .padding(horizontal = if (pushed) Space.xs else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
