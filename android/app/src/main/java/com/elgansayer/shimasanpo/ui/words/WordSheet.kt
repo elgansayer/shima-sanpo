@@ -2,6 +2,7 @@ package com.elgansayer.shimasanpo.ui.words
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
@@ -354,5 +355,17 @@ internal fun SaveWordIcon(model: AppModel, s: UserState, word: WordToSave) {
         { model.toggleWord(word)?.let(model::toast) }, tint = Ri.c.primary, state = if (saved) "Saved" else "Not saved",
     ) {
         key(word) { SaveMark(saved, if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder) }
+    }
+}
+
+@Composable
+internal fun WordSheet(close: () -> Unit, body: @Composable () -> Unit) {
+    RiSheet(close, Ri.c.surface1) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Space.gutter),
+            verticalArrangement = Arrangement.spacedBy(Space.xs),
+        ) {
+            body()
+        }
     }
 }

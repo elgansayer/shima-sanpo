@@ -1,7 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
-import com.elgansayer.shimasanpo.ui.LocalDisplayOptions
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material.icons.filled.FormatSize
 import com.elgansayer.shimasanpo.ui.RiSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -93,6 +92,10 @@ enum class DisplayGroup(val label: String, val title: String) {
 
 private val SAMPLE = LineShown("駅で友だちと会います。", "えきで ともだちと あいます。", "I’m meeting a friend at the station.", "Eki de tomodachi to aimasu.", cuts = "2/1 -2/1 4/3 -2/1 5")
 
+/** Opens the display options over the screen the learner is reading. */
+@Composable
+fun DisplayButton(model: AppModel) = RiIconButton("Text and display options", Icons.Filled.FormatSize, { model.displayOpen.value = true })
+
 /** A sample line in the current settings. Its height is fixed, so the slider in use never moves under the finger. */
 @Composable
 private fun DisplayPreview(model: AppModel, s: UserState, group: DisplayGroup) {
@@ -116,7 +119,7 @@ private fun DisplayPreview(model: AppModel, s: UserState, group: DisplayGroup) {
 fun DisplayScreen(model: AppModel, group: DisplayGroup, onBack: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        CompositionLocalProvider(LocalDisplayOptions provides null) { ScreenHeader(group.title, onBack = onBack) }
+        ScreenHeader(group.title, onBack = onBack)
         Box(Modifier.widthIn(max = 720.dp).padding(horizontal = Space.gutter)) { DisplayPreview(model, s, group) }
         Column(
             Modifier.widthIn(max = 720.dp).fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = Space.gutter, end = Space.gutter, top = Space.md, bottom = Space.xl),
