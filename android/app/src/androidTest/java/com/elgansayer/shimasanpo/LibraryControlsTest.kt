@@ -131,8 +131,9 @@ class LibraryControlsTest {
                 IslandEditor(draft, "es", "fr", false, {}, {}) { _, value -> saved = value }
             }
         }
-        // This editor intentionally has no title field. Paste into the first source field; the
-        // editor promotes the multi-line bilingual content into list mode without altering it.
+        // Provide the required island title, then paste into the source field. The editor promotes
+        // the multi-line bilingual content into list mode without altering it.
+        rule.onNodeWithText("Island name").performTextReplacement("Viaje")
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(raw)
         rule.waitFor("Edit as pairs")
         val pasted = rule.onAllNodes(hasSetTextAction()).onFirst().fetchSemanticsNode()
