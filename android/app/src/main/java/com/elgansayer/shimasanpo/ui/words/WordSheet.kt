@@ -214,7 +214,8 @@ private fun WordBody(
         }
         if (meaning.isNotEmpty()) list()
         if (meaning.isNotBlank()) connections?.let {
-            ConnectedWords(model, s, "Same reading", it.sameReading)
+            val readingTitle = if (saving.kana == word.kana) "Same reading" else "Same reading as the dictionary form"
+            ConnectedWords(model, s, readingTitle, it.sameReading)
             ConnectedWords(model, s, "Shared kanji", it.sharedKanji)
         }
     }

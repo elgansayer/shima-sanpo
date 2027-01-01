@@ -666,6 +666,27 @@ class WalkUiTest {
         rule.waitFor("What does it mean?")
     }
 
+    @Test
+    fun dailyWordQuizRevealsAnswerAndKeepsWalkPosition() {
+        val walkLine = model.player.view.value.lineId
+        rule.openFromStudy("Vocabulary")
+        rule.waitFor("Daily word quiz", 30_000)
+        tap("Daily word quiz")
+        rule.waitFor("Daily word quiz · 1 / 5")
+
+        rule.onAllNodes(
+            hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text) and !hasText("Listen"),
+        ).onFirst().performScrollTo().performClick()
+        rule.waitFor("Next word")
+        rule.activityRule.scenario.recreate()
+        rule.waitFor("Next word")
+        tap("Next word")
+        rule.waitFor("Daily word quiz · 2 / 5")
+        byName("Back to word list")
+        rule.waitFor("Find a word")
+        assertEquals(walkLine, model.player.view.value.lineId)
+    }
+
     private fun tap(text: String) {
         rule.onNodeWithText(text).performScrollTo().performClick()
     }

@@ -24,6 +24,16 @@ class JapaneseSentenceAnalyzerTest {
         words.filterNot { it.grammarPhrase }.forEach { assertEquals(it.text, source.substring(it.start, it.end)) }
     }
 
+    @Test fun exactLookupIncludesWholeCompoundAndReadingMatches() {
+        val compound = DictionaryEntry("電話番号", "でんわばんごう", listOf("phone number"))
+        val kana = DictionaryEntry("でんわばんごう", "でんわばんごう", listOf("telephone number"))
+        val lookup = JapaneseSentenceAnalyzer(listOf(compound, kana))
+        assertEquals(listOf(compound), lookup.lookupWord("電話番号"))
+        assertEquals(listOf(kana, compound), lookup.lookupWord("でんわばんごう"))
+        assertEquals(listOf(compound, kana), lookup.lookupWord("デンワバンゴウ"))
+        assertTrue(lookup.lookupWord("電話").isEmpty())
+    }
+
     @Test fun linksInflectionToDictionaryFormAndAddsGrammarUnit() {
         val source = "帰ったら電話してね。"
         val spans = analyzer.analyze(source)
