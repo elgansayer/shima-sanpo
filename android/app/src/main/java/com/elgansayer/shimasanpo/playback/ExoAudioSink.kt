@@ -182,6 +182,19 @@ class ExoAudioSink(context: Context) : AudioSink {
         player.addMediaSource(holdSource())
     }
 
+    override fun discardQueuedFrom(id: String) {
+        val from = entries.indexOfFirst { it.id == id }
+        if (from < 0) return
+        val end = if (entries.last().hold) entries.lastIndex else entries.size
+        suppressEvents = true
+        try {
+            endOfTimeline = false
+            if (end == entries.size) addHold()
+            player.removeMediaItems(from, end)
+            entries.subList(from, end).clear()
+        } finally { suppressEvents = false }
+    }
+
     override fun clear() {
         suppressEvents = true
         try {

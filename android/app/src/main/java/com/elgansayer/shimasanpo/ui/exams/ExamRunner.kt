@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.exams.ExamCentre
 import com.elgansayer.shimasanpo.core.exams.ExamRun
 import com.elgansayer.shimasanpo.core.walk.Lang
+import com.elgansayer.shimasanpo.ui.ConfirmDialog
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
 import com.elgansayer.shimasanpo.ui.Meter
@@ -86,12 +87,11 @@ internal fun ExamRunner(ctl: ExamController, r: ExamRun, now: () -> Long) {
     val a = r.answers[i]
     val heard = i in r.played
     val audio = q.listening
+    val answered = !timed && a >= 0
     val assessed = q.testsKanji && a == -1
     val help = !timed && (i in r.revealed || a != -1)
     val range = c.bounds(r)
     val first = range.first()
-    val last = range.last()
-    val close = if (last == r.ids.size - 1) "Finish paper" else "Submit section"
     val title = if (timed) ExamCentre.sectionTitle(r.level, c.currentSection(r)) else ExamCentre.LABELS[r.mode] ?: ""
     val answeredInSection = range.count { r.answers[it] >= 0 }
 
@@ -132,8 +132,8 @@ internal fun ExamRunner(ctl: ExamController, r: ExamRun, now: () -> Long) {
                 SecondaryButton("Hear options", { ctl.speak("options", ExamCentre.optionsAloud(q, r.order!![i]).map { it to Lang.JA }) { ctl.act { s -> c.markHelped(s, i) } } })
             }
             if (audio && !timed) SecondaryButton("Hear options", { ctl.speak("options", ExamCentre.optionsAloud(q, r.order!![i]).map { it to Lang.JA }) })
-            if (!audio || help) ExamJp(q.passage)
-            ExamJp(q.ask, bold = true)
+            if (!audio || help) ExamText(ctl, q, q.passage, answered)
+            ExamText(ctl, q, q.ask, answered, bold = true)
             if (audio && timed) Body("Listen once. You can change your answer until the end of this section.", muted = true)
 
             val open = c.canAnswer(r)
@@ -146,38 +146,23 @@ internal fun ExamRunner(ctl: ExamController, r: ExamRun, now: () -> Long) {
                         a == k -> OptionMark.Wrong
                         else -> OptionMark.None
                     }
-                    OptionButton(j + 1, q.options[k], selected = a == k, mark = mark, enabled = open) { ctl.act { s -> c.answer(s, k) } }
+                    val option = q.options[k]
+                    OptionButton(
+                        j + 1, option, selected = a == k, mark = mark, enabled = open,
+                        lookUp = if (answered) ({ offset -> ctl.lookUp(q, option, offset) }) else null,
+                    ) { ctl.act { s -> c.answer(s, k) } }
                 }
             }
 
-            if (!timed && a >= 0) Column(
+            if (answered) Column(
                 Modifier.fillMaxWidth().clip(Radius.md).background(t.surface2).padding(Space.lg)
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 if (a == 0) Heading("Correct", style = MaterialTheme.typography.titleMedium)
-                else Text(ja("Answer · ${q.options[0]}"), style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
+                else ExamAnswer(ctl, q, "Answer", q.options[0], lookUp = true)
                 Body(q.why)
                 SecondaryButton(if (ctl.audio == "explain") "Playing…" else "Hear explanation", { ctl.speak("explain", ExamCentre.explanation(q)) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-            }
-        }
-    }
-
-    // Two equal halves that keep their places; labels wrap rather than overflow at large font sizes.
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        if (i > first) SecondaryButton("Previous", { ctl.act { s -> c.go(s, i - 1) }; ctl.confirm = false }, Modifier.weight(1f).fillMaxHeight())
-        else Spacer(Modifier.weight(1f))
-        if (i < last) PrimaryButton("Next question", { ctl.act { s -> c.go(s, i + 1) }; ctl.confirm = false }, Modifier.weight(1f).fillMaxHeight())
-        else PrimaryButton(close, { ctl.stopAudio(); ctl.confirm = true }, Modifier.weight(1f).fillMaxHeight())
-    }
-
-    if (ctl.confirm) RiCard(highlighted = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Heading("$close?")
-            Body("${range.count { r.answers[it] == -1 }} unanswered · ${range.count { it in r.flag }} flagged. Submitted answers are final.")
-            Actions {
-                SecondaryButton("Keep working", { ctl.confirm = false; ctl.discard = false })
-                PrimaryButton("$close now", { if (ctl.confirm) ctl.act { s -> c.submitSection(s, ctl.today()) } })
             }
         }
     }
@@ -193,8 +178,40 @@ internal fun ExamRunner(ctl: ExamController, r: ExamRun, now: () -> Long) {
                 )
             }
         }
-        SecondaryButton(close, { ctl.stopAudio(); ctl.confirm = true })
+        SecondaryButton(closing(c, r), { ctl.stopAudio(); ctl.confirm = true })
     }
+}
+
+private fun closing(c: ExamCentre, r: ExamRun) =
+    if (c.bounds(r).last() == r.ids.size - 1) "Finish paper" else "Submit section"
+
+/** Fixed navigation leaves long passages independently scrollable. */
+@Composable
+internal fun ExamSteps(ctl: ExamController, r: ExamRun, modifier: Modifier = Modifier) {
+    val c = ctl.centre
+    val range = c.bounds(r)
+    val i = r.at
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        if (i > range.first()) SecondaryButton("Previous", { ctl.act { s -> c.go(s, i - 1) }; ctl.confirm = false }, Modifier.weight(1f).fillMaxHeight())
+        else Spacer(Modifier.weight(1f))
+        if (i < range.last()) PrimaryButton("Next question", { ctl.act { s -> c.go(s, i + 1) }; ctl.confirm = false }, Modifier.weight(1f).fillMaxHeight())
+        else PrimaryButton(closing(c, r), { ctl.stopAudio(); ctl.confirm = true }, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+@Composable
+internal fun ExamSubmitDialog(ctl: ExamController, r: ExamRun) {
+    val c = ctl.centre
+    val range = c.bounds(r)
+    val close = closing(c, r)
+    ConfirmDialog(
+        "$close?",
+        "${range.count { r.answers[it] == -1 }} unanswered · ${range.count { it in r.flag }} flagged. Submitted answers are final.",
+        "$close now",
+        { ctl.act { s -> c.submitSection(s, ctl.today()) } },
+        { ctl.confirm = false },
+        destructive = false,
+    )
 }
 
 private enum class OptionMark { None, Selected, Correct, Wrong }
@@ -205,20 +222,26 @@ private enum class OptionMark { None, Selected, Correct, Wrong }
  * in, and a tick or a cross marks the right and the wrong answer.
  */
 @Composable
-private fun OptionButton(number: Int, text: String, selected: Boolean, mark: OptionMark, enabled: Boolean, onClick: () -> Unit) {
+private fun OptionButton(
+    number: Int, text: String, selected: Boolean, mark: OptionMark, enabled: Boolean,
+    lookUp: ((Int) -> Unit)?, onClick: () -> Unit,
+) {
     val t = Ri.c
     val border = when (mark) { OptionMark.Correct -> t.primary; OptionMark.Wrong -> t.danger; OptionMark.Selected -> t.primary; OptionMark.None -> t.borderStrong }
     val tinted = mark == OptionMark.Correct || mark == OptionMark.Selected
     val fill = if (tinted) t.primaryContainer else t.surface2
     val ink = if (tinted) t.onPrimaryContainer else t.textPrimary
     val state = when (mark) { OptionMark.Correct -> "Correct answer"; OptionMark.Wrong -> "Your answer, incorrect"; else -> null }
+    val action = if (lookUp == null) {
+        Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) { if (state != null) stateDescription = state }
+    } else Modifier
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .clip(Radius.md)
             .background(fill)
             .border(if (mark == OptionMark.None) 1.dp else 2.dp, border, Radius.md)
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .semantics(mergeDescendants = true) { if (state != null) stateDescription = state }
+            .then(action)
             .padding(horizontal = Space.md, vertical = Space.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -234,10 +257,13 @@ private fun OptionButton(number: Int, text: String, selected: Boolean, mark: Opt
             )
         }
         Spacer(Modifier.width(Space.md))
-        Text(
-            ja(text), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+        LookupText(
+            text, japanese = true, modifier = Modifier.weight(1f).semantics {
+                if (lookUp != null && state != null) stateDescription = state
+            },
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
             color = if (enabled || mark != OptionMark.None) ink else t.textSecondary,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            lookUp = lookUp,
         )
         when (mark) {
             OptionMark.Correct -> Icon(Icons.Filled.CheckCircle, null, Modifier.padding(start = Space.sm).size(24.dp), tint = t.primary)
