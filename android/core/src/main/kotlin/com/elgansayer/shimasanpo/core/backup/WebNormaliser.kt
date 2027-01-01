@@ -29,7 +29,7 @@ class BackupException(message: String) : Exception(message)
 /** Exact-intent port of `normaliseBackup` (app.js:666-679) plus the module sanitisers it calls. */
 object WebNormaliser {
     const val NOT_SUPPORTED = "This is not a supported Shima Sanpo or Shima Sanpo backup."
-    const val INVALID_TEXT = "The backup contains invalid visible text. Only kana and plain English are allowed."
+    const val INVALID_TEXT = "The backup contains invalid visible text."
     private val HAN = Regex("\\p{sc=Han}")
     private val KANA = Regex("^[\\p{sc=Hiragana}\\p{sc=Katakana}ー・。、！？?!…\\s]+$")
     private val ISLAND_ID = Regex("^[-a-zA-Z0-9_]{1,90}$")
@@ -257,7 +257,7 @@ object WebNormaliser {
             buildJsonObject {
                 put("kana", kana)
                 val romaji = safeVisible(to["romaji"] ?: JsonPrimitive(""), 300)
-                if (HAN.containsMatchIn(romaji)) throw BackupException(INVALID_TEXT)
+                if (HAN.containsMatchIn(romaji)) throw BackupException("The backup contains invalid romaji.")
                 put("romaji", romaji)
                 put("pos", safeVisible(to["pos"] ?: JsonPrimitive("word"), 80))
                 put("meaning", safeVisible(to["meaning"] ?: JsonPrimitive(""), 500))
