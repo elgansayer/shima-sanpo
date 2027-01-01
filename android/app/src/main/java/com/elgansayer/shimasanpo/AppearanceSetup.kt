@@ -65,8 +65,9 @@ internal fun AppearanceSetup(
     skip: () -> Unit, finish: (Int, ThemeMode, ThemeAccent, UiDensity) -> Unit,
 ) {
     val initialTheme = ThemeMode.of(native.themeMode, null)
-    val setupThemes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
-    var theme by rememberSaveable { mutableStateOf(initialTheme.takeIf { it.supportsAccent } ?: ThemeMode.SYSTEM) }
+    val setupThemes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK) +
+        listOfNotNull(initialTheme.takeUnless { it.supportsAccent })
+    var theme by rememberSaveable { mutableStateOf(initialTheme) }
     var accent by rememberSaveable { mutableStateOf(native.accent) }
     var uiDensity by rememberSaveable { mutableStateOf(native.uiDensity) }
     var textScale by rememberSaveable { mutableIntStateOf(native.textScale) }

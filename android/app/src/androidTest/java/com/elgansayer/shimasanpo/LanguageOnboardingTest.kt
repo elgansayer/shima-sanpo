@@ -1,6 +1,7 @@
 package com.elgansayer.shimasanpo
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.edit
 import androidx.test.platform.app.InstrumentationRegistry
@@ -68,6 +70,7 @@ class LanguageOnboardingTest {
         rule.onNodeWithText("Continue").performClick()
         rule.waitFor("Set up your display")
         assertEquals(null, prefs.getString("learn", null))
+        rule.onNodeWithContentDescription("Text size").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(115f) }
         rule.onNodeWithContentDescription("Display size, Large").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Theme, Dark").performScrollTo().performClick()
         rule.onNodeWithText("Violet").performScrollTo().performClick()
@@ -75,6 +78,7 @@ class LanguageOnboardingTest {
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Chinese greetings fixture").fetchSemanticsNodes().isNotEmpty() }
         assertEquals("zh", prefs.getString("learn", null))
         val saved = runBlocking { context.graph.prefs.current() }
+        assertEquals(115, saved.textScale)
         assertEquals(UiDensity.LARGE, saved.uiDensity)
         assertEquals(ThemeAccent.VIOLET, saved.accent)
         assertEquals("dark", saved.themeMode)
