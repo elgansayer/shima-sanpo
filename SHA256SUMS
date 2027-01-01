@@ -11,14 +11,14 @@ ad8e4b93376603ca6e3e7fe280ec16223b25970e91be33392ad1410d3b6274e5  ./data/extra_w
 e18cc200b87026c7a31fe95567e75198fe4115eee0cd7f07d514f42108917eeb  ./extract.mjs
 733961d725dbb9949a0c56081b74be6b056cdca54a228e40141b6d051dd63ecb  ./web/.gitignore
 5fffe30130ccb168a3dd6398d3ab6d6641e240150fe69089db1439eba1f80836  ./web/.openai/hosting.json
-ff19f2a2d540b01d18a93a02dc9094cb6d23f68a86de0fad7ed3e5ca3f2bee12  ./web/build.mjs
+4285e433b8541f1b74e8a7e946c2d222fce3218b357c039e327633931dd8bf94  ./web/build.mjs
 3616abaeadc7b4146bffe93cd3038a89cfab8f37111ad475180cdc7221bc1cfe  ./web/curriculum.mjs
-6f637079e312b6af43d04e0c43d76f91fc3820316838e6a3cfb33d87115e76cf  ./web/dist/index.html
+a8366348cc2e049c8371248df819a27e94e3b2ac77b5913efd69d557e144b76e  ./web/dist/index.html
 072b6611c6c64baed1cbc78b35e1fcbc987af7168e4df052c135d3ea8ee90e2c  ./web/docs/course-and-assessment.md
 e902b05b9871c65799744709154dbd8ef9a0fc5b20099784de0f138c42a6cc17  ./web/docs/learning-research.md
 6745a065c65d0d47fece287b0c92e0068071c667f4aedcca44c96842165a2942  ./web/docs/release-checklist.md
 517a3181f76986f9f323f037a1ad6a972aac143dfeaacab92c099ed6a4d79a9f  ./web/src/academy.css
-b7b00b37b02a48fd5a4d25b662f8b1468e475803c485b0299caf2e32567dd3b0  ./web/src/app.js
+5cbd3cea9cc071d9e3c93157ddf64863131643d6d339fe706a2ebefc13de322f  ./web/src/app.js
 fa9255a7f180f8acc74a5b1749c0f18ec0ec3da955b4edf70cfa5bea89fc2777  ./web/src/art.js
 8d358528634e8d21bb9af3cae44b81c93329046632e5f4254babfd9e11407b1e  ./web/src/atlas.js
 0ea2bbd58397fbede28e8c3c006e12f5d779a26863d10c9c82dd175f60615dc6  ./web/src/background.js
@@ -59,7 +59,7 @@ c0e79fdf5fb9b8fad4dff30b6253b96cbc009ac462a4c6b81e0684845259d37e  ./web/src/less
 a0c8f19d779cd6752e03447f5923e5197b0d246167aaa3b6d61c8babc9eb16d0  ./web/src/pack.js
 be3dcc92302ec8bcbd9193a4674fc8fc748627969810d64292644db03087b50a  ./web/src/page.html
 84ec53ed0047ec6fe10b90ad15c254c3e45b75195cf2b45f1db487045a545b6e  ./web/src/progress.js
-ac0b64550a78f35742415853c36c3df162ae506ae8df0ecbf6376c3f5306ca9a  ./web/src/style.css
+080a8d2c0f08367ac232eace16f8bac70acdd23848861acd841c71db13c1fc50  ./web/src/style.css
 ae7f4c006053124c2073800be457eb502404047aff76bbe55f8d1a5a0c467751  ./web/src/walk.js
 6e807fde2fa0d243b4c3da75e32ad5c954bad1c04e767cc512bd99e502f3446b  ./web/tests/app.test.mjs
 6c1aee0fd28e0477812a36e043628cf7ed65db905cd3aea9b7432ce156eeb436  ./web/tests/background.test.mjs

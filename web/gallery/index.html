@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Renshuu Islands component gallery</title>
+  <link rel="stylesheet" href="../src/ui-tokens.css">
+  <link rel="stylesheet" href="../src/style.css">
+  <link rel="stylesheet" href="gallery.css">
+  <script type="module" src="gallery.js"></script>
+</head>
+<body data-theme="dark">
+  <main class="shell gallery">
+    <header class="gallery-header">
+      <h1>Renshuu Islands component gallery</h1>
+      <label for="theme">Appearance</label>
+      <select id="theme">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+      </select>
+    </header>
+
+    <section class="card gallery-section" aria-labelledby="actions-title">
+      <h2 id="actions-title">Actions</h2>
+      <div class="gallery-row">
+        <button type="button" class="ri-action primary" id="open-island">Open island</button>
+        <button type="button" class="ri-action" id="pin-island" aria-pressed="false">Pin island</button>
+        <button type="button" class="ri-action secondary" disabled>Audio unavailable</button>
+      </div>
+      <output id="action-status" aria-live="polite">Use Tab to see keyboard focus.</output>
+      <div class="gallery-narrow">
+        <button type="button" class="ri-action" id="long-action">
+          <span>Open the island <span lang="ja">しずかな あさの さんぽ</span> and read the first sentence</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card gallery-section" aria-labelledby="tags-title">
+      <h2 id="tags-title">Tags</h2>
+      <div class="gallery-row">
+        <span class="ri-tag">N5</span>
+        <span class="ri-tag">N4</span>
+        <span class="ri-tag">N3</span>
+        <span class="ri-tag">N2</span>
+        <span class="ri-tag">Personal island</span>
+        <span class="ri-tag accent">Your collection</span>
+      </div>
+      <div class="gallery-narrow">
+        <span class="ri-tag">Personal island · <span lang="ja">しずかな あさの さんぽ</span></span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
