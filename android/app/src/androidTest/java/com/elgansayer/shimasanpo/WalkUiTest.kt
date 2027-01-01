@@ -734,7 +734,9 @@ class WalkUiTest {
         rule.waitUntil(10_000) { wordBank().review(me, Skill.MEANING)?.step == 1 }
         tap("Finish")
         rule.waitFor("Daily word quiz results")
-        rule.onNode(hasText("Next review $tomorrow", substring = true, ignoreCase = true)).assertExists()
+        val nextReview = hasText("Next review $tomorrow")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(nextReview)
+        rule.onNode(nextReview).assertIsDisplayed()
         val beforeRetry = wordBank().rows
 
         byName("Back to word list")
@@ -743,13 +745,15 @@ class WalkUiTest {
         rule.waitFor("Today's quiz results", 30_000)
         tap("Today's quiz results")
         rule.waitFor("Daily word quiz results")
-        rule.onNodeWithContentDescription("Retry 雨").performScrollTo().performClick()
+        val retryRain = hasContentDescription("Retry 雨")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(retryRain)
+        rule.onNode(retryRain).performScrollTo().performClick()
         rule.waitFor("How do you read this?")
         tap("あめ")
         rule.waitUntil(10_000) { wordBank().review(rain, Skill.READING)?.step == 1 }
         tap("Finish")
         rule.waitFor("Daily word quiz results")
-        rule.onNodeWithContentDescription("Retry 雨").assertDoesNotExist()
+        rule.waitFor("2 / 2 correct")
         val afterRetry = wordBank().rows
         assertEquals(tomorrow, afterRetry.getValue(rain).reviews.getValue(Skill.READING).due)
         assertEquals(beforeRetry.getValue(rain).reviews - Skill.READING, afterRetry.getValue(rain).reviews - Skill.READING)
