@@ -74,13 +74,16 @@ fun QuietButton(
 
 /** A quieter filled action: the second most important action in an area. */
 @Composable
-fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
+fun TonalButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    icon: ImageVector? = null, enabled: Boolean = true, spoken: String = text,
+) {
     val t = Ri.c
     Button(
         onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
         colors = ButtonDefaults.buttonColors(containerColor = t.primaryContainer, contentColor = t.onPrimaryContainer),
     ) {
-        ActionLabel(text, icon, TextAlign.Center)
+        ActionLabel(text, icon, TextAlign.Center, spoken = spoken)
     }
 }
 
