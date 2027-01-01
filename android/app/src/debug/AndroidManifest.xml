@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Explicit adb launch only. Its process never starts the learner graph. -->
+        <activity
+            android:name=".ui.gallery.UiGalleryActivity"
+            android:exported="true"
+            android:process=":ui_gallery" />
+    </application>
+</manifest>
