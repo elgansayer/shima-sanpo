@@ -145,7 +145,7 @@ class AiFlowTest {
             rule.onNodeWithText("English or Japanese").performScrollTo().performTextInput("Where is the station?")
             rule.waitUntil(15_000) { rule.onAllNodes(hasText("Translate") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithText("Translate").performScrollTo().performClick()
-            rule.waitUntil(30_000) { rule.onAllNodesWithText("えきは どこですか。").fetchSemanticsNodes().size == round + 1 }
+            rule.waitUntil(30_000) { rule.onAllNodesWithText("Translation ${round + 1}: えきは どこですか。").fetchSemanticsNodes().size == 1 }
         }
         assertEquals("the same text is not paid for twice", 1, server.requests.size)
 

@@ -130,7 +130,7 @@ fun wordGap(s: UserState, d: DisplaySettings): WordGap = when {
 internal fun LineText(
     model: AppModel, s: UserState, line: LineShown, modifier: Modifier = Modifier, style: TextStyle = Ri.jp.body, color: Color = Ri.c.textPrimary,
     center: Boolean = false, tappable: Boolean = true, romaji: Boolean = s.settingBool("romaji"), highlight: Int? = null,
-    kanji: Boolean = !s.kanaOnly(), mark: String? = null,
+    kanji: Boolean = !s.kanaOnly(), mark: String? = null, spokenPrefix: String? = null,
 ) {
     val d = Ri.display
     val writing = rememberWordsData(model)?.writing
@@ -140,7 +140,7 @@ internal fun LineText(
     Column(modifier, horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start) {
         WordsText(
             words, spoken = if (kanji) line.written else LineWords.phrases(words), gap = gap, style = style, color = color, center = center,
-            ruby = kanji && d.kanaReading == KanaReading.ABOVE, highlight = active, mark = mark,
+            ruby = kanji && d.kanaReading == KanaReading.ABOVE, highlight = active, mark = mark, spokenPrefix = spokenPrefix,
             onWord = if (tappable) ({ w -> model.openWord(line, w.start) }) else null,
         )
         // The spoken line already carries the reading, so TalkBack does not hear it twice.
@@ -185,7 +185,8 @@ internal fun EnglishText(
 @Composable
 internal fun WordsText(
     words: List<LineWord>, spoken: String?, gap: WordGap, style: TextStyle, modifier: Modifier = Modifier, color: Color = Ri.c.textPrimary,
-    center: Boolean = false, ruby: Boolean = false, highlight: Int? = null, mark: String? = null, onWord: ((LineWord) -> Unit)? = null,
+    center: Boolean = false, ruby: Boolean = false, highlight: Int? = null, mark: String? = null,
+    spokenPrefix: String? = null, onWord: ((LineWord) -> Unit)? = null,
 ) {
     val t = Ri.c
     val d = Ri.display
@@ -218,7 +219,11 @@ internal fun WordsText(
             .then(if (!tappable) Modifier else Modifier.wordTaps(words, { open?.invoke(first) }) { at -> nearest(places, at)?.let { open?.invoke(words[it]) } })
             .clearAndSetSemantics {
                 if (spoken != null) {
-                    text = japanese(spoken)
+                    text = if (spokenPrefix == null) japanese(spoken) else buildAnnotatedString {
+                        append(spokenPrefix)
+                        append(": ")
+                        append(japanese(spoken))
+                    }
                     if (highlight != null) testTag = "speech-offset-$highlight"
                     if (tappable) onClick("Look up its words") { open?.invoke(first); true }
                 }

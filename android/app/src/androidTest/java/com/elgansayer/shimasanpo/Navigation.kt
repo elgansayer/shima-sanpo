@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -27,7 +28,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 const val STUDY_HUB = "Listen and speak"
 
 /** Text that is only on the Settings tab's first screen. */
-const val SETTINGS_ROOT = "Learning"
+const val SETTINGS_ROOT = "Reading and appearance"
 
 /** Whether [text] is on screen. While an activity is being started again there is no screen, which is not a failure. */
 fun ComposeTestRule.shows(text: String) = try {
@@ -52,8 +53,17 @@ fun ComposeTestRule.openFromStudy(link: String) {
 
 fun ComposeTestRule.openFromSettings(link: String) {
     openTab("Settings")
-    waitUntil(15_000) { shows(SETTINGS_ROOT) }
-    onNodeWithText(link).performScrollTo().performClick()
+    waitFor(SETTINGS_ROOT)
+    openSettingsLink(link)
+}
+
+/** A row's subtitle can match the title of a different row. */
+fun ComposeTestRule.openSettingsLink(title: String) {
+    val rowTitle = SemanticsMatcher("Settings link titled $title") {
+        it.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text == title
+    }
+    val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+    onNode(rowTitle and button).performScrollTo().performClick()
 }
 
 /** Waits for [text]; when it never comes, says what was on screen instead. */

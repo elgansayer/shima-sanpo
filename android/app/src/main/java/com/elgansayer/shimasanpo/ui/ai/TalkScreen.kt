@@ -194,7 +194,10 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
 
     AiPanel {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            LineText(model, s, LineShown(made.japanese, made.kana ?: made.japanese, made.english), style = Ri.jp.hero)
+            LineText(
+                model, s, LineShown(made.japanese, made.kana ?: made.japanese, made.english),
+                style = Ri.jp.hero, spokenPrefix = "Translation ${turn.id + 1}",
+            )
             // The learner reads kana, and whoever they show the phone to reads this.
             if (s.kanaOnly() && made.kana != null && made.kana != made.japanese) JaText(made.japanese, style = Ri.jp.body, color = t.textSecondary)
         }

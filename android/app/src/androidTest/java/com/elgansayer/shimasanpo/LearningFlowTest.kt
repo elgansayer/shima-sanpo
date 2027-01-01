@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo
 
+import android.content.Context
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.ui.test.assertIsDisplayed
@@ -41,12 +42,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
 
 /** Rounds that go on where they were, lines and words kept from any screen, and text sized with two fingers. */
 @RunWith(AndroidJUnit4::class)
 class LearningFlowTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    private val rule = createAndroidComposeRule<MainActivity>()
+    private val japaneseCourse = TestRule { next, _ ->
+        object : Statement() {
+            override fun evaluate() {
+                val context = InstrumentationRegistry.getInstrumentation().targetContext
+                val library = context.getSharedPreferences("library", Context.MODE_PRIVATE)
+                val course = mapOf("ui" to "en", "learn" to "ja", "meaning" to "en")
+                val previous = course.keys.associateWith { library.getString(it, null) }
+                library.edit().apply { course.forEach { (key, value) -> putString(key, value) } }.commit()
+                try {
+                    next.evaluate()
+                } finally {
+                    library.edit().apply {
+                        previous.forEach { (key, value) -> if (value == null) remove(key) else putString(key, value) }
+                    }.commit()
+                }
+            }
+        }
+    }
+    @get:Rule val rules: RuleChain = RuleChain.outerRule(japaneseCourse).around(rule)
     private val graph = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as ShimaSanpoApp).graph
     private fun state(): UserState = runBlocking { graph.ready.await().repo.state.value }
 
@@ -220,7 +243,7 @@ class LearningFlowTest {
         rule.waitFor("Quick diagnostic")
         rule.onNodeWithText("Practice, paper 1").performScrollTo().performClick()
         rule.waitFor("Flag")
-        val opens = SemanticsMatcher("opens its words") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Look up its words" }
+        val opens = SemanticsMatcher("opens a word") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Look up a word" }
         assertEquals("nothing to look up before the answer", 0, rule.onAllNodes(opens).fetchSemanticsNodes().size)
         rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).onFirst().performScrollTo().performClick()
         rule.waitUntil(15_000) { rule.onAllNodes(opens).fetchSemanticsNodes().isNotEmpty() }
