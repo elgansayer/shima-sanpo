@@ -5,25 +5,32 @@ import androidx.core.content.edit
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 
 class StudyHomeTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    private val rule = createAndroidComposeRule<MainActivity>()
 
     private val library = InstrumentationRegistry.getInstrumentation().targetContext
         .getSharedPreferences("library", Context.MODE_PRIVATE)
-    private val previous = listOf("ui", "learn", "meaning", "recent").associateWith { library.getString(it, null) }
 
-    @After fun restoreLibraryChoices() {
-        library.edit { previous.forEach { (key, value) -> putString(key, value) } }
-    }
+    @get:Rule val fixture: RuleChain = RuleChain.outerRule(object : ExternalResource() {
+        private lateinit var previous: Map<String, String?>
+
+        override fun before() {
+            previous = listOf("ui", "learn", "meaning", "recent").associateWith { library.getString(it, null) }
+            library.edit(commit = true) { putString("ui", "en"); putString("learn", "es"); putString("meaning", "en") }
+        }
+
+        override fun after() {
+            library.edit(commit = true) { previous.forEach { (key, value) -> putString(key, value) } }
+        }
+    }).around(rule)
 
     @Test fun personalIslandKeepsStudyPairAcrossMenuChange() {
-        library.edit { putString("ui", "en"); putString("learn", "es"); putString("meaning", "en") }
         with(rule) {
-            activityRule.scenario.recreate()
             waitFor("Islands")
             onNodeWithText("Settings").performClick()
             onNodeWithText("App language").performClick()
@@ -57,8 +64,8 @@ class StudyHomeTest {
             onNodeWithText("English").performClick()
             onNodeWithText("¡Hola!").assertExists()
             onNodeWithText("Bonjour !").assertExists()
-            waitFor("Review")
-            onAllNodesWithText("Review").onFirst().performScrollTo().performClick()
+            waitFor("Review · Prueba")
+            onNodeWithText("Review · Prueba").performScrollTo().performClick()
             onNodeWithText("¡Hola!").assertDoesNotExist()
             onNodeWithText("Reveal").performClick()
             onNodeWithText("¡Hola!").assertExists()

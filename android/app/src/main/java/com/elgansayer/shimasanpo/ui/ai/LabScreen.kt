@@ -7,12 +7,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -24,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +38,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -64,6 +71,7 @@ import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import com.elgansayer.shimasanpo.ui.words.LineShown
 import com.elgansayer.shimasanpo.ui.words.LineText
@@ -222,11 +230,22 @@ private fun OwnListPanel(model: AppModel, session: AiSession) {
 private fun QuestionsPanel(model: AppModel, session: AiSession, s: UserState) {
     val t = Ri.c
     val playing by model.preview.playing.collectAsStateWithLifecycle()
+    val topicIntoView = remember { BringIntoViewRequester() }
+    var topicFocused by remember { mutableStateOf(false) }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(topicFocused, imeBottom) {
+        if (topicFocused && imeBottom > 0) {
+            // The field initially gains focus before the keyboard reduces the page's viewport.
+            delay(100)
+            topicIntoView.bringIntoView()
+        }
+    }
     AiPanel {
         Heading("Questions people will ask you.")
         Muted("Get the questions a Japanese speaker might ask about a topic, answer them in English in your own words, and turn them into a question-and-answer island. Open Cards and choose “Answer the questions” to practise.")
         OutlinedTextField(
-            session.questionTopic, { session.questionTopic = it.take(AiPrompts.TOPIC_MAX) }, Modifier.fillMaxWidth(),
+            session.questionTopic, { session.questionTopic = it.take(AiPrompts.TOPIC_MAX) },
+            Modifier.fillMaxWidth().bringIntoViewRequester(topicIntoView).onFocusChanged { topicFocused = it.hasFocus },
             label = { Text("Topic") },
             placeholder = { Text("My job, my hometown, why I am learning Japanese…") },
             minLines = 1,

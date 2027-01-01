@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -141,6 +142,10 @@ class LargestTextTest {
         }
         field.assertIsDisplayed().performTouchInput { click() }
         field.assertIsFocused()
+        rule.runOnUiThread {
+            val window = rule.activity.window
+            WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.ime())
+        }
         val top = waitForKeyboardTop(name, ui)
         rule.waitForIdle()
         val node = field.fetchSemanticsNode()
