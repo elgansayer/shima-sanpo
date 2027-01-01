@@ -34,15 +34,23 @@ def nodes():
         return []
 
 
-def find(label, snapshot=None):
+def find(label, snapshot=None, *, button_title=False):
     """Centre of the matching node; for navigation tabs the bottom-most match wins."""
     hits = []
     for n in nodes() if snapshot is None else snapshot:
-        if label in (n.get("text"), n.get("content-desc")):
-            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
-            if m:
-                x1, y1, x2, y2 = map(int, m.groups())
-                hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
+        if button_title:
+            if n.get("clickable") != "true":
+                continue
+            # Settings rows expose their title before the secondary text.
+            title = next((child.get("text") for child in n.iter("node") if child.get("text")), None)
+            if title != label:
+                continue
+        elif label not in (n.get("text"), n.get("content-desc")):
+            continue
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups())
+            hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
     if not hits:
         return None
     return max(hits, key=lambda p: p[1]) if label in TABS else hits[0]
@@ -55,9 +63,9 @@ def swipe(up):
     time.sleep(0.5)
 
 
-def reveal(label, scrolls=8):
+def reveal(label, scrolls=8, *, button_title=False):
     for attempt in range(scrolls + 1):
-        p = find(label)
+        p = find(label, button_title=button_title)
         if p:
             return p
         if attempt < scrolls:
@@ -65,8 +73,8 @@ def reveal(label, scrolls=8):
     return None
 
 
-def tap(label, scrolls=8):
-    p = reveal(label, scrolls)
+def tap(label, scrolls=8, *, button_title=False):
+    p = reveal(label, scrolls, button_title=button_title)
     if p is None:
         return False
     adb("shell", "input", "tap", str(p[0]), str(p[1]), check=True)
@@ -168,7 +176,10 @@ def walk_course():
                 "New personal island": ("Close island builder",),
                 "Course journey": ("Back", "Island map"),
             }.get(link, ("Back",))
-            ok = open_tab(tab, marker) and tap(link) and wait_for(title) and wait_for(*back)
+            ok = (
+                open_tab(tab, marker) and tap(link, button_title=tab == "Settings")
+                and wait_for(title) and wait_for(*back)
+            )
             results.append(check(f"{tab} > {link}", ok))
     return all(results)
 
