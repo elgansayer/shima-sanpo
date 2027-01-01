@@ -52,6 +52,7 @@ import com.elgansayer.shimasanpo.ui.isParked
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.Jp
+import com.elgansayer.shimasanpo.ui.words.LineShown
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.words.Picker
 import com.elgansayer.shimasanpo.ui.words.asShown
@@ -227,9 +228,15 @@ private fun AnswerFeedback(model: AppModel, s: UserState, q: Study.Question, mod
                     color = if (ok) t.primary else t.textPrimary, style = MaterialTheme.typography.titleMedium,
                 )
             }
-            if (!ok) Text(tagged("Your answer · $answer"), color = t.textSecondary)
+            if (!ok) {
+                if (mode == Study.Mode.BLANK || mode == Study.Mode.BUILDER) {
+                    Text("Your answer", color = t.textSecondary)
+                    LineText(model, s, LineShown(answer, answer), style = Ri.jp.body, color = t.textSecondary, romaji = false)
+                } else Text(tagged("Your answer · $answer"), color = t.textSecondary)
+            }
             if (mode == Study.Mode.BLANK) {
-                Text(tagged("Missing word · ${q.correct}"), color = t.primary, style = MaterialTheme.typography.titleMedium)
+                Text("Missing word", color = t.primary, style = MaterialTheme.typography.titleMedium)
+                LineText(model, s, LineShown(q.correct, q.correct), style = Ri.jp.body, color = t.primary, romaji = false)
             }
             LineText(model, s, line.asShown())
             Text(line.english, style = Ri.english, color = t.textSecondary)

@@ -290,10 +290,10 @@ class ProductFlowTest {
             val confirm = listOf("Finish paper now", "Submit section now").firstOrNull { has(it) }
             when {
                 has(" correct", substring = true) && !has("Next question") -> done = true
-                confirm != null -> rule.onNodeWithText(confirm).performScrollTo().performClick()
-                has("Next question") -> rule.onNodeWithText("Next question").performScrollTo().performClick()
-                has("Finish paper") -> rule.onNodeWithText("Finish paper").performScrollTo().performClick()
-                has("Submit section") -> rule.onNodeWithText("Submit section").performScrollTo().performClick()
+                confirm != null -> rule.onNodeWithText(confirm).assertIsDisplayed().performClick()
+                has("Next question") -> rule.onNodeWithText("Next question").assertIsDisplayed().performClick()
+                has("Finish paper") -> rule.onNodeWithText("Finish paper").assertIsDisplayed().performClick()
+                has("Submit section") -> rule.onNodeWithText("Submit section").assertIsDisplayed().performClick()
                 else -> Thread.sleep(300)
             }
         }
