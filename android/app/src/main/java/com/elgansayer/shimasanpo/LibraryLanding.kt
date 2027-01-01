@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
@@ -36,6 +37,7 @@ import java.util.Locale
 internal class LibraryEntry(
     val key: String, val name: String, val language: String,
     val open: () -> Unit, val remove: (() -> Unit)?, val lineCount: Int = 0,
+    val preview: String? = null,
 )
 
 @Composable
@@ -62,48 +64,72 @@ private fun RemoveCourse(item: LibraryEntry) {
 /** The first action opens a real island when available. Browsing and editing stay separate. */
 @Composable
 internal fun LibraryLanding(
-    ui: Locale, entries: List<LibraryEntry>, busy: Boolean, languagePair: @Composable () -> Unit,
+    ui: Locale, entries: List<LibraryEntry>, busy: Boolean, languagePair: (@Composable () -> Unit)?,
     find: () -> Unit, create: () -> Unit, load: () -> Unit, backup: () -> Unit,
+    hasCourses: Boolean = true, progress: (() -> Unit)? = null, review: (() -> Unit)? = null,
 ) {
     val first = entries.firstOrNull()
     val context = LocalContext.current
     // The same bookmark that Reader restores determines where the boat rests on return.
-    val progress = remember(first) {
-        if (first == null || first.lineCount <= 1) 0f
-        else context.getSharedPreferences("study", Context.MODE_PRIVATE).getInt(first.key, 0).toFloat() / (first.lineCount - 1)
-    }
+    val bookmark = first?.let { context.getSharedPreferences("study", Context.MODE_PRIVATE).getInt(it.key, 0) } ?: 0
+    val bookmarkProgress = if (first == null || first.lineCount <= 1) 0f else bookmark.toFloat() / (first.lineCount - 1)
     LazyColumn(
         Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md),
         contentPadding = PaddingValues(bottom = Space.xl),
     ) {
         item("start") {
-            IslandPostcard(progress) {
-                languagePair()
+            IslandPostcard(bookmarkProgress) {
+                languagePair?.invoke()
+                if (languagePair == null && first != null) {
+                    Column(Modifier.fillMaxWidth().padding(Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        Heading(first.name, style = MaterialTheme.typography.headlineSmall)
+                        if (first.lineCount > 0) {
+                            Text(stringResource(R.string.lib_lesson_position, bookmark.coerceIn(0, first.lineCount - 1) + 1, first.lineCount), color = Ri.c.textSecondary)
+                        }
+                    }
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(start = Space.gutter, end = Space.gutter, bottom = Space.gutter, top = Space.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (first == null) {
+                    if (first == null && !hasCourses) {
+                        PrimaryButton(stringResource(R.string.lib_create), create, Modifier.fillMaxWidth(), Icons.Filled.Add, enabled = !busy)
+                    } else if (first == null) {
                         PrimaryButton(stringResource(R.string.lib_courses), find, Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !busy)
                     } else {
-                        PrimaryButton(first.name, first.open, Modifier.weight(1f), Icons.Filled.Landscape)
+                        PrimaryButton(
+                            if (languagePair == null) stringResource(R.string.lib_continue_lesson) else first.name,
+                            first.open, Modifier.weight(1f), Icons.Filled.Landscape,
+                        )
                         RemoveCourse(first)
                     }
                 }
             }
         }
+        if (review != null) item("review") {
+            RiCard(padding = 0.dp) {
+                LinkRow(stringResource(R.string.lib_review), stringResource(R.string.lib_due_review), Icons.Filled.Replay, Ri.c.amber, review)
+            }
+        }
+        if (entries.size > 1) item("trail") { Heading(stringResource(R.string.lib_islands)) }
         items(entries.drop(1)) { item ->
             RiCard(padding = 0.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
-                        LinkRow(item.name, languageName(item.language, ui), Icons.Filled.Landscape, onClick = item.open)
+                        LinkRow(item.name, item.preview ?: languageName(item.language, ui), Icons.Filled.Landscape, onClick = item.open)
                     }
                     RemoveCourse(item)
                 }
             }
         }
-        if (first != null) item("discover") {
+        if (first != null && hasCourses) item("discover") {
             TonalButton(stringResource(R.string.lib_courses), find, Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !busy)
+        }
+        if (!hasCourses && first == null) item("no-courses") {
+            Text(stringResource(R.string.lib_empty), color = Ri.c.textSecondary)
+        }
+        if (progress != null) item("progress") {
+            TonalButton(stringResource(R.string.lib_progress), progress, Modifier.fillMaxWidth())
         }
         item("personal") {
             BoxWithConstraints {
@@ -112,11 +138,47 @@ internal fun LibraryLanding(
                     Modifier.fillMaxWidth(), maxItemsInEachRow = if (stack) 1 else 2,
                     horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm),
                 ) {
-                    SecondaryButton(stringResource(R.string.lib_create), create, Modifier.weight(1f).testTag("library-create"), Icons.Filled.Add, enabled = !busy)
+                    if (first != null || hasCourses) {
+                        SecondaryButton(stringResource(R.string.lib_create), create, Modifier.weight(1f).testTag("library-create"), Icons.Filled.Add, enabled = !busy)
+                    }
                     SecondaryButton(stringResource(R.string.lib_load), load, Modifier.weight(1f), Icons.Filled.FolderOpen, enabled = !busy)
                 }
             }
-            QuietButton(stringResource(R.string.lib_backup), backup, Modifier.fillMaxWidth(), Icons.Filled.SaveAlt)
+            if (languagePair != null) QuietButton(stringResource(R.string.lib_backup), backup, Modifier.fillMaxWidth(), Icons.Filled.SaveAlt)
+        }
+    }
+}
+
+/** The same saved lessons feed independent study and review destinations. */
+@Composable
+internal fun LibraryStudyShelf(
+    entries: List<LibraryEntry>, review: Boolean, due: Map<String, Int>,
+    hasCourses: Boolean, find: () -> Unit, create: () -> Unit,
+) {
+    val queue = if (review) entries.sortedByDescending { due[it.key] ?: 0 } else entries
+    LazyColumn(
+        Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm),
+        contentPadding = PaddingValues(bottom = Space.xl),
+    ) {
+        if (queue.isEmpty()) item("empty") {
+            IslandPostcard(0f, arrive = false) {
+                Column(Modifier.padding(Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Text(stringResource(R.string.lib_no_islands), color = Ri.c.textSecondary)
+                    if (hasCourses) PrimaryButton(stringResource(R.string.lib_courses), find, icon = Icons.Filled.Search)
+                    else PrimaryButton(stringResource(R.string.lib_create), create, icon = Icons.Filled.Add)
+                }
+            }
+        } else items(queue) { entry ->
+            val count = due[entry.key] ?: 0
+            RiCard(padding = 0.dp) {
+                LinkRow(
+                    entry.name,
+                    if (review) stringResource(R.string.lib_progress_due, count) else entry.preview,
+                    if (review) Icons.Filled.Replay else Icons.AutoMirrored.Filled.MenuBook,
+                    if (review && count > 0) Ri.c.amber else Ri.c.blue,
+                    onClick = entry.open,
+                )
+            }
         }
     }
 }

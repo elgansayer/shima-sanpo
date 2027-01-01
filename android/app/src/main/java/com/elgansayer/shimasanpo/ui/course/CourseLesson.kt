@@ -159,15 +159,15 @@ private fun Concept(ctl: CourseController, s: UserState, c: Course, u: CourseUni
     Expandable((if (hidden) "Grammar set aside" else "Grammar") + " · " + writer.plain(u.grammar), false) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Heading(u.focusTitle, style = MaterialTheme.typography.titleMedium)
-            Buttons { ActButton(Act(if (hidden) "Restore grammar" else "I know this grammar", "grammar-known", u.id), ctl) }
+            Buttons { ActButton(Act(if (hidden) "Restore grammar" else "I know this grammar", "grammar-known", u.id), ctl, description = (if (hidden) "Restore grammar" else "I know this grammar") + " · ${u.name}") }
             Para(writer.plain(u.focusExplain))
             if (ex != null) {
                 JpLine(ctl.model, s, writer, ex.asShown())
                 EnglishText(ex.english, ex.id)
                 ActionGrid { cell ->
-                    ActButton(Act("Japanese", "audio", ex.id), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
-                    EnglishButton(ctl, ex, modifier = cell)
-                    ActButton(Act("Check the grammar", "grammar-test", u.id), ctl, modifier = cell)
+                    ActButton(Act("Japanese", "audio", ex.id), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell, description = "Hear Japanese example · ${ex.english}")
+                    EnglishButton(ctl, ex, modifier = cell, spoken = "Hear example in English: ${ex.english}")
+                    ActButton(Act("Check the grammar", "grammar-test", u.id), ctl, modifier = cell, description = "Check the grammar · ${u.name}")
                 }
             }
             Heading("Change one detail", style = MaterialTheme.typography.titleSmall)
@@ -205,7 +205,7 @@ private fun LineCard(ctl: CourseController, s: UserState, c: Course, writer: Wri
             Expandable("Meaning & grammar · line $number", false) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Para(line.english)
-                    if (JapaneseText.hasHan(line.ttsText)) Buttons { SecondaryButton("Kanji in this line", { ctl.openKanji(line.ttsText, "Kanji in line $number") }) }
+                    if (JapaneseText.hasHan(line.ttsText)) Buttons { SecondaryButton("Kanji in this line", { ctl.openKanji(line.ttsText, "Kanji in line $number") }, spoken = "Kanji in this line · line $number") }
                     line.patternNote?.takeIf { it.isNotEmpty() }?.let { Para(writer.plain(it), muted = true) }
                     for (t in line.tokens) Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Jp(t.kana, Modifier.weight(1f), style = Ri.jp.inline)
@@ -250,9 +250,9 @@ internal fun LazyListScope.retellView(ctl: CourseController, s: UserState, c: Co
                 ActButton(Act("Show examples", "model"), ctl, expanded = ui.model, modifier = cell)
                 ActButton(Act("Return to lesson", "open", u.id), ctl, modifier = cell)
             }
-            if (ui.model) for (line in set.take(3)) {
+            if (ui.model) set.take(3).forEachIndexed { index, line ->
                 JpLine(ctl.model, s, writer, line.asShown())
-                EnglishText(line.english, line.id)
+                EnglishText(line.english, line.id, lineNumber = index + 1)
                 Buttons { EnglishButton(ctl, line) }
             }
         }

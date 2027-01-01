@@ -383,8 +383,9 @@ private fun Tile(k: String, cue: String, meta: String, onClick: () -> Unit) {
 /** Japanese and English audio for one of a character's words (`wordMedia`). */
 @Composable
 private fun WordMedia(model: AppModel, w: VocabWord) {
-    AudioButton("Japanese", { model.say("kanji-word:${w.jp}:ja", w.k, Lang.JA) }, spoken = "Hear ${w.k} in Japanese")
-    AudioButton("English", { model.say("kanji-word:${w.jp}:en", w.meaning, Lang.EN) }, spoken = "Hear ${w.k} in English")
+    val name = if (w.jp == w.k) w.jp else "${w.jp} (${w.k})"
+    AudioButton("Japanese", { model.say("kanji-word:${w.jp}:ja", w.k, Lang.JA) }, spoken = "Hear $name in Japanese")
+    AudioButton("English", { model.say("kanji-word:${w.jp}:en", w.meaning, Lang.EN) }, spoken = "Hear $name in English")
 }
 
 private fun LazyListScope.study(
@@ -469,7 +470,7 @@ private fun LazyListScope.study(
                     Spacer(Modifier.height(Space.sm))
                     Actions {
                         WordMedia(model, x)
-                        SecondaryButton("Study this word", { act { journey.choose(page, bank, k, n) } })
+                        SecondaryButton("Study this word", { act { journey.choose(page, bank, k, n) } }, spoken = "Study ${x.jp} · ${x.k}")
                     }
                 }
                 Spacer(Modifier.height(Space.sm))
@@ -485,20 +486,20 @@ private fun LazyListScope.study(
         Column(Narrow.padding(horizontal = Space.gutter)) {
             RiCard {
                 Heading("${count(lines.size)} ${plural(lines.size, "line", "lines")} in $islands ${plural(islands, "island", "islands")}", style = MaterialTheme.typography.titleMedium)
-                for (s in lines.drop(lp * KanjiJourney.LINES_PER_PAGE).take(KanjiJourney.LINES_PER_PAGE)) {
+                lines.drop(lp * KanjiJourney.LINES_PER_PAGE).take(KanjiJourney.LINES_PER_PAGE).forEachIndexed { index, s ->
                     val u = data.content.island(s.islandId)
                     Spacer(Modifier.height(Space.md))
                     HorizontalDivider(color = Ri.c.borderSubtle)
                     Spacer(Modifier.height(Space.md))
                     Kicker("${u?.level ?: s.level} · ${u?.name ?: s.islandId} · Line ${s.id.substringAfterLast('-')}")
                     LineText(model, learner, data.content.builtinSentence(s.id)?.asShown() ?: LineShown(s.ttsText, s.kana, s.english, id = s.id, level = s.level), kanji = true, mark = k)
-                    EnglishText(s.english, s.id)
+                    EnglishText(s.english, s.id, lineNumber = s.id.substringAfterLast('-').toIntOrNull() ?: (index + 1))
                     Spacer(Modifier.height(Space.sm))
                     Actions {
                         AudioButton("Japanese", { model.sayLine(s.id, Lang.JA) }, spoken = "Hear in Japanese: ${s.english}")
                         AudioButton("English", { model.sayLine(s.id, Lang.EN) }, spoken = "Hear in English: ${s.english}")
                         if (s.islandId in learner.retired) Small("Island set aside", Modifier.padding(vertical = Space.md))
-                        else SecondaryButton("Open island", { model.preview.stop(); onOpenIsland(s.islandId, s.id) })
+                        else SecondaryButton("Open island", { model.preview.stop(); onOpenIsland(s.islandId, s.id) }, spoken = "Open island of: ${s.english}")
                     }
                 }
                 if (lines.isEmpty()) Body("This character has no island sentence yet. Use the words above for practice.", muted = true)

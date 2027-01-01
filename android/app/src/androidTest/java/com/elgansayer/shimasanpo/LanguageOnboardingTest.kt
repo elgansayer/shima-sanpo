@@ -1,0 +1,82 @@
+package com.elgansayer.shimasanpo
+
+import android.content.Context
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.core.content.edit
+import androidx.test.platform.app.InstrumentationRegistry
+import com.elgansayer.shimasanpo.core.interop.StudyPack
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class LanguageOnboardingTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test fun explicitChineseSelectionSurvivesRecreationAndSupportsSwitching() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
+        val previous = listOf("ui", "learn", "meaning", "recent").associateWith { prefs.getString(it, null) }
+        val store = Library(context)
+        val sample = StudyPack.read("""
+            {"format":"island-pack","version":2,"language":"zh",
+             "app":{"id":"language-test","name":"Language test"},
+             "islands":[{"id":"greetings","name":"Chinese greetings fixture","items":[
+                {"id":"hello","kind":"sentence","text":"你好！","translation":{"en":"Hello!"},
+                 "forms":{
+                   "pinyin":{"tag":"zh-Latn","system":"Pinyin","latin":true,"text":"Nǐ hǎo!"},
+                   "zhuyin":{"tag":"zh-Bopo","system":"Zhuyin","text":"ㄋㄧˇ ㄏㄠˇ！"}
+                 }}
+             ]}]}
+        """.trimIndent())
+        store.save(sample)
+        try {
+            prefs.edit { remove("learn"); putString("ui", "en"); putString("meaning", "en") }
+            rule.activityRule.scenario.recreate()
+            rule.waitUntil(15_000) { rule.onAllNodesWithText("Choose a language").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithText("Continue").assertIsNotEnabled()
+            rule.onNode(hasSetTextAction()).performTextReplacement("zh")
+            rule.onNodeWithText("Chinese", substring = false).performClick()
+            assertEquals(null, prefs.getString("learn", null))
+            rule.onNodeWithText("Continue").performClick()
+            rule.waitUntil(15_000) { rule.onAllNodesWithText("Chinese greetings fixture").fetchSemanticsNodes().isNotEmpty() }
+            assertEquals("zh", prefs.getString("learn", null))
+            rule.activityRule.scenario.recreate()
+            rule.waitUntil(15_000) { rule.onAllNodesWithText("Chinese greetings fixture").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithText("Japanese course").assertDoesNotExist()
+
+            rule.onNodeWithText("Continue lesson").performClick()
+            rule.onNodeWithText("Nǐ hǎo!").assertExists()
+            rule.onNodeWithText("ㄋㄧˇ ㄏㄠˇ！").assertExists()
+            rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+
+            rule.onNodeWithText("Settings").performClick()
+            rule.onNodeWithText("Reading and appearance").performScrollTo().performClick()
+            rule.onNodeWithText("Pinyin").performScrollTo().assertExists()
+            rule.onNodeWithText("Zhuyin").performScrollTo().assertExists()
+            rule.onNodeWithText("Japanese writing", substring = true).assertDoesNotExist()
+            rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+            rule.onNodeWithText("Learning language").performClick()
+            rule.onNode(hasSetTextAction()).performTextReplacement("ja")
+            rule.onNodeWithText("Japanese", substring = false).performClick()
+            assertEquals("ja", prefs.getString("learn", null))
+            rule.onNodeWithText("Chinese greetings fixture").assertDoesNotExist()
+            rule.waitFor("Change learning language")
+            rule.onNodeWithText("Change learning language").performClick()
+            rule.onNode(hasSetTextAction()).performTextReplacement("zh")
+            rule.onNodeWithText("Chinese", substring = false).performClick()
+            assertEquals("zh", prefs.getString("learn", null))
+            rule.onNodeWithText("Islands").performClick()
+            rule.waitUntil(15_000) { rule.onAllNodesWithText("Chinese greetings fixture").fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            prefs.edit { previous.forEach { (key, value) -> putString(key, value) } }
+            store.packs().filter { it.second.source == sample.source }.forEach { it.first.delete() }
+        }
+    }
+}

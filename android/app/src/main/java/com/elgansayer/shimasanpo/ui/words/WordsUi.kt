@@ -212,8 +212,8 @@ internal fun Small(text: String, modifier: Modifier = Modifier) {
 
 /** A button with the speaker icon for an audio preview. */
 @Composable
-internal fun AudioButton(label: String, onClick: () -> Unit, primary: Boolean = false, spoken: String? = null) {
-    if (primary) com.elgansayer.shimasanpo.ui.PrimaryButton(label, onClick, icon = Icons.AutoMirrored.Filled.VolumeUp)
+internal fun AudioButton(label: String, onClick: () -> Unit, primary: Boolean = false, spoken: String = label) {
+    if (primary) com.elgansayer.shimasanpo.ui.PrimaryButton(label, onClick, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = spoken)
     else com.elgansayer.shimasanpo.ui.SecondaryButton(label, onClick, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = spoken)
 }
 

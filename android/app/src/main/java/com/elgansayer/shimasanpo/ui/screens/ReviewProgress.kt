@@ -146,8 +146,8 @@ fun ReviewScreen(model: AppModel, openIsland: (Sentence) -> Unit, openIslands: (
                 }
             }
             Expandable("Preview due sentences", initiallyOpen = false) {
-                LineList(due.take(30)) { l ->
-                    LineSummary(model, s, l, tappable = false, Modifier.clickable(role = Role.Button, onClickLabel = "Open its island") { openIsland(l) }) {
+                LineList(due.take(30)) { l, index ->
+                    LineSummary(model, s, l, tappable = false, Modifier.clickable(role = Role.Button, onClickLabel = "Open its island") { openIsland(l) }, lineNumber = index + 1) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.textSecondary)
                     }
                 }
@@ -159,12 +159,12 @@ fun ReviewScreen(model: AppModel, openIsland: (Sentence) -> Unit, openIslands: (
             if (favs.isEmpty()) Text("Tap the star on a line to keep it here.", color = t.textSecondary)
             else {
                 var limit by rememberSaveable { mutableIntStateOf(10) }
-                LineList(favs.take(limit)) { l ->
+                LineList(favs.take(limit)) { l, index ->
                     Column {
-                        LineSummary(model, s, l, tappable = true)
+                        LineSummary(model, s, l, tappable = true, lineNumber = index + 1)
                         FlowRow(Modifier.fillMaxWidth().padding(start = Space.sm, end = Space.sm, bottom = Space.sm)) {
-                            QuietButton("Japanese", { model.preview.line(l, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-                            QuietButton("Open island", { openIsland(l) })
+                            QuietButton("Japanese", { model.preview.line(l, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp, spoken = "Hear in Japanese: ${l.english}")
+                            QuietButton("Open island", { openIsland(l) }, spoken = "Open island of: ${l.english}")
                         }
                     }
                 }
@@ -182,23 +182,26 @@ fun ReviewScreen(model: AppModel, openIsland: (Sentence) -> Unit, openIslands: (
 
 /** Lines in one card, divided by hairlines. */
 @Composable
-private fun LineList(lines: List<Sentence>, row: @Composable (Sentence) -> Unit) {
+private fun LineList(lines: List<Sentence>, row: @Composable (Sentence, Int) -> Unit) {
     RiCard(padding = 0.dp) {
         lines.forEachIndexed { i, l ->
             if (i > 0) HorizontalDivider(color = Ri.c.borderSubtle)
-            row(l)
+            row(l, i)
         }
     }
 }
 
 /** A line and its meaning, with an optional trailing control. Its words open unless the row itself is a button. */
 @Composable
-private fun LineSummary(model: AppModel, s: UserState, l: Sentence, tappable: Boolean, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
+private fun LineSummary(
+    model: AppModel, s: UserState, l: Sentence, tappable: Boolean, modifier: Modifier = Modifier,
+    lineNumber: Int? = null, trailing: @Composable () -> Unit = {},
+) {
     Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Space.card, vertical = Space.md), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             LineText(model, s, l.asShown(), tappable = tappable)
             // Inside a row that is a button, a second button for the English would be hard to reach.
-            if (tappable) EnglishText(l.english, "review-" + l.id)
+            if (tappable) EnglishText(l.english, "review-" + l.id, lineNumber = lineNumber)
             else if (Ri.display.englishShown) Text(l.english, style = Ri.english, color = Ri.c.textSecondary)
         }
         trailing()

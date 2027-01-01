@@ -1,0 +1,9 @@
+study.example.com {
+    root * /srv/shima-sanpo/current
+    header {
+        Cache-Control "no-cache"
+        X-Content-Type-Options "nosniff"
+    }
+    encode zstd gzip
+    file_server
+}

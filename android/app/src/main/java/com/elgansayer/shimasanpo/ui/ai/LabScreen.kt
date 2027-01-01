@@ -192,7 +192,7 @@ private fun NewIsland(model: AppModel, session: AiSession, s: UserState) {
 @Composable
 private fun LevelChoice(session: AiSession, s: UserState) {
     AiPanel {
-        Text("Challenge level", style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
+        Heading("Challenge level")
         Muted("For topics, your own sentences and questions.")
         val level = session.topicLevel ?: s.courseLevel.takeIf { it in AiPrompts.LEVELS } ?: "N4"
         Choices(AiPrompts.LEVEL_CHOICES, level, { session.topicLevel = it }, group = "Challenge level")
@@ -253,7 +253,7 @@ private fun QuestionsPanel(model: AppModel, session: AiSession, s: UserState) {
             }
             OutlinedTextField(
                 session.answers[i].orEmpty(), { session.answers[i] = it.take(AiPrompts.LIST_LINE_MAX) }, Modifier.fillMaxWidth(),
-                label = { Text("Your answer in English") },
+                label = { Text("Your answer to question ${i + 1} in English") },
             )
         }
         if (session.questions.isNotEmpty()) {

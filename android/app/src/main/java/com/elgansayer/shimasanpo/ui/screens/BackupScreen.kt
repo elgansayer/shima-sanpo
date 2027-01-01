@@ -175,7 +175,7 @@ fun BackupScreen(model: AppModel, onBack: () -> Unit) {
                     if (i > 0) HorizontalDivider(color = t.borderSubtle)
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(f.name.removeSuffix(".json"), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
-                        QuietButton("Restore", { run { staged = manager.stageFile(f) } })
+                        QuietButton("Restore", { run { staged = manager.stageFile(f) } }, spoken = "Restore ${f.name.removeSuffix(".json")}")
                     }
                 }
             }

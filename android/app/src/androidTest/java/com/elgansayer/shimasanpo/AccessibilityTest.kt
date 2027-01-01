@@ -1,8 +1,12 @@
 package com.elgansayer.shimasanpo
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -32,6 +36,7 @@ import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import com.elgansayer.shimasanpo.core.ai.AiPrompts
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResultUtils.matchesCheck
 import com.google.android.apps.common.testing.accessibility.framework.checks.SpeakableTextPresentCheck
@@ -64,18 +69,18 @@ class AccessibilityTest {
     @After fun restore() { runBlocking { graph.prefs.update { it.copy(themeMode = "", textScale = 100) } } }
 
     @Test fun libraryAndPersonalLessonPass() {
-        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        rule.waitFor("Shima Sanpo")
-        check("Library")
-        rule.onNodeWithText(if (rule.shows("Choose a language")) "Choose a language" else "Learning language").performClick()
+        rule.finishOnboarding()
+        rule.onNodeWithText("Settings").performClick()
+        check("Settings")
+        rule.onNodeWithText("Change learning language").performClick()
         rule.waitFor("Language name or code")
         check("Language picker")
         rule.onNode(hasSetTextAction()).performTextReplacement("es")
         rule.onNodeWithText("Spanish").performClick()
-        rule.waitFor("Shima Sanpo")
-        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag("library-create"))
-        rule.waitUntil(15_000) { rule.onAllNodes(hasTestTag("library-create") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithTag("library-create").performClick()
+        rule.waitFor("Settings")
+        rule.onNodeWithText("Islands").performClick()
+        check("Library")
+        rule.onAllNodesWithText("Create").onFirst().performClick()
         rule.waitFor("Save")
         check("Personal island editor")
         val name = "En ruta " + System.nanoTime().toString().takeLast(6)
@@ -96,7 +101,7 @@ class AccessibilityTest {
         check("Sentence details")
         rule.onNodeWithText("Close").performClick()
         rule.waitUntil(15_000) { !rule.shows("Listen · Spanish") }
-        rule.onNodeWithText("Review").performScrollTo().performClick()
+        rule.onAllNodesWithText("Review").onFirst().performScrollTo().performClick()
         rule.waitFor("Reveal")
         check("Personal island question")
         rule.onNodeWithText("Reveal").performScrollTo().performClick()
@@ -106,8 +111,6 @@ class AccessibilityTest {
     }
 
     @Test fun everyScreenPasses() {
-        rule.waitFor("Make it comfortable to read")
-        check("Onboarding")
         rule.finishOnboarding()
         check("Islands")
         for (link in SETTINGS) {
@@ -134,6 +137,20 @@ class AccessibilityTest {
         }
         rule.waitFor(STUDY_HUB)
         sweep("Study")
+        done()
+    }
+
+    @Test fun labHasOneAccessibleControlPerChallengeLevel() {
+        rule.finishOnboarding()
+        rule.openFromStudy("Lab (optional AI)")
+        rule.waitFor("Challenge level")
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        for ((_, label) in AiPrompts.LEVEL_CHOICES) {
+            val choice = hasText(label) and hasClickAction() and radio
+            rule.onAllNodes(choice).assertCountEquals(1)
+            rule.onNode(choice).performScrollTo().performClick().assertIsSelected()
+        }
+        check("Lab challenge level")
         done()
     }
 
@@ -179,6 +196,17 @@ class AccessibilityTest {
                 rule.onNodeWithContentDescription("Close study choices").performClick()
                 rule.waitUntil(15_000) { !rule.shows("Listening stage") }
             }
+            if (tab == "Patterns") {
+                rule.waitFor("Listen to Plain in English")
+                for (label in listOf("Listen to Plain in English", "Listen to Polite in English")) {
+                    rule.onAllNodes(hasClickAction() and hasText(label)).assertCountEquals(1)
+                }
+                rule.onNodeWithText("Connected stories").performScrollTo().performClick()
+                rule.onNodeWithText("Show English support").performScrollTo().performClick()
+                for (label in listOf("Hear sentence 1 in English", "Hear sentence 2 in English")) {
+                    rule.onAllNodes(hasClickAction() and hasText(label)).assertCountEquals(1)
+                }
+            }
         }
         rule.onNodeWithContentDescription("Text and display options").performClick()
         rule.waitFor("Text and display")
@@ -220,7 +248,10 @@ class AccessibilityTest {
         }
         rule.disableAccessibilityChecks()
         val min = 48 * rule.density.density - 1
-        for (n in rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()) {
+        val controls = rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()
+        controls.map(::named).filter { it.isNotBlank() }.groupingBy { it }.eachCount().filter { it.value > 1 }
+            .forEach { (name, n) -> problems += "$screen: $n buttons are called “$name”" }
+        for (n in controls) {
             if (named(n).isBlank()) problems += "$screen: a control at ${n.boundsInRoot} has no name"
             val t = n.touchBoundsInRoot
             val whole = n.boundsInRoot.width >= n.size.width && n.boundsInRoot.height >= n.size.height

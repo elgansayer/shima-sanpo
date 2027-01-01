@@ -1,0 +1,34 @@
+<resources>
+    <string name="lib_islands">เกาะ</string>
+    <string name="lib_study">เรียน</string>
+    <string name="lib_settings">การตั้งค่า</string>
+    <string name="lib_language">ภาษา</string>
+    <string name="lib_reading_appearance">การอ่านและรูปลักษณ์</string>
+    <string name="lib_playback_voices">การเล่นและเสียง</string>
+    <string name="lib_practice">ฝึกฝน</string>
+    <string name="lib_offline_downloads">ดาวน์โหลด</string>
+    <string name="lib_your_data">ข้อมูลของคุณ</string>
+    <string name="lib_due_review">ถึงเวลาทบทวน</string>
+    <string name="lib_continue_lesson">เรียนบทเรียนต่อ</string>
+    <string name="lib_lesson_position">บรรทัด %1$d / %2$d</string>
+    <string name="lib_ai_translation">AI และการแปล</string>
+    <string name="lib_bold">ตัวหนา</string>
+    <string name="lib_meaning_then_study">ความหมายก่อนต้นฉบับ</string>
+    <string name="lib_no_islands">ยังไม่มีเกาะที่บันทึกไว้</string>
+    <string name="lib_original_only">ต้นฉบับเท่านั้น</string>
+    <string name="lib_privacy">นโยบายความเป็นส่วนตัว</string>
+    <string name="lib_review_audio">เล่นเสียงหลังแสดงคำตอบ</string>
+    <string name="lib_routine">ลำดับการเล่น</string>
+    <string name="lib_study_then_meaning">ต้นฉบับก่อนความหมาย</string>
+    <string name="lib_text_size">ขนาดตัวอักษร</string>
+    <string name="lib_theme_black">ขาวบนดำ</string>
+    <string name="lib_theme_cream">สีครีม</string>
+    <string name="lib_theme_dark">มืด</string>
+    <string name="lib_theme_light">สว่าง</string>
+    <string name="lib_theme_paper">ดำบนขาว</string>
+    <string name="lib_theme_system">ตามระบบ</string>
+    <string name="lib_theme_yellow">เหลืองบนดำ</string>
+    <string name="lib_daily_reminder">เตือนทุกวัน</string>
+    <string name="lib_remind">เตือนให้ฉันฝึก</string>
+    <string name="lib_reminder_time">เวลาเตือน</string>
+</resources>

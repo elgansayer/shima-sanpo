@@ -18,9 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.theme.Radius
@@ -31,17 +31,23 @@ import com.elgansayer.shimasanpo.ui.words.tagged
 /** Narrower than Material's 24dp sides, so labels keep their room in equal-width rows and at large font sizes. */
 private val ButtonPadding = PaddingValues(horizontal = Space.lg, vertical = Space.sm)
 
-/** The main action in an area. Its visible label supplies the accessible name. */
+/** The main action in an area. Its visible label supplies the default accessible name. */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
+fun PrimaryButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    icon: ImageVector? = null, enabled: Boolean = true, spoken: String = text,
+) {
     Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding) {
-        ActionLabel(text, icon, TextAlign.Center)
+        ActionLabel(text, icon, TextAlign.Center, spoken = spoken)
     }
 }
 
 /** An outlined action. Disabled, it drops its fill and strong edge so it never looks available. */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false, expanded: Boolean? = null, spoken: String? = null) {
+fun SecondaryButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false, spoken: String? = null, expanded: Boolean? = null,
+) {
     val t = Ri.c
     val edge = when { selected -> t.primary; enabled -> t.borderStrong; else -> t.borderSubtle }
     OutlinedButton(
@@ -54,12 +60,15 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
             disabledContentColor = t.textSecondary.copy(alpha = 0.6f),
         ),
     ) {
-        ActionLabel(text, icon, TextAlign.Center, spoken)
+        ActionLabel(text, icon, TextAlign.Center, spoken = spoken)
     }
 }
 
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = Ri.c.primary, expanded: Boolean? = null, spoken: String? = null) {
+fun QuietButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    icon: ImageVector? = null, color: Color = Ri.c.primary, spoken: String? = null, expanded: Boolean? = null,
+) {
     TextButton(onClick, modifier.heightIn(min = 48.dp).expandedState(expanded), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
         ActionLabel(text, icon, spoken = spoken)
     }
@@ -91,13 +100,15 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun ActionLabel(text: String, icon: ImageVector?, alignment: TextAlign = TextAlign.Unspecified, spoken: String? = null) {
+private fun ActionLabel(
+    text: String, icon: ImageVector?, alignment: TextAlign = TextAlign.Unspecified, spoken: String? = null,
+) {
     if (icon != null) {
         Icon(icon, contentDescription = null, Modifier.size(20.dp * Ri.iconScale))
         Spacer(Modifier.width(Space.sm))
     }
-    val modifier = if (spoken == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = spoken }
-    Text(tagged(text), modifier, style = MaterialTheme.typography.labelLarge, textAlign = alignment)
+    val labelModifier = if (spoken == null || spoken == text) Modifier else Modifier.clearAndSetSemantics { this.text = tagged(spoken) }
+    Text(tagged(text), labelModifier, style = MaterialTheme.typography.labelLarge, textAlign = alignment)
 }
 
 internal fun openState(open: Boolean): String = if (open) "Expanded" else "Collapsed"

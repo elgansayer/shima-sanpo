@@ -152,7 +152,7 @@ class AiFlowTest {
         rule.onAllNodesWithText("Words of translation", substring = true).onFirst().performScrollTo().performClick()
         rule.waitUntil(5_000) { has("station") }
         checked("Translate and talk, answered")
-        rule.onAllNodesWithContentDescription("Save translation", substring = true).onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Save translation", substring = true).onFirst().performScrollTo().performClick()
         rule.waitUntil(15_000) { state().customSentences.isNotEmpty() }
         assertEquals("駅はどこですか。", (state().customSentences.single()["ttsText"] as JsonPrimitive).content)
     }

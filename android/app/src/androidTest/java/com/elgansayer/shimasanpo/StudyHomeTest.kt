@@ -21,25 +21,19 @@ class StudyHomeTest {
     }
 
     @Test fun personalIslandKeepsStudyPairAcrossMenuChange() {
-        library.edit { putString("ui", "en") }
+        library.edit { putString("ui", "en"); putString("learn", "es"); putString("meaning", "en") }
         with(rule) {
             activityRule.scenario.recreate()
-            runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
-            waitFor("Shima Sanpo")
-            onNodeWithContentDescription("App language").performClick()
+            waitFor("Islands")
+            onNodeWithText("Settings").performClick()
+            onNodeWithText("App language").performClick()
             onNodeWithText("Français").performClick()
-            waitFor("Shima Sanpo")
-            onNodeWithText(if (shows("Choisir une langue")) "Choisir une langue" else "Langue étudiée").performClick()
-            onNode(hasSetTextAction()).performTextReplacement("es")
-            onNodeWithText("Espagnol").performClick()
-            waitFor("Shima Sanpo")
+            waitFor("Paramètres")
             onNodeWithText("Traductions").performClick()
             onNode(hasSetTextAction()).performTextReplacement("fr")
             onNodeWithText("Français").performClick()
-            waitFor("Shima Sanpo")
-            onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag("library-create"))
-            waitUntil(15_000) { onAllNodes(hasTestTag("library-create") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
-            onNodeWithTag("library-create").performClick()
+            waitFor("Paramètres")
+            onNodeWithText("Créer").performClick()
             if (shows("New island")) onNodeWithText("New island").performClick()
             if (shows("Modifier par paires")) onNodeWithText("Modifier par paires").performScrollTo().performClick()
             onNodeWithText("Nom de l’île").performTextReplacement("Prueba")
@@ -64,7 +58,7 @@ class StudyHomeTest {
             onNodeWithText("¡Hola!").assertExists()
             onNodeWithText("Bonjour !").assertExists()
             waitFor("Review")
-            onNodeWithText("Review").performScrollTo().performClick()
+            onAllNodesWithText("Review").onFirst().performScrollTo().performClick()
             onNodeWithText("¡Hola!").assertDoesNotExist()
             onNodeWithText("Reveal").performClick()
             onNodeWithText("¡Hola!").assertExists()

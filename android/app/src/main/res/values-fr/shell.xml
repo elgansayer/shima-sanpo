@@ -1,0 +1,34 @@
+<resources>
+    <string name="lib_islands">Îles</string>
+    <string name="lib_study">Étudier</string>
+    <string name="lib_settings">Paramètres</string>
+    <string name="lib_language">Langue</string>
+    <string name="lib_reading_appearance">Lecture et apparence</string>
+    <string name="lib_playback_voices">Lecture audio et voix</string>
+    <string name="lib_practice">Entraînement</string>
+    <string name="lib_offline_downloads">Téléchargements</string>
+    <string name="lib_your_data">Vos données</string>
+    <string name="lib_due_review">À réviser</string>
+    <string name="lib_continue_lesson">Reprendre la leçon</string>
+    <string name="lib_lesson_position">Ligne %1$d / %2$d</string>
+    <string name="lib_ai_translation">IA et traduction</string>
+    <string name="lib_bold">Texte en gras</string>
+    <string name="lib_meaning_then_study">Traduction puis original</string>
+    <string name="lib_no_islands">Aucune île enregistrée</string>
+    <string name="lib_original_only">Original uniquement</string>
+    <string name="lib_privacy">Politique de confidentialité</string>
+    <string name="lib_review_audio">Lire le son après avoir affiché la réponse</string>
+    <string name="lib_routine">Ordre de lecture</string>
+    <string name="lib_study_then_meaning">Original puis traduction</string>
+    <string name="lib_text_size">Taille du texte</string>
+    <string name="lib_theme_black">Blanc sur noir</string>
+    <string name="lib_theme_cream">Crème</string>
+    <string name="lib_theme_dark">Sombre</string>
+    <string name="lib_theme_light">Clair</string>
+    <string name="lib_theme_paper">Noir sur blanc</string>
+    <string name="lib_theme_system">Système</string>
+    <string name="lib_theme_yellow">Jaune sur noir</string>
+    <string name="lib_daily_reminder">Rappel quotidien</string>
+    <string name="lib_remind">Me rappeler de pratiquer</string>
+    <string name="lib_reminder_time">Heure du rappel</string>
+</resources>

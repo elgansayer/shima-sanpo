@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Välj ett språk</string>
+    <string name="lib_language_intro">Vilket språk vill du öva på? Du kan ändra det senare.</string>
+    <string name="lib_continue">Fortsätt</string>
+    <string name="lib_change_language">Byt studiespråk</string>
+    <string name="lib_library_settings">Biblioteksinställningar</string>
+    <string name="lib_offline_voices">Offlineröster</string>
+    <string name="lib_reading_island">Välj läshjälpmedel i öns visningsinställningar.</string>
+    <string name="lib_progress">Framsteg</string>
+    <string name="lib_progress_loading">Laddar dina repetitioner…</string>
+    <string name="lib_progress_reviewed">Repeterade rader: %1$d</string>
+    <string name="lib_progress_due">Dags att repetera: %1$d</string>
     <string name="lib_ui">Appspråk</string>
     <string name="lib_code">Språknamn eller språkkod</string>
     <string name="lib_all">Alla språk</string>

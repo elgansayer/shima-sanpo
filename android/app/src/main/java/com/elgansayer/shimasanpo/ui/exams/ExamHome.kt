@@ -162,8 +162,8 @@ internal fun ExamHome(ctl: ExamController, e: ExamsState) {
                     )
                 }
                 if (r == null) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    SecondaryButton("Practice", { ctl.start { s, now, d, rnd -> c.practice(s, n, now, d, rnd) } }, Modifier.weight(1f).fillMaxHeight())
-                    SecondaryButton("Timed mock", { ctl.stopAudio(); ctl.preview = n }, Modifier.weight(1f).fillMaxHeight())
+                    SecondaryButton("Practice", { ctl.start { s, now, d, rnd -> c.practice(s, n, now, d, rnd) } }, Modifier.weight(1f).fillMaxHeight(), spoken = "Practice, paper ${n + 1}")
+                    SecondaryButton("Timed mock", { ctl.stopAudio(); ctl.preview = n }, Modifier.weight(1f).fillMaxHeight(), spoken = "Timed mock, paper ${n + 1}")
                 }
             }
         }
@@ -179,7 +179,7 @@ internal fun HistoryRows(ctl: ExamController, e: ExamsState) {
         Column(Modifier.fillMaxWidth()) {
             Text(ExamCentre.label(h), style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary, fontWeight = FontWeight.SemiBold)
             Body("${h.date} · ${ctl.centre.score(h).yes} / ${h.ids.size} correct", muted = true)
-            QuietButton("View results", { ctl.showResult(i) })
+            QuietButton("View results", { ctl.showResult(i) }, spoken = "View results of ${ExamCentre.label(h)}, ${h.date}")
         }
     }
 }

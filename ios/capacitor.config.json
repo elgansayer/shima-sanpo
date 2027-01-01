@@ -1,0 +1,9 @@
+{
+  "appId": "com.elgansayer.shimasanpo",
+  "appName": "Shima Sanpo",
+  "webDir": "../web/dist",
+  "ios": {
+    "path": ".",
+    "preferredContentMode": "mobile"
+  }
+}

@@ -188,7 +188,7 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
         SecondaryButton(
             if (on) "Stop" else name, { if (on) model.preview.stop() else session.play(model, turn, lang) },
             spoken = if (on) "Stop $which" else "Hear the $name of $which",
-            icon = if (on) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp, selected = on, state = if (on) "Playing" else null,
+            icon = if (on) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp, selected = on,
         )
     }
 
@@ -203,8 +203,8 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Listen(Lang.JA)
             Listen(Lang.EN)
-            SecondaryButton("Say it back", { sayBack = !sayBack }, icon = Icons.Filled.RecordVoiceOver, expanded = sayBack, spoken = "Say it back: $which")
-            if (turn.words.isNotEmpty()) SecondaryButton("Words", { words = !words }, icon = Icons.Filled.Translate, expanded = words, spoken = "Words of $which")
+            SecondaryButton("Say it back", { sayBack = !sayBack }, icon = Icons.Filled.RecordVoiceOver, selected = sayBack, expanded = sayBack, spoken = "Say it back: $which")
+            if (turn.words.isNotEmpty()) SecondaryButton("Words", { words = !words }, icon = Icons.Filled.Translate, selected = words, expanded = words, spoken = "Words of $which")
             if (made.kana != null) SecondaryButton("Save", { session.save(model, turn) }, icon = Icons.Filled.Add, spoken = "Save $which to my island")
             if (turn.fromAi) ReportAiButton(model, AiReport.Feature.TRANSLATION, { "${made.japanese}\n${made.english}\n${made.note}" }, which, { session.remove(model, turn) })
         }
@@ -218,7 +218,7 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
                     if (w.base != w.text) Text(tagged("From ${w.base}"), style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
                     if (meaning != null) Text(meaning, style = Ri.english, color = t.textSecondary)
                 }
-                if (meaning == null) QuietButton("Look it up", { session.lookUp(model, turn, w) }, spoken = "Look it up: ${w.text}")
+                if (meaning == null) QuietButton("Look it up", { session.lookUp(model, turn, w) }, spoken = "Look it up: ${w.text} in $which")
             }
         }
     }

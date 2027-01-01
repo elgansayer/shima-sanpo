@@ -17,7 +17,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** First launch (voice check), the islands map, an island's lines and the More menu. */
+/** Japanese course starts in Islands once a language is chosen. */
 @RunWith(AndroidJUnit4::class)
 class AppUiTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
@@ -29,11 +29,9 @@ class AppUiTest {
     }
 
     @Test
-    fun onboardingThenIslandsThenIsland() {
-        rule.waitUntil(30_000) { rule.onAllNodesWithText("Check your voices").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Good morning.").assertIsDisplayed()
-        rule.onNodeWithText("Start learning").assertExists()
+    fun startInIslandsWithoutAnotherOnboardingPage() {
         rule.finishOnboarding()
+        rule.onNodeWithText("Check your voices").assertDoesNotExist()
         rule.onNodeWithText("N4").performClick()
         rule.onNodeWithText("N5").performClick()
         rule.openFromSettings("Backup & restore")

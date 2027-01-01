@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">เลือกภาษา</string>
+    <string name="lib_language_intro">คุณอยากฝึกภาษาอะไร เปลี่ยนภายหลังได้</string>
+    <string name="lib_continue">ดำเนินการต่อ</string>
+    <string name="lib_change_language">เปลี่ยนภาษาที่เรียน</string>
+    <string name="lib_library_settings">การตั้งค่าคลัง</string>
+    <string name="lib_offline_voices">เสียงแบบออฟไลน์</string>
+    <string name="lib_reading_island">เลือกตัวช่วยอ่านที่ต้องการในการตั้งค่าการแสดงผลของเกาะ</string>
+    <string name="lib_progress">ความคืบหน้า</string>
+    <string name="lib_progress_loading">กำลังโหลดรายการทบทวนของคุณ…</string>
+    <string name="lib_progress_reviewed">บรรทัดที่ทบทวนแล้ว: %1$d</string>
+    <string name="lib_progress_due">บรรทัดที่ถึงเวลาทบทวน: %1$d</string>
     <string name="lib_ui">ภาษาของแอป</string>
     <string name="lib_code">ชื่อหรือรหัสภาษา</string>
     <string name="lib_all">ทุกภาษา</string>

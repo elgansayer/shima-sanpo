@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Scegli una lingua</string>
+    <string name="lib_language_intro">Quale lingua vuoi praticare? Potrai cambiarla più avanti.</string>
+    <string name="lib_continue">Continua</string>
+    <string name="lib_change_language">Cambia lingua di studio</string>
+    <string name="lib_library_settings">Impostazioni della biblioteca</string>
+    <string name="lib_offline_voices">Voci offline</string>
+    <string name="lib_reading_island">Scegli gli aiuti alla lettura nelle impostazioni di visualizzazione dell’isola.</string>
+    <string name="lib_progress">Progressi</string>
+    <string name="lib_progress_loading">Caricamento dei tuoi ripassi…</string>
+    <string name="lib_progress_reviewed">Righe ripassate: %1$d</string>
+    <string name="lib_progress_due">Da ripassare: %1$d</string>
     <string name="lib_ui">Lingua dell’app</string>
     <string name="lib_code">Nome o codice della lingua</string>
     <string name="lib_all">Tutte le lingue</string>

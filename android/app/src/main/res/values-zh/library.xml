@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">选择语言</string>
+    <string name="lib_language_intro">你想练习哪种语言？以后可以更改。</string>
+    <string name="lib_continue">继续</string>
+    <string name="lib_change_language">更换学习语言</string>
+    <string name="lib_library_settings">资料库设置</string>
+    <string name="lib_offline_voices">离线语音</string>
+    <string name="lib_reading_island">在岛屿的显示设置中选择所需的阅读辅助。</string>
+    <string name="lib_progress">学习进度</string>
+    <string name="lib_progress_loading">正在加载复习记录…</string>
+    <string name="lib_progress_reviewed">已复习的句子：%1$d</string>
+    <string name="lib_progress_due">待复习：%1$d</string>
     <string name="lib_ui">应用语言</string>
     <string name="lib_code">语言名称或代码</string>
     <string name="lib_all">所有语言</string>

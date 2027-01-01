@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Chọn ngôn ngữ</string>
+    <string name="lib_language_intro">Bạn muốn luyện tập ngôn ngữ nào? Bạn có thể đổi sau.</string>
+    <string name="lib_continue">Tiếp tục</string>
+    <string name="lib_change_language">Đổi ngôn ngữ học</string>
+    <string name="lib_library_settings">Cài đặt thư viện</string>
+    <string name="lib_offline_voices">Giọng đọc ngoại tuyến</string>
+    <string name="lib_reading_island">Chọn công cụ hỗ trợ đọc trong phần cài đặt hiển thị của đảo.</string>
+    <string name="lib_progress">Tiến độ</string>
+    <string name="lib_progress_loading">Đang tải nội dung ôn tập…</string>
+    <string name="lib_progress_reviewed">Số dòng đã ôn: %1$d</string>
+    <string name="lib_progress_due">Số dòng đến hạn ôn: %1$d</string>
     <string name="lib_ui">Ngôn ngữ ứng dụng</string>
     <string name="lib_code">Tên hoặc mã ngôn ngữ</string>
     <string name="lib_all">Tất cả ngôn ngữ</string>

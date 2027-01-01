@@ -1,0 +1,34 @@
+<resources>
+    <string name="lib_islands">Islands</string>
+    <string name="lib_study">Study</string>
+    <string name="lib_settings">Settings</string>
+    <string name="lib_language">Language</string>
+    <string name="lib_reading_appearance">Reading and appearance</string>
+    <string name="lib_playback_voices">Playback and voices</string>
+    <string name="lib_practice">Practice</string>
+    <string name="lib_offline_downloads">Downloads</string>
+    <string name="lib_your_data">Your data</string>
+    <string name="lib_due_review">Due for review</string>
+    <string name="lib_continue_lesson">Continue lesson</string>
+    <string name="lib_lesson_position">Line %1$d / %2$d</string>
+    <string name="lib_ai_translation">AI and translation</string>
+    <string name="lib_bold">Bold text</string>
+    <string name="lib_meaning_then_study">Meaning then original</string>
+    <string name="lib_no_islands">No islands saved yet</string>
+    <string name="lib_original_only">Original only</string>
+    <string name="lib_privacy">Privacy policy</string>
+    <string name="lib_review_audio">Play audio after revealing the answer</string>
+    <string name="lib_routine">Playback order</string>
+    <string name="lib_study_then_meaning">Original then meaning</string>
+    <string name="lib_text_size">Text size</string>
+    <string name="lib_theme_black">White on black</string>
+    <string name="lib_theme_cream">Cream</string>
+    <string name="lib_theme_dark">Dark</string>
+    <string name="lib_theme_light">Light</string>
+    <string name="lib_theme_paper">Black on white</string>
+    <string name="lib_theme_system">System</string>
+    <string name="lib_theme_yellow">Yellow on black</string>
+    <string name="lib_daily_reminder">Daily reminder</string>
+    <string name="lib_remind">Remind me to practise</string>
+    <string name="lib_reminder_time">Reminder time</string>
+</resources>

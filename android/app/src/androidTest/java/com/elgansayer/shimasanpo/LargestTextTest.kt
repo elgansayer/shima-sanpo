@@ -18,7 +18,6 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,9 +31,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.elgansayer.shimasanpo.core.backup.UserState
-import com.elgansayer.shimasanpo.core.words.WordIslands
-import com.elgansayer.shimasanpo.core.words.WordToSave
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -109,13 +105,6 @@ class LargestTextTest {
 
     /** The soft keyboard's own room: a focused field stays above it, as in #38's largest-text job. */
     @Test fun focusedFieldsStayAboveTheKeyboard() {
-        val ready = runBlocking { graph.ready.await() }
-        val saved = WordIslands.save(
-            UserState(),
-            WordToSave("はじめまして", "はじめまして", "Nice to meet you"),
-            "keyboard",
-        )
-        runBlocking { ready.repo.replaceAll(saved.state, "test") }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val ui = instrumentation.uiAutomation
         val originalFlags = ui.serviceInfo.flags
@@ -131,14 +120,9 @@ class LargestTextTest {
             rule.waitFor("Your islands")
             rule.waitUntil(10_000) { keyboardTop(ui) == null }
 
-            rule.onNodeWithText("My islands").performScrollTo().performClick()
-            rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Words island"))
-            rule.onNodeWithText("Words island").performClick()
-            rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Island options").fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithContentDescription("Island options").performClick()
-            rule.onNodeWithText("Edit island").performClick()
-            rule.waitFor("Island category")
-            checkFieldAboveKeyboard("Island category", hasSetTextAction() and hasText("Island category"), ui)
+            rule.onNodeWithContentDescription("Search all islands").performClick()
+            rule.waitFor("Search all islands")
+            checkFieldAboveKeyboard("Search", hasSetTextAction() and hasText("Search"), ui)
         } finally {
             ui.serviceInfo = ui.serviceInfo.apply { flags = originalFlags }
         }

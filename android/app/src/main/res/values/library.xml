@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Choose a language</string>
+    <string name="lib_language_intro">What would you like to practise? You can change this later.</string>
+    <string name="lib_continue">Continue</string>
+    <string name="lib_change_language">Change learning language</string>
+    <string name="lib_library_settings">Library settings</string>
+    <string name="lib_offline_voices">Offline voices</string>
+    <string name="lib_reading_island">Choose the reading aids you want in an island’s display settings.</string>
+    <string name="lib_progress">Progress</string>
+    <string name="lib_progress_loading">Loading your reviews…</string>
+    <string name="lib_progress_reviewed">Lines reviewed: %1$d</string>
+    <string name="lib_progress_due">Due for review: %1$d</string>
     <string name="lib_ui">App language</string>
     <string name="lib_code">Language name or code</string>
     <string name="lib_all">All languages</string>

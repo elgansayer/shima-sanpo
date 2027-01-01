@@ -1,0 +1,34 @@
+<resources>
+    <string name="lib_islands">Adalar</string>
+    <string name="lib_study">Öğren</string>
+    <string name="lib_settings">Ayarlar</string>
+    <string name="lib_language">Dil</string>
+    <string name="lib_reading_appearance">Okuma ve görünüm</string>
+    <string name="lib_playback_voices">Oynatma ve sesler</string>
+    <string name="lib_practice">Alıştırma</string>
+    <string name="lib_offline_downloads">İndirilenler</string>
+    <string name="lib_your_data">Verileriniz</string>
+    <string name="lib_due_review">Tekrar zamanı</string>
+    <string name="lib_continue_lesson">Derse devam et</string>
+    <string name="lib_lesson_position">Satır %1$d / %2$d</string>
+    <string name="lib_ai_translation">Yapay zekâ ve çeviri</string>
+    <string name="lib_bold">Kalın metin</string>
+    <string name="lib_meaning_then_study">Önce anlam, sonra özgün metin</string>
+    <string name="lib_no_islands">Henüz kaydedilmiş ada yok</string>
+    <string name="lib_original_only">Yalnızca özgün metin</string>
+    <string name="lib_privacy">Gizlilik politikası</string>
+    <string name="lib_review_audio">Cevap gösterildikten sonra sesi çal</string>
+    <string name="lib_routine">Çalma sırası</string>
+    <string name="lib_study_then_meaning">Önce özgün metin, sonra anlam</string>
+    <string name="lib_text_size">Yazı boyutu</string>
+    <string name="lib_theme_black">Siyah üzerine beyaz</string>
+    <string name="lib_theme_cream">Krem</string>
+    <string name="lib_theme_dark">Koyu</string>
+    <string name="lib_theme_light">Açık</string>
+    <string name="lib_theme_paper">Beyaz üzerine siyah</string>
+    <string name="lib_theme_system">Sistem</string>
+    <string name="lib_theme_yellow">Siyah üzerine sarı</string>
+    <string name="lib_daily_reminder">Günlük hatırlatma</string>
+    <string name="lib_remind">Pratik yapmayı hatırlat</string>
+    <string name="lib_reminder_time">Hatırlatma saati</string>
+</resources>
