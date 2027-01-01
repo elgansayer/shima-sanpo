@@ -145,7 +145,7 @@ fun IslandScreen(
     entry: String? = null,
     /** Focus mode changed (app.js:604): the app shell can hide its own navigation bar. */
     onFocusChange: (Boolean) -> Unit = {},
-    onSearchWord: (String) -> Unit = {},
+    onSearchWord: (String, List<String>) -> Unit = { _, _ -> },
 ) {
     val ready by model.ready.collectAsStateWithLifecycle()
     val s by model.learner.collectAsStateWithLifecycle()
@@ -362,7 +362,7 @@ private val WEB_TABS = listOf(null, "shadow", "recall", "practice", "patterns")
 @Composable
 private fun LinesTab(
     model: AppModel, s: UserState, island: Island, lines: List<Sentence>, openPlayer: () -> Unit,
-    onStudy: (String) -> Unit, onParkChange: () -> Unit, entry: String?, showTitle: Boolean, onSearchWord: (String) -> Unit,
+    onStudy: (String) -> Unit, onParkChange: () -> Unit, entry: String?, showTitle: Boolean, onSearchWord: (String, List<String>) -> Unit,
 ) {
     val t = Ri.c
     val playing by model.preview.playing.collectAsStateWithLifecycle()
@@ -546,7 +546,7 @@ private fun LinesTab(
             editableMeaning = false,
             onAddExample = saveExample,
             onAddWordExample = { _, example, exampleMeaning -> saveExample(example, exampleMeaning) },
-            onFindOccurrences = { span -> onSearchWord(span.base) },
+            onFindOccurrences = { span -> onSearchWord("ja", listOf(span.base, span.text).distinct()) },
         )
     }
 }

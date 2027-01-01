@@ -90,10 +90,19 @@ internal fun Reader(
     LaunchedEffect(speaking.cue) { speaking.cue?.let { if (it.line in island.items.indices) index = it.line } }
     LaunchedEffect(index) { prefs.edit { putInt(island.key, index) } }
     fun walk(start: Int) {
-        StudySpeech.pending = (start..island.items.lastIndex).flatMap { i ->
-            listOf("text", translation).mapNotNull { key -> island.items[i].forms[key]?.let { Cue(i, key, it) } }
-        }
-        context.startForegroundService(Intent(context, StudySpeech::class.java))
+        PlaybackHandoff.toStudySpeech(
+            pauseLesson = {
+                val connection = model?.player
+                if (connection?.view?.value?.playWhenReady == true) connection.pause()
+            },
+            stopLessonSpeech = { StudySpeech.current?.finish() },
+            start = {
+                StudySpeech.pending = (start..island.items.lastIndex).flatMap { i ->
+                    listOf("text", translation).mapNotNull { key -> island.items[i].forms[key]?.let { Cue(i, key, it) } }
+                }
+                context.startForegroundService(Intent(context, StudySpeech::class.java))
+            },
+        )
     }
     fun move(delta: Int) {
         val playing = speaking.cue != null && !speaking.paused

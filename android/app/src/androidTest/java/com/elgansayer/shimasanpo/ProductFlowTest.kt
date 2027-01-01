@@ -90,9 +90,11 @@ class ProductFlowTest {
         }
         rule.waitUntil(5_000) { model.learner.value.walk.id == bookmarkedLine }
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            model.player.start(bookmarkedLine, null, play = false)
+            model.player.start(bookmarkedLine, null, play = true)
         }
-        rule.waitUntil(5_000) { model.player.view.value.lineId == bookmarkedLine }
+        rule.waitUntil(20_000) {
+            model.player.view.value.lineId == bookmarkedLine && model.player.view.value.playWhenReady
+        }
         rule.openTab("Create")
         rule.waitFor("Original · Spanish")
         rule.onNodeWithText("Edit as list").performClick()
@@ -115,7 +117,8 @@ class ProductFlowTest {
         rule.waitFor("Created from Create")
         rule.waitFor("Start listening")
         assertEquals(bookmarkedLine, model.learner.value.walk.id)
-        assertEquals(bookmarkedLine, model.player.view.value.lineId)
+        assertTrue("saving leaves the active walk playing until an explicit switch", model.player.view.value.playWhenReady)
+        val activeLessonLine = requireNotNull(model.player.view.value.lineId)
         val savedPack = Library(InstrumentationRegistry.getInstrumentation().targetContext).packs()
             .first { (_, pack) -> pack.islands.any { it.name == "Created from Create" } }.second
         assertEquals("Bonjour !", savedPack.islands.single { it.name == "Created from Create" }.items.first().forms["@fr"]?.text?.trim())
@@ -125,8 +128,15 @@ class ProductFlowTest {
                 StudySpeech.state.value.cue?.speech?.text?.trim() == "¡Hola!" || StudySpeech.state.value.missing != null
         }
         val spanishCue = StudySpeech.pending.firstOrNull()?.speech?.text ?: StudySpeech.state.value.cue?.speech?.text
+        rule.waitUntil(5_000) { !model.player.view.value.playWhenReady }
+        assertEquals("explicit island switch preserves the exact active lesson line", activeLessonLine, model.player.view.value.lineId)
         if (spanishCue == null) assertTrue("Spanish voice is unavailable on this test image: ${StudySpeech.state.value.missing}", StudySpeech.state.value.missing != null)
-        else assertEquals("¡Hola!", spanishCue.trim())
+        else {
+            assertEquals("¡Hola!", spanishCue.trim())
+        }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { model.resumeAudio() }
+        rule.waitUntil(5_000) { StudySpeech.state.value.cue == null && !StudySpeech.state.value.paused }
+        rule.waitUntil(20_000) { model.player.view.value.lineId == activeLessonLine && model.player.view.value.playWhenReady }
     }
 
     @Test

@@ -539,8 +539,9 @@ function showAnalysis(parent, item, analysis) {
         if(teaching.formation)el(details,'p','Formation: '+teaching.formation);
         if(teaching.contrast)el(details,'p','Usage comparison: '+teaching.contrast);
         for(const example of teaching.examples||[]) {
-          const exampleRow=el(details,'div');el(exampleRow,'p',example.ja).lang='ja';el(exampleRow,'p',example.en).lang='en';
+          const exampleRow=el(details,'div');el(exampleRow,'p',example.ja).lang='ja';if(get('wordmean')!=='off')el(exampleRow,'p',example.en).lang='en';
           action(exampleRow,'Play Japanese example',()=>speak({text:example.ja,language:'ja'},0,()=>{},()=>{}));
+          action(exampleRow,'Add example to a personal island',()=>addExampleToPersonal(panel,analysis,example.ja,example.en));
         }
       }
     });
@@ -603,17 +604,20 @@ function showAnalysis(parent, item, analysis) {
     }catch{if(occurrencePanel.isConnected)occurrenceStatus.textContent='Occurrence search is unavailable right now.'}
     finally{if(findOccurrences.isConnected)findOccurrences.disabled=false}
   });
-  if(state.pack&&sentence) action(panel,'Add this example to a personal island',async()=>{
-    const name=prompt('Name for the new personal island','Useful examples');
-    if(name===null)return;
-    const meaningValue=visible().get(meaning())?.text||'';
-    const item={id:crypto.randomUUID(),kind:'sentence',text:sentence,translation:meaningValue?{[analysis.meaningLanguage]:meaningValue}:{}};
-    const island={id:crypto.randomUUID(),name:name.trim()||'Useful examples',items:[item]};
-    const pack={format:'island-pack',version:2,language:analysis.studyLanguage,app:RIPack.APP,islands:[island]};
-    await storage('personal','put',pack,crypto.randomUUID());
-    await reload();el(panel,'small','Example added. Your current island and listening place are unchanged.');
-  });
+  if(state.pack&&sentence) action(panel,'Add this example to a personal island',()=>addExampleToPersonal(panel,analysis,sentence,visible().get(meaning())?.text||''));
   const close=action(panel,'Close details',()=>panel.remove());close.setAttribute('aria-label','Close word details');
+}
+async function addExampleToPersonal(panel,analysis,text,translation='') {
+  const name=window.prompt('Personal island for this example','Useful examples');
+  if(name===null)return;
+  try {
+    const meaningVisible=get('wordmean')!=='off';
+    const result=await window.RIWebSentenceTools.addExample(text,meaningVisible?translation:'',analysis.studyLanguage,analysis.meaningLanguage,name);
+    if(panel.isConnected)el(panel,'small',result.duplicate?'This example is already in that personal island.':'Example added to your personal island.');
+  } catch(error) {
+    if(panel.isConnected)el(panel,'small','Could not save this example. Try again when storage is available.');
+    failure(error);
+  }
 }
 function progressKey() { return JSON.stringify([state.pack.app.id,state.island.id]); }
 let media;
@@ -1008,6 +1012,14 @@ function reader() {
   }
   paint();
 }
+window.RIWebSentenceTools={cachedExplanation,storeExplanation,storage,async addExample(text,translation,studyLanguage='ja',meaningLanguage='en',name='Useful examples'){
+  const source=String(text||'').trim();if(!source)throw new Error('Choose a sentence example first.');
+  const language=tag(studyLanguage),meaning=tag(meaningLanguage),islandName=String(name||'Useful examples').trim()||'Useful examples',entries=await storage('personal','entries');
+  const existing=entries.find(([,pack])=>pack.language.toLowerCase()===language&&pack.islands.some(island=>island.name===islandName));
+  if(existing){const [key,pack]=existing,island=pack.islands.find(item=>item.name===islandName),pair=value=>JSON.stringify([value.text.normalize('NFKC').trim(),String(value.translation?.[meaning]||'').normalize('NFKC').trim()]),item={id:crypto.randomUUID(),kind:'sentence',text:source,translation:translation?{[meaning]:String(translation)}:{}};if(island.items.some(value=>pair(value)===pair(item)))return {pack,island,duplicate:true};const updated={...pack,islands:pack.islands.map(value=>value.id===island.id?{...value,items:[...value.items,item]}:value)};await storage('personal','put',updated,key);await reload();return {pack:updated,island:updated.islands.find(value=>value.id===island.id)};}
+  const island={id:crypto.randomUUID(),name:islandName,items:[{id:crypto.randomUUID(),kind:'sentence',text:source,translation:translation?{[meaning]:String(translation)}:{}}]},pack={format:'island-pack',version:2,language,app:RIPack.APP,islands:[island]};
+  await storage('personal','put',pack,crypto.randomUUID());await reload();return {pack,island};
+}};
 render();
 reload().catch(error=>{startupReady=true;startupFailed=true;render();failure(error)});
 if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./worker.js').catch(failure);

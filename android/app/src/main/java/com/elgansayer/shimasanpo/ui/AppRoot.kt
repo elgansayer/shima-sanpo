@@ -319,8 +319,19 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
                 )
             }
         }
-        walkPage("island-search?query={query}", arguments = listOf(navArgument("query") { type = NavType.StringType; defaultValue = "" })) { e ->
-            IslandSearchScreen(model, onBack = back, open = ::chooseIsland, initialQuery = e.arguments?.getString("query").orEmpty())
+        walkPage(
+            "island-search?query={query}&study={study}&terms={terms}",
+            arguments = listOf(
+                navArgument("query") { type = NavType.StringType; defaultValue = "" },
+                navArgument("study") { type = NavType.StringType; defaultValue = "" },
+                navArgument("terms") { type = NavType.StringType; defaultValue = "" },
+            ),
+        ) { e ->
+            IslandSearchScreen(
+                model, onBack = back, open = ::chooseIsland, initialQuery = e.arguments?.getString("query").orEmpty(),
+                occurrenceStudyLanguage = e.arguments?.getString("study").orEmpty(),
+                occurrenceTerms = e.arguments?.getString("terms").orEmpty().split('\u001f').filter(String::isNotBlank),
+            )
         }
         walkPage(
             "island/{id}?entry={entry}",
@@ -330,7 +341,10 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
                 model, e.arguments?.getString("id") ?: "", onBack = back,
                 openPlayer = { nav.navigate("player") { launchSingleTop = true } }, openVoices = { nav.navigate("voices") },
                 entry = e.arguments?.getString("entry")?.takeIf { it.isNotEmpty() }, onFocusChange = onFocusChange,
-                onSearchWord = { nav.navigate("island-search?query=${Uri.encode(it)}") },
+                onSearchWord = { study, terms ->
+                    val encodedTerms = Uri.encode(terms.joinToString("\u001f"))
+                    nav.navigate("island-search?query=${Uri.encode(terms.firstOrNull().orEmpty())}&study=${Uri.encode(study)}&terms=$encodedTerms")
+                },
             )
         }
         walkPage("player") {
