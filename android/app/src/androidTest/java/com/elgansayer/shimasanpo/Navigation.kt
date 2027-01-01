@@ -2,6 +2,7 @@ package com.elgansayer.shimasanpo
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -32,7 +33,11 @@ fun ComposeTestRule.openFromStudy(link: String) {
 fun ComposeTestRule.openFromSettings(link: String) {
     openTab("Settings")
     waitUntil(15_000) { shows(SETTINGS_ROOT) }
-    onNodeWithText(link).performScrollTo().performClick()
+    // The subtitle can repeat another row's title, such as Japanese.
+    val title = SemanticsMatcher("Settings row titled $link") {
+        it.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text == link
+    }
+    onNode(title).performScrollTo().performClick()
 }
 
 /** Waits for [text]; when it never comes, says what was on screen instead. */
