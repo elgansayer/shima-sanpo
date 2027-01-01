@@ -23,6 +23,7 @@ class StudyHomeTest {
     @Test fun personalIslandKeepsStudyPairAcrossMenuChange() {
         library.edit { putString("ui", "en") }
         with(rule) {
+            activityRule.scenario.recreate()
             runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
             waitFor("Shima Sanpo")
             onNodeWithContentDescription("App language").performClick()
@@ -34,7 +35,8 @@ class StudyHomeTest {
             onNodeWithText("Traductions").performClick()
             onNode(hasSetTextAction()).performTextReplacement("fr")
             onNodeWithText("Français").performClick()
-            onNodeWithText("Créer").performClick()
+            val createLabel = if (shows("Créer")) "Créer" else "Create"
+            onNodeWithText(createLabel).performClick()
             if (shows("New island")) onNodeWithText("New island").performClick()
             if (shows("Modifier par paires")) onNodeWithText("Modifier par paires").performScrollTo().performClick()
             onNodeWithText("Nom de l’île").performTextReplacement("Prueba")

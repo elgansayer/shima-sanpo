@@ -2,6 +2,7 @@ package com.elgansayer.shimasanpo
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -11,8 +12,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -24,6 +27,7 @@ import com.elgansayer.shimasanpo.core.interop.StudyForm
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -48,6 +52,19 @@ class ProductFlowTest {
         rule.activityRule.scenario.onActivity { value = ViewModelProvider(it)[AppModel::class.java] }
         return requireNotNull(value)
     }
+    private fun input(label: String, value: String) {
+        rule.onNode(hasSetTextAction() and hasText(label, substring = true)).performScrollTo().performTextInput(value)
+    }
+
+    @After
+    fun stopPlaybackBetweenProductFlows() {
+        val model = appModel()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            if (model.player.view.value.playWhenReady) model.player.pause()
+            StudySpeech.current?.finish()
+            StudySpeech.pending = emptyList()
+        }
+    }
 
     @Before
     fun cleanStart(): Unit = runBlocking {
@@ -64,9 +81,8 @@ class ProductFlowTest {
         rule.finishOnboarding()
         rule.openFromStudy("New personal island")
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Create island").fetchSemanticsNodes().isNotEmpty() }
-        val fields = rule.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput("Station phrases")
-        fields[1].performTextInput("I walk. | あるきます。\nLet’s go. | いきましょう。 | Suggest a plan")
+        input("Island name", "Station phrases")
+        input("English | kana | note", "I walk. | あるきます。\nLet’s go. | いきましょう。 | Suggest a plan")
         rule.onNodeWithText("Create island").performScrollTo().performClick()
 
         // The new island opens, and both sentences are saved with it.
@@ -102,12 +118,11 @@ class ProductFlowTest {
         rule.openTab("Create")
         rule.waitFor("Original · Spanish")
         rule.onNodeWithText("Edit as list").performClick()
-        val fields = rule.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput("¡Hola! | Bonjour !\nGracias | Merci !")
-        fields[1].performTextInput("Created from Create")
+        input(rule.activity.getString(R.string.lib_lines), "¡Hola! | Bonjour !\nGracias | Merci !")
+        input(rule.activity.getString(R.string.lib_title), "Created from Create")
         rule.activityRule.scenario.recreate()
         rule.waitFor("Save")
-        rule.onNodeWithText("Created from Create").assertExists()
+        rule.onNode(hasSetTextAction() and hasText("Created from Create", substring = true)).assertExists()
         rule.onNode(hasText("¡Hola!", substring = true) and !hasSetTextAction()).assertExists()
         rule.onNode(hasText("Bonjour !", substring = true) and !hasSetTextAction()).assertExists()
         val preservedQueue = listOf(Cue(4, "text", StudyForm("Test", "ja", "bookmark audio")))
@@ -177,10 +192,9 @@ class ProductFlowTest {
         rule.finishOnboarding()
         rule.openTab("Create")
         rule.waitFor("Original · Japanese")
-        val fields = rule.onAllNodes(hasSetTextAction())
         rule.onNode(hasText("Original · Japanese") and hasSetTextAction()).assertExists()
-        fields[0].performTextInput("帰ったら電話してね")
-        fields[1].performTextInput("Call me when you get home")
+        input(rule.activity.getString(R.string.lib_original) + " · Japanese", "帰ったら電話してね")
+        input(rule.activity.getString(R.string.lib_mean) + " · English", "Call me when you get home")
         val prefs = InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("create-draft", Context.MODE_PRIVATE)
         rule.waitUntil(5_000) { prefs.getString("snapshot", null)?.contains("帰ったら電話してね") == true }
 
@@ -214,11 +228,10 @@ class ProductFlowTest {
         rule.openTab("Create")
         rule.waitFor("Original · Japanese")
         rule.onNodeWithText("Edit as list").performClick()
-        val fields = rule.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput("帰ったら電話してね。 | Call me when you get back.\n駅で待っています。")
-        fields[1].performTextInput("Call when you are back")
-        rule.onNodeWithText("Preview").performScrollTo()
-        rule.waitFor("Tap a word or grammar phrase for details.")
+        input(rule.activity.getString(R.string.lib_lines), "帰ったら電話してね。 | Call me when you get back.\n駅で待っています。")
+        input(rule.activity.getString(R.string.lib_title), "Call when you are back")
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Tap a word or grammar phrase for details."))
+        rule.onNodeWithText("Tap a word or grammar phrase for details.").assertIsDisplayed()
         rule.onNodeWithText("たら · grammar").performScrollTo().assertIsDisplayed().performClick()
         rule.waitFor("Word details")
         rule.onNodeWithText("Close").assertIsDisplayed().performClick()
