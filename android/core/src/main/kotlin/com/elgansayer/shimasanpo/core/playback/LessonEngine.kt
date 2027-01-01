@@ -187,7 +187,8 @@ class LessonEngine(
     }
 
     /** Applies a routine or speed change without losing the current line (restarts the line). */
-    fun replan(planner: LinePlanner, speed: Float) {
+    fun replan(planner: LinePlanner, speed: Float, route: Route? = this.route) {
+        this.route = route
         this.planner = planner
         this.speed = speed
         revision++
@@ -195,6 +196,39 @@ class LessonEngine(
         if (r.lines.isEmpty()) return
         val at = visibleIndex().coerceAtLeast(0)
         reposition(at, 0, playRequested && !done)
+    }
+
+    /** Refreshes a route with the same ordered lines while preserving playback progress. */
+    fun refreshRoute(newRoute: Route) {
+        route = newRoute
+        val p = planner ?: return
+        val staleTitle = if (done) null else (appended.values.asSequence() + pending.asSequence()).firstOrNull { item ->
+            !item.isGap && item.clip.phase == Phase.TITLE &&
+                (item !== current || (!playRequested && sink.currentItemPositionMs() == 0L)) &&
+                p.clips(newRoute, item.lineIndex, starting = item.lineIndex == runStartIndex)
+                    .getOrNull(item.clipIndex) != item.clip
+        }
+        if (staleTitle == null) {
+            publish()
+            return
+        }
+
+        // Titles open their lines. Rebuild from the first stale title and keep earlier audio.
+        cancelRendering()
+        generation++
+        val replacesVisibleTitle = staleTitle.lineIndex == visibleIndex() && (current == null || current === staleTitle)
+        if (current === staleTitle) {
+            sink.clear()
+            current = null
+        } else if (staleTitle.id in appended) {
+            sink.discardQueuedFrom(staleTitle.id)
+        }
+        appended.entries.removeAll { it.value.lineIndex >= staleTitle.lineIndex }
+        pending.removeAll { it.lineIndex >= staleTitle.lineIndex }
+        timelineClosed = false
+        planLine(staleTitle.lineIndex)
+        if (replacesVisibleTitle) publish(clip = pending.firstOrNull()?.clip) else publish()
+        startRendering()
     }
 
     /** Swaps the route (scope or personal islands changed) keeping the current line if present. */
