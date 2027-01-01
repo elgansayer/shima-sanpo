@@ -1210,11 +1210,13 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
   gap: 0;
   padding: .45rem .65rem;
   padding-inline-end: 1.85rem;
-  border-color: var(--border);
   color: var(--text);
   line-height: 1.24;
   font-size: .96rem;
   font-weight: 710;
+}
+#library .library-language-choice:where(:not([aria-pressed="true"])) {
+  border-color: var(--border);
 }
 #library .library-language-choice span {
   display: block;

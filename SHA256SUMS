@@ -13,7 +13,7 @@ e18cc200b87026c7a31fe95567e75198fe4115eee0cd7f07d514f42108917eeb  ./extract.mjs
 5fffe30130ccb168a3dd6398d3ab6d6641e240150fe69089db1439eba1f80836  ./web/.openai/hosting.json
 1b44ef6e714ef817eb5e5190c7335f2c5c0b82699dc117c6016d170505029023  ./web/build.mjs
 3616abaeadc7b4146bffe93cd3038a89cfab8f37111ad475180cdc7221bc1cfe  ./web/curriculum.mjs
-58009cd77463f6add4f1e96b45e5806d3f87eba94afd9b7211640b1d8f072773  ./web/dist/index.html
+f2519a59ff8070dacb8a81b0c02b3ca03b967d17776b0c132929a2afc70c4650  ./web/dist/index.html
 072b6611c6c64baed1cbc78b35e1fcbc987af7168e4df052c135d3ea8ee90e2c  ./web/docs/course-and-assessment.md
 e902b05b9871c65799744709154dbd8ef9a0fc5b20099784de0f138c42a6cc17  ./web/docs/learning-research.md
 6745a065c65d0d47fece287b0c92e0068071c667f4aedcca44c96842165a2942  ./web/docs/release-checklist.md
@@ -67,7 +67,7 @@ a7843bde5f38ecfd6ceb47ed1f19d6f701aa7e555f09ea8a42cf98d9476e4b83  ./web/tests/en
 e19be87ccf99d3f009d047dc96f0c9ba257464e9d69d8a407c495d269aee0414  ./web/tests/pack.test.mjs
 06afbfa94dae1dc946eed30f0193058de3c4620547fbbec95db1028df03d5b17  ./web/tests/progress.test.mjs
 1f05d27a4b3b0c1953dbdd2be87d13d08590ffe8d4323fc0a4ead4ebaf4878c1  ./.factory/verify.sh
-fe1a7c617eba9a42bac85addf42b1fe56dc6460a4cfd09577c055a34ec6b06c2  ./web/dist/worker.js
+2caff14520872414121d9279ca6df98ab5b5682294a7c717fbdf507779bff7de  ./web/dist/worker.js
 f82e57c728ae02055ce5fc1423789a18251da8feddcf86712c6b398d3ef52e19  ./web/src/home.js
 ae47ac02f770912b26ee83857a6091449ca73f73d37b305ad37321dd6f21e677  ./web/src/library.css
 d155ded1585ed3d587a8735710f8403522ac6287e3e964bacbbe2547f84d88de  ./web/src/library.mjs
@@ -85,7 +85,7 @@ edf4b6fb40b8935e72f1889ddfd4dd156c61ef8c557609fe3700e00480d33756  ./web/src/cour
 8d6bdbe6e137b79dd4826236ca04f9cc8f1a9c9e3507e9c326cffa0a11108473  ./web/src/course.css
 cb24b16198ff40895533894a0b62e7d41998795920d502af337124f3b1d4a28d  ./web/src/library-detail.css
 bbc015e43000805db69f7099a54f2a2844b17fcf1fe778594ffad19ceab7a2c8  ./web/assets/otter_book.webp
-6a91daf5d1eb859f98072cf9f0eec5f87f4d36adc02263694842d099a94b58d6  ./web/src/language-chooser.css
+27f6977b4a5bec00598a2a79108cc4408a421cdb7bbfd7fc9cbcf4e05e87b2d3  ./web/src/language-chooser.css
 d405912e99af2fcffa130041d2745d769760999f2da89e695c62233c8f9ef53c  ./DESIGN.md
 faf30e0096dba33f6a26dca8dfb484386602bc257f55db233ab26dd3112c007e  ./docs/language-apps.md
 631794ea5cbfc1beb076a8937e1a47c267ee564e15b117bba2411460e0187e02  ./docs/learning-interface.md
