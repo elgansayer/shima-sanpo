@@ -73,7 +73,7 @@ ac4970e575b9707f689b1a03c01521b5b035da2c5ad601446d13ab6f38eff9bd  ./web/src/libr
 d155ded1585ed3d587a8735710f8403522ac6287e3e964bacbbe2547f84d88de  ./web/src/library.mjs
 c3c38ac114a76144a4844dfaf9faf79fc3642e6687fdae4f48226022eda31f33  ./web/src/worker.js
 69f6aae033f7484058d4822e576754c70448936ee61d4dd55662a4ff043b415b  ./web/src/sentenceanalysis.js
-46abbc2e225572ef1877419e84c6a4163fb20dd20e8cc15b8a587e66637fd728  ./web/tests/browser.test.mjs
+a8922a4c88eee06f14752b72a1f8b41df549f9bbbf4da0113ed19630ba574c16  ./web/tests/browser.test.mjs
 988b97d6f383f9c76e99f26f199edf0a849eac5780f4ea679fa9bc371850c868  ./web/tests/sentenceanalysis.test.mjs
 73a5d5e7bcafabe8bf49fdd005f94fe48ffbb0ed12eb9c92a7ca40ec8c032585  ./web/README.md
 7c856d7fe7c259916ed9244caadd6aeb3af0b1f6e757cbb8b6e6214c0b652d59  ./web/assets/icon.png

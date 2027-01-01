@@ -12,8 +12,20 @@ import {fileURLToPath} from 'node:url';
 const repo=path.resolve(fileURLToPath(new URL('../..',import.meta.url)));
 const chrome=spawnSync('which',['google-chrome'],{encoding:'utf8'}).stdout.trim();
 
-async function freePort() { const server=createServer();server.listen(0,'127.0.0.1');await once(server,'listening');const port=server.address().port;server.close();return port; }
-async function waitFor(url,tries=100) { for(let i=0;i<tries;i++){try{const response=await fetch(url);if(response.ok)return response}catch{}await new Promise(resolve=>setTimeout(resolve,100));}throw Error('Timed out waiting for '+url); }
+async function waitForChromePort(browser, profile) {
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  let diagnostics = '';
+  browser.stderr.setEncoding('utf8').on('data', chunk => {
+    diagnostics = (diagnostics + chunk).slice(-4096);
+  });
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline && browser.exitCode === null && browser.signalCode === null) {
+    const [port] = (await readFile(portFile, 'utf8').catch(() => '')).split('\n');
+    if (/^\d+$/.test(port)) return port;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw Error('Chrome did not open its debugging port (' + (browser.exitCode ?? browser.signalCode ?? 'timeout') + ')\n' + diagnostics);
+}
 
 test('the bundled course and multilingual Create work under a subdirectory', {skip:!chrome}, async t=>{
   const cache=path.join(process.env.XDG_CACHE_HOME||path.join(os.homedir(),'.cache'),'shima-browser-test');
@@ -35,9 +47,10 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     const build=spawnSync(process.execPath,[path.join(dir,'web','build.mjs')],{encoding:'utf8'});
     assert.equal(build.status,0,build.stderr);
     server.listen(0,'127.0.0.1');await once(server,'listening');
-    const httpPort=server.address().port,debugPort=await freePort();
-    browser=spawn(chrome,['--headless=new','--disable-gpu',`--remote-debugging-port=${debugPort}`,`--user-data-dir=${path.join(dir,'profile')}`,'about:blank'],{stdio:'ignore'});
-    await waitFor(`http://127.0.0.1:${debugPort}/json/version`);
+    const httpPort=server.address().port;
+    const profile=path.join(dir,'profile');
+    browser=spawn(chrome,['--headless=new','--disable-gpu','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:['ignore','ignore','pipe']});
+    const debugPort=await waitForChromePort(browser,profile);
     target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent('about:blank')}`,{method:'PUT'})).json();
     ws=new WebSocket(target.webSocketDebuggerUrl);
     await once(ws,'open');
