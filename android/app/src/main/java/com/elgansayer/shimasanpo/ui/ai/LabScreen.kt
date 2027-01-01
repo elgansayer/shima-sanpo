@@ -50,7 +50,6 @@ import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Choices
-import com.elgansayer.shimasanpo.ui.askBeforeLeaving
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
@@ -60,6 +59,7 @@ import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.androidSelectable
 import com.elgansayer.shimasanpo.ui.islandOf
 import com.elgansayer.shimasanpo.ui.Page
+import com.elgansayer.shimasanpo.ui.confirmDraftNavigation
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
@@ -80,7 +80,8 @@ fun LabScreen(model: AppModel, onBack: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     val t = Ri.c
 
-    val back = askBeforeLeaving(session.hasLabDraft(s), onBack)
+    val back = confirmDraftNavigation(session.hasUnsavedLabText(s), session::discardLabText, onBack)
+
     Page("Lab", back) {
         Text(
             "Turn a transcript or a topic into a kana-only island to study before you listen.",
@@ -188,9 +189,9 @@ private fun NewIsland(model: AppModel, session: AiSession, s: UserState) {
 private fun LevelChoice(session: AiSession, s: UserState) {
     AiPanel {
         Heading("Challenge level")
-        Muted("Used for topics, your own sentences and questions.")
+        Muted("For topics, your own sentences and questions.")
         val level = session.topicLevel ?: s.courseLevel.takeIf { it in AiPrompts.LEVELS } ?: "N4"
-        Choices(AiPrompts.LEVEL_CHOICES, level, { session.topicLevel = it })
+        Choices(AiPrompts.LEVEL_CHOICES, level, { session.topicLevel = it }, group = "Challenge level")
     }
 }
 

@@ -80,7 +80,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
@@ -181,7 +180,6 @@ internal fun SystemBarIcons(dark: Boolean) {
 @Composable
 private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>?) {
     val nav = rememberNavController()
-    val leaveRequests = remember { mutableMapOf<LifecycleOwner, (() -> Unit) -> Unit>() }
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { model.messages.collect { snack.showSnackbar(it) } }
     LaunchedEffect(openPlayer) { if (openPlayer > 0) nav.navigate("player") { launchSingleTop = true } }
@@ -204,23 +202,19 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
     // Switching tabs restores the other tab's saved screens. Tapping the tab that is already open
     // (for example Islands while an island page is showing) returns to that tab's first screen.
     val islands = rememberLazyListState()
+    val draftNavigation = remember { DraftNavigation() }
     val go: (String) -> Unit = go@{ r ->
         if (r == "islands" && nav.currentDestination?.route == r) {
             // Deep in a long level, tapping the tab again brings back the walk and search.
             islands.requestScrollToItem(0)
             return@go
         }
-        // Islands is always at the bottom of the stack and switching tabs pops back to it, so at
-        // most one other tab is in the stack: the open tab is the last one found.
-        val openTab = TABS.map { it.route }.lastOrNull { t -> runCatching { nav.getBackStackEntry(t) }.isSuccess }
-        // Reselecting the current tab pops its screen. Switching tabs saves the stack for later.
-        val ask = nav.currentBackStackEntry?.let(leaveRequests::get)
-        if (openTab == r && ask != null) {
-            ask { nav.popBackStack(r, inclusive = false) }
-            return@go
-        }
-        if (openTab != r || !nav.popBackStack(r, inclusive = false)) {
-            nav.navigate(r) { popUpTo("islands") { saveState = true }; launchSingleTop = true; restoreState = true }
+        draftNavigation.leave(nav.currentBackStackEntry) {
+            // Islands stays at the bottom, with at most one other tab in the active stack.
+            val openTab = TABS.map { it.route }.lastOrNull { t -> runCatching { nav.getBackStackEntry(t) }.isSuccess }
+            if (openTab != r || !nav.popBackStack(r, inclusive = false)) {
+                nav.navigate(r) { popUpTo("islands") { saveState = true }; launchSingleTop = true; restoreState = true }
+            }
         }
     }
 
@@ -264,7 +258,7 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
             },
         ) { pad ->
             Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().trackTouches(model)) {
-                CompositionLocalProvider(LocalLeaveRequests provides leaveRequests) {
+                CompositionLocalProvider(LocalDraftNavigation provides draftNavigation) {
                     Routes(model, nav, islands) { focus = it }
                 }
             }

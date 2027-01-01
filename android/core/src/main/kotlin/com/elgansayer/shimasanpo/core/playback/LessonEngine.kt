@@ -198,11 +198,20 @@ class LessonEngine(
         reposition(at, 0, playRequested && !done)
     }
 
-    /** Refreshes a route with the same ordered lines while preserving playback progress. */
-    fun refreshRoute(newRoute: Route) {
+    /** Whether a route can replace the current one without moving or reordering lines. */
+    fun hasSameRoute(newRoute: Route): Boolean {
+        val old = route ?: return false
+        return old.lines.size == newRoute.lines.size && old.lines.indices.all { i ->
+            old.lines[i].id == newRoute.lines[i].id && old.lines[i].islandId == newRoute.lines[i].islandId
+        }
+    }
+
+    /** Refreshes the same ordered lines and updates any stale queued titles. */
+    fun refreshRoute(newRoute: Route): Boolean {
+        if (!hasSameRoute(newRoute)) return false
         route = newRoute
-        val p = planner ?: return
-        val staleTitle = if (done) null else (appended.values.asSequence() + pending.asSequence()).firstOrNull { item ->
+        val p = planner
+        val staleTitle = if (done || p == null) null else (appended.values.asSequence() + pending.asSequence()).firstOrNull { item ->
             !item.isGap && item.clip.phase == Phase.TITLE &&
                 (item !== current || (!playRequested && sink.currentItemPositionMs() == 0L)) &&
                 p.clips(newRoute, item.lineIndex, starting = item.lineIndex == runStartIndex)
@@ -210,7 +219,7 @@ class LessonEngine(
         }
         if (staleTitle == null) {
             publish()
-            return
+            return true
         }
 
         // Titles open their lines. Rebuild from the first stale title and keep earlier audio.
@@ -229,6 +238,7 @@ class LessonEngine(
         planLine(staleTitle.lineIndex)
         if (replacesVisibleTitle) publish(clip = pending.firstOrNull()?.clip) else publish()
         startRendering()
+        return true
     }
 
     /** Swaps the route (scope or personal islands changed) keeping the current line if present. */

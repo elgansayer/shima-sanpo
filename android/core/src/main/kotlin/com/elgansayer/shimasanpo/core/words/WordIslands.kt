@@ -124,7 +124,7 @@ object WordIslands {
         if (COLOURS.none { it.first == colour } && island.str("color") != colour) {
             throw BackupException("Choose one of the colours.")
         }
-        val cleanCategory = IslandPack.cleanCategory(JsonPrimitive(category))
+        val cleanCategory = IslandPack.cleanCategory(category)
         if (cleanCategory == null && category.isNotBlank()) {
             throw BackupException("Use up to ${IslandPack.MAX_CATEGORY} characters of plain text for the category.")
         }

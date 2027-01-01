@@ -67,6 +67,7 @@ import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.Island
 import com.elgansayer.shimasanpo.core.content.Sentence
+import com.elgansayer.shimasanpo.core.interop.IslandPack
 import com.elgansayer.shimasanpo.core.interop.StudyPack
 import com.elgansayer.shimasanpo.core.lesson.LessonRules
 import com.elgansayer.shimasanpo.core.progress.Progress
@@ -580,7 +581,7 @@ private fun IslandEditDialog(model: AppModel, island: Island, close: () -> Unit)
                     problem = null
                 })
                 OutlinedTextField(
-                    category, { category = it; problem = null }, Modifier.fillMaxWidth(),
+                    category, { category = it.take(IslandPack.MAX_CATEGORY); problem = null }, Modifier.fillMaxWidth(),
                     label = { Text("Island category") }, singleLine = true,
                 )
             }

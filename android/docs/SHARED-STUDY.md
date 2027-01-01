@@ -2,6 +2,8 @@
 
 When reading in another app, choose **Study in Shima Sanpo** from Android Share. Read the passage, see which words the offline dictionary found in each sentence, and choose what to save for later. **Save selected** puts words in Words and sentences in the Shared sentences island. **Done** returns to the source app after saving. Cancel or Back discards everything you did not save and returns you to the source app. The selected-text lookup from #86 remains a quick way to check a word while reading.
 
+The pilot’s share label, controls and save messages use English across device locales.
+
 ## Optional image card
 
 Prototype one PNG per selected vocabulary entry. Put the spelling first, the reading underneath, then the chosen gloss. Use the existing type and colours, with a readable Japanese font and room for long glosses. Include any required dictionary credit or licence notice in the image itself, where it travels with the card. Confirm the applicable terms for the actual gloss source before enabling export. Leave the source sentence, surrounding passage, source app and URL off the card. If a field cannot be filled from the entry, explain why the card is unavailable.
