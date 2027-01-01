@@ -53,12 +53,18 @@
   const kanaMarkup = text => S.settings.spacing ? text.split(/\s+/).map(w=>`<span class="kana-word">${esc(w)}</span>`).join(' ') : esc(text.replace(/\s+/g,''));
   const romaji = s => s.tokens.map(t=>t.romaji).join(' ');
   const day = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-  const save = () => {
-    if(recoveryRaw!==null){storageOK=false;refreshSaveStatus();return;}
-    if(persistenceReady) S.progress.resume=checkpoint();
+  const writeState = next => {
+    if(recoveryRaw!==null)return false;
     const timestamp=new Date().toISOString();
-    try {localStorage.setItem(KEY,JSON.stringify({...S,progress:RIProgress.compact(S.progress,S.comprehension),savedAt:timestamp,version:1}));S.savedAt=timestamp;storageOK=true;}
-    catch{storageOK=false;}
+    try {
+      localStorage.setItem(KEY,JSON.stringify({...next,progress:RIProgress.compact(next.progress,next.comprehension),savedAt:timestamp,version:1}));
+      next.savedAt=timestamp;
+      return true;
+    } catch {return false;}
+  };
+  const save = () => {
+    if(recoveryRaw===null&&persistenceReady)S.progress.resume=checkpoint();
+    storageOK=writeState(S);
     refreshSaveStatus();
   };
   const touch = (kind,id) => {const d=day(); S.activity[d]||={shadow:0,recall:0,practice:0,input:0,ids:[]};S.activity[d][kind]=(S.activity[d][kind]||0)+1;if(!S.activity[d].ids.includes(id))S.activity[d].ids.push(id);save();refreshDailyProgress();};
@@ -997,7 +1003,35 @@
   function exportAnki(){const pack=islandPack(false);if(!pack.islands.length){toast('This island has no sentences to export yet.');return;}exportFile('Renshuu-Islands-'+RIPack.fileName(island().id)+'.anki.txt','text/plain;charset=utf-8',RIPack.anki(pack),false);}
   function exportPack(mine){const pack=islandPack(mine);if(!pack.islands.length){toast(mine?'You have no personal islands to export yet.':'This island has no sentences to export yet.');return;}exportFile(mine?'Renshuu-Islands-my-islands.island-pack.json':'Renshuu-Islands-'+RIPack.fileName(island().id)+'.island-pack.json','application/json',RIPack.stringify(pack),false);}
   function packSummary(r){const parts=[];if(r.added)parts.push(`${r.added} new island${r.added===1?'':'s'}`);if(r.updated)parts.push(`${r.updated} updated`);return `Island pack imported: ${parts.join(', ')}, ${r.lines} sentence${r.lines===1?'':'s'}.`+(r.skipped.length?` ${r.skipped.length} skipped. ${r.skipped[0]}`:'');}
-  function importPack(){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{const file=input.files[0];if(!file)return;if(file.size>24*1024*1024){toast('That island pack is too large. Choose a file smaller than 24 MB.');return;}try{const pack=RIPack.parse(await file.text());const r=RIPack.merge(pack,{customIslands:S.customIslands,customSentences:S.customSentences,builtinIslandIds:new Set(D.islands.map(i=>i.id)),builtinSentenceIds:new Set([...D.sentences.map(x=>x.id),...D.monologues.flatMap(story=>story.lines.map((_,index)=>storySentenceId(story,index)))]),validateSentence,romanise:RIRomanise});S.customIslands=r.customIslands;S.customSentences=r.customSentences;ui.hub='personal';save();render();toast(packSummary(r));}catch(e){toast(e.message||'This island pack could not be imported. Nothing was changed.');}};input.click();}
+  function importPack() {
+    const input=document.createElement('input');
+    input.type='file';
+    input.accept='.json,application/json';
+    input.onchange=async()=>{
+      const file=input.files[0];
+      if(!file)return;
+      if(file.size>24*1024*1024){toast('That island pack is too large. Choose a file smaller than 24 MB.');return;}
+      try {
+        const pack=RIPack.parse(await file.text());
+        const r=RIPack.merge(pack,{customIslands:S.customIslands,customSentences:S.customSentences,
+          builtinIslandIds:new Set(D.islands.map(i=>i.id)),
+          builtinSentenceIds:new Set([...D.sentences.map(x=>x.id),...D.monologues.flatMap(story=>story.lines.map((_,index)=>storySentenceId(story,index)))]),
+          validateSentence,romanise:RIRomanise});
+        const next={...S,customIslands:r.customIslands,customSentences:r.customSentences};
+        if(persistenceReady)next.progress={...S.progress,resume:checkpoint()};
+        if(!writeState(next)){
+          toast('This island pack could not be saved on this device. Nothing was changed.');
+          return;
+        }
+        S=next;
+        storageOK=true;
+        ui.hub='personal';
+        render();
+        toast(packSummary(r));
+      } catch(e){toast(e.message||'This island pack could not be imported. Nothing was changed.');}
+    };
+    input.click();
+  }
   function safeVisible(value,max=1000){if(typeof value!=='string'||value.length>max||HAN.test(value)||/[<>]/.test(value))throw new Error('The backup contains invalid visible text. Only kana and plain English are allowed.');return value;}
   function validateSentence(s,islandIds){if(!s||typeof s!=='object'||!/^[-a-zA-Z0-9_]{1,100}$/.test(s.id)||!islandIds.has(s.islandId))throw new Error('The backup has an invalid sentence.');if(!Array.isArray(s.tokens)||s.tokens.length<1||s.tokens.length>50)throw new Error('A sentence has an invalid word list.');const tokens=s.tokens.map(t=>{if(!t||!KANA.test(t.kana)||String(t.kana).length>250)throw new Error('Japanese words must contain kana only.');return {kana:t.kana,romaji:safeVisible(t.romaji||'',300),pos:safeVisible(t.pos||'word',80),meaning:safeVisible(t.meaning||'',500),tts:typeof t.tts==='string'&&t.tts.length<=500?t.tts:t.kana};});if(!Number.isInteger(s.blankIndex)||s.blankIndex<0||s.blankIndex>=tokens.length||!Array.isArray(s.distractors)||s.distractors.length<1||s.distractors.length>8)throw new Error('A sentence has invalid practice options.');const distractors=[...new Set(s.distractors.map(x=>{if(typeof x!=='string'||!KANA.test(x)||x.length>250)throw new Error('Practice options must use kana.');return x;}))].filter(x=>x!==tokens[s.blankIndex].kana);if(!distractors.length)throw new Error('A sentence needs a distinct practice option.');return{id:s.id,islandId:s.islandId,english:safeVisible(s.english,1000),ttsText:typeof s.ttsText==='string'&&s.ttsText.length<=2000?s.ttsText:tokens.map(t=>t.kana).join('')+'。',blankIndex:s.blankIndex,distractors,patternNote:safeVisible(s.patternNote||'',1000),tokens,level:RI_BOOK.levels.includes(s.level)?s.level:'N5',...provenance(s)};}
   function provenance(s) {
