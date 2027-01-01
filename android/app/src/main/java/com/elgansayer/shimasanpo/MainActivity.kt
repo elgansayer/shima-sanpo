@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.AppRoot
+import com.elgansayer.shimasanpo.ui.screens.IslandExportShareHost
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
@@ -128,6 +129,7 @@ class MainActivity : ComponentActivity() {
         chooseLanguage = savedInstanceState?.getBoolean("chooseLanguage") ?: false
         if (savedInstanceState == null) handle(intent)
         setContent {
+            IslandExportShareHost(model)
             androidx.activity.compose.BackHandler(course || openPlayer > 0 || openRoute != null) { openLibrary() }
             if (course || openPlayer > 0 || openRoute != null) {
                 CourseMenuLocale {
