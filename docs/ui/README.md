@@ -69,6 +69,8 @@ Use the fixture controls to switch between Light and White on black, then try lo
 
 **Repository gate.** In the repository root with Node.js, Python 3 and Bash, run `.factory/verify.sh`. Update listed checksums in `SHA256SUMS` after intentional tracked changes.
 
+See the screenshots, test settings and coverage gaps in the [Android pilot evidence](android/README.md) and [web pilot evidence](web/README.md).
+
 ## Checklist for the next migration
 
 - Confirm the existing family's documented variants. Reuse one or extend it with a caller-controlled input and a gallery example.
