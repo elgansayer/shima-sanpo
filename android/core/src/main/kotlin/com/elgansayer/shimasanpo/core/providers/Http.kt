@@ -106,7 +106,8 @@ class UrlConnectionTransport(
 
 /** JavaScript `encodeURIComponent`, so query strings and paths match the web app byte for byte. */
 fun encodeUriComponent(value: String): String =
-    URLEncoder.encode(value, Charsets.UTF_8)
+    // By name: the call that takes a Charset came with Android 13.
+    URLEncoder.encode(value, "UTF-8")
         .replace("+", "%20")
         .replace("%21", "!")
         .replace("%27", "'")
