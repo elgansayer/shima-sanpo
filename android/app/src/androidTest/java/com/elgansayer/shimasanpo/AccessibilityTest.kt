@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo
 
+import android.content.Context
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,6 +34,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
@@ -59,14 +61,28 @@ import org.junit.runner.RunWith
 class AccessibilityTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private val graph = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as ShimaSanpoApp).graph
+    private val libraryPrefs get() = InstrumentationRegistry.getInstrumentation().targetContext
+        .getSharedPreferences("library", Context.MODE_PRIVATE)
+    private var previousLearn: String? = null
+    private var previousMeaning: String? = null
     private val problems = ArrayList<String>()
     // The framework takes a list row cut off by the edge of the screen for one without a name;
     // [check] looks at names itself, from the whole row.
     private val validator = AccessibilityValidator().setRunChecksFromRootView(true).setCaptureScreenshots(true).setSuppressingResultMatcher(matchesCheck(SpeakableTextPresentCheck::class.java))
 
-    @Before fun start() { runBlocking { graph.prefs.update { it.copy(onboardingDone = false, themeMode = "", textScale = 100) } } }
+    @Before fun start() {
+        previousLearn = libraryPrefs.getString("learn", null)
+        previousMeaning = libraryPrefs.getString("meaning", null)
+        runBlocking { graph.prefs.update { it.copy(onboardingDone = false, themeMode = "", textScale = 100) } }
+    }
 
-    @After fun restore() { runBlocking { graph.prefs.update { it.copy(themeMode = "", textScale = 100) } } }
+    @After fun restore() {
+        libraryPrefs.edit {
+            putString("learn", previousLearn)
+            putString("meaning", previousMeaning)
+        }
+        runBlocking { graph.prefs.update { it.copy(themeMode = "", textScale = 100) } }
+    }
 
     @Test fun libraryAndPersonalLessonPass() {
         rule.finishOnboarding()
@@ -78,9 +94,9 @@ class AccessibilityTest {
         rule.onNode(hasSetTextAction()).performTextReplacement("es")
         rule.onNodeWithText("Spanish").performClick()
         rule.waitFor("Settings")
-        rule.onNodeWithText("Islands").performClick()
+        rule.openTab("Islands")
         check("Library")
-        rule.onAllNodesWithText("Create").onFirst().performClick()
+        rule.onNodeWithTag("library-create").performScrollTo().performClick()
         rule.waitFor("Save")
         check("Personal island editor")
         val name = "En ruta " + System.nanoTime().toString().takeLast(6)

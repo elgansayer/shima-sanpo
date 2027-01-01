@@ -87,7 +87,7 @@ private fun LibraryScreen(
         val menus = resources.getStringArray(R.array.library_languages)
         mutableStateOf(get("ui", deviceLanguage).takeIf { it in menus } ?: "en")
     }
-    var learn by remember { mutableStateOf(get("learn", "")) }
+    var learn by rememberSaveable { mutableStateOf(get("learn", "")) }
     val locale = remember(ui) { Locale.forLanguageTag(ui) }
     val strings = remember(locale, config) {
         context.createConfigurationContext(Configuration(config).apply { setLocale(locale) })
@@ -360,7 +360,7 @@ private fun LibraryScreen(
                 if (tag.isBlank()) return
                 val changed = !learn.equals(tag, true)
                 learn = tag
-                put("learn", tag)
+                if (!startCreate) put("learn", tag)
                 if (changed) {
                     StudySpeech.current?.finish()
                     selectedKey = null
