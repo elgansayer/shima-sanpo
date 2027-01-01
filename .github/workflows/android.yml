@@ -39,9 +39,14 @@ jobs:
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk "$apks/"
           keytool -genkeypair -keystore "$RUNNER_TEMP/shima-smoke.p12" -storetype PKCS12 \
             -storepass smoke-only -alias smoke -dname CN=Shima-CI -keyalg RSA -keysize 2048 -validity 2
+          release_apks=(app/build/outputs/apk/release/*.apk)
+          if [[ ${#release_apks[@]} != 1 || ! -f ${release_apks[0]} ]]; then
+            echo 'Expected exactly one release APK.' >&2
+            exit 1
+          fi
           signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           "$signer" sign --ks "$RUNNER_TEMP/shima-smoke.p12" --ks-pass pass:smoke-only \
-            --out "$apks/app-release-smoke.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+            --out "$apks/app-release-smoke.apk" "${release_apks[0]}"
           "$signer" verify "$apks/app-release-smoke.apk"
       - uses: actions/upload-artifact@v4
         with:
