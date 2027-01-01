@@ -1,7 +1,5 @@
 package com.elgansayer.shimasanpo.ui.screens
 
-import android.content.Context
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,10 +76,10 @@ import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.core.words.WordIslands
 import com.elgansayer.shimasanpo.offline.OfflineDownloads
 import com.elgansayer.shimasanpo.ui.AppModel
+import com.elgansayer.shimasanpo.ui.ChipRow
 import com.elgansayer.shimasanpo.ui.ConfirmDialog
 import com.elgansayer.shimasanpo.ui.EmptyNote
 import com.elgansayer.shimasanpo.ui.Heading
-import com.elgansayer.shimasanpo.ui.ChipRow
 import com.elgansayer.shimasanpo.ui.LevelTag
 import com.elgansayer.shimasanpo.ui.LineLink
 import com.elgansayer.shimasanpo.ui.MenuItem
@@ -122,10 +120,10 @@ import com.elgansayer.shimasanpo.ui.words.Jp
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.words.asShown
 import com.elgansayer.shimasanpo.ui.words.tagged
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 
@@ -543,7 +541,7 @@ private fun LinesTab(
     }
 }
 
-/** Renames a personal island, picks its colour and assigns a category. */
+/** Edits the name, colour and category of a personal island. */
 @Composable
 private fun IslandEditDialog(model: AppModel, island: Island, close: () -> Unit) {
     val t = Ri.c
@@ -568,7 +566,7 @@ private fun IslandEditDialog(model: AppModel, island: Island, close: () -> Unit)
                         Row(
                             Modifier.heightIn(min = 48.dp).clip(Radius.sm).background(if (on) t.primaryContainer else t.surface2)
                                 .border(if (on) 2.dp else 1.dp, if (on) t.primary else t.borderStrong, Radius.sm)
-                                .selectable(on, role = Role.RadioButton) { colour = hex }.padding(horizontal = Space.md),
+                                .selectable(on, role = Role.RadioButton) { colour = hex; problem = null }.padding(horizontal = Space.md),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
                         ) {
                             Box(Modifier.size(24.dp).clip(CircleShape).background(Color(hex.toColorInt())).border(1.dp, t.borderStrong, CircleShape))
@@ -593,8 +591,12 @@ private fun IslandEditDialog(model: AppModel, island: Island, close: () -> Unit)
                 try {
                     WordIslands.edit(model.learner.value, island.id, name, colour, category)
                     model.update { st ->
-                        try { WordIslands.edit(st, island.id, name, colour, category) }
-                        catch (e: BackupException) { model.toast(e.message.orEmpty()); st }
+                        try {
+                            WordIslands.edit(st, island.id, name, colour, category)
+                        } catch (e: BackupException) {
+                            model.toast(e.message.orEmpty())
+                            st
+                        }
                     }
                     close()
                 } catch (e: BackupException) { problem = e.message }
@@ -602,8 +604,4 @@ private fun IslandEditDialog(model: AppModel, island: Island, close: () -> Unit)
         },
         dismissButton = { QuietButton("Cancel", close) },
     )
-}
-
-internal suspend fun writeText(context: Context, uri: Uri, text: String) = withContext(Dispatchers.IO) {
-    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
 }

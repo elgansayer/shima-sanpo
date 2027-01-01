@@ -232,6 +232,48 @@ class IslandPackTest {
         assertEquals("#7fbdb6", colour(text, listOf(JsonObject(built.island + ("color" to JsonPrimitive("#7fbdb6"))))))
     }
 
+    @Test fun `categories survive a backup and pack while repeat imports keep local categories`() {
+        val built = IslandBuilder.create("My commute", "N5", "I take the train. | でんしゃ に のります。", emptyList(), emptyList(), "seed")
+        val rawIsland = JsonObject(built.island + ("category" to JsonPrimitive(" Rail  trips ")))
+        val backup = buildJsonObject {
+            put("version", 1)
+            put("customIslands", JsonArray(listOf(rawIsland)))
+            put("customSentences", JsonArray(built.sentences))
+        }
+        val restored = WebNormaliser.normalise(backup, ids).state
+        val island = restored.islands.single()
+        assertEquals("Rail trips", island.category)
+        val text = IslandPack.encode(IslandPack.fromIslands(listOf(island to restored.sentences), null))
+        fun category(pack: String, mine: List<JsonObject> = emptyList()): String? {
+            val imported = IslandPack.merge(IslandPack.parse(pack), mine, emptyList(), ids).customIslands.single()
+            return Island.from(imported, custom = true).category
+        }
+        assertEquals("Rail trips", category(text))
+        assertEquals(null, category(text.replace("Rail trips", "<invalid>")))
+        assertEquals("Commute", category(text, listOf(JsonObject(rawIsland + ("category" to JsonPrimitive("Commute"))))))
+    }
+
+    @Test fun `CSV export quotes each line and escapes spreadsheet formulas`() {
+        val built = IslandBuilder.create(
+            "Trip, part 1", "N5", "I take the train. | でんしゃ に のります。\nI get off. | おります。 | で marks it.",
+            emptyList(), emptyList(), "seed",
+        )
+        val island = Island.from(JsonObject(built.island + ("category" to JsonPrimitive("Travel"))), custom = true)
+        val formula = JsonObject(built.sentences.first() - "patternNote" + ("english" to JsonPrimitive(" =SUM(1,2) \"now\"")))
+        val sentences = listOf(formula, built.sentences.last()).map { Sentence.from(it, custom = true) }
+        val rows = IslandPack.csv(IslandPack.fromIslands(listOf(island to sentences), null)).split("\r\n")
+
+        assertEquals(
+            listOf(
+                "\uFEFF\"Island\",\"Category\",\"Japanese\",\"Kana\",\"Romaji\",\"English\",\"Level\",\"Note\"",
+                "\"Trip, part 1\",\"Travel\",\"でんしゃにのります。\",\"でんしゃ に のります。\",\"densha ni norimasu\",\"' =SUM(1,2) \"\"now\"\"\",\"N5\",\"\"",
+                "\"Trip, part 1\",\"Travel\",\"おります。\",\"おります。\",\"orimasu\",\"I get off.\",\"N5\",\"で marks it.\"",
+                "",
+            ),
+            rows,
+        )
+    }
+
     @Test fun `a course island exports with its glosses and comes back as a renamed personal copy`() {
         val unit = TestData.catalog.courseIslands.first()
         val lines = TestData.catalog.builtinLines(unit.id)

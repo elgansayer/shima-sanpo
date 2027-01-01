@@ -39,6 +39,7 @@ object WordIslands {
 
     val CATEGORIES = listOf("Words", "Everyday", "Travel", "Food", "Work", "Study", "People", "Stories")
 
+    /** Categories in use, with suggested categories first and custom categories in name order. */
     fun categories(islands: List<Island>): List<String> {
         val used = islands.mapNotNull { it.category }.toSet()
         return CATEGORIES.filter { it in used } + (used - CATEGORIES.toSet()).sorted()
@@ -115,7 +116,7 @@ object WordIslands {
         favorites = state.favorites - lineId,
     )
 
-    /** Renames and recolours a personal island. A blank category clears it. */
+    /** Edits a personal island's name, colour and category. A blank category clears it. */
     fun edit(state: UserState, islandId: String, name: String, colour: String, category: String): UserState {
         val island = state.customIslands.firstOrNull { it.str("id") == islandId }
             ?: throw BackupException("That island is no longer there.")
@@ -127,13 +128,14 @@ object WordIslands {
         if (cleanCategory == null && category.isNotBlank()) {
             throw BackupException("Use up to ${IslandPack.MAX_CATEGORY} characters of plain text for the category.")
         }
+        val edited = buildJsonObject {
+            island.forEach { (key, value) -> if (key != "category") put(key, value) }
+            put("name", clean)
+            put("color", colour)
+            cleanCategory?.let { put("category", it) }
+        }
         return state.copy(customIslands = state.customIslands.map {
-            if (it !== island) it else buildJsonObject {
-                (island - "category").forEach { (key, value) -> put(key, value) }
-                put("name", clean)
-                put("color", colour)
-                cleanCategory?.let { put("category", it) }
-            }
+            if (it === island) edited else it
         })
     }
 }

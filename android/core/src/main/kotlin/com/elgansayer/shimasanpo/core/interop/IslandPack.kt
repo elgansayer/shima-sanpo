@@ -29,6 +29,7 @@ object IslandPack {
     const val APP_ID = "renshuu-islands"
     const val APP_NAME = "Shima Sanpo"
     const val MAX_BYTES = 24 * 1024 * 1024
+    const val MAX_CATEGORY = 40
     const val NOT_PACK = "This file is not an island pack."
     const val NEWER = "This island pack needs a newer version of $APP_NAME."
     const val NOT_JAPANESE = "This island pack is not for learning Japanese."
@@ -151,13 +152,10 @@ object IslandPack {
 
     private fun itemOrigin(item: JsonObject, app: String) = cleanOrigin(item["origin"]) ?: source(app, item["id"].text()!!)
 
-    const val MAX_CATEGORY = 40
-
     /** A personal island's category as displayed in the library. */
     fun cleanCategory(value: String): String? =
         Normalizer.normalize(clip(value), Normalizer.Form.NFC)
             .takeIf { it.isNotEmpty() && it.length <= MAX_CATEGORY && !UNSAFE.containsMatchIn(it) }
-
     /** Where a personal sentence came from (series, chapter, panel), or null. */
     fun cleanContext(e: JsonElement?): JsonObject? {
         val c = e as? JsonObject ?: return null
@@ -190,11 +188,11 @@ object IslandPack {
                 if (island.level.isNotEmpty()) put("level", island.level)
                 put("items", JsonArray(sentences.map(::item)))
                 if (island.custom) {
-                    val settings = buildJsonObject {
+                    val appearance = buildJsonObject {
                         island.color.takeIf(COLOUR::matches)?.let { put("color", it) }
                         island.category?.let { put("category", it) }
                     }
-                    if (settings.isNotEmpty()) put("extra", buildJsonObject { put(APP_ID, settings) })
+                    if (appearance.isNotEmpty()) put("extra", buildJsonObject { put(APP_ID, appearance) })
                 }
             }
         }))
@@ -325,13 +323,13 @@ object IslandPack {
         return lines.joinToString("\n") + "\n"
     }
 
-    /** One UTF-8 spreadsheet row per item, quoting punctuation and using plain text for formula-like cells. */
+    /** A UTF-8 spreadsheet with one row per item and formula-like cells escaped as text. */
     fun csv(pack: JsonObject): String = buildString {
         append('\uFEFF')
         fun row(vararg values: String) {
             append(values.joinToString(",") { value ->
-                val formula = value.trimStart().firstOrNull()?.let { it in "=+-@" } == true
-                    || value.firstOrNull()?.let { it in "\t\r\n" } == true
+                val formula = value.trimStart().firstOrNull()?.let { it in "=+-@" } == true ||
+                    value.firstOrNull()?.let { it in "\t\r\n" } == true
                 val text = if (formula) "'$value" else value
                 "\"${text.replace("\"", "\"\"")}\""
             }).append("\r\n")
@@ -344,7 +342,7 @@ object IslandPack {
                 val translations = item.o("translation")!!
                 row(
                     island["name"].text().orEmpty(), category, item["text"].text().orEmpty().ifEmpty { kana }, kana,
-                    item["romaji"].text().orEmpty(), englishOf(translations).text().orEmpty(),
+                    item["romaji"].text().orEmpty(), (englishOf(translations) ?: translations.values.firstOrNull()).text().orEmpty(),
                     item["level"].text() ?: island["level"].text().orEmpty(), item["note"].text().orEmpty(),
                 )
             }
@@ -519,14 +517,14 @@ object IslandPack {
             }
             if (made.isEmpty()) continue
             val existing = islands.indexOfFirst { it["id"].text() == islandId }
-            val settings = src.o("extra")?.o(APP_ID)
+            val appearance = src.o("extra")?.o(APP_ID)
             val island = buildJsonObject {
                 if (existing >= 0) {
                     islands[existing].forEach { (k, v) -> put(k, v) }
                 } else {
                     put("icon", "leaf")
-                    put("color", settings?.get("color").text()?.takeIf(COLOUR::matches) ?: "#9dbb8d")
-                    settings?.get("category").text()?.let(::cleanCategory)?.let { put("category", it) }
+                    put("color", appearance?.get("color").text()?.takeIf(COLOUR::matches) ?: "#9dbb8d")
+                    appearance?.get("category").text()?.let(::cleanCategory)?.let { put("category", it) }
                 }
                 put("id", islandId)
                 put("name", name)

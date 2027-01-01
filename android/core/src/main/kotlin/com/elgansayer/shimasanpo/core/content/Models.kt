@@ -1,7 +1,6 @@
 package com.elgansayer.shimasanpo.core.content
 
 import com.elgansayer.shimasanpo.core.interop.IslandPack
-
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
