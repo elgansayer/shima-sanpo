@@ -14,6 +14,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -123,19 +125,21 @@ class LargestTextTest {
 
             rule.onNodeWithContentDescription("Search all islands").performClick()
             rule.waitFor("Search all islands")
-            checkFieldAboveKeyboard("Search", hasSetTextAction() and hasText("Search"), ui)
+            checkFieldAboveKeyboard("Search", hasSetTextAction() and hasText("Search"), ui, scrollToField = false)
         } finally {
             ui.serviceInfo = ui.serviceInfo.apply { flags = originalFlags }
         }
     }
 
-    private fun checkFieldAboveKeyboard(name: String, matcher: SemanticsMatcher, ui: UiAutomation) {
+    private fun checkFieldAboveKeyboard(
+        name: String, matcher: SemanticsMatcher, ui: UiAutomation, scrollToField: Boolean = true,
+    ) {
         val field: SemanticsNodeInteraction = rule.onNode(matcher)
-        if (generateSequence(field.fetchSemanticsNode().parent) { it.parent }
+        if (scrollToField && generateSequence(field.fetchSemanticsNode().parent) { it.parent }
                 .any { it.config.getOrNull(SemanticsActions.ScrollBy) != null }) {
             field.performScrollTo()
         }
-        field.assertIsDisplayed().performClick()
+        field.assertIsDisplayed().performTouchInput { click() }
         field.assertIsFocused()
         val top = waitForKeyboardTop(name, ui)
         rule.waitForIdle()

@@ -34,15 +34,23 @@ def nodes():
         return []
 
 
-def find(label, snapshot=None):
+def find(label, snapshot=None, *, button_title=False):
     """Centre of the matching node; for navigation tabs the bottom-most match wins."""
     hits = []
     for n in nodes() if snapshot is None else snapshot:
-        if label in (n.get("text"), n.get("content-desc")):
-            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
-            if m:
-                x1, y1, x2, y2 = map(int, m.groups())
-                hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
+        if button_title:
+            if n.get("clickable") != "true":
+                continue
+            # Settings rows expose their title before the secondary text.
+            title = next((child.get("text") for child in n.iter("node") if child.get("text")), None)
+            if title != label:
+                continue
+        elif label not in (n.get("text"), n.get("content-desc")):
+            continue
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups())
+            hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
     if not hits:
         return None
     return max(hits, key=lambda p: p[1]) if label in TABS else hits[0]
@@ -55,9 +63,9 @@ def swipe(up):
     time.sleep(0.5)
 
 
-def reveal(label, scrolls=8):
+def reveal(label, scrolls=8, *, button_title=False):
     for attempt in range(scrolls + 1):
-        p = find(label)
+        p = find(label, button_title=button_title)
         if p:
             return p
         if attempt < scrolls:
@@ -65,8 +73,8 @@ def reveal(label, scrolls=8):
     return None
 
 
-def tap(label, scrolls=8):
-    p = reveal(label, scrolls)
+def tap(label, scrolls=8, *, button_title=False):
+    p = reveal(label, scrolls, button_title=button_title)
     if p is None:
         return False
     adb("shell", "input", "tap", str(p[0]), str(p[1]), check=True)
@@ -89,6 +97,13 @@ def wait_for(*labels, seconds=20):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline and alive():
         snapshot = nodes()
+        # The emulator launcher can show its own ANR over an otherwise working app.
+        if find("Pixel Launcher isn't responding", snapshot):
+            close_launcher = find("Close app", snapshot)
+            if close_launcher:
+                adb("shell", "input", "tap", str(close_launcher[0]), str(close_launcher[1]), check=True)
+                time.sleep(1)
+                continue
         for label in labels:
             if find(label, snapshot):
                 return label
@@ -114,6 +129,14 @@ def check(name, ok):
     return ok
 
 
+def walk_library():
+    if not check("Choose a language", wait_for("Choose a language")):
+        return False
+    if not check("Select Japanese", tap("Japanese") and tap("Continue")):
+        return False
+    return check("Library landing", wait_for("Islands") and reveal("Find courses"))
+
+
 def walk_course():
     ready = wait_for("Welcome to Shima Sanpo", "Your islands", seconds=45)
     if ready == "Welcome to Shima Sanpo" and not check("Voice check", tap("Start learning")):
@@ -137,7 +160,7 @@ def walk_course():
             ("Coach (optional AI)", "Kana coach"), ("Lab (optional AI)", "Lab"),
             ("New personal island", "New personal island"),
         ]),
-        "Settings": ("Look", [
+        "Settings": ("Reading and appearance", [
             ("Text and size", "Text and size"), ("Japanese", "Japanese"), ("Colours", "Colours"),
             ("Practice and reminders", "Practice and reminders"), ("Playback routine", "Playback routine"),
             ("AI and translation", "AI and translation"), ("Speed and playback", "Speed and playback"),
@@ -153,7 +176,10 @@ def walk_course():
                 "New personal island": ("Close island builder",),
                 "Course journey": ("Back", "Island map"),
             }.get(link, ("Back",))
-            ok = open_tab(tab, marker) and tap(link) and wait_for(title) and wait_for(*back)
+            ok = (
+                open_tab(tab, marker) and tap(link, button_title=tab == "Settings")
+                and wait_for(title) and wait_for(*back)
+            )
             results.append(check(f"{tab} > {link}", ok))
     return all(results)
 
@@ -163,7 +189,7 @@ adb("logcat", "-c")
 adb("shell", "am", "force-stop", PKG, check=True)
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", check=True)
 if args.library_only:
-    passed = check("Library landing", wait_for("Choose a language") and reveal("Find courses"))
+    passed = walk_library()
 else:
     passed = walk_course()
 crash = [line for line in adb("logcat", "-d", "-b", "crash", check=True).splitlines() if "FATAL EXCEPTION" in line]

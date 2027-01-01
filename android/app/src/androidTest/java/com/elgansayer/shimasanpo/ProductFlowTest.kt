@@ -73,6 +73,11 @@ class ProductFlowTest {
             StudySpeech.current?.finish()
             StudySpeech.pending = emptyList()
         }
+        // The next test's Activity launches before its @Before fixture reset.
+        InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("library", Context.MODE_PRIVATE).edit {
+            putString("learn", "ja")
+            putString("meaning", "en")
+        }
     }
 
     @Before
@@ -322,7 +327,7 @@ class ProductFlowTest {
         rule.finishOnboarding()
         rule.openFromStudy("Exam centre")
         rule.waitFor("Quick diagnostic")
-        rule.onAllNodesWithText("Practice").onFirst().performScrollTo().performClick()
+        rule.onNodeWithText("Practice, paper 1").performScrollTo().performClick()
         rule.waitFor("Flag")
         assertScreenAwake(false)
 
@@ -345,7 +350,7 @@ class ProductFlowTest {
         rule.finishOnboarding()
         rule.openFromStudy("Exam centre")
         rule.waitFor("Quick diagnostic")
-        rule.onAllNodesWithText("Timed mock").onFirst().performScrollTo().performClick()
+        rule.onNodeWithText("Timed mock, paper 1").performScrollTo().performClick()
         rule.waitFor("Start 20 minute section")
         assertScreenAwake(false)
         rule.onNodeWithText("Start 20 minute section").performScrollTo().performClick()

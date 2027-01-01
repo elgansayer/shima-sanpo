@@ -37,10 +37,11 @@ class MainActivity : ComponentActivity() {
     private var openRoute by mutableStateOf<Pair<String, Int>?>(null)
     private var libraryTab by mutableStateOf<Pair<String, Int>?>(null)
 
+    private fun hasJapaneseContent(): Boolean = java.io.File(noBackupFilesDir, "content/content.db").isFile
+
     private fun canOpenJapaneseCourse(): Boolean {
         val selection = getSharedPreferences("library", MODE_PRIVATE).getString("learn", "").orEmpty()
-        return studyLanguageMatches(selection, "ja") &&
-            java.io.File(noBackupFilesDir, "content/content.db").isFile
+        return studyLanguageMatches(selection, "ja") && hasJapaneseContent()
     }
 
     private fun openJapanese(settings: Boolean = false) {
@@ -124,8 +125,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        course = canOpenJapaneseCourse() &&
-            (savedInstanceState?.getBoolean("course") ?: java.io.File(noBackupFilesDir, "content/content.sha256").isFile)
+        // A live course can contain an editor configured for a different language.
+        // Restore its navigation on recreation while the course content is still installed.
+        course = savedInstanceState?.let { it.getBoolean("course") && hasJapaneseContent() }
+            ?: (canOpenJapaneseCourse() && java.io.File(noBackupFilesDir, "content/content.sha256").isFile)
         chooseLanguage = savedInstanceState?.getBoolean("chooseLanguage") ?: false
         if (savedInstanceState == null) handle(intent)
         setContent {

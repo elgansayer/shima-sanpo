@@ -95,7 +95,10 @@ internal fun LibraryLanding(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (first == null && !hasCourses) {
-                        PrimaryButton(createLabel, create, Modifier.fillMaxWidth(), Icons.Filled.Add, enabled = !busy, spoken = createSpoken)
+                        PrimaryButton(
+                            createLabel, create, Modifier.fillMaxWidth().testTag("library-create"), Icons.Filled.Add,
+                            enabled = !busy, spoken = createSpoken,
+                        )
                     } else if (first == null) {
                         PrimaryButton(stringResource(R.string.lib_courses), find, Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !busy)
                     } else {

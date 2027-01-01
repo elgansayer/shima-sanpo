@@ -141,7 +141,7 @@ internal fun IslandSearchScreen(
                             Choices(listOf(true to "Islands", false to "Sentences"), showIslands, {
                                 islandTab = it
                                 manager.clearFocus()
-                            }, group = "Result type")
+                            }, group = "Search results")
                         } else item { Heading(if (showIslands) "Islands" else "Sentences") }
                         if (showIslands) {
                             items(results.islands, key = { "island-" + it.id }) { island ->

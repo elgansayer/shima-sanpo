@@ -248,8 +248,9 @@ class WalkUiTest {
         rule.onNode(hasSetTextAction()).performImeAction()
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Examples,", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodesWithText("Examples,", substring = true).onFirst().performScrollTo().performClick()
-        rule.waitFor("Meeting your neighbours")
-        rule.onAllNodesWithText("Meeting your neighbours").onFirst().performScrollTo().performClick()
+        val example = "Meeting your neighbours: My older brother is a doctor."
+        rule.waitFor(example)
+        rule.onNodeWithText(example).performScrollTo().performClick()
         rule.waitFor("Line 13 · example")
         rule.onNodeWithText("My older brother is a doctor.").assertIsDisplayed()
         byName("Back")
