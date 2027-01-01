@@ -30,6 +30,7 @@ trap collect_results EXIT
 "$adb_cmd" install -r "$apks/app-debug-androidTest.apk"
 "$adb_cmd" shell settings put system font_scale "$font"
 "$adb_cmd" shell settings put secure show_ime_with_hard_keyboard 1
+"$adb_cmd" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 "$adb_cmd" shell wm dismiss-keyguard >/dev/null 2>&1 || true
 # Android 15 pre-starts the default IME at boot, which then ignores show_ime_with_hard_keyboard
 # being set afterwards. Restart it there so the keyboard opens when a test focuses a field.

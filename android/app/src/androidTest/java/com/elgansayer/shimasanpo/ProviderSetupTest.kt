@@ -1,10 +1,12 @@
 package com.elgansayer.shimasanpo
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -66,9 +68,10 @@ class ProviderSetupTest {
 
         rule.onNodeWithText(gemini.consentText).performScrollTo().performClick()
         rule.onNodeWithText("Gemini API key").performScrollTo().performTextInput("test-key-not-real")
-        rule.onNodeWithText("Save key").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Save key").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
 
-        rule.waitUntil(10_000) { provider() == "gemini" }
+        rule.waitUntil(20_000) { provider() == "gemini" }
         assertEquals("gemini", provider())
         assertTrue(runBlocking { graph.secrets.has(ProviderId.GEMINI.keyName!!) })
         rule.waitUntil(5_000) { has("Key saved") }

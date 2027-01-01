@@ -132,8 +132,8 @@ class LargestTextTest {
             rule.waitUntil(10_000) { keyboardTop(ui) == null }
 
             rule.onNodeWithText("My islands").performScrollTo().performClick()
-            rule.waitFor("Words island")
-            rule.onNodeWithText("Words island").performScrollTo().performClick()
+            rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Words island"))
+            rule.onNodeWithText("Words island").performClick()
             rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Island options").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithContentDescription("Island options").performClick()
             rule.onNodeWithText("Edit island").performClick()
