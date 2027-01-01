@@ -1,13 +1,21 @@
 package com.elgansayer.shimasanpo
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.UiAutomation
+import android.graphics.Rect
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,6 +32,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -91,6 +100,71 @@ class LargestTextTest {
         }
         done()
     }
+
+    /** The soft keyboard's own room: a focused field stays above it, as in #38's largest-text job. */
+    @Test fun focusedFieldsStayAboveTheKeyboard() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val ui = instrumentation.uiAutomation
+        val originalFlags = ui.serviceInfo.flags
+        ui.serviceInfo = ui.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+        try {
+            rule.finishOnboarding()
+            rule.openFromStudy("New personal island")
+            rule.waitFor("Island name")
+            checkFieldAboveKeyboard(
+                "Island name",
+                hasSetTextAction() and hasText("Island name"),
+                ui,
+            )
+            rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+            rule.openTab("Islands")
+            rule.waitFor("Your islands")
+            rule.waitUntil(10_000) { keyboardTop(ui) == null }
+
+            rule.openFromStudy("Lab (optional AI)")
+            rule.waitFor("What would you like to talk about?")
+            checkFieldAboveKeyboard(
+                "Topic",
+                hasSetTextAction() and hasText("What would you like to talk about?"),
+                ui,
+            )
+            rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+            rule.waitUntil(10_000) { keyboardTop(ui) == null }
+        } finally {
+            ui.serviceInfo = ui.serviceInfo.apply { flags = originalFlags }
+        }
+    }
+
+    private fun checkFieldAboveKeyboard(name: String, matcher: SemanticsMatcher, ui: UiAutomation) {
+        val field: SemanticsNodeInteraction = rule.onNode(matcher)
+        field.performScrollTo().performClick()
+        field.assertIsFocused()
+        val top = waitForKeyboardTop(name, ui)
+        rule.waitForIdle()
+        val node = field.fetchSemanticsNode()
+        val bottom = node.positionOnScreen.y + node.size.height
+        // A field taller than the room that is left shows the line being typed instead of all of itself.
+        assertTrue("$name: the field ends at $bottom, the keyboard starts at $top", bottom <= top + 1 || node.positionOnScreen.y < top / 3)
+    }
+
+    private fun waitForKeyboardTop(name: String, ui: UiAutomation): Int {
+        var last = -1
+        var still = 0
+        val end = SystemClock.uptimeMillis() + 30_000
+        while (SystemClock.uptimeMillis() < end) {
+            val top = keyboardTop(ui) ?: -1
+            still = if (top > 0 && top == last) still + 1 else 0
+            if (still >= 4) return top
+            last = top
+            Thread.sleep(250)
+        }
+        throw AssertionError("$name: the keyboard did not open")
+    }
+
+    private fun keyboardTop(ui: UiAutomation): Int? = ui.windows
+        .firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        ?.let { window -> Rect().also(window::getBoundsInScreen).top }
+        ?.takeIf { it > 0 }
 
     @Test fun everyToolAndSettingCanBeReached() {
         rule.finishOnboarding()

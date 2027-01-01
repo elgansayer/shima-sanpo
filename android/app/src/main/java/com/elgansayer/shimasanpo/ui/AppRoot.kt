@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -247,7 +248,7 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
                 }
             },
         ) { pad ->
-            Box(Modifier.padding(pad).consumeWindowInsets(pad).trackTouches(model)) {
+            Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().trackTouches(model)) {
                 Routes(model, nav, islands) { focus = it }
             }
         }

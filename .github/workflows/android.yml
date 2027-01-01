@@ -91,13 +91,17 @@ jobs:
             args: >-
               -e class
               com.elgansayer.shimasanpo.LargestTextTest,com.elgansayer.shimasanpo.AccessibilityTest
+          # #38's matrix also included soft-keyboard checks in the largest-text job and a
+          # broader learning-flow suite in the tablet job. The keyboard check is ported to
+          # LargestTextTest below; the remaining learning-flow coverage is documented as
+          # deferred in android/docs/KNOWN-GAPS.md because those behaviors are not on current main.
           - name: Android 15 tablet
             api: "35"
             font: "1.0"
             profile: pixel_tablet
             args: >-
               -e class
-              com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.ProductFlowTest
+              com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.ProductFlowTest,com.elgansayer.shimasanpo.WalkUiTest#keyboardSkipsTheIslandListAndFindsSearch,com.elgansayer.shimasanpo.WalkUiTest#reviewKeepsAllFiveQuestionsAndTheLastAnswer
           - { name: Release build, api: "35", font: "2.0", release: true }
     steps:
       - uses: actions/checkout@v4
