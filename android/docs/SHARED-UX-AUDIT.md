@@ -1,6 +1,6 @@
 # Shared display and controls on Android
 
-The Android changes use the Manga reader and Shima browser convention of giving each original, reading and meaning its own language and paragraph direction. First-strong direction handles text from a different writing system or quoted phrases. Compose falls back to the form's locale for neutral text. Language metadata also reaches TalkBack. The interface direction comes from the menu locale.
+The Android changes use the KanaPanel reader and Shima browser convention of giving each original, reading and meaning its own language and paragraph direction. First-strong direction handles text from a different writing system or quoted phrases. Compose falls back to the form's locale for neutral text. Language metadata also reaches TalkBack. The interface direction comes from the menu locale.
 
 | Screen family | Current behavior and decision |
 | --- | --- |

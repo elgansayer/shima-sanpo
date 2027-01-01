@@ -432,8 +432,21 @@ class WalkUiTest {
         byName("Pause")
         rule.waitUntil(15_000) { !model.player.view.value.playWhenReady }
         assertEquals(WalkScope.ISLAND, model.learner.value.walk.scope)
+        val paused = model.player.view.value
+        val oldDisplay = model.native.value.display
         val oldScale = model.native.value.textScale
         try {
+            byName("Text and display options")
+            rule.waitFor("Text and display")
+            tap("Bold text")
+            rule.waitUntil(10_000) { model.native.value.display.bold != oldDisplay.bold }
+            byName("Close")
+            rule.waitUntil(10_000) { !rule.shows("Text and display") }
+            val afterDisplay = model.player.view.value
+            assertEquals(paused.lineId, afterDisplay.lineId)
+            assertEquals(paused.positionMs, afterDisplay.positionMs)
+            assertEquals(paused.clipIndex, afterDisplay.clipIndex)
+            assertFalse(afterDisplay.playWhenReady)
             runBlocking { model.graph.prefs.update { it.copy(textScale = 200) } }
             rule.waitUntil(10_000) { model.native.value.textScale == 200 }
             val reading = scrollPastPrompt(hasText(model.player.view.value.islandName))
@@ -441,7 +454,7 @@ class WalkUiTest {
             rule.waitUntil(15_000) { model.player.view.value.lineInIsland == 5 }
             assertPromptAtTop(reading)
         } finally {
-            runBlocking { model.graph.prefs.update { it.copy(textScale = oldScale) } }
+            runBlocking { model.graph.prefs.update { it.copy(textScale = oldScale, display = oldDisplay) } }
         }
         assertFalse(model.player.view.value.playWhenReady)
         assertEquals(WalkScope.ISLAND.web, model.player.view.value.scope)
