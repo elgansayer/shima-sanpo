@@ -146,7 +146,7 @@ internal fun LanguagePicker(
         stringResource(if (first) R.string.app_name else target.label),
         onBack = close.takeUnless { first }, backLabel = stringResource(R.string.lib_close),
     ) {
-        if (first && onInterface != null) InterfaceLanguage(ui, onInterface)
+        if (first && onInterface != null) InterfaceLanguage(ui, onClick = onInterface)
     }
     Column(Modifier.fillMaxWidth().fillMaxHeight()) {
         if (first) {
