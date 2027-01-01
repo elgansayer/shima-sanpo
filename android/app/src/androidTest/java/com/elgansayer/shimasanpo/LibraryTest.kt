@@ -55,10 +55,16 @@ class LibraryTest {
         val key = original.islands.single().key
         fun copies() = library.packs().filter { (_, pack) -> pack.islands.singleOrNull()?.key == key }
         try {
-            assertEquals("ja", library.importDocument(first))
-            assertEquals("ja", library.importDocument(replay))
+            val saved = library.importDocument(first)
+            assertEquals("ja", saved.language)
+            assertTrue(saved.added)
+            assertTrue(saved.firstIslandKey?.contains("/kanapanel/") == true)
+            assertEquals(saved.copy(added = false), library.importDocument(replay))
             assertEquals(original.source, copies().single().second.source)
-            assertEquals("ja", library.importDocument(edited))
+            val amended = library.importDocument(edited)
+            assertEquals("ja", amended.language)
+            assertTrue(amended.added)
+            assertNotEquals(saved.firstIslandKey, amended.firstIslandKey)
             assertEquals(2, copies().size)
             assertEquals(setOf(original.source, revised.source), copies().map { it.second.source }.toSet())
         } finally {

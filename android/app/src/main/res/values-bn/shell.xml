@@ -32,4 +32,7 @@
     <string name="lib_remind">অনুশীলনের কথা মনে করিয়ে দিন</string>
     <string name="lib_reminder_time">অনুস্মারকের সময়</string>
     <string name="lib_reduce_motion">অ্যানিমেশন কমান</string>
+    <string name="lib_imported_library">আপনার লাইব্রেরিতে আমদানি হয়েছে।</string>
+    <string name="lib_import_duplicate">এই প্যাকটি ইতিমধ্যে আপনার লাইব্রেরিতে আছে।</string>
+    <string name="lib_open_imported_island">পাঠ খুলুন</string>
 </resources>

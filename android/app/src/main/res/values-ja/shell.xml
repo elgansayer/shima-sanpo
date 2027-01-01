@@ -32,4 +32,7 @@
     <string name="lib_remind">練習を知らせる</string>
     <string name="lib_reminder_time">通知時刻</string>
     <string name="lib_reduce_motion">アニメーションを減らす</string>
+    <string name="lib_imported_library">ライブラリにインポートしました。</string>
+    <string name="lib_import_duplicate">このパックはすでにライブラリにあります。</string>
+    <string name="lib_open_imported_island">レッスンを開く</string>
 </resources>

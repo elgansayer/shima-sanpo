@@ -32,4 +32,7 @@
     <string name="lib_remind">مجھے مشق کی یاد دلائیں</string>
     <string name="lib_reminder_time">یاد دہانی کا وقت</string>
     <string name="lib_reduce_motion">حرکت کم کریں</string>
+    <string name="lib_imported_library">آپ کی لائبریری میں درآمد ہو گیا۔</string>
+    <string name="lib_import_duplicate">یہ پیک پہلے ہی آپ کی لائبریری میں ہے۔</string>
+    <string name="lib_open_imported_island">سبق کھولیں</string>
 </resources>

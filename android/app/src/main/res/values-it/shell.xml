@@ -32,4 +32,7 @@
     <string name="lib_remind">Ricordami di esercitarmi</string>
     <string name="lib_reminder_time">Ora del promemoria</string>
     <string name="lib_reduce_motion">Riduci le animazioni</string>
+    <string name="lib_imported_library">Importato nella tua raccolta.</string>
+    <string name="lib_import_duplicate">Questo pacchetto è già nella tua raccolta.</string>
+    <string name="lib_open_imported_island">Apri lezione</string>
 </resources>

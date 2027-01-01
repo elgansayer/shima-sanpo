@@ -32,4 +32,7 @@
     <string name="lib_remind">Lembrar de praticar</string>
     <string name="lib_reminder_time">Horário do lembrete</string>
     <string name="lib_reduce_motion">Reduzir movimento</string>
+    <string name="lib_imported_library">Importado para sua biblioteca.</string>
+    <string name="lib_import_duplicate">Este pacote já está na sua biblioteca.</string>
+    <string name="lib_open_imported_island">Abrir lição</string>
 </resources>

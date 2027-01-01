@@ -32,4 +32,7 @@
     <string name="lib_remind">เตือนให้ฉันฝึก</string>
     <string name="lib_reminder_time">เวลาเตือน</string>
     <string name="lib_reduce_motion">ลดการเคลื่อนไหว</string>
+    <string name="lib_imported_library">นำเข้าไปยังคลังของคุณแล้ว</string>
+    <string name="lib_import_duplicate">ชุดนี้อยู่ในคลังของคุณแล้ว</string>
+    <string name="lib_open_imported_island">เปิดบทเรียน</string>
 </resources>

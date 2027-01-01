@@ -29,6 +29,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.core.interop.IslandPack
+import com.elgansayer.shimasanpo.core.session.Study
 import com.elgansayer.shimasanpo.core.words.WordIslands
 import androidx.lifecycle.ViewModelProvider
 import com.elgansayer.shimasanpo.ui.AppModel
@@ -153,7 +154,14 @@ class WordsAndIslandsTest {
         assertTrue(state().customIslands.isEmpty())
         rule.onNodeWithText("Import").performClick()
         rule.waitFor("Imported")
+        val firstId = state().sentences.first().id
+        runBlocking {
+            graph.ready.await().repo.updateStored {
+                Study.answer(it, firstId, true, Study.Mode.MEANING, false, "2027-01-01")
+            }
+        }
         val installed = state()
+        assertTrue(firstId in installed.progress.records)
         assertEquals(listOf("灯台のノート"), installed.islands.map { it.name })
         assertEquals(listOf("灯台でひと休みしましょう。", "灯台"), installed.sentences.map { it.ttsText })
         rule.onNodeWithText("Open island").performClick()
@@ -193,7 +201,7 @@ class WordsAndIslandsTest {
         }
         assertEquals(null, imported())
         rule.onNode(hasText("Import") and hasAnyAncestor(isDialog()) and hasClickAction()).performClick()
-        rule.waitUntil(20_000) { imported() != null }
+        rule.waitFor("Imported into your library.")
         val (file, pack) = requireNotNull(imported())
         try {
             val line = pack.islands.single().items.single()
@@ -202,17 +210,21 @@ class WordsAndIslandsTest {
             assertEquals("en", line.forms.getValue("@en").language)
             assertTrue(line.forms.values.all { it.audio == null })
             assertTrue(state().customIslands.isEmpty())
-            rule.openTab("Settings")
-            rule.waitFor("Learning language")
-            rule.onNodeWithText("Learning language").performClick()
-            rule.waitFor("Language name or code")
-            rule.onNode(hasSetTextAction()).performTextInput("th")
-            rule.onNodeWithText("Thai").performScrollTo().performClick()
-            rule.openTab("Islands")
-            rule.waitFor("สมุดริมทะเล")
-            rule.onNodeWithText("Continue lesson").performScrollTo().performClick()
+            rule.onNodeWithText("Open lesson").performClick()
             rule.waitFor("เราพักที่ท่าเรือกันเถอะ")
             rule.waitFor("Let’s rest at the pier.")
+            rule.onNodeWithContentDescription("Review · สมุดริมทะเล").performScrollTo().performClick()
+            rule.waitFor("Reveal")
+            rule.onNodeWithText("เราพักที่ท่าเรือกันเถอะ").assertDoesNotExist()
+            rule.onNodeWithText("Reveal").performClick()
+            rule.waitFor("เราพักที่ท่าเรือกันเถอะ")
+            assertEquals("ja", context.getSharedPreferences("library", android.content.Context.MODE_PRIVATE).getString("learn", ""))
+            openExport("kanapanel-th-v2-probe.json")
+            rule.waitFor("Import island into Shima Sanpo")
+            rule.onNode(hasText("Import") and hasAnyAncestor(isDialog()) and hasClickAction()).performClick()
+            rule.waitFor("This pack is already in your library.")
+            rule.onNodeWithText("Close").performClick()
+            assertEquals(file, imported()?.first)
         } finally {
             if (file.parentFile == library.personal) file.delete()
         }

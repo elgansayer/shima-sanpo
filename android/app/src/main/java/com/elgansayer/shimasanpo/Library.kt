@@ -36,6 +36,8 @@ private fun StudyPack.importKey(): JsonObject = JsonObject(source - "exportedAt"
 private val personalLibraryWriteLock = Any()
 private const val examplesName = "Examples"
 
+internal data class LibraryImportResult(val language: String?, val added: Boolean, val firstIslandKey: String? = null)
+
 class Library(context: Context, private val fixture: ((String) -> InputStream)? = null) {
     val personal = File(context.filesDir, "personal").apply { mkdirs() }
     val courses = File(context.noBackupFilesDir, "courses").apply { mkdirs() }
@@ -68,20 +70,24 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     }
 
     /** A restore is additive. Existing local review records win, including after repeated imports. */
-    fun restore(archive: LibraryArchive): Unit = synchronized(personalLibraryWriteLock) {
+    fun restore(archive: LibraryArchive): Boolean = synchronized(personalLibraryWriteLock) {
         val previous = imported()
         val combined = LibraryArchive((previous.packs + archive.packs).distinctBy { it.importKey() },
             archive.reviews + previous.reviews)
+        if (combined == previous) return@synchronized false
         replace(restored) { it.writeText(combined.json().toString()) }
+        true
     }
 
-    fun importDocument(raw: String): String? {
+    internal fun importDocument(raw: String): LibraryImportResult {
         val root = Json.parseToJsonElement(raw.removePrefix("\uFEFF")).jsonObject
         if (root["format"] == JsonPrimitive(LibraryArchive.FORMAT)) {
-            restore(LibraryArchive.parse(root))
-            return null
+            return LibraryImportResult(null, restore(LibraryArchive.parse(root)))
         }
-        return StudyPack.read(raw).also(::save).language
+        val pack = StudyPack.read(raw)
+        val (file, added) = save(pack)
+        val key = pack.islands.firstOrNull()?.let { "${file.name}/${it.key}" }
+        return LibraryImportResult(pack.language, added, key)
     }
 
     fun cached() = if (cache.exists()) catalog(cache.readText()) else emptyList()
@@ -100,11 +106,13 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         replace(cache) { it.writeText(raw) }
         return result
     }
-    fun save(pack: StudyPack): Unit = synchronized(personalLibraryWriteLock) {
+    fun save(pack: StudyPack): Pair<File, Boolean> = synchronized(personalLibraryWriteLock) {
         val key = pack.importKey()
-        if (personalPacks(imported()).any { it.second.importKey() == key }) return@synchronized
+        val existing = personalPacks(imported()).firstOrNull { it.second.importKey() == key }
+        if (existing != null) return@synchronized existing.first to false
         val file = File(personal, java.util.UUID.randomUUID().toString() + ".json")
         replace(file) { it.writeText(pack.source.toString()) }
+        file to true
     }
 
     /** The file name is the local receipt, so a retry after a process death cannot write twice. */

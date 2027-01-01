@@ -32,4 +32,7 @@
     <string name="lib_remind">Herinner me eraan te oefenen</string>
     <string name="lib_reminder_time">Herinnertijd</string>
     <string name="lib_reduce_motion">Beweging verminderen</string>
+    <string name="lib_imported_library">Geïmporteerd in je bibliotheek.</string>
+    <string name="lib_import_duplicate">Dit pakket staat al in je bibliotheek.</string>
+    <string name="lib_open_imported_island">Les openen</string>
 </resources>

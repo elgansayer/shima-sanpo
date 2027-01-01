@@ -32,4 +32,7 @@
     <string name="lib_remind">Pratik yapmayı hatırlat</string>
     <string name="lib_reminder_time">Hatırlatma saati</string>
     <string name="lib_reduce_motion">Hareketi azalt</string>
+    <string name="lib_imported_library">Kitaplığınıza aktarıldı.</string>
+    <string name="lib_import_duplicate">Bu paket zaten kitaplığınızda.</string>
+    <string name="lib_open_imported_island">Dersi aç</string>
 </resources>

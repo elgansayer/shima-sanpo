@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
+import androidx.core.os.BundleCompat
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.AppRoot
 import com.elgansayer.shimasanpo.ui.screens.IslandExportShareHost
@@ -130,6 +131,7 @@ class MainActivity : ComponentActivity() {
         course = savedInstanceState?.let { it.getBoolean("course") && hasJapaneseContent() }
             ?: (canOpenJapaneseCourse() && java.io.File(noBackupFilesDir, "content/content.sha256").isFile)
         chooseLanguage = savedInstanceState?.getBoolean("chooseLanguage") ?: false
+        sharedPack = savedInstanceState?.let { BundleCompat.getParcelable(it, "sharedPack", Uri::class.java) }
         if (savedInstanceState == null) handle(intent)
         setContent {
             IslandExportShareHost(model)
@@ -192,6 +194,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("course", course)
         outState.putBoolean("chooseLanguage", chooseLanguage)
+        outState.putParcelable("sharedPack", sharedPack)
         super.onSaveInstanceState(outState)
     }
 

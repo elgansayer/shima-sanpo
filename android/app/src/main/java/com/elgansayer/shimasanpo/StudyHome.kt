@@ -166,15 +166,25 @@ private fun LibraryScreen(
             courses = withContext(Dispatchers.IO) { runCatching { store.cached() }.getOrDefault(emptyList()) }
         }
     }
-    fun importPack(uri: android.net.Uri?) {
-        if (uri != null) work {
-            val language = withContext(Dispatchers.IO) {
-                store.importDocument(context.contentResolver.openInputStream(uri)!!.use { it.bounded(96 * 1024 * 1024) })
+    var sharedRequest by remember(incoming) { mutableStateOf(false) }
+    var sharedResult by remember(incoming) { mutableStateOf<LibraryImportResult?>(null) }
+    fun importMessage(result: LibraryImportResult) = label(
+        if (result.added || result.language == null) R.string.lib_imported_library else R.string.lib_import_duplicate,
+    )
+    fun importPack(uri: android.net.Uri?, fromShare: Boolean = false) {
+        if (uri == null || busy) return
+        if (fromShare) sharedRequest = true
+        work {
+            val result = withContext(Dispatchers.IO) {
+                val input = requireNotNull(context.contentResolver.openInputStream(uri))
+                store.importDocument(input.use { it.bounded(96 * 1024 * 1024) })
             }
-            if (language != null && learn.isBlank()) {
-                learn = language
+            if (result.language != null && learn.isBlank()) {
+                learn = result.language
                 put("learn", learn)
             }
+            if (fromShare) sharedResult = result
+            else scope.launch { libraryMessages.showSnackbar(importMessage(result)) }
         }
     }
     val importer = rememberLauncherForActivityResult(OpenDocument()) { importPack(it) }
@@ -647,10 +657,43 @@ private fun LibraryScreen(
         )
 
         val cancel = label(R.string.lib_cancel)
-        if (incoming != null && !busy) RiDialog(clear, label(R.string.lib_load),
-            text = { Text(label(R.string.import_pack)) },
-            confirmButton = { PrimaryButton(label(R.string.lib_load), { clear(); importPack(incoming) }) },
-            dismissButton = { QuietButton(cancel, clear) })
+        if (incoming != null && (sharedRequest || !busy)) {
+            val result = sharedResult
+            val finished = sharedRequest && !busy
+            val closeLabel = label(R.string.lib_close)
+            val openKey = result?.firstIslandKey?.takeIf {
+                packs.any { (file, pack) -> pack.islands.any { island -> "${file.name}/${island.key}" == it } }
+            }
+            RiDialog(
+                onDismiss = { if (!busy) clear() },
+                title = when {
+                    finished && result != null -> importMessage(result)
+                    finished -> label(R.string.lib_error)
+                    else -> label(R.string.lib_load)
+                },
+                text = {
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    else if (!finished) Text(label(R.string.import_pack))
+                },
+                confirmButton = {
+                    if (!busy) when {
+                        !finished -> PrimaryButton(label(R.string.lib_load), { importPack(incoming, fromShare = true) })
+                        openKey != null -> PrimaryButton(label(R.string.lib_open_imported_island), {
+                            go("islands")
+                            offerStartListening = true
+                            rememberIsland(openKey)
+                            selectedKey = openKey
+                            clear()
+                        })
+                        else -> PrimaryButton(closeLabel, clear)
+                    }
+                },
+                dismissButton = if (!busy && (!finished || openKey != null)) {
+                    { QuietButton(if (finished) closeLabel else cancel, clear) }
+                } else null,
+                announce = finished,
+            )
+        }
         confirm?.let { course ->
             DownloadDialog(course, locale, meaning, dismiss = { confirm = null }) {
                 confirm = null

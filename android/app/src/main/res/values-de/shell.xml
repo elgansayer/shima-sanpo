@@ -32,4 +32,7 @@
     <string name="lib_remind">Mich ans Üben erinnern</string>
     <string name="lib_reminder_time">Erinnerungszeit</string>
     <string name="lib_reduce_motion">Bewegung reduzieren</string>
+    <string name="lib_imported_library">In deine Bibliothek importiert.</string>
+    <string name="lib_import_duplicate">Dieses Paket ist bereits in deiner Bibliothek.</string>
+    <string name="lib_open_imported_island">Lektion öffnen</string>
 </resources>

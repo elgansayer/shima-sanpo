@@ -32,4 +32,7 @@
     <string name="lib_remind">Нагадувати про практику</string>
     <string name="lib_reminder_time">Час нагадування</string>
     <string name="lib_reduce_motion">Зменшити анімацію</string>
+    <string name="lib_imported_library">Імпортовано до вашої бібліотеки.</string>
+    <string name="lib_import_duplicate">Цей пакет уже є у вашій бібліотеці.</string>
+    <string name="lib_open_imported_island">Відкрити урок</string>
 </resources>

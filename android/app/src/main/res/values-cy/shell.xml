@@ -32,4 +32,7 @@
     <string name="lib_remind">Atgoffwch fi i ymarfer</string>
     <string name="lib_reminder_time">Amser atgoffa</string>
     <string name="lib_reduce_motion">Lleihau symudiad</string>
+    <string name="lib_imported_library">Mewnforiwyd i\'ch llyfrgell.</string>
+    <string name="lib_import_duplicate">Mae\'r pecyn hwn eisoes yn eich llyfrgell.</string>
+    <string name="lib_open_imported_island">Agor gwers</string>
 </resources>
