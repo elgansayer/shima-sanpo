@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Sprache auswählen</string>
+    <string name="lib_language_intro">Welche Sprache möchtest du üben? Du kannst sie später ändern.</string>
+    <string name="lib_continue">Weiter</string>
+    <string name="lib_change_language">Lernsprache ändern</string>
+    <string name="lib_library_settings">Bibliothekseinstellungen</string>
+    <string name="lib_offline_voices">Offline-Stimmen</string>
+    <string name="lib_reading_island">Wähle die Lesehilfen in den Anzeigeeinstellungen der Insel.</string>
+    <string name="lib_progress">Fortschritt</string>
+    <string name="lib_progress_loading">Deine Wiederholungen werden geladen…</string>
+    <string name="lib_progress_reviewed">Wiederholte Zeilen: %1$d</string>
+    <string name="lib_progress_due">Zur Wiederholung fällig: %1$d</string>
     <string name="lib_ui">App-Sprache</string>
     <string name="lib_code">Sprachname oder Sprachcode</string>
     <string name="lib_all">Alle Sprachen</string>

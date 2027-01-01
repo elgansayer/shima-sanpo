@@ -23,6 +23,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.interop.*
 import com.elgansayer.shimasanpo.ui.*
+import com.elgansayer.shimasanpo.ui.screens.IslandExportProgress
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import com.elgansayer.shimasanpo.ui.theme.Space
@@ -48,18 +49,31 @@ internal fun matchesOccurrence(spans: List<com.elgansayer.shimasanpo.core.analys
 private data class OccurrenceQuery(val studyLanguage: String, val terms: List<String>, val maxLines: Int = 500, val maxResults: Int = 100)
 private data class OccurrenceSearchResult(val matches: List<Triple<String, String, Int>>, val truncated: Boolean)
 
+internal enum class LibraryTool { Reading, Playback, Practice, Downloads, Data, Ai }
+
 @Composable
-fun StudyHome(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false, model: com.elgansayer.shimasanpo.ui.AppModel? = null) {
+fun StudyHome(
+    incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false,
+    model: com.elgansayer.shimasanpo.ui.AppModel? = null,
+    startLanguagePicker: Boolean = false, languagePickerOpened: () -> Unit = {},
+    openTab: Pair<String, Int>? = null, learningChanged: (String, Boolean) -> Unit = { _, _ -> },
+    japaneseSettings: (() -> Unit)? = null, closeLibraryData: (() -> Unit)? = null,
+) {
     val native by LocalContext.current.graph.native.collectAsState()
     val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme())
     SystemBarIcons(colors.dark)
     ShimaSanpoTheme(colors, display = native.display, textScale = native.textScale / 100f) {
-        LibraryScreen(incoming, clear, japanese, startCreate, model)
+        LibraryScreen(incoming, clear, japanese, startCreate, model, startLanguagePicker, languagePickerOpened, openTab, learningChanged, japaneseSettings, closeLibraryData)
     }
 }
 
 @Composable
-private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean, model: com.elgansayer.shimasanpo.ui.AppModel?) {
+private fun LibraryScreen(
+    incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean,
+    model: com.elgansayer.shimasanpo.ui.AppModel?, startLanguagePicker: Boolean, languagePickerOpened: () -> Unit,
+    openTab: Pair<String, Int>?, learningChanged: (String, Boolean) -> Unit, japaneseSettings: (() -> Unit)?,
+    closeLibraryData: (() -> Unit)?,
+) {
     val context = LocalContext.current
     val store = remember { Library(context) }
     val prefs = remember { context.getSharedPreferences("library", Context.MODE_PRIVATE) }
@@ -104,6 +118,22 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
     var creating by rememberSaveable { mutableStateOf(startCreate) }
     var startCreateHandled by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf<LanguageTarget?>(null) }
+    var tool by rememberSaveable { mutableStateOf(LibraryTool.Data.takeIf { closeLibraryData != null }) }
+    var tab by rememberSaveable { mutableStateOf("islands") }
+    var changingFromJapanese by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(startLanguagePicker) {
+        if (startLanguagePicker) {
+            changingFromJapanese = true
+            tab = "settings"
+            choosing = LanguageTarget.Learning.takeIf { learn.isNotBlank() }
+            languagePickerOpened()
+        }
+    }
+    LaunchedEffect(openTab, learn) {
+        if (learn.isNotBlank() && openTab?.first in setOf("study", "review", "progress", "settings")) {
+            tab = requireNotNull(openTab).first
+        }
+    }
     var removal by remember { mutableStateOf<Pair<File, String>?>(null) }
     var recent by remember { mutableStateOf(get("recent", "")) }
     var hasJapanese by remember { mutableStateOf(store.japanese.exists()) }
@@ -139,7 +169,7 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
             val language = withContext(Dispatchers.IO) {
                 store.importDocument(context.contentResolver.openInputStream(uri)!!.use { it.bounded(96 * 1024 * 1024) })
             }
-            if (language != null) {
+            if (language != null && learn.isBlank()) {
                 learn = language
                 put("learn", learn)
             }
@@ -288,7 +318,12 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
     fun close() {
         failure = 0
         when {
-            choosing != null -> choosing = null
+            choosing != null -> {
+                val restoreJapanese = choosing == LanguageTarget.Learning && changingFromJapanese
+                choosing = null
+                changingFromJapanese = false
+                if (restoreJapanese) japaneseSettings?.invoke()
+            }
             selectedKey != null -> {
                 StudySpeech.current?.finish()
                 pages.removeState("reader")
@@ -296,8 +331,14 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
             }
             // Leaving the destination is a navigation action. Keep the durable paired-line draft;
             // only a successful save or an explicit discard should clear it.
-            creating -> { pages.removeState("editor"); creating = false }
-            else -> browsed = false
+            creating -> {
+                pages.removeState("editor")
+                creating = false
+                if (tab == "create") tab = "islands"
+            }
+            browsed -> browsed = false
+            tool != null -> if (closeLibraryData != null) closeLibraryData() else { tool = null }
+            tab != "islands" -> tab = "islands"
         }
     }
     fun find() {
@@ -315,10 +356,23 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
             LanguageTarget.Interface -> { ui = tag; put("ui", tag) }
             LanguageTarget.Meanings -> { meaning = tag; put("meaning", tag) }
             else -> {
+                if (tag.isBlank()) return
+                val changed = !learn.equals(tag, true)
                 learn = tag
                 put("learn", tag)
+                if (changed) {
+                    StudySpeech.current?.finish()
+                    selectedKey = null
+                    failure = 0
+                    browsed = false
+                }
                 if (target == LanguageTarget.FindCourses) find()
                 if (target == LanguageTarget.Create) creating = true
+                if (target == LanguageTarget.First && studyLanguageMatches(learn, meaning)) choosing = LanguageTarget.Meanings
+                val restoreJapanese = changingFromJapanese && !changed
+                changingFromJapanese = false
+                if (changed) learningChanged(learn, target == LanguageTarget.First)
+                else if (restoreJapanese) japaneseSettings?.invoke()
             }
         }
     }
@@ -327,13 +381,21 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
         put("recent", id)
     }
     val jp = label(R.string.lib_japan)
+    val selectedPacks = remember(packs, learn) { packs.filter { studyLanguageMatches(learn, it.second.language) } }
+    var catalogChecked by remember { mutableStateOf(false) }
+    LaunchedEffect(ready, learn) {
+        if (ready && learn.isNotBlank() && courses.isEmpty() && !catalogChecked) {
+            catalogChecked = true
+            courses = withContext(Dispatchers.IO) { runCatching { store.refresh() }.getOrDefault(emptyList()) }
+        }
+    }
+    val availableCourses = remember(courses, learn) { courses.filter { studyLanguageMatches(learn, it.language) } }
     val entries = remember(packs, hasJapanese, learn, jp, recent) {
         buildList {
-            if (hasJapanese && (learn.isEmpty() || learn.equals("ja", true))) {
+            if (hasJapanese && studyLanguageMatches(learn, "ja")) {
                 add(LibraryEntry("ja", jp, "ja", { rememberIsland("ja"); japanese() }, { removal = store.japanese to jp }))
             }
-            for ((file, pack) in packs) {
-                if (learn.isNotEmpty() && !pack.language.equals(learn, true)) continue
+            for ((file, pack) in selectedPacks) {
                 for ((i, island) in pack.islands.withIndex()) {
                     val remove = if (i == 0 && file.parentFile == store.courses) {
                         { removal = file to pack.islands.joinToString { it.name } }
@@ -341,23 +403,53 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                     add(LibraryEntry(island.key, island.name, pack.language, {
                         rememberIsland(island.key)
                         selectedKey = "${file.name}/${island.key}"
-                    }, remove, island.items.size))
+                    }, remove, island.items.size, island.items.firstOrNull()?.forms?.get("text")?.text))
                 }
             }
         }.sortedByDescending { it.key == recent }
     }
 
-    val picker = choosing
+    fun go(destination: String) {
+        if (selectedKey != null) {
+            StudySpeech.current?.finish()
+            pages.removeState("reader")
+        }
+        selectedKey = null
+        choosing = null
+        tool = null
+        browsed = false
+        failure = 0
+        if (destination == "settings" && studyLanguageMatches(learn, "ja") && hasJapanese && japaneseSettings != null) {
+            japaneseSettings()
+        } else {
+            tab = destination
+            creating = destination == "create"
+        }
+    }
+    val reviews by produceState(emptyMap<String, com.elgansayer.shimasanpo.core.progress.ProgressRecord>(), selectedKey, tab, packs) {
+        value = withContext(Dispatchers.IO) { runCatching { store.reviews() }.getOrDefault(emptyMap()) }
+    }
+    val reviewCounts = remember(selectedPacks, meaning, reviews) {
+        selectedPacks.flatMap { (_, pack) -> pack.islands }.associate { island ->
+            val schedule = StudyReviews(island, meaning)
+            val today = com.elgansayer.shimasanpo.core.time.Days.of(System.currentTimeMillis())
+            island.key to island.items.indices.count { index ->
+                reviews[schedule.key(index)]?.let { !it.parked && it.nextReview?.let { due -> due <= today } == true } == true
+            }
+        }
+    }
+    val picker = choosing ?: LanguageTarget.First.takeIf { learn.isBlank() && selectedKey == null }
     val open = selected
-    val nested = selectedKey != null || creating || browsed
+    val nested = selectedKey != null || creating || browsed || tool != null
     // An installed island opens in the same postcard. Only move into and out of tools.
     val depth = (if (creating || browsed) 1 else 0) + (if (picker != null) 1 else 0)
-    BackHandler(picker != null || nested, ::close)
+    BackHandler((picker != null && picker != LanguageTarget.First) || nested || tab != "islands", ::close)
     val direction = if (strings.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
         LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides direction, LocalResources provides strings.resources) {
+        val content: @Composable (PaddingValues) -> Unit = { insets ->
         Surface(Modifier.fillMaxSize()) {
-            Box(Modifier.safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.padding(insets).consumeWindowInsets(insets).safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 680.dp).fillMaxSize().libraryTurn(depth).padding(horizontal = Space.gutter)) {
                     if (picker != null) {
                         val value = when (picker) {
@@ -365,7 +457,10 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                             LanguageTarget.Meanings -> meaning
                             else -> learn
                         }
-                        LanguagePicker(picker, locale, value, packs.map { it.second.language }, ::close) { choose(picker, it) }
+                        LanguagePicker(
+                            picker, locale, value, packs.map { it.second.language }, ::close,
+                            onInterface = { choosing = LanguageTarget.Interface },
+                        ) { choose(picker, it) }
                         return@Column
                     }
                     if (selectedKey != null && !ready) {
@@ -376,13 +471,19 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                         open != null -> open.second.name
                         creating -> label(R.string.lib_create)
                         browsed -> languageName(learn, locale)
-                        else -> label(R.string.app_name)
+                        tool != null -> label(requireNotNull(tool).title)
+                        tab == "study" -> label(R.string.lib_study)
+                        tab == "review" -> label(R.string.lib_review)
+                        tab == "progress" -> label(R.string.lib_progress)
+                        tab == "settings" -> label(R.string.lib_settings)
+                        startCreate -> label(R.string.lib_create)
+                        else -> label(R.string.lib_islands)
                     }
                     ScreenHeader(
                         title, onBack = if (nested) ::close else null, backLabel = label(R.string.lib_close),
                         context = if (browsed) label(R.string.lib_courses) else null,
                     ) {
-                        InterfaceLanguage(locale) { choosing = LanguageTarget.Interface }
+                        if (open != null || creating) InterfaceLanguage(locale) { choosing = LanguageTarget.Interface }
                         if (open != null) OverflowMenu(
                             listOf(
                                 MenuItem(label(R.string.lib_export)) { exporter.launch("island-pack.json") },
@@ -409,6 +510,7 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                                 Reader(
                                     open.second, meaning, strings, open.first.activities,
                                     startListeningOffered = offerStartListening,
+                                    startInReview = tab == "review",
                                     onStartListening = { offerStartListening = false },
                                     model = model,
                                     onFindWord = { studyLanguage, terms -> findWord = OccurrenceQuery(studyLanguage, terms) },
@@ -508,25 +610,49 @@ private fun LibraryScreen(incoming: android.net.Uri?, clear: () -> Unit, japanes
                                     selectedKey = destination
                                     offerStartListening = true
                                     creating = false
+                                    if (!startCreate) tab = "islands"
                                 }
                             }
                         }
                         browsed -> CourseList(
-                            locale, meaning, courses.filter { it.language.equals(learn, true) },
+                            locale, meaning, availableCourses,
                             busy || !ready, failure == R.string.lib_catalog_error, ::find,
                             create = { close(); creating = true },
                         ) { confirm = it }
+                        tool != null -> LibrarySettingsDetail(
+                            requireNotNull(tool), learn, meaning, locale, strings, selectedPacks.map { it.second },
+                            model, entries, find = ::find,
+                            hasCourses = courses.isEmpty() || availableCourses.isNotEmpty(),
+                            load = { importer.launch(arrayOf("*/*")) }, backup = { backup.launch("island-library.json") },
+                        )
+                        tab == "settings" -> LibrarySettings(
+                            learn, meaning, locale, model, language, open = { tool = it },
+                        )
+                        tab == "progress" -> LibraryProgress(learn, meaning, locale, store, selectedPacks.map { it.second })
+                        tab in setOf("study", "review") -> LibraryStudyShelf(
+                            entries, tab == "review", reviewCounts,
+                            hasCourses = courses.isEmpty() || availableCourses.isNotEmpty(),
+                            find = ::find, create = { go("create") },
+                        )
                         else -> pages.SaveableStateProvider("home") {
                             LibraryLanding(
-                                locale, entries, busy, { LanguagePair(learn, meaning, locale, language) }, ::find,
-                                create = { if (learn.isBlank()) choosing = LanguageTarget.Create else creating = true },
+                                locale, entries, busy, null, ::find,
+                                create = { go("create") },
                                 load = { importer.launch(arrayOf("*/*")) }, backup = { backup.launch("island-library.json") },
+                                hasCourses = courses.isEmpty() || availableCourses.isNotEmpty(),
+                                review = { go("review") }.takeIf { reviewCounts.values.any { it > 0 } },
                             )
                         }
                     }
                 }
             }
         }
+
+        }
+        if (learn.isBlank() || startCreate || closeLibraryData != null) content(PaddingValues(0.dp))
+        else LearningScaffold(
+            tab, ::go, bottomContent = { if (model != null) IslandExportProgress(model) }, content = content,
+        )
 
         val cancel = label(R.string.lib_cancel)
         if (incoming != null && !busy) RiDialog(clear, label(R.string.lib_load),

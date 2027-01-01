@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Chagua lugha</string>
+    <string name="lib_language_intro">Ungependa kufanya mazoezi ya lugha gani? Unaweza kubadilisha baadaye.</string>
+    <string name="lib_continue">Endelea</string>
+    <string name="lib_change_language">Badilisha lugha ya kujifunza</string>
+    <string name="lib_library_settings">Mipangilio ya maktaba</string>
+    <string name="lib_offline_voices">Sauti bila intaneti</string>
+    <string name="lib_reading_island">Chagua visaidizi vya kusoma katika mipangilio ya mwonekano wa kisiwa.</string>
+    <string name="lib_progress">Maendeleo</string>
+    <string name="lib_progress_loading">Inapakia marudio yako…</string>
+    <string name="lib_progress_reviewed">Mistari uliyopitia: %1$d</string>
+    <string name="lib_progress_due">Mistari ya kurudia: %1$d</string>
     <string name="lib_ui">Lugha ya programu</string>
     <string name="lib_code">Jina au msimbo wa lugha</string>
     <string name="lib_all">Lugha zote</string>

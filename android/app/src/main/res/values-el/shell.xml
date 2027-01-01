@@ -1,0 +1,34 @@
+<resources>
+    <string name="lib_islands">Νησιά</string>
+    <string name="lib_study">Μελέτη</string>
+    <string name="lib_settings">Ρυθμίσεις</string>
+    <string name="lib_language">Γλώσσα</string>
+    <string name="lib_reading_appearance">Ανάγνωση και εμφάνιση</string>
+    <string name="lib_playback_voices">Αναπαραγωγή και φωνές</string>
+    <string name="lib_practice">Εξάσκηση</string>
+    <string name="lib_offline_downloads">Λήψεις</string>
+    <string name="lib_your_data">Τα δεδομένα σας</string>
+    <string name="lib_due_review">Για επανάληψη</string>
+    <string name="lib_continue_lesson">Συνέχεια μαθήματος</string>
+    <string name="lib_lesson_position">Γραμμή %1$d / %2$d</string>
+    <string name="lib_ai_translation">Τεχνητή νοημοσύνη και μετάφραση</string>
+    <string name="lib_bold">Έντονα γράμματα</string>
+    <string name="lib_meaning_then_study">Πρώτα η σημασία, μετά το πρωτότυπο</string>
+    <string name="lib_no_islands">Δεν έχεις αποθηκεύσει νησιά ακόμα</string>
+    <string name="lib_original_only">Μόνο το πρωτότυπο</string>
+    <string name="lib_privacy">Πολιτική απορρήτου</string>
+    <string name="lib_review_audio">Αναπαραγωγή ήχου μετά την εμφάνιση της απάντησης</string>
+    <string name="lib_routine">Σειρά αναπαραγωγής</string>
+    <string name="lib_study_then_meaning">Πρώτα το πρωτότυπο, μετά η σημασία</string>
+    <string name="lib_text_size">Μέγεθος κειμένου</string>
+    <string name="lib_theme_black">Λευκό σε μαύρο</string>
+    <string name="lib_theme_cream">Κρεμ</string>
+    <string name="lib_theme_dark">Σκούρο</string>
+    <string name="lib_theme_light">Ανοιχτό</string>
+    <string name="lib_theme_paper">Μαύρο σε λευκό</string>
+    <string name="lib_theme_system">Σύστημα</string>
+    <string name="lib_theme_yellow">Κίτρινο σε μαύρο</string>
+    <string name="lib_daily_reminder">Καθημερινή υπενθύμιση</string>
+    <string name="lib_remind">Υπενθύμισέ μου να εξασκηθώ</string>
+    <string name="lib_reminder_time">Ώρα υπενθύμισης</string>
+</resources>

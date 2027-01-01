@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,7 +98,6 @@ import com.elgansayer.shimasanpo.ui.screens.DisplayGroup
 import com.elgansayer.shimasanpo.ui.screens.DisplayScreen
 import com.elgansayer.shimasanpo.ui.screens.DisplaySheetHost
 import com.elgansayer.shimasanpo.ui.screens.IslandExportProgress
-import com.elgansayer.shimasanpo.ui.screens.IslandExportShareHost
 import com.elgansayer.shimasanpo.ui.screens.IslandImportHost
 import com.elgansayer.shimasanpo.ui.screens.IslandScreen
 import com.elgansayer.shimasanpo.ui.screens.IslandSearchScreen
@@ -119,19 +119,19 @@ import com.elgansayer.shimasanpo.ui.words.WordSheetHost
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.booleanOrNull
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
 private val TABS = listOf(
-    Tab("islands", "Islands", Icons.Filled.Map),
-    Tab("create", "Create", Icons.Filled.Edit),
-    Tab("study", "Study", Icons.Filled.School),
-    Tab("review", "Review", Icons.AutoMirrored.Filled.MenuBook),
-    Tab("progress", "Progress", Icons.Filled.Insights),
-    Tab("settings", "Settings", Icons.Filled.Settings),
+    Tab("islands", com.elgansayer.shimasanpo.R.string.lib_islands, Icons.Filled.Map),
+    Tab("create", com.elgansayer.shimasanpo.R.string.lib_create, Icons.Filled.Edit),
+    Tab("study", com.elgansayer.shimasanpo.R.string.lib_study, Icons.Filled.School),
+    Tab("review", com.elgansayer.shimasanpo.R.string.lib_review, Icons.AutoMirrored.Filled.MenuBook),
+    Tab("progress", com.elgansayer.shimasanpo.R.string.lib_progress, Icons.Filled.Insights),
+    Tab("settings", com.elgansayer.shimasanpo.R.string.lib_settings, Icons.Filled.Settings),
 )
 
 @Composable
-fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = null) {
+fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = null, changeLanguage: () -> Unit) {
     val learner by model.learner.collectAsStateWithLifecycle()
     val native by model.native.collectAsStateWithLifecycle()
     val nativeReady by model.graph.nativeReady.collectAsStateWithLifecycle()
@@ -154,10 +154,7 @@ fun AppRoot(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>? = nu
                         LinearProgressIndicator(Modifier.width(132.dp), color = Ri.c.primary, trackColor = Ri.c.primaryContainer)
                     }
                 }
-                else -> WalkStart(welcome = !native.onboardingDone) { first ->
-                    if (first) Box(Modifier.safeDrawingPadding()) { VoicesScreen(model, onboarding = true, onBack = {}) }
-                    else Shell(model, openPlayer, openRoute)
-                }
+                else -> WalkStart(welcome = false) { Shell(model, openPlayer, openRoute, changeLanguage) }
             }
             DisplaySheetHost(model)
         }
@@ -178,7 +175,9 @@ internal fun SystemBarIcons(dark: Boolean) {
 }
 
 @Composable
-private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>?) {
+private fun SharedTransitionScope.Shell(
+    model: AppModel, openPlayer: Int, openRoute: Pair<String, Int>?, changeLanguage: () -> Unit,
+) {
     val nav = rememberNavController()
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { model.messages.collect { snack.showSnackbar(it) } }
@@ -195,7 +194,6 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val width = with(density) { window.width.toDp() }
     val landscape = window.width > window.height
-    val wide = width >= 600.dp || (landscape && width >= 480.dp)
     // Leave room for the sentence. Back returns to the screen that opened the player.
     val hideTabs = focus || (route == "player" &&
         (width < 600.dp && landscape || with(density) { window.height.toDp() } < 640.dp || Ri.fontScale > 1.3f))
@@ -238,9 +236,37 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
         }
         onDispose { activity?.shortcuts = emptyMap() }
     }
-    val marker = rememberTabMarker(entry?.let { TABS.indexOfFirst { it.route == tab } })
-    // A focused Compose list can consume Tab before the activity's onKeyDown.
-    Row(Modifier.fillMaxSize().onPreviewKeyEvent { activity?.handleShortcut(it.nativeKeyEvent) == true }) {
+    LearningScaffold(
+        tab, go, hideTabs,
+        modifier = Modifier.onPreviewKeyEvent { activity?.handleShortcut(it.nativeKeyEvent) == true },
+        snack = snack,
+        bottomContent = { IslandExportProgress(model) },
+    ) { pad ->
+        Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().trackTouches(model)) {
+            CompositionLocalProvider(LocalDraftNavigation provides draftNavigation) {
+                Routes(model, nav, islands, changeLanguage) { focus = it }
+            }
+        }
+    }
+    StudyClock(model, route)
+    WordSheetHost(model) { nav.navigate("ai") }
+    IslandImportHost(model) { nav.navigate("island/$it") }
+}
+
+/** Shared navigation and insets for the built-in Japanese course and downloaded language packs. */
+@Composable
+internal fun LearningScaffold(
+    tab: String, go: (String) -> Unit, hideTabs: Boolean = false,
+    modifier: Modifier = Modifier, snack: SnackbarHostState? = null,
+    bottomContent: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val density = LocalDensity.current
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    val width = with(density) { window.width.toDp() }
+    val wide = width >= 600.dp || (window.width > window.height && width >= 480.dp)
+    val marker = rememberTabMarker(TABS.indexOfFirst { it.route == tab })
+    Row(modifier.fillMaxSize()) {
         if (wide && !hideTabs) {
             marker.RailTabs(tab, go)
             VerticalDivider(color = Ri.c.borderSubtle)
@@ -248,26 +274,16 @@ private fun SharedTransitionScope.Shell(model: AppModel, openPlayer: Int, openRo
         Scaffold(
             modifier = Modifier.weight(1f),
             containerColor = Ri.c.bg,
-            snackbarHost = { SnackbarHost(snack) },
+            snackbarHost = { if (snack != null) SnackbarHost(snack) },
             bottomBar = {
-                // A rail has no bottom bar to supply the system navigation inset.
                 Column(if (wide || hideTabs) Modifier.navigationBarsPadding() else Modifier) {
-                    IslandExportProgress(model)
+                    bottomContent()
                     if (!wide && !hideTabs) marker.BottomTabs(tab, go)
                 }
             },
-        ) { pad ->
-            Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().trackTouches(model)) {
-                CompositionLocalProvider(LocalDraftNavigation provides draftNavigation) {
-                    Routes(model, nav, islands) { focus = it }
-                }
-            }
-        }
+            content = content,
+        )
     }
-    StudyClock(model, route)
-    WordSheetHost(model) { nav.navigate("ai") }
-    IslandImportHost(model) { nav.navigate("island/$it") }
-    IslandExportShareHost(model)
 }
 
 /** Routes whose time on screen counts as practice (prefixes of the destination route). */
@@ -315,7 +331,10 @@ private const val STUDY_TICK_MS = 5_000L
 private const val STUDY_IDLE_MS = 120_000L
 
 @Composable
-private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController, islands: LazyListState, onFocusChange: (Boolean) -> Unit) {
+private fun SharedTransitionScope.Routes(
+    model: AppModel, nav: NavHostController, islands: LazyListState,
+    changeLanguage: () -> Unit, onFocusChange: (Boolean) -> Unit,
+) {
     val back: () -> Unit = { nav.popBackStack() }
     fun chooseIsland(id: String, lineId: String? = null) {
         model.ready.value?.content?.let { c ->
@@ -376,7 +395,7 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
         }
         walkPage("progress") { ProgressScreen(model, onOpen = { r -> nav.navigate(r) }) }
         walkPage("study") { StudyScreen(model, open = { nav.navigate(it) }) }
-        walkPage("settings") { SettingsScreen(model, open = { nav.navigate(it) }) }
+        walkPage("settings") { SettingsScreen(model, open = { nav.navigate(it) }, changeLanguage = changeLanguage) }
         for (g in DisplayGroup.entries) walkPage("settings/${g.name.lowercase()}") { DisplayScreen(model, g, onBack = back) }
         walkPage("settings/practice") { PracticeSettingsScreen(model, onBack = back, openLessons = { nav.navigate("settings/lessons") }) }
         walkPage("settings/lessons") {
@@ -384,6 +403,10 @@ private fun SharedTransitionScope.Routes(model: AppModel, nav: NavHostController
         }
         walkPage("settings/audio") { AudioSettingsScreen(model, onBack = back) }
         walkPage("settings/about") { AboutScreen(model, onBack = back) }
+        walkPage("settings/menu-language") { com.elgansayer.shimasanpo.CourseInterfacePicker(back) }
+        walkPage("settings/library-data") {
+            StudyHome(null, clear = {}, japanese = { }, model = model, closeLibraryData = back)
+        }
         walkPage("voices") { VoicesScreen(model, onboarding = false, onBack = back) }
         walkPage("backup") { BackupScreen(model, onBack = back) }
         walkPage("offline") { OfflineScreen(model, onBack = back, open = { nav.navigate(it) }) }
@@ -422,7 +445,8 @@ fun MiniPlayer(model: AppModel, open: () -> Unit) {
 private fun TabMarker.BottomTabs(tab: String, go: (String) -> Unit) {
     BoxWithConstraints(Modifier.background(Ri.c.surface1)) {
         // NavigationBar spaces its items 8dp apart; keep 4dp clear of each label's neighbours.
-        val labelStyle = navLabelStyle((maxWidth - 8.dp * (TABS.size - 1)) / TABS.size - 4.dp)
+        val labels = TABS.map { androidx.compose.ui.res.stringResource(it.label) }
+        val labelStyle = navLabelStyle((maxWidth - 8.dp * (TABS.size - 1)) / TABS.size - 4.dp, labels)
         NavigationBar(
             modifier = Modifier.tabTrack(Ri.c.primaryContainer, Ri.c.primary),
             containerColor = Color.Transparent,
@@ -430,8 +454,8 @@ private fun TabMarker.BottomTabs(tab: String, go: (String) -> Unit) {
             TABS.forEachIndexed { index, t ->
                 NavigationBarItem(
                     selected = tab == t.route, onClick = { go(t.route) },
-                    icon = { WithTooltip(t.label) { Icon(t.icon, null, Modifier.tabIcon(index)) } },
-                    label = { NavLabel(t.label, labelStyle) },
+                    icon = { WithTooltip(labels[index]) { Icon(t.icon, null, Modifier.tabIcon(index)) } },
+                    label = { NavLabel(labels[index], labelStyle) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Color.Transparent,
                         unselectedIconColor = Ri.c.textSecondary, unselectedTextColor = Ri.c.textSecondary,
@@ -449,7 +473,8 @@ private fun TabMarker.RailTabs(tab: String, go: (String) -> Unit) {
         BoxWithConstraints {
             val slot = (maxHeight / TABS.size).coerceAtLeast(48.dp)
             val compact = slot < 60.dp
-            val labelStyle = navLabelStyle(if (compact) 54.dp else 72.dp)
+            val labels = TABS.map { androidx.compose.ui.res.stringResource(it.label) }
+            val labelStyle = navLabelStyle(if (compact) 54.dp else 72.dp, labels)
             // Leave room for the label and the selected indicator even at a 320dp window height.
             val iconSize = (slot - 34.dp).coerceIn(18.dp, 24.dp)
             Column(
@@ -460,8 +485,8 @@ private fun TabMarker.RailTabs(tab: String, go: (String) -> Unit) {
                     NavigationRailItem(
                         modifier = Modifier.heightIn(max = slot),
                         selected = tab == t.route, onClick = { go(t.route) },
-                        icon = { WithTooltip(t.label) { Icon(t.icon, null, Modifier.tabIcon(index).size(iconSize)) } },
-                        label = { NavLabel(t.label, labelStyle) },
+                        icon = { WithTooltip(labels[index]) { Icon(t.icon, null, Modifier.tabIcon(index).size(iconSize)) } },
+                        label = { NavLabel(labels[index], labelStyle) },
                         colors = NavigationRailItemDefaults.colors(
                             selectedIconColor = Ri.c.onPrimaryContainer, selectedTextColor = Ri.c.primary, indicatorColor = Color.Transparent,
                             unselectedIconColor = Ri.c.textSecondary, unselectedTextColor = Ri.c.textSecondary,
@@ -478,14 +503,14 @@ private fun TabMarker.RailTabs(tab: String, go: (String) -> Unit) {
  * [itemWidth] on one line. Shrinking each label on its own left the tabs at uneven sizes.
  */
 @Composable
-private fun navLabelStyle(itemWidth: Dp): TextStyle {
+private fun navLabelStyle(itemWidth: Dp, labels: List<String>): TextStyle {
     val base = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(base, itemWidth, density) {
+    return remember(base, itemWidth, density, labels) {
         val maxPx = with(density) { itemWidth.roundToPx() }
-        fun fits(size: Float) = TABS.all {
-            measurer.measure(it.label, base.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width <= maxPx
+        fun fits(size: Float) = labels.all {
+            measurer.measure(it, base.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width <= maxPx
         }
         var size = base.fontSize.value
         if (!fits(size)) {

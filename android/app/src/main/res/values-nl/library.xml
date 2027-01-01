@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Kies een taal</string>
+    <string name="lib_language_intro">Welke taal wil je oefenen? Je kunt dit later wijzigen.</string>
+    <string name="lib_continue">Doorgaan</string>
+    <string name="lib_change_language">Leertaal wijzigen</string>
+    <string name="lib_library_settings">Bibliotheekinstellingen</string>
+    <string name="lib_offline_voices">Offline stemmen</string>
+    <string name="lib_reading_island">Kies de leeshulp die je wilt gebruiken bij de weergave-instellingen van het eiland.</string>
+    <string name="lib_progress">Voortgang</string>
+    <string name="lib_progress_loading">Je herhalingen worden geladen…</string>
+    <string name="lib_progress_reviewed">Herhaalde regels: %1$d</string>
+    <string name="lib_progress_due">Toe aan herhaling: %1$d</string>
     <string name="lib_ui">App-taal</string>
     <string name="lib_code">Naam of taalcode</string>
     <string name="lib_all">Alle talen</string>

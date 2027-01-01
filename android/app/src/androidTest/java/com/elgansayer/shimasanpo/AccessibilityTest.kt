@@ -69,18 +69,18 @@ class AccessibilityTest {
     @After fun restore() { runBlocking { graph.prefs.update { it.copy(themeMode = "", textScale = 100) } } }
 
     @Test fun libraryAndPersonalLessonPass() {
-        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        rule.waitFor("Shima Sanpo")
-        check("Library")
-        rule.onNodeWithText(if (rule.shows("Choose a language")) "Choose a language" else "Learning language").performClick()
+        rule.finishOnboarding()
+        rule.onNodeWithText("Settings").performClick()
+        check("Settings")
+        rule.onNodeWithText("Change learning language").performClick()
         rule.waitFor("Language name or code")
         check("Language picker")
         rule.onNode(hasSetTextAction()).performTextReplacement("es")
         rule.onNodeWithText("Spanish").performClick()
-        rule.waitFor("Shima Sanpo")
-        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag("library-create"))
-        rule.waitUntil(15_000) { rule.onAllNodes(hasTestTag("library-create") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithTag("library-create").performClick()
+        rule.waitFor("Settings")
+        rule.onNodeWithText("Islands").performClick()
+        check("Library")
+        rule.onAllNodesWithText("Create").onFirst().performClick()
         rule.waitFor("Save")
         check("Personal island editor")
         val name = "En ruta " + System.nanoTime().toString().takeLast(6)
@@ -101,7 +101,7 @@ class AccessibilityTest {
         check("Sentence details")
         rule.onNodeWithText("Close").performClick()
         rule.waitUntil(15_000) { !rule.shows("Listen · Spanish") }
-        rule.onNodeWithText("Review").performScrollTo().performClick()
+        rule.onAllNodesWithText("Review").onFirst().performScrollTo().performClick()
         rule.waitFor("Reveal")
         check("Personal island question")
         rule.onNodeWithText("Reveal").performScrollTo().performClick()
@@ -111,8 +111,6 @@ class AccessibilityTest {
     }
 
     @Test fun everyScreenPasses() {
-        rule.waitFor("Make it comfortable to read")
-        check("Onboarding")
         rule.finishOnboarding()
         check("Islands")
         for (link in SETTINGS) {

@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">언어 선택</string>
+    <string name="lib_language_intro">어떤 언어를 연습할까요? 나중에 바꿀 수 있어요.</string>
+    <string name="lib_continue">계속</string>
+    <string name="lib_change_language">학습 언어 변경</string>
+    <string name="lib_library_settings">라이브러리 설정</string>
+    <string name="lib_offline_voices">오프라인 음성</string>
+    <string name="lib_reading_island">섬의 표시 설정에서 원하는 읽기 보조 기능을 선택하세요.</string>
+    <string name="lib_progress">학습 진행 상황</string>
+    <string name="lib_progress_loading">복습 기록을 불러오는 중…</string>
+    <string name="lib_progress_reviewed">복습한 문장: %1$d</string>
+    <string name="lib_progress_due">복습할 문장: %1$d</string>
     <string name="lib_ui">앱 언어</string>
     <string name="lib_code">언어 이름 또는 코드</string>
     <string name="lib_all">모든 언어</string>

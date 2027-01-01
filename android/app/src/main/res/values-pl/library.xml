@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Wybierz język</string>
+    <string name="lib_language_intro">Który język chcesz ćwiczyć? Możesz zmienić wybór później.</string>
+    <string name="lib_continue">Kontynuuj</string>
+    <string name="lib_change_language">Zmień język nauki</string>
+    <string name="lib_library_settings">Ustawienia biblioteki</string>
+    <string name="lib_offline_voices">Głosy offline</string>
+    <string name="lib_reading_island">Wybierz pomoce do czytania w ustawieniach wyświetlania wyspy.</string>
+    <string name="lib_progress">Postępy</string>
+    <string name="lib_progress_loading">Wczytywanie powtórek…</string>
+    <string name="lib_progress_reviewed">Powtórzone wiersze: %1$d</string>
+    <string name="lib_progress_due">Do powtórzenia: %1$d</string>
     <string name="lib_ui">Język aplikacji</string>
     <string name="lib_code">Nazwa lub kod języka</string>
     <string name="lib_all">Wszystkie języki</string>

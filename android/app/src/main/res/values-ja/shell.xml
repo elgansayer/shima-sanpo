@@ -1,0 +1,34 @@
+<resources>
+    <string name="lib_islands">島</string>
+    <string name="lib_study">学習</string>
+    <string name="lib_settings">設定</string>
+    <string name="lib_language">言語</string>
+    <string name="lib_reading_appearance">読み方と外観</string>
+    <string name="lib_playback_voices">再生と音声</string>
+    <string name="lib_practice">練習</string>
+    <string name="lib_offline_downloads">ダウンロード</string>
+    <string name="lib_your_data">あなたのデータ</string>
+    <string name="lib_due_review">復習待ち</string>
+    <string name="lib_continue_lesson">レッスンを続ける</string>
+    <string name="lib_lesson_position">行 %1$d / %2$d</string>
+    <string name="lib_ai_translation">AIと翻訳</string>
+    <string name="lib_bold">太字</string>
+    <string name="lib_meaning_then_study">意味を先に再生</string>
+    <string name="lib_no_islands">保存した島はまだありません</string>
+    <string name="lib_original_only">原文のみ</string>
+    <string name="lib_privacy">プライバシーポリシー</string>
+    <string name="lib_review_audio">答えを表示したあとに音声を再生</string>
+    <string name="lib_routine">再生順</string>
+    <string name="lib_study_then_meaning">原文を先に再生</string>
+    <string name="lib_text_size">文字サイズ</string>
+    <string name="lib_theme_black">黒地に白</string>
+    <string name="lib_theme_cream">クリーム</string>
+    <string name="lib_theme_dark">ダーク</string>
+    <string name="lib_theme_light">ライト</string>
+    <string name="lib_theme_paper">白地に黒</string>
+    <string name="lib_theme_system">システム</string>
+    <string name="lib_theme_yellow">黒地に黄色</string>
+    <string name="lib_daily_reminder">毎日のリマインダー</string>
+    <string name="lib_remind">練習を知らせる</string>
+    <string name="lib_reminder_time">通知時刻</string>
+</resources>

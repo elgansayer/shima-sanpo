@@ -7,18 +7,21 @@
   const teaching = new Map();
   const analyses = new Map();
   let optionalIndex = null;
+  const bundled = location.protocol === 'capacitor:';
   const normalise = (value, language) => String(value || '').normalize('NFKC').toLocaleLowerCase(language || 'en');
   const assetUrl = path => new URL('./dictionary/'+path,location.href);
 
   async function asset(url, allowNetwork) {
     let cache = null;
-    try {
-      cache = await caches.open('shima-dictionaries-v1');
-      const hit = await cache.match(url);
-      if (hit) return hit;
-    } catch {}
-    try {const shell=await caches.open('renshuu-shell-v2');const hit=await shell.match(url);if(hit)return hit;} catch {}
-    if (!allowNetwork) return null;
+    if (!bundled) {
+      try {
+        cache = await caches.open('shima-dictionaries-v1');
+        const hit = await cache.match(url);
+        if (hit) return hit;
+      } catch {}
+      try {const shell=await caches.open('renshuu-shell-v2');const hit=await shell.match(url);if(hit)return hit;} catch {}
+      if (!allowNetwork) return null;
+    }
     const response = await fetch(url,{credentials:'same-origin',cache:'force-cache'});
     if (!response.ok) return null;
     try { await cache?.put(url,response.clone()); } catch {}
@@ -132,6 +135,7 @@
   async function downloadDictionary(language, meaningLanguage='en') {
     const info = await manifest(language,meaningLanguage);
     if (!info) return {available:false,installed:false};
+    if (bundled) return {available:true,installed:true,bytes:info.compressedBytes,manifest:info};
     const url = assetUrl(info.path);
     const response = await fetch(url,{credentials:'same-origin',cache:'no-store'});
     if (!response.ok) throw new Error('Dictionary pack could not be downloaded.');
@@ -149,6 +153,7 @@
   }
 
   async function removeDictionary(language,meaningLanguage='en') {
+    if (bundled) return false;
     const info=await manifest(language,meaningLanguage);
     if(!info)return false;
     try {
@@ -163,9 +168,9 @@
   async function availability(language,meaningLanguage='en') {
     const info=await manifest(language,meaningLanguage);
     if(!info)return {dictionaryAvailable:false,offlineInstalled:false,aiExplanationAvailable:true};
-    let offlineInstalled=false;
-    try {offlineInstalled=!!await asset(assetUrl(info.path),false)} catch {}
-    return {dictionaryAvailable:true,offlineInstalled,aiExplanationAvailable:true,entryCount:info.entryCount,bytes:info.compressedBytes,source:info.source||'Kaikki / Wiktionary'};
+    let offlineInstalled=bundled;
+    if (!bundled) try {offlineInstalled=!!await asset(assetUrl(info.path),false)} catch {}
+    return {dictionaryAvailable:true,offlineInstalled,bundled,aiExplanationAvailable:true,entryCount:info.entryCount,bytes:info.compressedBytes,source:info.source||'Kaikki / Wiktionary'};
   }
 
   async function grammar(language) {

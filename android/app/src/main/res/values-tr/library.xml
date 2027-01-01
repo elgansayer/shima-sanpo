@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Dil seçin</string>
+    <string name="lib_language_intro">Hangi dili çalışmak istersiniz? Daha sonra değiştirebilirsiniz.</string>
+    <string name="lib_continue">Devam et</string>
+    <string name="lib_change_language">Öğrenme dilini değiştir</string>
+    <string name="lib_library_settings">Kitaplık ayarları</string>
+    <string name="lib_offline_voices">Çevrimdışı sesler</string>
+    <string name="lib_reading_island">İstediğiniz okuma yardımcılarını adanın görünüm ayarlarından seçin.</string>
+    <string name="lib_progress">İlerleme</string>
+    <string name="lib_progress_loading">Tekrarlarınız yükleniyor…</string>
+    <string name="lib_progress_reviewed">Tekrarlanan satır sayısı: %1$d</string>
+    <string name="lib_progress_due">Tekrarı gelen satır sayısı: %1$d</string>
     <string name="lib_ui">Uygulama dili</string>
     <string name="lib_code">Dil adı veya kodu</string>
     <string name="lib_all">Tüm diller</string>

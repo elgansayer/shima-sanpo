@@ -1,17 +1,30 @@
 # Web app build and publish
 
-The checked-in `dist/index.html` and `dist/worker.js` are generated shell files. The app also needs dictionary files under `dist/dictionary/`; those files are generated from the shared, checked-in `../dictionary/` source and are intentionally ignored in Git to avoid duplicate data.
-
-From this directory, run:
+From this directory, use Node 24 to build and test the site.
 
 ```sh
 node build.mjs
 node --test tests/*.mjs
 ```
 
-Publish the complete generated `dist/` directory as the site root. A clean checkout's committed `dist/` alone is incomplete: the service worker installs the Japanese common dictionary, its teaching supplement, the dictionary registry, and optional-pack manifests from `dist/dictionary/`. The build copies these files and all registered optional pack assets from `../dictionary/` into `dist/dictionary/`.
+Publish the complete generated `dist/` directory as the site root. Git tracks
+the generated `dist/index.html` and `dist/worker.js`. The build also generates
+the resources they load.
 
-If startup island storage fails, Create remains available for local manual editing. Saving reports the storage error, and **Retry island loading** retries the library connection.
+- `dist/course/ja.js` is the Japanese course. It uses the same checked-in
+  curriculum sources as Android and can load from the published site directly.
+- `dist/assets/` contains the app's icon and day and night bay illustrations.
+- `dist/dictionary/` contains shared dictionary packs and their manifests from
+  `../dictionary/`.
+
+The service worker installs the shell and shared artwork for offline use.
+The Japanese course is cached when a learner first opens it. Dictionaries load
+when used or downloaded, and previously cached learning material stays on the
+device through a shell update. Online navigation requests the latest shell.
+
+If startup island storage fails, Create remains available for local manual
+editing. Saving reports the storage error, and **Retry island loading** retries
+the library connection.
 
 ## Component gallery
 

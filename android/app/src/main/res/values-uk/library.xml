@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Вибрати мову</string>
+    <string name="lib_language_intro">Яку мову ви хочете практикувати? Згодом її можна змінити.</string>
+    <string name="lib_continue">Продовжити</string>
+    <string name="lib_change_language">Змінити мову навчання</string>
+    <string name="lib_library_settings">Налаштування бібліотеки</string>
+    <string name="lib_offline_voices">Голоси без інтернету</string>
+    <string name="lib_reading_island">Виберіть підказки для читання в налаштуваннях відображення острова.</string>
+    <string name="lib_progress">Прогрес</string>
+    <string name="lib_progress_loading">Завантажуємо список повторень…</string>
+    <string name="lib_progress_reviewed">Рядків повторено: %1$d</string>
+    <string name="lib_progress_due">До повторення: %1$d</string>
     <string name="lib_ui">Мова застосунку</string>
     <string name="lib_code">Назва або код мови</string>
     <string name="lib_all">Усі мови</string>

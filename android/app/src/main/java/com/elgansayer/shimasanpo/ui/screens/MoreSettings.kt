@@ -56,6 +56,10 @@ import com.elgansayer.shimasanpo.ui.theme.Radius
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import com.elgansayer.shimasanpo.R
+import com.elgansayer.shimasanpo.languageName
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -88,7 +92,7 @@ import com.elgansayer.shimasanpo.ui.Page
 
 /** Native: the optional daily practice reminder. */
 @Composable
-private fun ReminderCard(model: AppModel) {
+internal fun ReminderCard(model: AppModel) {
     val native by model.native.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     fun change(f: (com.elgansayer.shimasanpo.data.NativeSettings) -> com.elgansayer.shimasanpo.data.NativeSettings) {
@@ -102,15 +106,15 @@ private fun ReminderCard(model: AppModel) {
         if (!granted) model.toast("Notifications are off for Shima Sanpo, so the reminder cannot show. You can allow them in Android settings.")
     }
     RiCard {
-        Heading("Daily reminder", style = MaterialTheme.typography.titleMedium)
-        Toggle("Remind me to practise", native.reminderOn) { on ->
+        Heading(stringResource(R.string.lib_daily_reminder), style = MaterialTheme.typography.titleMedium)
+        Toggle(stringResource(R.string.lib_remind), native.reminderOn) { on ->
             if (on && android.os.Build.VERSION.SDK_INT >= 33 && !com.elgansayer.shimasanpo.notify.Reminders.canNotify(context)) {
                 permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
             change { it.copy(reminderOn = on) }
         }
         if (native.reminderOn) {
-            PresetSlider("Reminder time", native.reminderMinute, ReminderTime.CHOICES, ReminderTime::label) { m ->
+            PresetSlider(stringResource(R.string.lib_reminder_time), native.reminderMinute, ReminderTime.CHOICES, ReminderTime::label) { m ->
                 change { it.copy(reminderMinute = m) }
             }
         }
@@ -137,12 +141,23 @@ private fun FieldLabel(text: String) = Text(text, style = MaterialTheme.typograp
 
 /** The Settings tab: one row for each group of settings, with what is chosen now. */
 @Composable
-fun SettingsScreen(model: AppModel, open: (String) -> Unit) {
+fun SettingsScreen(model: AppModel, open: (String) -> Unit, changeLanguage: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     val native by model.native.collectAsStateWithLifecycle()
     val t = Ri.c
-    Page("Settings") {
-        Section("Look") {
+    val ui = LocalResources.current.configuration.locales[0]
+    Page(stringResource(R.string.lib_settings)) {
+        com.elgansayer.shimasanpo.ui.IslandPostcard(0f, arrive = false) {
+            LinkRow(
+                stringResource(R.string.lib_change_language), languageName("ja", ui),
+                Icons.Filled.Translate, t.blue, onClick = changeLanguage,
+            )
+            HorizontalDivider(color = t.borderSubtle)
+            LinkRow(stringResource(R.string.lib_ui), languageName(ui.toLanguageTag(), ui), Icons.Filled.Translate, t.green) {
+                open("settings/menu-language")
+            }
+        }
+        Section(stringResource(R.string.lib_reading_appearance)) {
             LinkCard {
                 LinkRow(DisplayGroup.TEXT.title, displaySummary(DisplayGroup.TEXT, s, native), Icons.Filled.FormatSize, t.green) { open("settings/text") }
                 HorizontalDivider(color = t.borderSubtle)
@@ -151,7 +166,7 @@ fun SettingsScreen(model: AppModel, open: (String) -> Unit) {
                 LinkRow(DisplayGroup.COLOURS.title, displaySummary(DisplayGroup.COLOURS, s, native), Icons.Filled.Palette, t.violet) { open("settings/colours") }
             }
         }
-        Section("Learning") {
+        Section(stringResource(R.string.lib_practice)) {
             LinkCard {
                 LinkRow(
                     "Practice and reminders",
@@ -164,20 +179,25 @@ fun SettingsScreen(model: AppModel, open: (String) -> Unit) {
                 LinkRow("AI and translation", null, Icons.Filled.AutoAwesome, t.pink) { open("ai") }
             }
         }
-        Section("Sound") {
+        Section(stringResource(R.string.lib_playback_voices)) {
             LinkCard {
                 LinkRow("Speed and playback", "Japanese at ${(s.settingNumber("speed") * 100).roundToInt()}%", Icons.Filled.Speed, t.blue) { open("settings/audio") }
                 HorizontalDivider(color = t.borderSubtle)
                 LinkRow("Offline voices", null, Icons.Filled.RecordVoiceOver, t.violet) { open("voices") }
                 HorizontalDivider(color = t.borderSubtle)
                 LinkRow("Online voices (optional)", null, Icons.Filled.Cloud, t.amber) { open("providers") }
-                HorizontalDivider(color = t.borderSubtle)
+            }
+        }
+        Section(stringResource(R.string.lib_offline_downloads)) {
+            LinkCard {
                 LinkRow("Offline downloads", null, Icons.Filled.DownloadForOffline, t.green) { open("offline") }
             }
         }
-        Section("Your data") {
+        Section(stringResource(R.string.lib_your_data)) {
             LinkCard {
                 LinkRow("Backup & restore", null, Icons.Filled.Backup, t.blue) { open("backup") }
+                HorizontalDivider(color = t.borderSubtle)
+                LinkRow(stringResource(R.string.lib_backup), null, Icons.Filled.Backup, t.green) { open("settings/library-data") }
                 HorizontalDivider(color = t.borderSubtle)
                 PrivacyRow(model)
                 HorizontalDivider(color = t.borderSubtle)

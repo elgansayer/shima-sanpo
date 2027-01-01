@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {mkdtemp,cp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
@@ -14,7 +15,7 @@ const chrome=spawnSync('which',['google-chrome'],{encoding:'utf8'}).stdout.trim(
 async function freePort() { const server=createServer();server.listen(0,'127.0.0.1');await once(server,'listening');const port=server.address().port;server.close();return port; }
 async function waitFor(url,tries=100) { for(let i=0;i<tries;i++){try{const response=await fetch(url);if(response.ok)return response}catch{}await new Promise(resolve=>setTimeout(resolve,100));}throw Error('Timed out waiting for '+url); }
 
-test('browser Create persists drafts, saves and appends idempotently under a subdirectory', {skip:!chrome}, async t=>{
+test('the bundled course and multilingual Create work under a subdirectory', {skip:!chrome}, async t=>{
   const cache=path.join(process.env.XDG_CACHE_HOME||path.join(os.homedir(),'.cache'),'shima-browser-test');
   await mkdir(cache,{recursive:true});
   const dir=await mkdtemp(path.join(cache,'run-'));
@@ -37,7 +38,7 @@ test('browser Create persists drafts, saves and appends idempotently under a sub
     const httpPort=server.address().port,debugPort=await freePort();
     browser=spawn(chrome,['--headless=new','--disable-gpu',`--remote-debugging-port=${debugPort}`,`--user-data-dir=${path.join(dir,'profile')}`,'about:blank'],{stdio:'ignore'});
     await waitFor(`http://127.0.0.1:${debugPort}/json/version`);
-    target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(`http://127.0.0.1:${httpPort}/nested/app/`)}`,{method:'PUT'})).json();
+    target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent('about:blank')}`,{method:'PUT'})).json();
     ws=new WebSocket(target.webSocketDebuggerUrl);
     await once(ws,'open');
     let next=0;const pending=new Map(),eventWaiters=new Map();
@@ -53,8 +54,121 @@ test('browser Create persists drafts, saves and appends idempotently under a sub
     const clickSelector=async(selector,label=selector)=>{const expression=`(()=>{const e=document.querySelector(${JSON.stringify(selector)});return !!e&&e.isConnected&&!e.disabled})()`;assert.equal(await waitForPredicate(expression,`enabled control ${label}`),true);await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);};
     const clickScopedButton=async(container,text)=>{const expression=`!![...document.querySelectorAll(${JSON.stringify(container)}+' button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}&&b.isConnected&&!b.disabled)`;assert.equal(await waitForPredicate(expression,`enabled “${text}” button in ${container}`),true);await evaluate(`([...document.querySelectorAll(${JSON.stringify(container)}+' button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}&&b.isConnected&&!b.disabled)).click()`);};
     const waitForStoreReady=async store=>assert.equal(await waitForPredicate(`new Promise(resolve=>{const request=indexedDB.open('shima-library',3);request.onerror=()=>resolve(false);request.onsuccess=()=>{const tx=request.result.transaction(${JSON.stringify(store)},'readonly');const get=tx.objectStore(${JSON.stringify(store)}).get('__readiness_probe__');tx.oncomplete=()=>resolve(get.result===undefined);tx.onabort=()=>resolve(false)}})`,`IndexedDB ${store} transaction readiness`),true);
-    await cdp('Page.enable');await cdp('Runtime.enable');const initialLoad=waitForEvent('Page.loadEventFired');await cdp('Page.navigate',{url:`http://127.0.0.1:${httpPort}/nested/app/`});await initialLoad;
-    assert.equal(await waitForPredicate(`document.readyState==='complete'&&document.body.innerText.includes('Renshuu Islands')&&document.querySelector('#library')?.dataset.ready==='true'&&!!${buttonExpr('Create')}`,'initial library render'),true);
+    const chinesePack=JSON.stringify({format:'island-pack',version:2,language:'zh',app:{id:'shima-courses'},islands:[{
+      id:'zh-basics',name:'基础',items:[
+        {id:'zh-1',kind:'sentence',text:'你好！',translation:{en:'Hello!'},forms:{
+          pinyin:{system:'Pinyin',tag:'zh-Latn',latin:true,text:'Nǐ hǎo!'},
+          zhuyin:{system:'Zhuyin',tag:'zh-Bopo',latin:false,text:'ㄋㄧˇ ㄏㄠˇ！'}
+        }},
+        {id:'zh-2',kind:'sentence',text:'谢谢！',translation:{en:'Thank you!'},forms:{
+          pinyin:{system:'Pinyin',tag:'zh-Latn',latin:true,text:'Xièxie!'},
+          zhuyin:{system:'Zhuyin',tag:'zh-Bopo',latin:false,text:'ㄒㄧㄝˋ ˙ㄒㄧㄝ！'}
+        }}
+      ]}]});
+    const chineseCourse={id:'zh-basics',title:'基础',language:'zh',meanings:['en'],capabilities:['read','walk','review'],schema:2,
+      path:'zh-basics-fixture.json',size:Buffer.byteLength(chinesePack),sha256:createHash('sha256').update(chinesePack).digest('hex')};
+    await cdp('Page.enable');await cdp('Runtime.enable');
+    const catalogFixture=await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`
+      const actualFetch=window.fetch.bind(window);
+      window.__courseRequests=[];
+      window.fetch=(input,options)=>{
+        const url=String(input);
+        if(url.endsWith('/catalog.json')||url.endsWith('/zh-basics-fixture.json')) {
+          window.__courseRequests.push(url);
+          return Promise.resolve(new Response(url.endsWith('/catalog.json')?
+            ${JSON.stringify(JSON.stringify({version:1,courses:[chineseCourse]}))}:${JSON.stringify(chinesePack)}));
+        }
+        return actualFetch(input,options);
+      };
+    `});
+    const initialLoad=waitForEvent('Page.loadEventFired');await cdp('Page.navigate',{url:`http://127.0.0.1:${httpPort}/nested/app/`});await initialLoad;
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&!!document.querySelector('.library-chooser')`,'fresh visit asks for a learning language'),true);
+    assert.equal(await evaluate(`localStorage.getItem('islands:learn')`),null);
+    assert.equal(await evaluate(`document.querySelector('[data-language-continue]').disabled&&window.__courseRequests.length===0&&!window.RI_BOOK`),true);
+    await waitForPredicate(`!!navigator.serviceWorker?.controller`,'shared service worker controls the app');
+    assert.equal(await evaluate(`!performance.getEntriesByType('resource').some(entry=>entry.name.includes('/course/ja.js'))`),true);
+    await evaluate(`(()=>{const search=document.querySelector('.library-language-search');search.value='中文';search.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    await clickSelector('[data-language="zh"]');
+    await clickSelector('[data-language-continue]');
+    assert.equal(await waitForPredicate(`document.querySelector('.library-hero-copy h3')?.textContent==='Basics · 基础'`,'course title explains the localized type'),true);
+    await clickSelector('[data-start-language-course="zh-basics"]');
+    assert.equal(await waitForPredicate(`document.querySelector('#library [data-library-line]')?.textContent.includes('基础')&&document.querySelector('[data-reading-form="pinyin"]')?.textContent==='Nǐ hǎo!'&&document.querySelector('[data-reading-form="zhuyin"]')?.textContent==='ㄋㄧˇ ㄏㄠˇ！'`,'Chinese lesson shows its Pinyin and Zhuyin'),true);
+    assert.equal(await evaluate(`localStorage.getItem('islands:learn')==='zh'&&!window.RI_BOOK&&window.__courseRequests.length===2`),true);
+    await clickSelector('.library-reader-options summary');
+    await clickSelector('[data-reading-option="linelatin"]');
+    assert.equal(await evaluate(`!document.querySelector('[data-reading-form="pinyin"]')&&!!document.querySelector('[data-reading-form="zhuyin"]')&&!document.querySelector('[data-reading-form="kana"]')`),true);
+    assert.equal(await evaluate(`document.querySelectorAll('#library [data-learning-page]').length===6&&!document.querySelector('[data-change-study-language]')`),true);
+    await clickButton('Next');
+    await clickSelector('[data-learning-page="study"]');
+    assert.equal(await waitForPredicate(`document.querySelector('.ri-learning-heading')?.textContent==='Study'&&document.querySelector('.ri-learning-list').textContent.includes('基础')`,'Study shows the installed Chinese lesson'),true);
+    await clickSelector('[data-learning-page="review"]');
+    await clickButton('Recall cards');
+    await clickButton('Reveal');
+    await clickButton('Remembered');
+    await waitForPredicate(`document.querySelector('.library-reader .ri-learning-stats')?.textContent==='2 / 2'`,'review writes the answer and advances');
+    await clickSelector('[data-learning-page="progress"]');
+    assert.equal(await waitForPredicate(`[...document.querySelectorAll('.ri-learning-stats dt')].some(node=>node.textContent==='Lines reviewed'&&node.nextElementSibling.textContent==='1')`,'Progress reflects a real Chinese review result'),true);
+    await clickSelector('[data-learning-page="settings"]');
+    assert.equal(await evaluate(`document.querySelectorAll('.ri-settings-section').length===6`),true);
+    await evaluate(`(()=>{
+      const appearance=document.querySelector('[data-settings-group="reading"] select');
+      appearance.value='dark';appearance.dispatchEvent(new Event('change',{bubbles:true}));
+      const size=document.querySelector('[data-settings-group="reading"] input[type=range]');
+      size.value='34';size.dispatchEvent(new Event('change',{bubbles:true}));
+      const speed=document.querySelector('[data-settings-group="playback"] select');
+      speed.value='1.25';speed.dispatchEvent(new Event('change',{bubbles:true}));
+      const language=document.querySelector('.library-menu-language');
+      language.value='zh';language.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    assert.equal(await evaluate(`document.querySelector('[data-learning-page="settings"]').textContent==='设置'`),true);
+    await evaluate(`localStorage.removeItem('islands:recent-island:zh')`);
+    await reloadAndWait();
+    assert.equal(await waitForPredicate(`document.querySelector('[data-continue-lesson]')?.textContent==='继续课程'&&document.body?.dataset.theme==='dark'`,'appearance and interface language persist after reload'),true);
+    await clickSelector('[data-continue-lesson]');
+    assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&document.querySelector('.library-reader [data-reading-form=text]').style.fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
+    await clickSelector('[data-learning-page="settings"]');
+    await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');language.value='en';language.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    await clickSelector('[data-settings-group="language"] [data-change-study-language]');
+    await clickSelector('[data-language="ja"]');
+    await clickSelector('[data-language-continue]');
+    await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:catalogFixture.identifier});
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&document.querySelector('#app h1')?.textContent==='Islands'&&window.RI_BOOK?.units?.length===620`,'choosing Japanese opens its bundled course'),true);
+    assert.equal(await evaluate(`document.querySelector('#library').hidden&&document.querySelector('#library').inert`),true);
+    assert.equal(await evaluate(`document.querySelectorAll('#app .ri-course-list-item [lang="ja"]').length`),5);
+    await clickSelector('#app .ri-course-card [data-action="walk-island"]');
+    assert.equal(await waitForPredicate(`document.querySelector('#app .journey h1')?.textContent.includes('Meeting your neighbours')`,'reading opens the island lesson'),true);
+    for(const destination of ['study','review','progress','settings','islands']){
+      const tab=`#app .ri-course-nav [data-page="${destination}"]`;
+      await clickSelector(tab);
+      assert.equal(await evaluate(`document.querySelector(${JSON.stringify(tab)}).getAttribute('aria-current')`),'page');
+    }
+    await evaluate(`(()=>{
+      window.__savedCourseSpeech=RIEngine.prototype.speak;
+      window.__courseVoiceAttempts=[];
+      RIEngine.prototype.speak=async(text,options)=>{
+        window.__courseVoiceAttempts.push([text,options.lang]);
+        return {completed:false};
+      };
+    })()`);
+    await clickSelector('#app .ri-course-card [data-action="walk-start"]');
+    assert.equal(await waitForPredicate(`document.querySelector('#app')?.dataset.riCourseScreen==='player'&&!!document.querySelector('#app .walk-card [data-action="settings"]')`,'player shows voice recovery after speech is unavailable'),true);
+    assert.equal(await evaluate(`window.__courseVoiceAttempts[0]?.[1]==='ja-JP'&&!document.querySelector('#app .ri-course-nav')`),true);
+    await evaluate(`(()=>{
+      const slider=document.querySelector('#app [data-player-seek]');
+      slider.value='1';
+      slider.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    assert.match(await evaluate(`document.querySelector('#app [data-player-seek]').getAttribute('aria-valuetext')`),/^Line 2 of /);
+    await clickSelector('#app .ri-course-player-top [data-page="islands"]');
+    assert.match(await evaluate(`document.querySelector('#app .ri-course-card').textContent`),/Line 2 of /);
+    await evaluate(`RIEngine.prototype.speak=window.__savedCourseSpeech`);
+    await reloadAndWait();
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&/Line 2 of /.test(document.querySelector('#app .ri-course-card')?.textContent)`,'course entry and line bookmark restored after reload'),true);
+    await clickSelector('[data-action="show-library"]');
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&document.querySelector('#app')?.hidden&&document.activeElement?.dataset.courseEntry==='islands'`,'keyboard focus returns to the Japanese course link'),true);
+    await reloadAndWait();
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&document.querySelector('.library-brand')?.textContent==='Shima Sanpo'&&document.querySelector('#library')?.dataset.ready==='true'&&!!${buttonExpr('Create')}`,'explicit library selection persists after reload'),true);
+    assert.equal(await evaluate(`localStorage.getItem('islands:learn')`),'ja');
     await clickButton('Create');
     assert.equal(await waitForPredicate(`document.activeElement===document.querySelector('#library textarea')`,'focused sentence paste field'),true);
     await evaluate(`window.__aiRequests=[];window.__consents=[];window.confirm=message=>(window.__consents.push(message),true);window.fetch=async(url,init)=>{if(String(url).includes('/interactions')){window.__aiRequests.push({body:JSON.parse(init.body),key:init.headers['x-goog-api-key']});return new Response(JSON.stringify({steps:[{type:'model_output',content:[{type:'text',text:JSON.stringify({naturalMeaning:'Call me when you get home, okay?',structure:'A time condition followed by a soft request.',grammar:[{text:'帰ったら',explanation:'Marks the time condition.',sourceStart:0,sourceEnd:4},{text:'電話して',explanation:'A casual request.',sourceStart:4,sourceEnd:8},{text:'ね',explanation:'Softens the request.',sourceStart:8,sourceEnd:9}],register:'Casual.',ambiguity:''})}]}]}),{headers:{'Content-Type':'application/json'}})}throw Error('unexpected request')}`);
@@ -271,6 +385,9 @@ test('browser Create persists drafts, saves and appends idempotently under a sub
     await evaluate(`(()=>{const key='islands:create-draft-v1',draft=JSON.parse(localStorage.getItem(key));draft.study='ja';draft.meaning='en';draft.source='帰ったら電話してね。 | edited while request is running';draft.selected=0;draft.explanations={};localStorage.setItem(key,JSON.stringify(draft));})()`);
     await reloadAndWait();
     assert.equal(await waitForPredicate(`document.readyState==='complete'&&document.querySelector('#library')?.dataset.ready==='true'&&!!document.querySelector('#library button')`),true,'new offline document booted the library');
+    await clickSelector('[data-course-entry="islands"]');
+    assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&window.RI_BOOK?.units?.length===620`,'bundled Japanese course opens from the offline cache'),true);
+    await clickSelector('[data-action="show-library"]');
     await evaluate(`window.__offlineConsents=0;window.confirm=()=>{window.__offlineConsents++;return true};window.__offlineRequests=0;window.fetch=async()=>{window.__offlineRequests++;throw Error('offline fixture')};`);
     assert.equal(await waitForPredicate(`[...document.querySelectorAll('#library button')].some(b=>b.textContent==='Create')`),true,'Create destination rendered after offline reload');
     await clickButton('Create');

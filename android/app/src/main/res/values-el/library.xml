@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Επιλέξτε γλώσσα</string>
+    <string name="lib_language_intro">Ποια γλώσσα θέλεις να εξασκήσεις; Μπορείς να την αλλάξεις αργότερα.</string>
+    <string name="lib_continue">Συνέχεια</string>
+    <string name="lib_change_language">Αλλαγή γλώσσας εκμάθησης</string>
+    <string name="lib_library_settings">Ρυθμίσεις βιβλιοθήκης</string>
+    <string name="lib_offline_voices">Φωνές εκτός σύνδεσης</string>
+    <string name="lib_reading_island">Διάλεξε βοηθήματα ανάγνωσης στις ρυθμίσεις εμφάνισης του νησιού.</string>
+    <string name="lib_progress">Πρόοδος</string>
+    <string name="lib_progress_loading">Φόρτωση των επαναλήψεών σου…</string>
+    <string name="lib_progress_reviewed">Γραμμές που επανέλαβες: %1$d</string>
+    <string name="lib_progress_due">Γραμμές για επανάληψη: %1$d</string>
     <string name="lib_ui">Γλώσσα εφαρμογής</string>
     <string name="lib_code">Όνομα ή κωδικός γλώσσας</string>
     <string name="lib_all">Όλες οι γλώσσες</string>

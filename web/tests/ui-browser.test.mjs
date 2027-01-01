@@ -152,18 +152,47 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
         };
       });
       localStorage.setItem('renshuu-islands-v1',JSON.stringify({version:1,tab:'islands',settings:{autoAudio:false}}));
+      if (document.querySelector('#library').dataset.studyLanguage !== undefined) {
+        localStorage.setItem('islands:learn','ja');
+        localStorage.setItem('islands:appearance','dark');
+      }
       await navigator.serviceWorker.ready;
     })()`);
-    const japaneseButton = "[...document.querySelectorAll('#library button')].find(button => button.textContent === 'Japanese · JLPT and kanji')";
+    const japaneseButton = `document.querySelector('[data-course-entry="islands"]') ??
+      [...document.querySelectorAll('#library button')].find(button => button.textContent === 'Japanese · JLPT and kanji')`;
+    const courseVisible = "document.querySelector('#app')?.hidden === false && !!document.querySelector('#app :is(.ri-course-top,#topbar)')";
     const openJapanese = async () => {
-      await wait(`!!(${japaneseButton})`);
-      await evaluate(`${japaneseButton}.click()`);
-      await wait("!!document.querySelector('#topbar')");
+      await wait(`(${courseVisible}) || !!(${japaneseButton})`);
+      if (!await evaluate(courseVisible)) {
+        await evaluate(`(${japaneseButton}).click()`);
+        await wait(courseVisible);
+      }
+    };
+    const sharedNavigation = ".ri-course-nav";
+    const setTheme = async theme => {
+      if (await evaluate(`!!${at(sharedNavigation)}`)) {
+        await click('.ri-course-nav [data-page="settings"]');
+        const appearance = '[data-settings-group="reading"] select';
+        await evaluate(`(() => {
+          const setting = ${at(appearance)};
+          setting.value = ${JSON.stringify(theme)};
+          setting.dispatchEvent(new Event('change', {bubbles:true}));
+        })()`);
+        await click('.ri-course-nav [data-page="islands"]');
+        await click('.ri-course-home [data-action="hub"][data-mode="personal"]');
+      } else {
+        await click('[data-action="settings"]');
+        await click('[data-setting="dark"]');
+        await key('Escape', 'Escape', 27);
+      }
     };
     const manual = '.island-toolbar [data-modal="manual"]';
     const builder = '.island-toolbar [data-modal="builder"]';
     await navigate(origin + appPath);
     await openJapanese();
+    if (await evaluate(`!!${at(sharedNavigation)}`)) {
+      await click('.ri-course-home [data-action="hub"][data-mode="personal"]');
+    }
     await wait(`!!${at(manual)}`);
     await shot('wide-dark');
     if (!baseline) {
@@ -189,10 +218,8 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     await wait("!document.querySelector('#overlay [role=dialog]')");
     assert(await evaluate(`document.activeElement === ${baseline ? 'document.body' : at(builder)}`));
 
-    await click('[data-action="settings"]');
-    await click('[data-setting="dark"]');
+    await setTheme('light');
     assert.equal(await evaluate('document.body.dataset.theme'), 'light');
-    await key('Escape', 'Escape', 27);
     const layoutMetrics = () => evaluate('[innerWidth, innerHeight, devicePixelRatio]');
     const actionLabelPixels = () => evaluate(`parseFloat(getComputedStyle(${at(manual)}).fontSize) * devicePixelRatio`);
     assert.deepEqual(await layoutMetrics(), [1280, 900, 1]);
@@ -217,9 +244,7 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     await noOverflow();
     await shot('zoom-light');
     await viewport(390, 844);
-    await click('[data-action="settings"]');
-    await click('[data-setting="dark"]');
-    await key('Escape', 'Escape', 27);
+    await setTheme('dark');
     await click('[data-action="hub-more"]');
     await click('[data-action="hub"][data-mode="jlpt"]');
     await wait("document.querySelector('main h1')?.innerText === 'Extra practice'");
@@ -269,7 +294,11 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
     await navigate(origin + appPath);
     assert(await evaluate('!!navigator.serviceWorker.controller && !navigator.onLine'));
     await openJapanese();
-    assert(await evaluate("document.querySelector('.island-trigger').getAttribute('aria-label').includes('N4 connections')"));
+    if (await evaluate(`!!${at(sharedNavigation)}`)) {
+      assert(await evaluate("JSON.parse(localStorage.getItem('renshuu-islands-v1')).activeIslandId === 'n4'"));
+    } else {
+      assert(await evaluate("document.querySelector('.island-trigger').getAttribute('aria-label').includes('N4 connections')"));
+    }
     assert(await evaluate("JSON.parse(localStorage.getItem('renshuu-islands-v1')).customSentences.some(item => item.english === 'The test garden is quiet.')"));
 
     if (!baseline) {

@@ -1,0 +1,34 @@
+<resources>
+    <string name="lib_islands">Ynysoedd</string>
+    <string name="lib_study">Astudio</string>
+    <string name="lib_settings">Gosodiadau</string>
+    <string name="lib_language">Iaith</string>
+    <string name="lib_reading_appearance">Darllen ac ymddangosiad</string>
+    <string name="lib_playback_voices">Chwarae a lleisiau</string>
+    <string name="lib_practice">Ymarfer</string>
+    <string name="lib_offline_downloads">Lawrlwythiadau</string>
+    <string name="lib_your_data">Eich data</string>
+    <string name="lib_due_review">I’w hadolygu</string>
+    <string name="lib_continue_lesson">Parhau â’r wers</string>
+    <string name="lib_lesson_position">Llinell %1$d / %2$d</string>
+    <string name="lib_ai_translation">AI a chyfieithu</string>
+    <string name="lib_bold">Testun trwm</string>
+    <string name="lib_meaning_then_study">Ystyr, yna’r gwreiddiol</string>
+    <string name="lib_no_islands">Dim ynysoedd wedi’u cadw eto</string>
+    <string name="lib_original_only">Y gwreiddiol yn unig</string>
+    <string name="lib_privacy">Polisi preifatrwydd</string>
+    <string name="lib_review_audio">Chwarae sain ar ôl dangos yr ateb</string>
+    <string name="lib_routine">Trefn chwarae</string>
+    <string name="lib_study_then_meaning">Y gwreiddiol, yna’r ystyr</string>
+    <string name="lib_text_size">Maint y testun</string>
+    <string name="lib_theme_black">Gwyn ar ddu</string>
+    <string name="lib_theme_cream">Hufen</string>
+    <string name="lib_theme_dark">Tywyll</string>
+    <string name="lib_theme_light">Golau</string>
+    <string name="lib_theme_paper">Du ar wyn</string>
+    <string name="lib_theme_system">System</string>
+    <string name="lib_theme_yellow">Melyn ar ddu</string>
+    <string name="lib_daily_reminder">Nodyn atgoffa dyddiol</string>
+    <string name="lib_remind">Atgoffwch fi i ymarfer</string>
+    <string name="lib_reminder_time">Amser atgoffa</string>
+</resources>

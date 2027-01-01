@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Pilih bahasa</string>
+    <string name="lib_language_intro">Bahasa apa yang ingin Anda latih? Anda bisa mengubahnya nanti.</string>
+    <string name="lib_continue">Lanjutkan</string>
+    <string name="lib_change_language">Ubah bahasa yang dipelajari</string>
+    <string name="lib_library_settings">Pengaturan perpustakaan</string>
+    <string name="lib_offline_voices">Suara luring</string>
+    <string name="lib_reading_island">Pilih alat bantu baca di pengaturan tampilan pulau.</string>
+    <string name="lib_progress">Kemajuan</string>
+    <string name="lib_progress_loading">Memuat ulasan Anda…</string>
+    <string name="lib_progress_reviewed">Baris yang sudah diulas: %1$d</string>
+    <string name="lib_progress_due">Baris yang perlu diulas: %1$d</string>
     <string name="lib_ui">Bahasa aplikasi</string>
     <string name="lib_code">Nama atau kode bahasa</string>
     <string name="lib_all">Semua bahasa</string>
