@@ -95,9 +95,13 @@ repository variables.
 | `WEB_URL` | Public HTTPS URL, such as `https://study.example.com` |
 | `VPS_DEPLOY_ENABLED` | `true` once the VPS and DNS are ready |
 
-Run **Website → Run workflow** on `main` for the first deployment. The workflow
-checks the active Git revision at `/deployment.txt` and checks that the page and
-dictionary manifest load over HTTPS.
+Run `make deploy` from the repository root with GitHub CLI authenticated
+(`gh auth login`) as a user with write access to the repository. This queues the
+same workflow as **Website → Run workflow** on `main` and uses the revision on
+GitHub. Check the run with `gh run list --workflow deploy-web.yml --branch main`.
+For SSH deployments, the workflow checks the active revision at `/deployment.txt`
+and checks that the page and dictionary manifest load over HTTPS. For a private
+VPS using the timer below, the workflow supplies the artifact for its next pull.
 
 ## Pull releases from a private VPS
 
