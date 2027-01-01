@@ -46,12 +46,13 @@ fun PrimaryButton(
 @Composable
 fun SecondaryButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false, spoken: String? = null, expanded: Boolean? = null,
+    icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false,
+    spoken: String? = null, expanded: Boolean? = null, state: String? = null,
 ) {
     val t = Ri.c
     val edge = when { selected -> t.primary; enabled -> t.borderStrong; else -> t.borderSubtle }
     OutlinedButton(
-        onClick, modifier.heightIn(min = 48.dp).expandedState(expanded), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
+        onClick, modifier.heightIn(min = 48.dp).actionState(expanded, state), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
         border = BorderStroke(1.dp, edge),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (selected) t.primaryContainer else t.surface2,
@@ -69,7 +70,7 @@ fun QuietButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     icon: ImageVector? = null, color: Color = Ri.c.primary, spoken: String? = null, expanded: Boolean? = null,
 ) {
-    TextButton(onClick, modifier.heightIn(min = 48.dp).expandedState(expanded), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
+    TextButton(onClick, modifier.heightIn(min = 48.dp).actionState(expanded), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
         ActionLabel(text, icon, spoken = spoken)
     }
 }
@@ -113,5 +114,7 @@ private fun ActionLabel(
 
 internal fun openState(open: Boolean): String = if (open) "Expanded" else "Collapsed"
 
-private fun Modifier.expandedState(expanded: Boolean?): Modifier =
-    if (expanded == null) this else semantics { stateDescription = openState(expanded) }
+private fun Modifier.actionState(expanded: Boolean?, state: String? = null): Modifier {
+    val description = state ?: expanded?.let(::openState)
+    return if (description == null) this else semantics { stateDescription = description }
+}
