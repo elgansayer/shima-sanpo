@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -27,6 +28,7 @@ class DraftNavigationTest {
     fun islandBuilderProtectsTypedTextFromTabsKeyboardAndBack() {
         rule.finishOnboarding()
         rule.openFromStudy("New personal island")
+        rule.onNodeWithContentDescription("Island level, N5").assertIsDisplayed()
         val name = rule.onNode(hasSetTextAction() and hasText("Island name", substring = true))
         val sentences = rule.onNode(hasSetTextAction() and hasText("English | kana | note", substring = true))
         name.performScrollTo().performTextInput("Station phrases")

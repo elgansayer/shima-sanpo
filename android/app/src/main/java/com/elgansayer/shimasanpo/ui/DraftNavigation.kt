@@ -10,8 +10,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 
 /** Navigation transitions can compose two screens together. Only the active screen can ask. */
 internal class DraftNavigation {
@@ -37,6 +39,7 @@ internal val LocalDraftNavigation = staticCompositionLocalOf<DraftNavigation?> {
 @Composable
 internal fun confirmDraftNavigation(dirty: Boolean, onDiscard: () -> Unit, onBack: () -> Unit): () -> Unit {
     val owner = LocalLifecycleOwner.current
+    val lifecycle by owner.lifecycle.currentStateAsState()
     val navigation = LocalDraftNavigation.current
     val currentDirty by rememberUpdatedState(dirty)
     val discard by rememberUpdatedState(onDiscard)
@@ -44,15 +47,17 @@ internal fun confirmDraftNavigation(dirty: Boolean, onDiscard: () -> Unit, onBac
     var pending by remember(owner) { mutableStateOf<(() -> Unit)?>(null) }
     val leave: (() -> Unit) -> Unit = { go ->
         if (currentDirty) {
-            keyboard?.hide()
-            pending = go
+            if (pending == null) {
+                keyboard?.hide()
+                pending = go
+            }
         } else go()
     }
     DisposableEffect(owner, navigation, keyboard) {
         navigation?.register(owner, leave)
         onDispose { navigation?.unregister(owner, leave) }
     }
-    BackHandler(enabled = dirty) { leave(onBack) }
+    BackHandler(enabled = dirty && lifecycle == Lifecycle.State.RESUMED) { leave(onBack) }
     pending?.let { go ->
         ConfirmDialog(
             "Leave this screen?",

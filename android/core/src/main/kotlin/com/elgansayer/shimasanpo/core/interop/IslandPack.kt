@@ -376,14 +376,17 @@ object IslandPack {
         islands.firstOrNull { it["packSource"] == origin }?.get("id").text()?.let { return it }
         if (packAppId == APP_ID && id.length <= maxLength && id !in reserved) {
             val existing = islands.firstOrNull { it["id"].text() == id }
-            if (existing?.get("packSource") == null) return id
-            // A re-export uses the local island and sentence IDs and carries the original item provenance.
-            val explicitOrigins = src.a("items")!!.mapNotNull { item ->
+            if (existing == null || (id.length < maxLength && existing["packSource"] == null)) return id
+            // A re-export uses the local sentence IDs and keeps each item's identity.
+            val itemOrigins = src.a("items")!!.mapNotNull { item ->
                 item as JsonObject
-                cleanOrigin(item["origin"])?.let { item["id"].text() to it }
+                val identity = if (existing["packSource"] == null) itemOrigin(item, packAppId) else cleanOrigin(item["origin"])
+                identity?.let { item["id"].text()!! to it }
             }.toMap()
             if (sentences.any { line ->
-                line["islandId"].text() == id && line["origin"]?.let { it == explicitOrigins[line["id"].text()] } == true
+                line["islandId"].text() == id && line["id"].text()?.let { lineId ->
+                    (cleanOrigin(line["origin"]) ?: source(APP_ID, lineId)) == itemOrigins[lineId]
+                } == true
             }) return id
         }
         var base = (if (packAppId == APP_ID) id else "$packAppId-$id").take(maxLength)

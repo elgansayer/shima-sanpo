@@ -164,14 +164,44 @@ class IslandPackTest {
         val item = island["items"]!!.jsonArray.first().jsonObject
         val longItemId = "source".repeat(19)
         val builtinId = ids.builtinSentenceIds.first()
-        val items = JsonArray(listOf(longItemId, builtinId).map { JsonObject(item + ("id" to JsonPrimitive(it))) })
-        val native = JsonObject(island + mapOf("id" to JsonPrimitive("native-lines"), "items" to items))
-        val pack = IslandPack.check(JsonObject(example + ("islands" to JsonArray(listOf(native)))))
-        val first = IslandPack.merge(pack, emptyList(), emptyList(), ids)
-        assertEquals(2, first.customSentences.size)
+        val directId = "native-lines-$longItemId".take(100)
+        val items = listOf(longItemId, builtinId, directId).map { id ->
+            JsonObject(item + mapOf(
+                "id" to JsonPrimitive(id),
+                "translation" to buildJsonObject { put("en", if (id == directId) "Direct ID" else "Remapped ID") },
+            ))
+        }
+        fun pack(rows: List<JsonObject>): JsonObject {
+            val native = JsonObject(island + mapOf("id" to JsonPrimitive("native-lines"), "items" to JsonArray(rows)))
+            return IslandPack.check(JsonObject(example + ("islands" to JsonArray(listOf(native)))))
+        }
+        val first = IslandPack.merge(pack(items), emptyList(), emptyList(), ids)
+        assertEquals(3, first.customSentences.size)
         assertTrue(first.customSentences.none { it.s("id") in setOf(longItemId, builtinId) })
-        val again = IslandPack.merge(pack, first.customIslands, first.customSentences, ids)
+        assertEquals("Direct ID", first.customSentences.single { it.s("id") == directId }.s("english"))
+        val again = IslandPack.merge(pack(items.reversed()), first.customIslands, first.customSentences, ids)
         assertEquals(first.customSentences, again.customSentences)
+    }
+
+    @Test fun `an exact length native ID preserves legacy islands with matching local lines only`() {
+        val example = IslandPack.parse(example("renshuu-islands.json"))
+        val sample = example["islands"]!!.jsonArray.first().jsonObject
+        val prefix = "source".repeat(15)
+        fun pack(id: String, name: String): JsonObject {
+            val island = JsonObject(sample + mapOf("id" to JsonPrimitive(id), "name" to JsonPrimitive(name)))
+            return IslandPack.check(JsonObject(example + ("islands" to JsonArray(listOf(island)))))
+        }
+
+        val original = pack(prefix, "Exact island")
+        val grouped = IslandPack.merge(original, emptyList(), emptyList(), ids)
+        assertEquals(0 to 1, IslandPack.merge(original, grouped.customIslands, grouped.customSentences, ids).let { it.added to it.updated })
+
+        val older = IslandPack.merge(pack(prefix + "-long", "Different island"), emptyList(), emptyList(), ids)
+        val unmarked = older.customIslands.map { JsonObject(it - "packSource") }
+        val both = IslandPack.merge(original, unmarked, older.customSentences, ids)
+        assertEquals(1 to 0, both.added to both.updated)
+        assertEquals(listOf("Different island", "Exact island"), both.customIslands.map { it.s("name") })
+        assertEquals(2, both.customIslands.map { it.s("id") }.toSet().size)
     }
 
     @Test fun `a personal island survives the trip out and back exactly`() {
