@@ -29,8 +29,26 @@ jobs:
         with:
           packages: "platform-tools platforms;android-37.2 build-tools;37.0.0"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Unit tests, lint, debug APK and release bundle
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug bundleRelease --console=plain
+      - name: Unit tests, lint, debug and test APKs, release APK and bundle
+        run: ./gradlew testDebugUnitTest lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:bundleRelease --console=plain
+      - name: Stage APKs and sign the release smoke build with a temporary key
+        run: |
+          apks="$RUNNER_TEMP/shima-apks"
+          mkdir -p "$apks"
+          cp app/build/outputs/apk/debug/app-debug.apk "$apks/"
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk "$apks/"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/shima-smoke.p12" -storetype PKCS12 \
+            -storepass smoke-only -alias smoke -dname CN=Shima-CI -keyalg RSA -keysize 2048 -validity 2
+          signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          "$signer" sign --ks "$RUNNER_TEMP/shima-smoke.p12" --ks-pass pass:smoke-only \
+            --out "$apks/app-release-smoke.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+          "$signer" verify "$apks/app-release-smoke.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-ci-apks
+          path: ${{ runner.temp }}/shima-apks/*.apk
+          if-no-files-found: error
+          retention-days: 5
       - name: Test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -40,6 +58,66 @@ jobs:
             android/*/build/test-results/
             android/app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
+
+  device:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - { name: Android 8 part 1, api: "26", shard: 0 }
+          - { name: Android 8 part 2, api: "26", shard: 1 }
+          - { name: Android 8 part 3, api: "26", shard: 2 }
+          - { name: Android 17 part 1, api: "37.0", shard: 0, target: google_apis_playstore }
+          - { name: Android 17 part 2, api: "37.0", shard: 1, target: google_apis_playstore }
+          - { name: Android 17 part 3, api: "37.0", shard: 2, target: google_apis_playstore }
+          - name: Android 15 largest text
+            api: "35"
+            font: "2.0"
+            tests: com.elgansayer.shimasanpo.LargestTextTest,com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.WalkUiTest#keyboardSkipsTheIslandListAndFindsSearch
+          - name: Android 15 tablet
+            api: "35"
+            profile: pixel_tablet
+            tests: com.elgansayer.shimasanpo.AccessibilityTest,com.elgansayer.shimasanpo.StudyHomeTest
+          - { name: Android 15 release smoke, api: "35", font: "2.0", release: true }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-ci-apks
+          path: apks
+      - name: Enable emulator hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target || 'google_apis' }}
+          arch: x86_64
+          profile: ${{ matrix.profile || 'pixel_7' }}
+          cores: 4
+          ram-size: 4096M
+          script: >-
+            ${{ matrix.release
+              && format('bash android/tools/walk-release.sh apks/app-release-smoke.apk out {0}', matrix.font)
+              || matrix.tests
+              && format('bash android/tools/device-tests.sh apks out {0} -e class {1}', matrix.font || '1.0', matrix.tests)
+              || format('bash android/tools/device-tests.sh apks out 1.0 -e numShards 3 -e shardIndex {0}', matrix.shard) }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }} logs
+          path: out
+          if-no-files-found: ignore
+          retention-days: 14
 
   publish-script:
     runs-on: ubuntu-latest

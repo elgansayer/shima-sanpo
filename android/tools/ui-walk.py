@@ -2,7 +2,9 @@
 """Tap through every main screen of an installed build with adb + uiautomator and report crashes.
 
 Used to smoke-test the minified release build, which the instrumented tests (debug only) do not
-cover. Usage: tools/ui-walk.py SERIAL [--shots DIR]
+cover. Usage: tools/ui-walk.py SERIAL [--library] [--shots DIR]
+
+Use --library for a fresh install without a downloaded Japanese course.
 """
 import os
 import re
@@ -60,6 +62,15 @@ def alive():
     return adb("shell", "pidof", PKG).strip() != ""
 
 
+def wait_for(label, seconds=20):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline and alive():
+        if find(label):
+            return True
+        time.sleep(0.5)
+    return False
+
+
 def shot(name):
     if shots:
         os.makedirs(shots, exist_ok=True)
@@ -67,10 +78,31 @@ def shot(name):
         subprocess.run([ADB, "-s", serial, "pull", "/sdcard/ri-shot.png", os.path.join(shots, name + ".png")], capture_output=True)
 
 
+def library_smoke():
+    opened = wait_for("Shima Sanpo")
+    shot("01-library")
+    created = opened and tap("Create")
+    if created and wait_for("Language name or code"):
+        created = tap("Language name or code", scrolls=0)
+        if created:
+            adb("shell", "input", "text", "ja", check=True)
+            created = wait_for("Japanese") and tap("Japanese", scrolls=0)
+    editor = created and wait_for("Save")
+    shot("02-create")
+    crashes = adb("logcat", "-b", "crash", "-d")
+    crashed = bool(re.search(r"Process: " + re.escape(PKG) + r"[:,]", crashes))
+    results = [("open library", opened), ("open Create editor", editor), ("process alive without a crash", alive() and not crashed)]
+    for label, ok in results:
+        print(("PASS " if ok else "FAIL ") + label)
+    return 0 if all(ok for _, ok in results) else 1
+
+
 adb("logcat", "-c")
 adb("shell", "am", "force-stop", PKG)
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
 time.sleep(5)
+if "--library" in sys.argv:
+    sys.exit(library_smoke())
 results = []
 if find("Welcome to Shima Sanpo"):
     shot("00-voices")
