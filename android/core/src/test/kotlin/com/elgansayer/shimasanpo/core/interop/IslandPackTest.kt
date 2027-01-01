@@ -92,6 +92,72 @@ class IslandPackTest {
         assertEquals(first.customSentences.size + 1, again.customSentences.size)
     }
 
+    @Test fun `long island and item IDs stay distinct when imported again in a different order`() {
+        val example = IslandPack.parse(example("kanapanel.json"))
+        val sample = example["islands"]!!.jsonArray.first().jsonObject["items"]!!.jsonArray.first().jsonObject
+        val prefix = "source".repeat(16)
+        fun row(suffix: String, english: String) = JsonObject(sample + mapOf(
+            "id" to JsonPrimitive(prefix + suffix),
+            "translation" to buildJsonObject { put("en", english) },
+        ))
+        fun island(suffix: String, vararg rows: JsonObject) = buildJsonObject {
+            put("id", prefix + suffix)
+            put("name", "Island $suffix")
+            put("items", JsonArray(rows.toList()))
+        }
+        fun pack(vararg islands: JsonObject) = IslandPack.check(JsonObject(example + ("islands" to JsonArray(islands.toList()))))
+        val first = IslandPack.merge(
+            pack(island("one", row("a", "First"), row("b", "Second")), island("two", row("c", "Third"))),
+            emptyList(), emptyList(), ids,
+        )
+        assertEquals(2 to 0, first.added to first.updated)
+        assertEquals(2, first.customIslands.map { it.s("id") }.toSet().size)
+        assertEquals(3, first.customSentences.map { it.s("id") }.toSet().size)
+        val backup = buildJsonObject {
+            put("version", 1); put("customIslands", JsonArray(first.customIslands)); put("customSentences", JsonArray(first.customSentences))
+        }
+        val restored = WebNormaliser.normalise(backup, ids).state
+        val again = IslandPack.merge(
+            pack(island("two", row("c", "Third revised")), island("one", row("b", "Second revised"), row("a", "First revised"))),
+            restored.customIslands, restored.customSentences, ids,
+        )
+        assertEquals(0 to 2, again.added to again.updated)
+        assertEquals(first.customIslands.map { it.s("id") }, again.customIslands.map { it.s("id") })
+        assertEquals(first.customSentences.map { it.s("id") to it.s("islandId") }, again.customSentences.map { it.s("id") to it.s("islandId") })
+        assertEquals(listOf("First revised", "Second revised", "Third revised"), again.customSentences.map { it.s("english") })
+    }
+
+    @Test fun `legacy imports can be reclaimed when their item origins match`() {
+        val pack = IslandPack.parse(example("kanapanel.json"))
+        val first = IslandPack.merge(pack, emptyList(), emptyList(), ids)
+        val legacy = first.customIslands.map { JsonObject(it - "packSource") }
+        val again = IslandPack.merge(pack, legacy, first.customSentences, ids)
+        assertEquals(0 to 2, again.added to again.updated)
+        assertEquals(first.customIslands, again.customIslands)
+        assertEquals(first.customSentences, again.customSentences)
+    }
+
+    @Test fun `a long native ID cannot claim another native island with its exact prefix`() {
+        val example = IslandPack.parse(example("renshuu-islands.json"))
+        val sample = example["islands"]!!.jsonArray.first().jsonObject
+        val prefix = "source".repeat(15)
+        val long = JsonObject(sample + ("id" to JsonPrimitive(prefix + "-long")))
+        val exact = JsonObject(sample + mapOf(
+            "id" to JsonPrimitive(prefix),
+            "items" to JsonArray(sample["items"]!!.jsonArray.map {
+                JsonObject(it.jsonObject + ("id" to JsonPrimitive("exact-${it.jsonObject.s("id")}")))
+            }),
+        ))
+        val pack = IslandPack.check(JsonObject(example + ("islands" to JsonArray(listOf(long, exact)))))
+        val first = IslandPack.merge(pack, emptyList(), emptyList(), ids)
+        assertEquals(2 to 0, first.added to first.updated)
+        assertEquals(2, first.customIslands.map { it.s("id") }.toSet().size)
+        val again = IslandPack.merge(pack, first.customIslands, first.customSentences, ids)
+        assertEquals(0 to 2, again.added to again.updated)
+        assertEquals(first.customIslands, again.customIslands)
+        assertEquals(first.customSentences, again.customSentences)
+    }
+
     @Test fun `a personal island survives the trip out and back exactly`() {
         val built = IslandBuilder.create(
             "My commute", "N5", "I take the train. | でんしゃ に のります。\nI get off at Ueno. | うえの で おります。 | で marks the place.",
