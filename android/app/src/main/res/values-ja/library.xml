@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">言語を選ぶ</string>
+    <string name="lib_language_intro">どの言語を練習しますか？あとから変更できます。</string>
+    <string name="lib_continue">続ける</string>
+    <string name="lib_change_language">学習言語を変更</string>
+    <string name="lib_library_settings">ライブラリの設定</string>
+    <string name="lib_offline_voices">オフライン音声</string>
+    <string name="lib_reading_island">島の表示設定で、使いたい読み補助を選んでください。</string>
+    <string name="lib_progress">学習の進み具合</string>
+    <string name="lib_progress_loading">復習の記録を読み込み中…</string>
+    <string name="lib_progress_reviewed">復習した文：%1$d</string>
+    <string name="lib_progress_due">復習する文：%1$d</string>
     <string name="lib_ui">アプリの言語</string>
     <string name="lib_code">言語名または言語コード</string>
     <string name="lib_all">すべての言語</string>

@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">ভাষা বেছে নিন</string>
+    <string name="lib_language_intro">আপনি কোন ভাষা অনুশীলন করতে চান? পরে এটি বদলাতে পারবেন।</string>
+    <string name="lib_continue">চালিয়ে যান</string>
+    <string name="lib_change_language">শেখার ভাষা বদলান</string>
+    <string name="lib_library_settings">লাইব্রেরির সেটিংস</string>
+    <string name="lib_offline_voices">অফলাইন কণ্ঠস্বর</string>
+    <string name="lib_reading_island">দ্বীপের প্রদর্শন সেটিংস থেকে পছন্দের পঠন সহায়তা বেছে নিন।</string>
+    <string name="lib_progress">অগ্রগতি</string>
+    <string name="lib_progress_loading">আপনার পুনরালোচনা লোড হচ্ছে…</string>
+    <string name="lib_progress_reviewed">পর্যালোচিত লাইন: %1$d</string>
+    <string name="lib_progress_due">পর্যালোচনার বাকি: %1$d</string>
     <string name="lib_ui">অ্যাপের ভাষা</string>
     <string name="lib_code">ভাষার নাম বা কোড</string>
     <string name="lib_all">সব ভাষা</string>

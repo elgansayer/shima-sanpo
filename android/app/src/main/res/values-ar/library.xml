@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">اختر لغة</string>
+    <string name="lib_language_intro">ما اللغة التي تريد التدرّب عليها؟ يمكنك تغييرها لاحقًا.</string>
+    <string name="lib_continue">متابعة</string>
+    <string name="lib_change_language">تغيير لغة التعلّم</string>
+    <string name="lib_library_settings">إعدادات المكتبة</string>
+    <string name="lib_offline_voices">الأصوات دون اتصال</string>
+    <string name="lib_reading_island">اختر وسائل المساعدة على القراءة من إعدادات العرض في الجزيرة.</string>
+    <string name="lib_progress">التقدّم</string>
+    <string name="lib_progress_loading">جارٍ تحميل مراجعاتك…</string>
+    <string name="lib_progress_reviewed">السطور التي راجعتها: %1$d</string>
+    <string name="lib_progress_due">السطور المطلوب مراجعتها: %1$d</string>
     <string name="lib_ui">لغة التطبيق</string>
     <string name="lib_code">اسم اللغة أو رمزها</string>
     <string name="lib_all">كل اللغات</string>

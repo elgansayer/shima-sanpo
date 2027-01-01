@@ -1,5 +1,15 @@
 <resources>
     <string name="lib_choose">Dewis iaith</string>
+    <string name="lib_language_intro">Pa iaith hoffech chi ei hymarfer? Gallwch ei newid yn nes ymlaen.</string>
+    <string name="lib_continue">Parhau</string>
+    <string name="lib_change_language">Newid iaith ddysgu</string>
+    <string name="lib_library_settings">Gosodiadau’r llyfrgell</string>
+    <string name="lib_offline_voices">Lleisiau all-lein</string>
+    <string name="lib_reading_island">Dewiswch y cymhorthion darllen yng ngosodiadau arddangos yr ynys.</string>
+    <string name="lib_progress">Cynnydd</string>
+    <string name="lib_progress_loading">Wrthi’n llwytho’ch adolygiadau…</string>
+    <string name="lib_progress_reviewed">Llinellau a adolygwyd: %1$d</string>
+    <string name="lib_progress_due">I’w hadolygu: %1$d</string>
     <string name="lib_ui">Iaith yr ap</string>
     <string name="lib_code">Enw neu god iaith</string>
     <string name="lib_all">Pob iaith</string>

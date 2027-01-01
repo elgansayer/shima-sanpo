@@ -56,8 +56,9 @@ English and French explanations. These starter lessons and menu translations are
 pending language review. Keep row and item order stable in lessons.txt because starter IDs
 include the position within a set.
 
-Edit `web/locales/interface.txt` and `spec/courses/actions.txt`, then run
-`node spec/courses/locales.mjs` to regenerate Android resource files. Run
+Shared menu labels live in `web/locales/interface.txt`. Android-only library labels
+live in `spec/courses/android-interface.txt` and playback actions in `spec/courses/actions.txt`.
+Run `node spec/courses/locales.mjs` to regenerate Android resource files. Run
 `node web/build.mjs` to rebuild the browser shell. The new menus have their own
 locale selector. Existing Japanese activity screens retain their previous interface.
 
