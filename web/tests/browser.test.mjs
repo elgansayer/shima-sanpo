@@ -90,10 +90,29 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await evaluate(`(()=>{const search=document.querySelector('.library-language-search');search.value='中文';search.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     await clickSelector('[data-language="zh"]');
     await clickSelector('[data-language-continue]');
+    assert.equal(await waitForPredicate(`document.querySelector('#library')?.dataset.learningScreen==='setup'&&document.activeElement===document.querySelector('.ri-appearance-setup h2')`,'appearance setup receives focus'),true);
+    assert.equal(await evaluate(`document.body.dataset.density==='compact'&&localStorage.getItem('islands:learn')===null`),true);
+    const compactHeight=await evaluate(`document.querySelector('.ri-appearance-preview-action').getBoundingClientRect().height`);
+    assert.ok(compactHeight>=44);
+    await clickScopedButton('.ri-appearance-setup','Back');
+    assert.equal(await evaluate(`document.querySelector('[data-language="zh"]').getAttribute('aria-pressed')`),'true');
+    await clickSelector('[data-language-continue]');
+    await evaluate(`(()=>{for(const [key,value] of [['appearance','dark'],['accent','blue'],['density','large'],['app-text-size','130']]){
+      const input=document.querySelector('[data-appearance-setting="'+key+'"]');
+      input.value=value;
+      input.dispatchEvent(new Event(input.type==='range'?'input':'change',{bubbles:true}));
+    }})()`);
+    assert.equal(await evaluate(`document.body.dataset.theme==='dark'&&document.body.dataset.accent==='blue'&&
+      document.body.dataset.density==='large'&&parseFloat(getComputedStyle(document.querySelector('.ri-appearance-preview')).fontSize)>20&&
+      localStorage.getItem('islands:accent')===null`),true);
+    assert.ok(await evaluate(`document.querySelector('.ri-appearance-preview-action').getBoundingClientRect().height`)>compactHeight);
+    await clickSelector('[data-setup-finish]');
     assert.equal(await waitForPredicate(`document.querySelector('.library-hero-copy h3')?.textContent==='Basics · 基础'`,'course title explains the localized type'),true);
     await clickSelector('[data-start-language-course="zh-basics"]');
     assert.equal(await waitForPredicate(`document.querySelector('#library [data-library-line]')?.textContent.includes('基础')&&document.querySelector('[data-reading-form="pinyin"]')?.textContent==='Nǐ hǎo!'&&document.querySelector('[data-reading-form="zhuyin"]')?.textContent==='ㄋㄧˇ ㄏㄠˇ！'`,'Chinese lesson shows its Pinyin and Zhuyin'),true);
     assert.equal(await evaluate(`localStorage.getItem('islands:learn')==='zh'&&!window.RI_BOOK&&window.__courseRequests.length===2`),true);
+    assert.equal(await evaluate(`localStorage.getItem('islands:density')==='large'&&
+      localStorage.getItem('islands:accent')==='blue'&&localStorage.getItem('islands:app-text-size')==='130'`),true);
     await clickSelector('.library-reader-options summary');
     await clickSelector('[data-reading-option="linelatin"]');
     assert.equal(await evaluate(`!document.querySelector('[data-reading-form="pinyin"]')&&!!document.querySelector('[data-reading-form="zhuyin"]')&&!document.querySelector('[data-reading-form="kana"]')`),true);
@@ -113,7 +132,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await evaluate(`(()=>{
       const appearance=document.querySelector('[data-settings-group="reading"] select');
       appearance.value='dark';appearance.dispatchEvent(new Event('change',{bubbles:true}));
-      const size=document.querySelector('[data-settings-group="reading"] input[type=range]');
+      const size=document.querySelector('[data-settings-group="reading"] input[type=range]:not([data-appearance-setting])');
       size.value='34';size.dispatchEvent(new Event('change',{bubbles:true}));
       const speed=document.querySelector('[data-settings-group="playback"] select');
       speed.value='1.25';speed.dispatchEvent(new Event('change',{bubbles:true}));
@@ -123,7 +142,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await evaluate(`document.querySelector('[data-learning-page="settings"]').textContent==='设置'`),true);
     await evaluate(`localStorage.removeItem('islands:recent-island:zh')`);
     await reloadAndWait();
-    assert.equal(await waitForPredicate(`document.querySelector('[data-continue-lesson]')?.textContent==='继续课程'&&document.body?.dataset.theme==='dark'`,'appearance and interface language persist after reload'),true);
+    assert.equal(await waitForPredicate(`document.querySelector('[data-continue-lesson]')?.textContent==='继续课程'&&document.body?.dataset.theme==='dark'&&document.body?.dataset.accent==='blue'&&document.body?.dataset.density==='large'`,'appearance and interface language persist after reload'),true);
     await clickSelector('[data-continue-lesson]');
     assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&document.querySelector('.library-reader [data-reading-form=text]').style.fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
     await clickSelector('[data-learning-page="settings"]');

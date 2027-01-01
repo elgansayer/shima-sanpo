@@ -101,7 +101,7 @@ body[data-ri-view] #app .ri-course-nav button {
   border: 0;
   border-radius: .75rem;
   font-family: var(--font-app);
-  font-size: clamp(.63rem, 2.55vw, .85rem);
+  font-size: calc(var(--nav-label-size) * min(1.25, var(--app-text-scale, 1)));
   font-weight: 690;
   line-height: 1.15;
   text-align: center;

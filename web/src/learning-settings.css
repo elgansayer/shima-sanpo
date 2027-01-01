@@ -39,10 +39,10 @@
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(6.3rem,11.5rem);
   align-items: center;
-  gap: .65rem;
-  min-height: 3.15rem;
-  padding-block: .35rem;
-  font-size: .96rem;
+  gap: var(--row-gap);
+  min-height: var(--control-height);
+  padding-block: var(--control-padding-block);
+  font-size: calc(.96rem * var(--app-text-scale, 1));
 }
 :is(#library,#app) .ri-settings-section .library-interface-language :is(span, select.library-menu-language) {
   grid-area: auto;
@@ -68,13 +68,13 @@
   border-color: var(--control-border);
 }
 #app .ri-settings-section :is(button, select) {
-  min-height: 3rem;
+  min-height: var(--control-height);
   font: inherit;
   border: 1px solid var(--control-border);
   border-radius: .75rem;
   background: var(--panel);
   color: var(--text);
-  padding: .55rem .8rem;
+  padding: var(--control-padding-block) var(--control-padding-inline);
 }
 #app .ri-settings-section button:hover { background: var(--accent-soft); }
 
@@ -183,4 +183,54 @@
 @media (prefers-reduced-motion: reduce) {
   :is(#library,#app) .ri-setting-row input[type="checkbox"],
   :is(#library,#app) .ri-setting-row input[type="checkbox"]::before { transition: none; }
+}
+
+#library .ri-appearance-setup {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  margin-block-start: clamp(.75rem, 4vw, 2rem);
+  padding: clamp(.9rem, 3vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--panel);
+}
+#library .ri-appearance-setup > h2 {
+  margin-block-end: 1rem;
+}
+#library .ri-appearance-setup .library-chooser-actions {
+  justify-content: flex-end;
+  gap: var(--row-gap);
+}
+:is(#library,#app) .ri-appearance-text-size input[type="range"] {
+  min-height: max(44px, 2.75rem);
+}
+#library .ri-appearance-preview {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--row-gap);
+  margin-block: .7rem 1rem;
+  padding: var(--row-padding) var(--control-padding-inline);
+  border: 1px solid var(--border);
+  border-radius: .85rem;
+  background: var(--panel-soft);
+}
+#library .ri-appearance-preview-action {
+  background: var(--accent);
+  color: var(--accent-ink);
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  border-radius: .65rem;
+  display: inline-grid;
+  align-items: center;
+  font-weight: 650;
+}
+body[data-ri-view="course"] #app :is(.ri-course-menu .btn, .ri-course-row-actions .btn) {
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  font-size: calc(.875rem * var(--app-text-scale, 1));
+}
+body[data-ri-view="course"] #app :is(.ri-course-list-copy h3, .ri-course-preview) {
+  font-size: calc(1rem * var(--app-text-scale, 1));
 }

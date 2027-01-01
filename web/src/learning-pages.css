@@ -98,9 +98,9 @@
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: .25rem .7rem;
+  gap: .25rem var(--row-gap);
   align-items: center;
-  padding: .6rem 0;
+  padding: var(--row-padding) 0;
   border-bottom: 1px solid var(--border);
   color: var(--text);
 }
@@ -115,7 +115,7 @@
 }
 #library .ri-learning-trail .ri-learning-row {
   position: relative;
-  min-height: 4.2rem;
+  min-height: calc(var(--control-height) + 1.05rem);
   padding-inline-start: 2.8rem;
 }
 #library .ri-learning-trail .ri-learning-row:has(+ .ri-learning-row)::after {

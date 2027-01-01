@@ -15,6 +15,8 @@ let startupReady=false;
 let startupFailed=false;
 let openingCourse=false;
 let choosingInitialView=false;
+let setupDraft=null;
+const systemAppearance=window.matchMedia('(prefers-color-scheme: dark)');
 let courseLoadError;
 let catalogRequest;
 let catalogStatus='idle';
@@ -118,7 +120,7 @@ function render() {
   const shell=Boolean(selectedLanguage()&&!state.choosingLanguage&&!choosingInitialView);
   const page=state.createOpen?'create':state.page;
   root.classList.toggle('ri-learning-shell',shell);
-  root.dataset.learningScreen=shell?page:'welcome';
+  root.dataset.learningScreen=shell?page:setupDraft?'setup':'welcome';
   if(document.body.dataset.riView==='library')applyLibraryAppearance();
   const header = el(root,'header');
   header.className=shell?'library-topbar ri-course-top ri-learning-top':'library-topbar';
@@ -153,7 +155,8 @@ function render() {
   }
   if(courseLoadError)failure(courseLoadError);
   if(startupFailed)action(header,'Retry island loading',retryLibrary);
-  if(state.choosingLanguage||!selectedLanguage()) languageChooser();
+  if(setupDraft) setupAppearance();
+  else if(state.choosingLanguage||!selectedLanguage()) languageChooser();
   else if(state.createOpen) createView();
   else if(state.pack&&state.readerPage===page) reader();
   else if(page==='study')studyView();
@@ -175,15 +178,40 @@ function interfaceLanguageControl(parent,refresh=render) {
   menu.className='library-menu-language';
   menu.ariaLabel=labelText;
 }
+const appearanceDefaults={appearance:'system',accent:'teal',density:'compact','app-text-size':'100'};
+const appearanceOptions={
+  appearance:['system','light','dark','cream','contrast'],
+  accent:['teal','blue','violet','amber','pink'],
+  density:['compact','standard','large']
+};
+function appTextSize(value) {
+  const size=Number(value);
+  return Number.isFinite(size)&&size>=85&&size<=200?Math.round(size/5)*5:100;
+}
+function savedAppearance(key,fallback=appearanceDefaults[key]) {
+  const value=get(key,fallback);
+  if(key==='app-text-size')return String(appTextSize(value));
+  return appearanceOptions[key].includes(value)?value:fallback;
+}
 function applyLibraryAppearance(legacyDark) {
-  const fallback=typeof legacyDark==='boolean'?(legacyDark?'dark':'light'):'system';
-  const appearance=get('appearance',fallback);
-  const dark=appearance==='dark'||appearance==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  document.body.dataset.appAppearance=appearance;
-  document.body.dataset.theme=dark?'dark':'light';
+  const fallback=typeof legacyDark==='boolean'
+    ?(legacyDark?'dark':'light')
+    :(document.body.dataset.appAppearance||'system');
+  const appearance=setupDraft?.appearance??savedAppearance('appearance',fallback);
+  const dark=appearance==='dark'||appearance==='contrast'||appearance==='system'&&systemAppearance.matches;
+  const {dataset,style}=document.body;
+  dataset.appAppearance=appearance;
+  dataset.theme=dark?'dark':'light';
+  dataset.accent=setupDraft?.accent??savedAppearance('accent');
+  dataset.density=setupDraft?.density??savedAppearance('density');
+  const size=setupDraft?.['app-text-size']??savedAppearance('app-text-size');
+  style.setProperty('--app-text-scale',String(appTextSize(size)/100));
 }
 window.RIApplyAppearance=applyLibraryAppearance;
 window.RISetAppearance=value=>{put('appearance',value);applyLibraryAppearance();};
+systemAppearance.addEventListener('change',()=>{
+  if(document.body.dataset.appAppearance==='system')applyLibraryAppearance();
+});
 function goLearningPage(page) {
   if(page!=='create')stop();
   invalidateExplanationRun();
@@ -227,7 +255,8 @@ function languageChooser() {
   chooser.className='library-chooser';
   const copy=el(chooser,'div');
   copy.className='library-chooser-copy';
-  el(copy,'h2',m.chooseLanguage);
+  const title=el(copy,'h2',m.chooseLanguage);
+  title.tabIndex=-1;
   const art=el(chooser,'div');
   art.className='library-chooser-art';
   art.setAttribute('aria-hidden','true');
@@ -248,7 +277,12 @@ function languageChooser() {
   selection.setAttribute('role','status');
   const actions=el(confirm,'div');
   actions.className='library-chooser-actions';
-  const proceed=action(actions,m.continueStudy||'Continue',()=>chooseStudyLanguage(state.languageCandidate),'primary');
+  const proceed=action(actions,m.continueStudy||'Continue',()=>{
+    if(selectedLanguage())return chooseStudyLanguage(state.languageCandidate);
+    setupDraft=Object.fromEntries(Object.keys(appearanceDefaults).map(key=>[key,savedAppearance(key)]));
+    render();
+    focusSetupHeading();
+  },'primary');
   proceed.dataset.languageContinue='';
   if(selectedLanguage())action(actions,m.cancel,()=>{
     state.choosingLanguage=false;
@@ -278,6 +312,38 @@ function languageChooser() {
   }
   search.addEventListener('input',showChoices);
   showChoices();
+}
+function focusSetupHeading() {
+  window.scrollTo({top:0,behavior:'instant'});
+  root.querySelector('section h2')?.focus({preventScroll:true});
+}
+function setupAppearance() {
+  const m=messages;
+  const section=el(root,'section');
+  section.className='ri-appearance-setup';
+  const title=el(section,'h2',m.appearance||'Appearance');
+  title.tabIndex=-1;
+  const choices=el(section,'div');
+  appearanceSettings(choices,{draft:setupDraft});
+  const preview=el(section,'div');
+  preview.className='ri-appearance-preview';
+  preview.setAttribute('aria-hidden','true');
+  el(preview,'strong',m.study);
+  el(preview,'span',m.listen).className='ri-appearance-preview-action';
+  const actions=el(section,'div');
+  actions.className='library-chooser-actions';
+  async function finish(save) {
+    if(save)for(const [key,value] of Object.entries(setupDraft))put(key,value);
+    setupDraft=null;
+    await chooseStudyLanguage(state.languageCandidate);
+  }
+  action(actions,m.back||'Back',()=>{
+    setupDraft=null;
+    render();
+    focusSetupHeading();
+  });
+  action(actions,m.skipAppearance||'Skip',()=>finish(false)).dataset.setupSkip='';
+  action(actions,m.finishSetup||'Start learning',()=>finish(true),'primary').dataset.setupFinish='';
 }
 async function chooseStudyLanguage(language) {
   if(!language)return;
@@ -823,12 +889,49 @@ function dictionarySettings(parent) {
   }
   update().catch(()=>{});
 }
-function appearanceSetting(parent,fallback='system') {
+function appearanceSettings(parent,{draft,fallback='system'}={}) {
   const m=messages;
-  settingChoice(parent,m.appearance||'Appearance',[
-    ['system',m.systemTheme||'System'],['light',m.lightTheme||'Light'],['dark',m.darkTheme||'Dark'],
-    ['cream',m.creamTheme||'Cream'],['contrast',m.contrastTheme||'High contrast']
-  ],get('appearance',fallback),window.RISetAppearance);
+  const options={
+    appearance:[m.systemTheme||'System',m.lightTheme||'Light',m.darkTheme||'Dark',
+      m.creamTheme||'Cream',m.contrastTheme||'High contrast'],
+    accent:[m.teal||'Teal',m.blue||'Blue',m.violet||'Violet',m.amber||'Amber',m.pink||'Pink'],
+    density:[m.compact||'Compact',m.standard||'Standard',m.large||'Large']
+  };
+  function update(key,value) {
+    if(draft)draft[key]=value;
+    else put(key,value);
+    applyLibraryAppearance();
+  }
+  function choice(key,label) {
+    const items=appearanceOptions[key].map((value,i)=>[value,options[key][i]]);
+    const control=settingChoice(parent,label,items,draft?.[key]??savedAppearance(key,
+      key==='appearance'?fallback:appearanceDefaults[key]),value=>update(key,value));
+    control.dataset.appearanceSetting=key;
+  }
+  choice('appearance',m.theme||'Theme');
+  choice('accent',m.accentColour||'Accent colour');
+  choice('density',m.interfaceSize||'Interface size');
+  const row=el(parent,'label');
+  row.className='ri-setting-row ri-appearance-text-size';
+  el(row,'span',m.appTextSize||'App text size');
+  const output=el(row,'output');
+  const range=el(row,'input');
+  range.type='range';
+  range.min='85';
+  range.max='200';
+  range.step='5';
+  range.value=draft?.['app-text-size']??savedAppearance('app-text-size');
+  range.dataset.appearanceSetting='app-text-size';
+  function showSize() {
+    output.value=range.value+'%';
+    range.setAttribute('aria-valuetext',output.value);
+  }
+  range.oninput=()=>{
+    showSize();
+    if(draft)update('app-text-size',range.value);
+  };
+  range.onchange=()=>update('app-text-size',range.value);
+  showSize();
 }
 function languageSettings(parent,{course=false}={}) {
   const ui=get('ui','en'),m=locales[ui]||locales.en;
@@ -845,7 +948,7 @@ window.RIMountSharedSettings=parent=>{
   const status=el(parent,'output');
   status.dataset.sharedSettingsNotice='';
   languageSettings(parent,{course:true});
-  appearanceSetting(settingsSection(parent,'reading',messages.readingAppearance||messages.display),document.body.dataset.theme);
+  appearanceSettings(settingsSection(parent,'reading',messages.readingAppearance||messages.display),{fallback:document.body.dataset.theme});
   writingAssistance(settingsSection(parent,'analysis',messages.practice||messages.study));
   dictionarySettings(settingsSection(parent,'downloads',messages.downloads||messages.download));
   libraryDataActions(settingsSection(parent,'data',messages.yourData||messages.backup));
@@ -856,7 +959,7 @@ function settingsView() {
   const packs=selectedPacks(),study=selectedLanguage(),meaningCode=selectedMeaning();
   languageSettings(page);
   const reading=settingsSection(page,'reading',m.readingAppearance||m.display);
-  appearanceSetting(reading);
+  appearanceSettings(reading);
   settingRange(reading,m.original+' · '+(m.textSize||'Text size'),'size',30);
   settingRange(reading,m.reading+' · '+(m.textSize||'Text size'),'aid',21);
   settingToggle(reading,m.highlight,'highlight');

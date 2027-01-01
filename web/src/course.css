@@ -176,7 +176,7 @@ body[data-ri-view="course"] #main {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: .85rem;
-  padding: .7rem .9rem;
+  padding: var(--row-padding) var(--control-padding-inline);
 }
 .ri-course-list-copy { min-width: 0; }
 .ri-course-list-copy :is(h3, p) { margin-block: 0 .15rem; }
@@ -192,7 +192,7 @@ body[data-ri-view="course"] #main {
   flex-wrap: wrap;
   gap: .35rem;
 }
-body[data-ri-view="course"] .ri-course-row-actions .btn { min-height: 2.75rem; }
+body[data-ri-view="course"] .ri-course-row-actions .btn { min-height: var(--control-height); }
 
 .ri-course-menu {
   display: grid;
@@ -217,7 +217,7 @@ body[data-ri-view="course"] .ri-course-row-actions .btn { min-height: 2.75rem; }
 }
 .ri-course-nav button {
   min-width: 0;
-  min-height: 3.4rem;
+  min-height: var(--nav-height);
   display: grid;
   justify-items: center;
   align-content: center;
@@ -229,7 +229,8 @@ body[data-ri-view="course"] .ri-course-row-actions .btn { min-height: 2.75rem; }
   color: var(--muted);
   font-size: clamp(.68rem, 2.45vw, .9rem);
   font-weight: 650;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .ri-course-nav button:is(:hover, [aria-current="page"]) {
   background: var(--accent-soft);
