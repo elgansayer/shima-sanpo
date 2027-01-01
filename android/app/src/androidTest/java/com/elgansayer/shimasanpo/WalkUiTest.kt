@@ -33,18 +33,23 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.elgansayer.shimasanpo.core.backup.ContentIdsBuilder
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.progress.Progress
 import com.elgansayer.shimasanpo.core.progress.ProgressState
 import com.elgansayer.shimasanpo.core.session.Study
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.core.walk.WalkScope
+import com.elgansayer.shimasanpo.core.words.Skill
+import com.elgansayer.shimasanpo.core.words.WordBank
 import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.playback.Cmd
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
 import com.elgansayer.shimasanpo.ui.withSetting
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -668,20 +673,31 @@ class WalkUiTest {
 
     @Test
     fun dailyWordQuizRevealsAnswerAndKeepsWalkPosition() {
+        val rain = ContentIdsBuilder.wordId("N5", "雨", "あめ")
+        val me = ContentIdsBuilder.wordId("N5", "私", "わたし")
+        val today = model.today()
+        var rows = WordBank.answer(JsonObject(emptyMap()), rain, Skill.READING, false, today)
+        rows = WordBank.answer(rows, rain, Skill.READING, false, today)
+        rows = WordBank.answer(rows, me, Skill.MEANING, false, today)
+        runBlocking {
+            model.update { it.copy(dictionary = rows, course = JsonObject(it.course + ("level" to JsonPrimitive("N5")))) }.join()
+        }
         val walkLine = model.player.view.value.lineId
         rule.openFromStudy("Vocabulary")
         rule.waitFor("Daily word quiz", 30_000)
         tap("Daily word quiz")
         rule.waitFor("Daily word quiz · 1 / 5")
-
-        rule.onAllNodes(
-            hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text) and !hasText("Listen"),
-        ).onFirst().performScrollTo().performClick()
+        rule.waitFor("How do you read this?")
+        tap("あめ")
+        rule.waitUntil(10_000) { WordBank.from(model.learner.value.dictionary).review(rain, Skill.READING)?.step == 1 }
         rule.waitFor("Next word")
         rule.activityRule.scenario.recreate()
         rule.waitFor("Next word")
         tap("Next word")
         rule.waitFor("Daily word quiz · 2 / 5")
+        rule.waitFor("What does it mean?")
+        tap("I, me")
+        rule.waitUntil(10_000) { WordBank.from(model.learner.value.dictionary).review(me, Skill.MEANING)?.step == 1 }
         byName("Back to word list")
         rule.waitFor("Find a word")
         assertEquals(walkLine, model.player.view.value.lineId)
