@@ -32,6 +32,7 @@ import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Choices
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.PrimaryButton
+import com.elgansayer.shimasanpo.ui.askBeforeLeaving
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.JA
@@ -49,7 +50,8 @@ fun BuilderScreen(model: AppModel, onBack: () -> Unit, openIsland: (String) -> U
     var source by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Page("New personal island", onBack, backLabel = "Close island builder") {
+    val back = askBeforeLeaving(name.isNotBlank() || source.isNotBlank(), onBack)
+    Page("New personal island", back, backLabel = "Close island builder") {
         Text(
             "Write the phrases you wish you’d had in a conversation. You can practise them straight away, with no API key.",
             style = MaterialTheme.typography.bodyLarge, color = t.textSecondary,

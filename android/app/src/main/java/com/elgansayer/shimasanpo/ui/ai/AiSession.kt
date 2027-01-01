@@ -201,6 +201,12 @@ class AiSession(app: Application) : AndroidViewModel(app) {
 
     // ---- Lab ----
 
+    /** Text kept in this entry that has yet to become part of an island or a saved memory hook. */
+    fun hasLabDraft(s: UserState): Boolean =
+        listOf(transcript, topic, questionTopic, ownList).any { it.isNotBlank() } ||
+            answers.values.any { it.isNotBlank() } ||
+            noteDrafts.any { (kana, text) -> text != s.mnemonics[kana].orEmpty() }
+
     /** `ai-mnemonic` (app.js 784). */
     fun aiMnemonic(model: AppModel, kana: String, meaning: String) {
         withAI(model, { c, a, _ -> c.mnemonic(kana, meaning, a) }) { text ->

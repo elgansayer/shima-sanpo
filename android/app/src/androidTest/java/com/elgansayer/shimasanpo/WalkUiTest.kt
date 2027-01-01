@@ -138,6 +138,13 @@ class WalkUiTest {
         rule.waitFor("Search")
         byName("Back")
         rule.waitFor("Island 30")
+
+        shortcut(KeyEvent.KEYCODE_3)
+        rule.waitFor(STUDY_HUB)
+        shortcut(KeyEvent.KEYCODE_6)
+        rule.waitFor(SETTINGS_ROOT)
+        shortcut(KeyEvent.KEYCODE_1)
+        rule.waitFor("Island 30")
     }
 
     @Test

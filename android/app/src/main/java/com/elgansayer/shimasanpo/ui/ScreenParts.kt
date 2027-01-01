@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.TextAutoSize
@@ -27,10 +28,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -40,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.elgansayer.shimasanpo.ui.theme.Accent
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
@@ -211,4 +216,33 @@ fun ConfirmDialog(title: String, body: String, confirm: String, onConfirm: () ->
         },
         dismissButton = { QuietButton("Cancel", onDismiss) },
     )
+}
+
+internal val LocalLeaveRequests = staticCompositionLocalOf<MutableMap<LifecycleOwner, (() -> Unit) -> Unit>?> { null }
+
+/** Confirm before popping this entry and losing its draft. The entry also owns its tab callback. */
+@Composable
+internal fun askBeforeLeaving(typed: Boolean, leave: () -> Unit): () -> Unit {
+    val requests = LocalLeaveRequests.current
+    val owner = LocalLifecycleOwner.current
+    var pending by remember(typed) { mutableStateOf<(() -> Unit)?>(null) }
+    val ask: (() -> Unit) -> Unit = { action ->
+        if (pending == null) pending = action
+    }
+    DisposableEffect(requests, owner, typed) {
+        if (typed) requests?.put(owner, ask)
+        onDispose { if (typed) requests?.remove(owner) }
+    }
+    val back = { if (typed) ask(leave) else leave() }
+    BackHandler(enabled = typed, onBack = back)
+    pending?.let { action ->
+        ConfirmDialog(
+            "Leave this screen?",
+            "What you typed here is not saved yet and will be lost.",
+            "Leave",
+            onConfirm = action,
+            onDismiss = { pending = null },
+        )
+    }
+    return back
 }

@@ -99,6 +99,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -234,7 +235,10 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 
 /** An outlined action. Disabled, it drops its fill and strong edge so it never looks available. */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false) {
+fun SecondaryButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false, spoken: String = text,
+) {
     val t = Ri.c
     val edge = when { selected -> t.primary; enabled -> t.borderStrong; else -> t.borderSubtle }
     OutlinedButton(
@@ -248,17 +252,23 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         ),
     ) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        Text(tagged(text), spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = Ri.c.primary) {
+fun QuietButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    icon: ImageVector? = null, color: Color = Ri.c.primary, spoken: String = text,
+) {
     TextButton(onClick, modifier.heightIn(min = 48.dp), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp * Ri.iconScale)); Spacer(Modifier.width(Space.sm)) }
-        Text(tagged(text), style = MaterialTheme.typography.labelLarge)
+        Text(tagged(text), spokenLabel(text, spoken), style = MaterialTheme.typography.labelLarge)
     }
 }
+
+private fun spokenLabel(label: String, spoken: String): Modifier =
+    if (spoken == label) Modifier else Modifier.clearAndSetSemantics { text = tagged(spoken) }
 
 /** A quieter filled action: the second most important action in an area. */
 @Composable

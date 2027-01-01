@@ -50,6 +50,7 @@ import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Choices
+import com.elgansayer.shimasanpo.ui.askBeforeLeaving
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
@@ -79,7 +80,8 @@ fun LabScreen(model: AppModel, onBack: () -> Unit) {
     val s by model.learner.collectAsStateWithLifecycle()
     val t = Ri.c
 
-    Page("Lab", onBack) {
+    val back = askBeforeLeaving(session.hasLabDraft(s), onBack)
+    Page("Lab", back) {
         Text(
             "Turn a transcript or a topic into a kana-only island to study before you listen.",
             style = MaterialTheme.typography.bodyLarge, color = t.textSecondary,
@@ -87,8 +89,9 @@ fun LabScreen(model: AppModel, onBack: () -> Unit) {
         AiHelperSetup(model, conn)
         StatusLine(session.error, color = t.warning)
         TranscriptPanel(model, session)
-        TopicPanel(model, session, s)
-        OwnListPanel(model, session, s)
+        LevelChoice(session, s)
+        TopicPanel(model, session)
+        OwnListPanel(model, session)
         QuestionsPanel(model, session, s)
         NewIsland(model, session, s)
         StickyWords(model, session, s)
@@ -145,7 +148,7 @@ private fun HowTo() {
 }
 
 @Composable
-private fun TopicPanel(model: AppModel, session: AiSession, s: UserState) {
+private fun TopicPanel(model: AppModel, session: AiSession) {
     AiPanel {
         Heading("Make an island of your own.")
         Muted("Describe a topic, a situation, or paste the English sentences you wish you could say.")
@@ -160,7 +163,6 @@ private fun TopicPanel(model: AppModel, session: AiSession, s: UserState) {
                 SecondaryButton(example, { session.topic = example }, Modifier.semantics { contentDescription = "Use the topic: $example" })
             }
         }
-        LevelChoice(session, s)
         PrimaryButton(
             if (session.busy) "Building your island…" else "Generate my island", { session.generate(model) },
             icon = Icons.Filled.AutoAwesome, enabled = session.topic.isNotBlank() && !session.busy,
@@ -184,14 +186,17 @@ private fun NewIsland(model: AppModel, session: AiSession, s: UserState) {
 
 @Composable
 private fun LevelChoice(session: AiSession, s: UserState) {
-    Text("Challenge level", style = MaterialTheme.typography.titleSmall, color = Ri.c.textPrimary)
-    val level = session.topicLevel ?: s.courseLevel.takeIf { it in AiPrompts.LEVELS } ?: "N4"
-    Choices(AiPrompts.LEVEL_CHOICES, level, { session.topicLevel = it })
+    AiPanel {
+        Heading("Challenge level")
+        Muted("Used for topics, your own sentences and questions.")
+        val level = session.topicLevel ?: s.courseLevel.takeIf { it in AiPrompts.LEVELS } ?: "N4"
+        Choices(AiPrompts.LEVEL_CHOICES, level, { session.topicLevel = it })
+    }
 }
 
 /** Native: the learner's own sentences, translated one for one (the core of a personal island). */
 @Composable
-private fun OwnListPanel(model: AppModel, session: AiSession, s: UserState) {
+private fun OwnListPanel(model: AppModel, session: AiSession) {
     val lines = AiPrompts.listLines(session.ownList).size
     AiPanel {
         Heading("Translate my own sentences.")
@@ -203,7 +208,6 @@ private fun OwnListPanel(model: AppModel, session: AiSession, s: UserState) {
             minLines = 5,
         )
         Muted(if (lines == 0) "About 20 to 30 sentences a day works well." else "$lines ${if (lines == 1) "line" else "lines"}" + if (lines > AiPrompts.LIST_MAX) " · too many, use up to ${AiPrompts.LIST_MAX}" else "")
-        LevelChoice(session, s)
         PrimaryButton(
             if (session.busy) "Translating…" else "Make my island", { session.translateOwnList(model) },
             icon = Icons.Filled.AutoAwesome, enabled = lines in 1..AiPrompts.LIST_MAX && !session.busy,
@@ -226,7 +230,6 @@ private fun QuestionsPanel(model: AppModel, session: AiSession, s: UserState) {
             placeholder = { Text("My job, my hometown, why I am learning Japanese…") },
             minLines = 1,
         )
-        LevelChoice(session, s)
         SecondaryButton(
             if (session.busy && session.questions.isEmpty()) "Finding questions…" else "Get questions", { session.askQuestions(model) },
             enabled = session.questionTopic.isNotBlank() && !session.busy,
@@ -245,7 +248,7 @@ private fun QuestionsPanel(model: AppModel, session: AiSession, s: UserState) {
             }
             OutlinedTextField(
                 session.answers[i].orEmpty(), { session.answers[i] = it.take(AiPrompts.LIST_LINE_MAX) }, Modifier.fillMaxWidth(),
-                label = { Text("Your answer in English") },
+                label = { Text("Your answer to question ${i + 1} in English") },
             )
         }
         if (session.questions.isNotEmpty()) {

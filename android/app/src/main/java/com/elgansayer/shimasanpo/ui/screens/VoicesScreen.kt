@@ -290,9 +290,10 @@ private fun LanguageCard(model: AppModel, title: String, lang: Lang, st: VoiceSt
             ) {
                 SecondaryButton(if (playing == key) "Stop sample" else "Hear this voice", {
                     if (playing == key) model.preview.stop() else hear(voice)
-                }, icon = if (playing == key) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp)
+                }, icon = if (playing == key) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                    spoken = if (playing == key) "Stop the $title sample" else "Hear the $title voice")
                 if (options.size > 1) Box {
-                    QuietButton("Choose a different voice", { menu = true })
+                    QuietButton("Choose a different voice", { menu = true }, spoken = "Choose a different $title voice")
                     RiMenu(menu, { menu = false }) {
                         options.forEach { v ->
                             DropdownMenuItem({ Text(v.description(), style = MaterialTheme.typography.bodyLarge) }, {

@@ -1,8 +1,12 @@
 package com.elgansayer.shimasanpo
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -32,6 +36,7 @@ import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import com.elgansayer.shimasanpo.core.ai.AiPrompts
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResultUtils.matchesCheck
 import com.google.android.apps.common.testing.accessibility.framework.checks.SpeakableTextPresentCheck
@@ -136,6 +141,20 @@ class AccessibilityTest {
         done()
     }
 
+    @Test fun labHasOneAccessibleControlPerChallengeLevel() {
+        rule.finishOnboarding()
+        rule.openFromStudy("Lab (optional AI)")
+        rule.waitFor("Challenge level")
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        for ((_, label) in AiPrompts.LEVEL_CHOICES) {
+            val choice = hasText(label) and hasClickAction() and radio
+            rule.onAllNodes(choice).assertCountEquals(1)
+            rule.onNode(choice).performScrollTo().performClick().assertIsSelected()
+        }
+        check("Lab challenge level")
+        done()
+    }
+
     @Test fun searchAndPagePickerPass() {
         rule.finishOnboarding()
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasContentDescription("Search all islands"))
@@ -177,6 +196,17 @@ class AccessibilityTest {
                 check("Study choices")
                 rule.onNodeWithContentDescription("Close study choices").performClick()
                 rule.waitUntil(15_000) { !rule.shows("Listening stage") }
+            }
+            if (tab == "Patterns") {
+                rule.waitFor("Listen to Plain in English")
+                for (label in listOf("Listen to Plain in English", "Listen to Polite in English")) {
+                    rule.onAllNodes(hasClickAction() and hasText(label)).assertCountEquals(1)
+                }
+                rule.onNodeWithText("Connected stories").performScrollTo().performClick()
+                rule.onNodeWithText("Show English support").performScrollTo().performClick()
+                for (label in listOf("Hear sentence 1 in English", "Hear sentence 2 in English")) {
+                    rule.onAllNodes(hasClickAction() and hasText(label)).assertCountEquals(1)
+                }
             }
         }
         rule.onNodeWithContentDescription("Text and display options").performClick()
