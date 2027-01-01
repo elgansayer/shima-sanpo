@@ -26,8 +26,17 @@
   const optionalStr = (v, max = 2000) => v === undefined || str(v, max);
   const nonEmpty = v => typeof v === 'string' && v.trim() !== '';
   const isColour = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
-  const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i;
-  const cleanAddedAt = v => str(v, 48) && dateTime.test(v) && Number.isFinite(Date.parse(v)) ? v : undefined;
+  // Keep calendar dates with a numeric offset or Z. JavaScript's Date.parse
+  // normalizes nonexistent dates, and leap seconds are outside this storage format.
+  const dateTime = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i;
+  function cleanAddedAt(value) {
+    const fields = str(value, 48) && dateTime.exec(value);
+    if (!fields) return undefined;
+    const [year, month, day] = fields.slice(1).map(Number);
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    return day <= days[month - 1] ? value : undefined;
+  }
   const unsafeKey = k => k === '__proto__' || k === 'constructor' || k === 'prototype';
   const extensionLimit = 2048;
 
