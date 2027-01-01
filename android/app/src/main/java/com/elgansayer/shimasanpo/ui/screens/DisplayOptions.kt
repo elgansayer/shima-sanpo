@@ -268,7 +268,7 @@ internal fun ColourOptions(model: AppModel, s: UserState, sample: String = "あ"
             val c = m.tokens(systemDark, native.accent)
             val on = m == mode
             Row(
-                Modifier.fillMaxWidth().heightIn(min = Ri.density.row).clip(Radius.md).background(c.bg)
+                Modifier.fillMaxWidth().heightIn(min = Ri.density.row + Space.sm).clip(Radius.md).background(c.bg)
                     .border(if (on) 3.dp else 1.dp, if (on) t.primary else t.borderStrong, Radius.md)
                     .androidSelectable(on) {
                         model.native { it.copy(themeMode = m.key) }

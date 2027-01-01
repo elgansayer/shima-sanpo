@@ -295,7 +295,7 @@ class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings()) {
 
 val LocalRi = staticCompositionLocalOf { DarkTokens }
 val LocalJp = staticCompositionLocalOf { JpType(44.0) }
-private val LocalUiDensity = staticCompositionLocalOf { UiDensity.COMPACT }
+private val LocalUiDensity = staticCompositionLocalOf { UiDensity.DEFAULT }
 val LocalTextScale = staticCompositionLocalOf { 1f }
 
 object Ri {
@@ -354,7 +354,7 @@ enum class ThemeMode(val key: String, val label: String, val help: String) {
 @Composable
 fun ShimaSanpoTheme(
     t: RiColors = if (isSystemInDarkTheme()) DarkTokens else LightTokens, jpWebPx: Double = 44.0, textScale: Float = 1f,
-    display: DisplaySettings = DisplaySettings(), density: UiDensity = UiDensity.COMPACT, content: @Composable () -> Unit,
+    display: DisplaySettings = DisplaySettings(), density: UiDensity = UiDensity.DEFAULT, content: @Composable () -> Unit,
 ) {
     val base = if (t.dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(

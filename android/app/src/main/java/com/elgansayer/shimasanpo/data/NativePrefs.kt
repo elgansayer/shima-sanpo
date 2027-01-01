@@ -54,7 +54,7 @@ data class NativeSettings(
     val listeningMinutes: Int = 5,
     /** Text, spacing, fonts and what each line shows. */
     val display: DisplaySettings = DisplaySettings(),
-    val uiDensity: UiDensity = UiDensity.COMPACT,
+    val uiDensity: UiDensity = UiDensity.DEFAULT,
     val accent: ThemeAccent = ThemeAccent.TEAL,
 ) {
     fun toJson(): JsonObject = buildJsonObject {
@@ -132,7 +132,7 @@ class NativePrefs(private val context: Context) {
         themeMode = p[K.themeMode]?.takeIf { it in NativeSettings.THEME_MODES } ?: "",
         textScale = p[K.textScale]?.takeIf { it in NativeSettings.TEXT_SCALE } ?: 100,
         display = DisplaySettings.from(p[K.display]?.let { runCatching { parseObject(it) }.getOrNull() }),
-        uiDensity = UiDensity.fromKey(p[K.uiDensity]) ?: UiDensity.COMPACT,
+        uiDensity = UiDensity.fromKey(p[K.uiDensity]) ?: UiDensity.DEFAULT,
         accent = ThemeAccent.fromKey(p[K.accent]) ?: ThemeAccent.TEAL,
     )
 

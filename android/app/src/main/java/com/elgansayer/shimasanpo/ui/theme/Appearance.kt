@@ -8,7 +8,7 @@ enum class UiDensity(
     val key: String, val label: Int, control: Int, row: Int, padding: Int, rowPadding: Int, tile: Int,
 ) {
     COMPACT("compact", R.string.setup_compact, 48, 48, 12, 6, 36),
-    STANDARD("standard", R.string.setup_standard, 52, 64, 16, 12, 44),
+    STANDARD("standard", R.string.setup_standard, 48, 64, 16, 12, 44),
     LARGE("large", R.string.setup_large, 60, 76, 20, 16, 48);
 
     val control = control.dp
@@ -18,6 +18,8 @@ enum class UiDensity(
     val tile = tile.dp
 
     companion object {
+        val DEFAULT = STANDARD
+
         fun fromKey(key: String?): UiDensity? = entries.firstOrNull { it.key == key }
     }
 }

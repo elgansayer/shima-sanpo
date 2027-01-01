@@ -25,7 +25,7 @@ class NativeSettingsTest {
 
     @Test fun displaySizeAndAccentRoundTripWithSafeFallbacks() {
         val defaults = NativeSettings()
-        assertEquals(UiDensity.COMPACT, defaults.uiDensity)
+        assertEquals(UiDensity.STANDARD, defaults.uiDensity)
         assertEquals(ThemeAccent.TEAL, defaults.accent)
         for (density in UiDensity.entries) for (accent in ThemeAccent.entries) {
             val chosen = defaults.copy(uiDensity = density, accent = accent)
