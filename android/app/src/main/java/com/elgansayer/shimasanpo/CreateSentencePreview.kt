@@ -3,11 +3,10 @@ package com.elgansayer.shimasanpo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,8 +36,10 @@ import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.RiCard
 import com.elgansayer.shimasanpo.ui.SecondaryButton
+import com.elgansayer.shimasanpo.ui.Toggle
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.words.StudyText
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -125,13 +126,15 @@ internal fun CreateSentencePreview(
                 SecondaryButton("Next line", { onSelectLine((lineIndex + 1).coerceAtMost(lineCount - 1)) }, enabled = lineIndex < lineCount - 1)
             }
             if (!localAnalysis.ready) Text("Loading local analysis…", color = Ri.c.textSecondary)
-            else if (localAnalysis.failed) {
-                Text(sentence, style = if (studyLanguage.equals("ja", true)) Ri.jp.hero else androidx.compose.material3.MaterialTheme.typography.headlineSmall)
-                Text("Local analysis is unavailable. You can still explain and save this sentence.", color = Ri.c.textSecondary)
-            }
-            else if (spans.isEmpty()) Text(sentence, style = Ri.jp.hero)
             else {
-                Text(sentence, Modifier.testTag("create-preview-sentence"), style = if (studyLanguage.equals("ja", true)) Ri.jp.hero else androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+                val previewStyle = if (studyLanguage.equals("ja", true)) Ri.jp.hero else MaterialTheme.typography.headlineSmall
+                StudyText(sentence, studyLanguage, Modifier.testTag("create-preview-sentence"), style = previewStyle)
+                if (localAnalysis.failed) Text(
+                    "Local analysis is unavailable. You can still explain and save this sentence.",
+                    color = Ri.c.textSecondary,
+                )
+            }
+            if (localAnalysis.ready && !localAnalysis.failed && spans.isNotEmpty()) {
                 Text("Tap a word or grammar phrase for details.", style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = Ri.c.textSecondary)
                 val clickableSpans = spans.filter { it.start >= 0 && it.end <= sentence.length && it.start < it.end && it.text.any(Char::isLetterOrDigit) }
                     .distinctBy { Triple(it.start, it.end, it.grammarPhrase) }
@@ -146,24 +149,26 @@ internal fun CreateSentencePreview(
                     }
                 }
             }
-            if (suppliedMeaning.isNotBlank() && Ri.display.englishShown) Text(suppliedMeaning, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, color = Ri.c.textSecondary)
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Checkbox(checked = aiAssisted, onCheckedChange = { aiAssisted = it })
-                Text("Include AI explanation in preview", modifier = Modifier.weight(1f))
+            if (suppliedMeaning.isNotBlank() && Ri.display.englishShown) {
+                StudyText(suppliedMeaning, meaningLanguage, style = Ri.english, color = Ri.c.textSecondary)
             }
+            Toggle("Include AI explanation in preview", aiAssisted) { aiAssisted = it }
             if (aiBusy) Text("Explaining this line…", color = Ri.c.textSecondary)
             aiError?.let { Text(it, color = Ri.c.danger) }
             aiExplanation?.let { result ->
                 Text("AI explanation", style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
                 if (Ri.display.englishShown) {
-                    Text(result.naturalMeaning)
-                    Text(result.structure)
-                    result.grammar.forEach { point -> Text("${point.text} · ${point.explanation}") }
+                    StudyText(result.naturalMeaning, meaningLanguage, style = Ri.english)
+                    StudyText(result.structure, meaningLanguage)
+                    result.grammar.forEach { point ->
+                        StudyText(point.text, studyLanguage)
+                        StudyText(point.explanation, meaningLanguage)
+                    }
                     SecondaryButton("Use suggested meaning", { onMeaningEdited(result.naturalMeaning) })
                 } else Text("Explanation hidden with meanings.", color = Ri.c.textSecondary)
             }
             if (model != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     SecondaryButton("Preview voice", {
                         previewStudyVoice(model, context, sentence, studyLanguage)
                     })

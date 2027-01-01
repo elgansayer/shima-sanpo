@@ -5,8 +5,6 @@ import com.elgansayer.shimasanpo.core.progress.ProgressState
 import com.elgansayer.shimasanpo.core.time.Days
 import android.content.Intent
 import androidx.compose.foundation.*
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -23,7 +21,6 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import com.elgansayer.shimasanpo.core.interop.*
 import com.elgansayer.shimasanpo.core.analysis.AnalysisSpan
@@ -35,11 +32,9 @@ import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.core.display.KanaReading
 import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.words.StudyText
 import com.elgansayer.shimasanpo.ui.words.WordSheet
 import kotlinx.coroutines.*
-
-@Composable
-private fun Action(label: String, run: () -> Unit) = SecondaryButton(label, run)
 
 @Composable
 internal fun Reader(
@@ -144,16 +139,9 @@ internal fun Reader(
         move(schedule.next(next, today(), index) - index)
     }
     @Composable fun toggle(key: String, title: String, default: Boolean? = null) {
-        val checked = enabled(key, default)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox) {
-                flags[key] = it
-                prefs.edit { putBoolean(settingKey(key), it) }
-            },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked, null, Modifier.padding(Space.md))
-            Text(title)
+        Toggle(title, enabled(key, default)) {
+            flags[key] = it
+            prefs.edit { putBoolean(settingKey(key), it) }
         }
     }
     @Composable fun forms(area: String, token: Map<String, IntRange>? = null, reveal: Boolean = false) {
@@ -167,37 +155,32 @@ internal fun Reader(
             val visible = if (key == translation) enabled(area + "meaning") || reveal else formEnabled(area, key, form)
             if (key != first && !visible) continue
             val text = token?.get(key)?.let { form.text.substring(it) } ?: form.text
+            val size = when {
+                key == first -> mainSize.sp
+                !japanese -> aidSize.sp
+                key == translation -> (aidSize * display.englishScale / 100f).sp
+                form.latin -> (aidSize * display.romajiScale / 100f).sp
+                else -> (aidSize * display.readingScale / 100f).sp
+            }
             if (area == "line") {
                 val cue = speaking.cue
                 val active = if (enabled("highlight") && cue?.line == index && cue.speech == line.forms[cue.form])
                     line.highlight(cue.form, speaking.offset, key) else null
-                val size = when {
-                    key == first -> mainSize.sp
-                    !japanese -> aidSize.sp
-                    key == translation -> (aidSize * display.englishScale / 100f).sp
-                    form.latin -> (aidSize * display.romajiScale / 100f).sp
-                    else -> (aidSize * display.readingScale / 100f).sp
-                }
                 LineText(line, key, active, size, enabled("spacing"), enabled("markers"), ruby && key == first) {
                     StudySpeech.current?.pause()
                     inspect = key to it
                 }
             } else {
-                val size = if (key == first) mainSize.sp else aidSize.sp
-                Text(
-                    text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                StudyText(
+                    text, form.language, Modifier.fillMaxWidth(), size = size, align = TextAlign.Center,
                     color = if (key == first) Ri.c.textPrimary else Ri.c.textSecondary,
-                    style = LocalTextStyle.current.copy(
-                        fontSize = size, lineHeight = size * Ri.display.lineGap.factor,
-                        localeList = LocaleList(form.language),
-                    ),
                 )
             }
         }
         if (translation !in (token?.keys ?: line.forms.keys)) {
             val gloss = line.gloss(token, translation)
             if (gloss == null) Text(label(R.string.lib_missing) + " · " + meaningName)
-            else if (enabled(area+"meaning") || reveal) Text(gloss)
+            else if (enabled(area + "meaning") || reveal) StudyText(gloss, meaning, size = aidSize.sp, color = Ri.c.textSecondary)
         }
     }
     val total = island.items.size
@@ -218,7 +201,8 @@ internal fun Reader(
         ) {
             if (hidden) {
                 ReadingOtter(Modifier.size(72.dp))
-                Text(line.forms[translation]?.text ?: line.forms.getValue("text").text, fontSize = 26.sp)
+                val question = line.forms[translation] ?: line.forms.getValue("text")
+                StudyText(question.text, question.language, size = 26.sp, align = TextAlign.Center)
                 if (total == 1) PrimaryButton(label(R.string.lib_show), ::revealAnswer, Modifier.fillMaxWidth())
             } else {
                 forms("line")
@@ -291,12 +275,15 @@ internal fun Reader(
     if (options) {
         val tracks = listOfNotNull(line.forms["text"], line.forms[translation]).filter { it.audio != null }.map { it.language }.toSet()
         StudyVoices(strings, setOf(line.forms.getValue("text").language, meaning).filter { it.isNotBlank() }.toSet(), tracks)
-        line.forms.filterKeys { !it.startsWith("@") }.forEach { (key, form) ->
-            Action((if (key == main) "✓ " else "") + if (key == "text") label(R.string.lib_original) else form.name) {
+        val availableForms = line.forms.filterKeys { !it.startsWith("@") }
+        if (availableForms.size > 1) Choices(
+            availableForms.map { (key, form) -> key to if (key == "text") label(R.string.lib_original) else form.name },
+            main,
+            { key ->
                 primary = key
                 prefs.edit { putString(primaryKey, key) }
-            }
-        }
+            },
+        )
         SliderRow(label(R.string.lib_original), mainSize, 16..48, 1, { "$it sp" }) {
             mainSize = it
             prefs.edit { putInt(settingKey("mainSize"), it) }

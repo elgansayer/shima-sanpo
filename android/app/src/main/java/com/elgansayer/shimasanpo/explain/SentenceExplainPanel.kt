@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
@@ -40,6 +42,11 @@ import com.elgansayer.shimasanpo.core.ai.ExplanationPoint
 import com.elgansayer.shimasanpo.core.ai.SentenceExplanation
 import com.elgansayer.shimasanpo.core.analysis.AnalysisSpan
 import com.elgansayer.shimasanpo.core.analysis.GlossSource
+import com.elgansayer.shimasanpo.ui.QuietButton
+import com.elgansayer.shimasanpo.ui.SecondaryButton
+import com.elgansayer.shimasanpo.ui.theme.Ri
+import com.elgansayer.shimasanpo.ui.words.StudyText
+import com.elgansayer.shimasanpo.ui.words.studyTextStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -140,17 +147,22 @@ fun SentenceExplainPanel(
     }
 
     Column(modifier.verticalScroll(scrollState).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(sentence, style = MaterialTheme.typography.headlineSmall)
+        StudyText(sentence, studyLanguage, style = MaterialTheme.typography.headlineSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(if (busy) "Explaining…" else "Explain sentence", modifier = Modifier.heightIn(min = 48.dp).clickable(enabled = !busy) { launchExplanation() }.semantics { role = Role.Button }.padding(horizontal = 10.dp, vertical = 8.dp))
-            if (busy) CircularProgressIndicator()
-            if (busy) Text("Cancel", modifier = Modifier.heightIn(min = 48.dp).clickable {
-                generation++; request?.cancel(); request = null; busy = false
-            }.semantics { role = Role.Button }.padding(10.dp))
-            Text("Close", modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onDismiss).semantics { role = Role.Button }.padding(10.dp))
+            SecondaryButton(if (busy) "Explaining…" else "Explain sentence", launchExplanation, enabled = !busy)
+            if (busy) {
+                CircularProgressIndicator()
+                QuietButton("Cancel", {
+                    generation++
+                    request?.cancel()
+                    request = null
+                    busy = false
+                })
+            }
+            QuietButton("Close", onDismiss)
         }
         if (onExplainAll != null && bulkLineCount > 1) {
-            Text("Explain all $bulkLineCount lines", modifier = Modifier.heightIn(min = 48.dp).clickable(enabled = !busy) {
+            SecondaryButton("Explain all $bulkLineCount lines", {
                 request?.cancel(); generation++
                 val myGeneration = generation; val requestedKey = key
                 val source = sentence
@@ -170,7 +182,7 @@ fun SentenceExplainPanel(
                     catch (cancelled: CancellationException) { throw cancelled }
                     catch (failure: Exception) { if (generation == myGeneration && currentKey == requestedKey) error = failure.message ?: "Could not explain the lines. Try again." }
                     finally { if (generation == myGeneration && currentKey == requestedKey) busy = false } }
-            }.semantics { role = Role.Button }.padding(horizontal = 10.dp, vertical = 8.dp))
+            }, enabled = !busy)
         }
         selected?.let { detail ->
             Text(
@@ -178,20 +190,24 @@ fun SentenceExplainPanel(
                 modifier = Modifier.focusRequester(detailFocusRequester).focusable().semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
             )
-            Text("${detail.text}${detail.reading?.let { " · $it" }.orEmpty()}", style = MaterialTheme.typography.titleLarge)
-            if (detail.base != detail.text) Text("Base form ${detail.base}")
+            StudyText(detail.text, studyLanguage, style = MaterialTheme.typography.titleLarge)
+            detail.reading?.let { StudyText(it, studyLanguage, color = Ri.c.textSecondary) }
+            if (detail.base != detail.text) {
+                Text("Base form", style = MaterialTheme.typography.labelMedium)
+                StudyText(detail.base, studyLanguage)
+            }
             detail.conjugation?.let { Text("Form $it") }
-            if (glossAvailable(detail)) detail.meaning?.let { Text(it) }
+            if (glossAvailable(detail)) detail.meaning?.let { StudyText(it, meaningLanguage, style = Ri.english) }
             explanation?.grammar?.filter { it.sourceStart < detail.end && it.sourceEnd > detail.start }?.forEach { point ->
                 if (translationVisible) {
                     Text("AI context", style = MaterialTheme.typography.labelLarge)
-                    ExplanationDetail(point)
+                    ExplanationDetail(point, studyLanguage, meaningLanguage)
                 }
             }
             Text(when (detail.source) { GlossSource.DICTIONARY -> "Dictionary entry"; GlossSource.RULE -> "Grammar guide"; GlossSource.UNKNOWN -> "No local entry yet" })
             detail.partsOfSpeech.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · ")) }
             detail.entry?.sourceName?.let { Text(it) }
-            detail.entry?.sourceUrl?.let { sourceUrl -> Text("Dictionary source", modifier = Modifier.heightIn(min = 48.dp).clickable { uri.openUri(sourceUrl) }.semantics { role = Role.Button }.padding(vertical = 10.dp)) }
+            detail.entry?.sourceUrl?.let { sourceUrl -> QuietButton("Dictionary source", { uri.openUri(sourceUrl) }) }
             detail.entry?.licence?.let { licence ->
                 val licenceUrl = when (licence) {
                     "CC-BY-SA-4.0" -> "https://creativecommons.org/licenses/by-sa/4.0/"
@@ -199,12 +215,12 @@ fun SentenceExplainPanel(
                     else -> null
                 }
                 if (licenceUrl == null) Text("Licence · $licence")
-                else Text("Licence · $licence", modifier = Modifier.heightIn(min = 48.dp).clickable { uri.openUri(licenceUrl) }.semantics { role = Role.Button }.padding(vertical = 10.dp))
+                else QuietButton("Licence · $licence", { uri.openUri(licenceUrl) })
             }
-            if (glossAvailable(detail)) detail.entry?.senses?.drop(1)?.take(5)?.forEach { Text(it) }
+            if (glossAvailable(detail)) detail.entry?.senses?.drop(1)?.take(5)?.forEach { StudyText(it, meaningLanguage, style = Ri.english) }
             detail.entry?.examples?.forEach { example ->
-                Text(example, modifier = Modifier.heightIn(min = 48.dp).clickable { onPlayExample(example) }.semantics { role = Role.Button; contentDescription = "Play example $example" }.padding(vertical = 10.dp))
-                Text("Add this example to a personal island", modifier = Modifier.heightIn(min = 48.dp).clickable { onAddWordExample(detail, example, "") }.semantics { role = Role.Button }.padding(vertical = 10.dp))
+                PlayStudyExample(example, studyLanguage, onPlayExample)
+                QuietButton("Add this example to a personal island", { onAddWordExample(detail, example, "") })
             }
             val teaching = teachingNotes.filter { note ->
                 val clean = note.pattern.removePrefix("〜").removePrefix("~").removeSuffix("〜").removeSuffix("~")
@@ -217,33 +233,40 @@ fun SentenceExplainPanel(
                 note.formation?.let { Text("Formation · $it") }
                 if (translationVisible && meaningLanguage.equals("en", true)) note.contrast?.let { Text("Usage comparison · $it") }
                 note.examples.forEach { example ->
-                    Text(example.japanese, modifier = Modifier.heightIn(min = 48.dp).clickable { onPlayExample(example.japanese) }.semantics { role = Role.Button; contentDescription = "Play example ${example.japanese}" }.padding(vertical = 10.dp))
-                    if (translationVisible && meaningLanguage.equals("en", true)) Text(example.meaning)
-                    Text("Add example to a personal island", modifier = Modifier.heightIn(min = 48.dp).clickable { onAddWordExample(detail, example.japanese, example.meaning) }.semantics { role = Role.Button }.padding(vertical = 10.dp))
+                    PlayStudyExample(example.japanese, "ja", onPlayExample)
+                    if (translationVisible && meaningLanguage.equals("en", true)) StudyText(example.meaning, "en", style = Ri.english)
+                    QuietButton("Add example to a personal island", { onAddWordExample(detail, example.japanese, example.meaning) })
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Star word", modifier = Modifier.heightIn(min = 48.dp).clickable { onStarWord(detail, sentence) }.semantics { role = Role.Button }.padding(horizontal = 10.dp, vertical = 8.dp))
-                Text("Find in islands", modifier = Modifier.heightIn(min = 48.dp).clickable { onFindOccurrences(detail) }.semantics { role = Role.Button }.padding(horizontal = 10.dp, vertical = 8.dp))
+                QuietButton("Star word", { onStarWord(detail, sentence) })
+                QuietButton("Find in islands", { onFindOccurrences(detail) })
             }
         }
         if (translationVisible) {
-            OutlinedTextField(meaningDraft, { meaningDraft = it; explanation = null; onMeaningChanged(it) }, label = { Text("Meaning${if (editableMeaning) " (editable)" else ""}") }, modifier = Modifier.fillMaxWidth(), enabled = editableMeaning)
+            OutlinedTextField(
+                meaningDraft, { meaningDraft = it; explanation = null; onMeaningChanged(it) },
+                label = { Text("Meaning${if (editableMeaning) " (editable)" else ""}") },
+                modifier = Modifier.fillMaxWidth(), enabled = editableMeaning,
+                textStyle = studyTextStyle(meaningLanguage, Ri.english),
+            )
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        error?.let {
+            Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+        }
         if (!translationVisible && explanation != null) Text("Sentence explanation is hidden with translations.")
         explanation?.takeIf { translationVisible }?.let { result ->
             Text("AI explanation", style = MaterialTheme.typography.labelLarge)
-            Text(result.naturalMeaning, style = MaterialTheme.typography.titleMedium)
-            if (editableMeaning && result.naturalMeaning.isNotBlank()) Text("Use suggested meaning", modifier = Modifier.heightIn(min = 48.dp).clickable {
+            StudyText(result.naturalMeaning, meaningLanguage, style = MaterialTheme.typography.titleMedium)
+            if (editableMeaning && result.naturalMeaning.isNotBlank()) QuietButton("Use suggested meaning", {
                 val suggestedKey = listOf(sentence, studyLanguage, meaningLanguage, result.naturalMeaning, providerRevision).joinToString("\u0000")
                 preservedSuggestion = suggestedKey to result
                 meaningDraft = result.naturalMeaning; explanation = result; currentSuggest(result.naturalMeaning)
-            }.semantics { role = Role.Button }.padding(vertical = 10.dp))
-            Text(result.structure)
-            result.grammar.forEach { point -> ExplanationDetail(point) }
-            result.register?.let { Text(it) }
-            result.ambiguity?.let { Text(it) }
+            })
+            StudyText(result.structure, meaningLanguage)
+            result.grammar.forEach { point -> ExplanationDetail(point, studyLanguage, meaningLanguage) }
+            result.register?.let { StudyText(it, meaningLanguage) }
+            result.ambiguity?.let { StudyText(it, meaningLanguage) }
         }
         if (spans.isNotEmpty()) {
             Text("Words and phrases", style = MaterialTheme.typography.titleMedium)
@@ -264,9 +287,20 @@ fun SentenceExplainPanel(
 }
 
 @Composable
-private fun ExplanationDetail(point: ExplanationPoint) {
+private fun PlayStudyExample(text: String, language: String, play: (String) -> Unit) {
+    StudyText(
+        text, language,
+        Modifier.heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = "Play example") { play(text) }
+            .padding(vertical = 10.dp),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+@Composable
+private fun ExplanationDetail(point: ExplanationPoint, studyLanguage: String, meaningLanguage: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        Text(point.text, style = MaterialTheme.typography.titleSmall)
-        Text(point.explanation)
+        StudyText(point.text, studyLanguage, style = MaterialTheme.typography.titleSmall)
+        StudyText(point.explanation, meaningLanguage)
     }
 }

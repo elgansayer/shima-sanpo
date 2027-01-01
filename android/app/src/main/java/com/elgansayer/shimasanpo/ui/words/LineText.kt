@@ -295,10 +295,7 @@ internal fun LineText(
     val form = line.forms.getValue(key)
     val text = form.text
     val ranges = remember(line, key) { line.spans.mapNotNull { it[key] }.sortedBy { it.first } }
-    val style = androidx.compose.material3.LocalTextStyle.current.copy(
-        color = Ri.c.textPrimary, fontSize = size, lineHeight = size * Ri.display.lineGap.factor,
-        localeList = androidx.compose.ui.text.intl.LocaleList(form.language),
-    )
+    val style = studyTextStyle(form.language, size = size).copy(color = Ri.c.textPrimary)
     val ink = Ri.c
     if (ruby) {
         val words = remember(line, markers) {
@@ -323,7 +320,7 @@ internal fun LineText(
         return
     }
     val current by rememberUpdatedState(inspect)
-    val annotated = remember(text, ranges, active, markers, spaced, ink) {
+    val annotated = remember(text, ranges, active, markers, spaced, ink, form.language) {
         buildAnnotatedString {
             fun part(from: Int, until: Int, word: Boolean = false) {
                 if (from >= until) return
@@ -353,11 +350,12 @@ internal fun LineText(
                 pos = range.last+1
             }
             part(pos, text.length)
+            addStyle(SpanStyle(localeList = style.localeList), 0, length)
         }
     }
     // Inline links keep direct touch and keyboard lookup. Announce one intact sentence, with
     // a full-size action to open it and step through every aligned word in the sheet.
-    val spoken = remember(text, form.language) { AnnotatedString(text, SpanStyle(localeList = style.localeList)) }
+    val spoken = remember(text, form.language) { languageText(text, form.language) }
     Box(
         Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(onClickLabel = stringResource(R.string.lib_sentence)) { current(-1) }
