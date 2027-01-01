@@ -1,5 +1,7 @@
 package com.elgansayer.shimasanpo.ui.words
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -51,6 +55,8 @@ import com.elgansayer.shimasanpo.core.words.Piece
 import com.elgansayer.shimasanpo.core.words.VocabWord
 import com.elgansayer.shimasanpo.core.words.WordIslands
 import com.elgansayer.shimasanpo.core.words.WordToSave
+import com.elgansayer.shimasanpo.core.words.WordConnections
+import com.elgansayer.shimasanpo.core.words.connections
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.Kicker
@@ -150,13 +156,20 @@ private fun WordSheet(model: AppModel, open: WordLookup, close: () -> Unit, open
             }
             RiIconButton("Close", Icons.Filled.Close, close)
         }
-        WordBody(model, s, line, word, words.size, meaning, inside, found.complete, saving, openTranslator) { translated = it }
+        key(word.start) {
+            val connections by produceState<WordConnections?>(null, saving.written, saving.kana, inside, data) {
+                value = null
+                value = withContext(Dispatchers.Default) { data?.vocab?.connections(saving.written, saving.kana, inside) }
+            }
+            WordBody(model, s, line, word, words.size, meaning, inside, connections, found.complete, saving, openTranslator) { translated = it }
+        }
     }
 }
 
 @Composable
 private fun WordBody(
-    model: AppModel, s: UserState, line: LineShown, word: GlossedWord, count: Int, meaning: String, inside: List<VocabWord>, complete: Boolean,
+    model: AppModel, s: UserState, line: LineShown, word: GlossedWord, count: Int, meaning: String, inside: List<VocabWord>,
+    connections: WordConnections?, complete: Boolean,
     saving: WordToSave, openTranslator: () -> Unit, translated: (String) -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
@@ -170,9 +183,10 @@ private fun WordBody(
         if (meaning.isEmpty() && complete) TranslateWord(model, word.written, line.written, openTranslator, translated)
         SaveWord(model, s, saving, meaning.isNotEmpty()) { picking = true }
         EqualButtons {
-            SecondaryButton("Hear the word", { model.say("sheet:word", word.written, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
+            SecondaryButton("Hear the word", { model.say("sheet:word", word.kana.ifBlank { word.written }, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
             if (meaning.isNotEmpty()) SecondaryButton("Hear the English", { model.say("sheet:en", meaning, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
         }
+        if (meaning.isNotBlank()) ShareWord(model, word.written, word.kana, meaning)
         val list = @Composable {
             if (inside.isNotEmpty()) RiCard {
                 Heading("From the word list", style = MaterialTheme.typography.titleSmall)
@@ -199,8 +213,43 @@ private fun WordBody(
             if (line.english.isNotEmpty()) Text(line.english, style = Ri.english, color = Ri.c.textSecondary)
         }
         if (meaning.isNotEmpty()) list()
+        if (meaning.isNotBlank()) connections?.let {
+            ConnectedWords(model, s, "Same reading", it.sameReading)
+            ConnectedWords(model, s, "Shared kanji", it.sharedKanji)
+        }
     }
     if (picking) IslandPicker(model, s, saving) { picking = false }
+}
+
+@Composable
+private fun ShareWord(model: AppModel, written: String, kana: String, meaning: String) {
+    val context = LocalContext.current
+    QuietButton("Share word", {
+        val word = LineWords.bare(written)
+        val reading = LineWords.bare(kana)
+        val title = if (reading.isNotEmpty() && word != reading) "$word ($reading)" else word
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "$title\n$meaning")
+        }
+        try {
+            context.startActivity(Intent.createChooser(share, null))
+        } catch (_: ActivityNotFoundException) {
+            model.toast("No app can share this word.")
+        }
+    }, icon = Icons.Filled.Share)
+}
+
+@Composable
+private fun ConnectedWords(model: AppModel, s: UserState, title: String, words: List<VocabWord>) {
+    if (words.isEmpty()) return
+    RiCard {
+        Heading(title, style = MaterialTheme.typography.titleSmall)
+        words.forEachIndexed { i, word ->
+            if (i > 0) HorizontalDivider(color = Ri.c.borderSubtle)
+            ListWord(model, s, word)
+        }
+    }
 }
 
 /** The word large, as the learner reads Japanese, then its other forms and its meaning, or why there is none ([without]). */
@@ -265,7 +314,7 @@ private fun SaveWord(model: AppModel, s: UserState, word: WordToSave, known: Boo
 private fun ListWord(model: AppModel, s: UserState, w: VocabWord) {
     Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-            WordTitle(w.jp, w.k)
+            if (s.kanaOnly()) WordTitle(w.k, w.jp) else WordTitle(w.jp, w.k)
             Text(w.meaning, style = Ri.english, color = Ri.c.textSecondary)
             LevelTag(w.level)
         }
