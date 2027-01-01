@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -130,7 +131,11 @@ class LargestTextTest {
 
     private fun checkFieldAboveKeyboard(name: String, matcher: SemanticsMatcher, ui: UiAutomation) {
         val field: SemanticsNodeInteraction = rule.onNode(matcher)
-        field.performScrollTo().performClick()
+        if (generateSequence(field.fetchSemanticsNode().parent) { it.parent }
+                .any { it.config.getOrNull(SemanticsActions.ScrollBy) != null }) {
+            field.performScrollTo()
+        }
+        field.assertIsDisplayed().performClick()
         field.assertIsFocused()
         val top = waitForKeyboardTop(name, ui)
         rule.waitForIdle()

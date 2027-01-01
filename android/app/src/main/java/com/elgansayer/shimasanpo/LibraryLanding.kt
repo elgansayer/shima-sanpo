@@ -69,6 +69,8 @@ internal fun LibraryLanding(
     hasCourses: Boolean = true, progress: (() -> Unit)? = null, review: (() -> Unit)? = null,
 ) {
     val first = entries.firstOrNull()
+    val createLabel = stringResource(R.string.lib_create)
+    val createSpoken = "$createLabel · ${stringResource(R.string.lib_islands)}"
     val context = LocalContext.current
     // The same bookmark that Reader restores determines where the boat rests on return.
     val bookmark = first?.let { context.getSharedPreferences("study", Context.MODE_PRIVATE).getInt(it.key, 0) } ?: 0
@@ -93,7 +95,7 @@ internal fun LibraryLanding(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (first == null && !hasCourses) {
-                        PrimaryButton(stringResource(R.string.lib_create), create, Modifier.fillMaxWidth(), Icons.Filled.Add, enabled = !busy)
+                        PrimaryButton(createLabel, create, Modifier.fillMaxWidth(), Icons.Filled.Add, enabled = !busy, spoken = createSpoken)
                     } else if (first == null) {
                         PrimaryButton(stringResource(R.string.lib_courses), find, Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !busy)
                     } else {
@@ -139,7 +141,10 @@ internal fun LibraryLanding(
                     horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm),
                 ) {
                     if (first != null || hasCourses) {
-                        SecondaryButton(stringResource(R.string.lib_create), create, Modifier.weight(1f).testTag("library-create"), Icons.Filled.Add, enabled = !busy)
+                        SecondaryButton(
+                            createLabel, create, Modifier.weight(1f).testTag("library-create"), Icons.Filled.Add,
+                            enabled = !busy, spoken = createSpoken,
+                        )
                     }
                     SecondaryButton(stringResource(R.string.lib_load), load, Modifier.weight(1f), Icons.Filled.FolderOpen, enabled = !busy)
                 }

@@ -101,7 +101,7 @@ class AccessibilityTest {
         check("Sentence details")
         rule.onNodeWithText("Close").performClick()
         rule.waitUntil(15_000) { !rule.shows("Listen · Spanish") }
-        rule.onAllNodesWithText("Review").onFirst().performScrollTo().performClick()
+        rule.onNodeWithText("Review · $name").performScrollTo().performClick()
         rule.waitFor("Reveal")
         check("Personal island question")
         rule.onNodeWithText("Reveal").performScrollTo().performClick()

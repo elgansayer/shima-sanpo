@@ -249,13 +249,16 @@ internal fun Reader(
         Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        if ("review" in activities && progress != null) TonalButton(
-            label(if (review) R.string.lib_close else R.string.lib_review), {
+        if ("review" in activities && progress != null) {
+            val reviewLabel = label(R.string.lib_review)
+            val action = if (review) label(R.string.lib_close) else reviewLabel
+            val spoken = if (review) "$action · $reviewLabel" else "$action · ${island.name}"
+            TonalButton(action, {
                 StudySpeech.current?.finish()
                 if (!review) index = schedule.next(requireNotNull(progress), today(), -1)
                 review = !review
-            }, Modifier.weight(1f),
-        )
+            }, Modifier.weight(1f), spoken = spoken)
+        }
         SecondaryButton("Explore sentence", {
             val activeCue = StudySpeech.state.value.cue
             resumeCue = activeCue?.takeIf { it.line == index && !StudySpeech.state.value.paused }?.let { "${it.line}|${it.form}|${it.speech.text}" }

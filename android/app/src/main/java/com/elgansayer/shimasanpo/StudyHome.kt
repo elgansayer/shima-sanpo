@@ -481,7 +481,8 @@ private fun LibraryScreen(
                         else -> label(R.string.lib_islands)
                     }
                     ScreenHeader(
-                        title, onBack = if (nested) ::close else null, backLabel = label(R.string.lib_close),
+                        title, onBack = if (nested) ::close else null,
+                        backLabel = "${label(R.string.lib_close)} · $title",
                         context = if (browsed) label(R.string.lib_courses) else null,
                     ) {
                         if (open != null || creating) InterfaceLanguage(locale) { choosing = LanguageTarget.Interface }

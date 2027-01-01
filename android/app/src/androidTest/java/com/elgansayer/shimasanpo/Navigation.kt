@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 const val STUDY_HUB = "Listen and speak"
 
 /** Text that is only on the Settings tab's first screen. */
-const val SETTINGS_ROOT = "Learning"
+const val SETTINGS_ROOT = "Reading and appearance"
 
 fun ComposeTestRule.shows(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
