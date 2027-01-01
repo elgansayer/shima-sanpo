@@ -1,5 +1,12 @@
 package com.elgansayer.shimasanpo
 
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -16,12 +23,14 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.lifecycle.ViewModelProvider
 import android.content.Context
 import androidx.core.content.edit
+import androidx.core.view.children
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.interop.StudyForm
 import kotlinx.coroutines.runBlocking
@@ -290,10 +299,10 @@ class ProductFlowTest {
             val confirm = listOf("Finish paper now", "Submit section now").firstOrNull { has(it) }
             when {
                 has(" correct", substring = true) && !has("Next question") -> done = true
-                confirm != null -> rule.onNodeWithText(confirm).performScrollTo().performClick()
-                has("Next question") -> rule.onNodeWithText("Next question").performScrollTo().performClick()
-                has("Finish paper") -> rule.onNodeWithText("Finish paper").performScrollTo().performClick()
-                has("Submit section") -> rule.onNodeWithText("Submit section").performScrollTo().performClick()
+                confirm != null -> rule.onNodeWithText(confirm).assertIsDisplayed().performClick()
+                has("Next question") -> rule.onNodeWithText("Next question").assertIsDisplayed().performClick()
+                has("Finish paper") -> rule.onNodeWithText("Finish paper").assertIsDisplayed().performClick()
+                has("Submit section") -> rule.onNodeWithText("Submit section").assertIsDisplayed().performClick()
                 else -> Thread.sleep(300)
             }
         }
@@ -301,6 +310,65 @@ class ProductFlowTest {
         val history = state().exams["history"] as JsonArray
         assertEquals("the finished run is saved in the exam history", 1, history.size)
     }
+
+    @Test
+    fun practiceOpensWordLookupAfterAnAnswer() {
+        rule.finishOnboarding()
+        rule.openFromStudy("Exam centre")
+        rule.waitFor("Quick diagnostic")
+        rule.onAllNodesWithText("Practice").onFirst().performScrollTo().performClick()
+        rule.waitFor("Flag")
+        assertScreenAwake(false)
+
+        val lookup = SemanticsMatcher("opens a word") {
+            it.config.getOrNull(SemanticsActions.OnClick)?.label == "Look up a word"
+        }
+        assertTrue(rule.onAllNodes(lookup).fetchSemanticsNodes().isEmpty())
+        val answer = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        rule.onAllNodes(answer).onFirst().performScrollTo().performClick()
+        rule.waitUntil(15_000) { rule.onAllNodes(lookup).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Next question").assertIsDisplayed()
+        rule.onAllNodes(lookup).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitFor("In this line", 60_000)
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.onNodeWithText("Next question").assertIsDisplayed()
+    }
+
+    @Test
+    fun timedSectionKeepsScreenAwakeUntilLeavingOrTakingABreak() {
+        rule.finishOnboarding()
+        rule.openFromStudy("Exam centre")
+        rule.waitFor("Quick diagnostic")
+        rule.onAllNodesWithText("Timed mock").onFirst().performScrollTo().performClick()
+        rule.waitFor("Start 20 minute section")
+        assertScreenAwake(false)
+        rule.onNodeWithText("Start 20 minute section").performScrollTo().performClick()
+        rule.waitFor("Flag")
+        assertScreenAwake(true)
+
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitFor("Resume")
+        assertScreenAwake(false)
+        rule.onNodeWithText("Resume").performScrollTo().performClick()
+        rule.waitFor("Flag")
+        assertScreenAwake(true)
+
+        rule.onNodeWithText("Question list", substring = true).performScrollTo().performClick()
+        rule.onNodeWithText("Submit section").performScrollTo().performClick()
+        rule.onNodeWithText("Submit section now").assertIsDisplayed().performClick()
+        rule.waitFor("Start 40 minutes")
+        assertScreenAwake(false)
+    }
+
+    private fun assertScreenAwake(expected: Boolean) {
+        rule.waitForIdle()
+        rule.activityRule.scenario.onActivity {
+            assertEquals("whether the exam requests the screen stay on", expected, requestsKeepingScreenOn(it.window.decorView))
+        }
+    }
+
+    private fun requestsKeepingScreenOn(view: View): Boolean =
+        view.isShown && (view.keepScreenOn || (view is ViewGroup && view.children.any(::requestsKeepingScreenOn)))
 
     private fun has(text: String, substring: Boolean = false) =
         rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
