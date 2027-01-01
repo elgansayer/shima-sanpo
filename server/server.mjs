@@ -327,7 +327,11 @@ export function createServer(config, { play, usage = new Usage(config.dir, confi
 /** Reads the settings; every price limit must be set on purpose. */
 export function readConfig(env) {
   const need = (name) => env[name] || (() => { throw new Error(`${name} is not set`); })();
-  const count = (name) => { const n = Number(need(name)); if (!(n > 0)) throw new Error(`${name} must be a number above 0`); return n; };
+  const count = (name) => {
+    const n = Number(need(name));
+    if (!Number.isFinite(n) || n <= 0) throw new Error(`${name} must be a finite number above 0`);
+    return n;
+  };
   const service = (name) => {
     const url = env[`${name}_URL`]?.replace(/\/+$/, '');
     return url ? { url, key: env[`${name}_KEY`] ?? '', model: need(`${name}_MODEL`) } : null;

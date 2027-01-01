@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">在 Shima Sanpo 中查询</string>
+    <string name="selected_text_lookup_title">日语查询</string>
+    <string name="selected_text_lookup_close">关闭查询</string>
+    <string name="selected_text_lookup_empty">选择要查询的日语单词或句子。</string>
+    <string name="selected_text_lookup_too_long">请选择较短的文本进行查询。</string>
+    <string name="selected_text_lookup_loading">正在查询日语词典…</string>
+    <string name="selected_text_lookup_unavailable">无法打开离线词典。</string>
+    <string name="selected_text_lookup_no_match">未在离线词典中找到释义。</string>
+    <string name="selected_text_lookup_words">所选文本中的词语</string>
+    <string name="selected_text_lookup_dictionary_form">词典形 · %1$s</string>
+    <string name="selected_text_lookup_source">英语释义来自 JMdict / EDRDG 和 Shima Sanpo 的语法注释。</string>
+</resources>

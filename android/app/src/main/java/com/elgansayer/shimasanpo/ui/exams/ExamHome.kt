@@ -97,10 +97,15 @@ internal fun ExamHome(ctl: ExamController, e: ExamsState) {
                 if (ctl.discard) {
                     DangerButton("Discard this attempt", { if (ctl.discard) ctl.act(c::discard); ctl.discard = false })
                     SecondaryButton("Keep attempt", { ctl.discard = false })
-                } else SecondaryButton("End attempt", { ctl.discard = true })
+                } else {
+                    if (!r.timed) SecondaryButton("Finish and see the result", { ctl.confirm = true })
+                    SecondaryButton("End attempt", { ctl.discard = true })
+                }
             }
         }
     }
+
+    if (r != null && !r.timed && ctl.confirm) ExamSubmitDialog(ctl, r)
 
     // The chosen level: its size and section timings up front, the explanations folded away.
     RiCard {

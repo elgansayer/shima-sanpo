@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Shima Sanpo میں تلاش کریں</string>
+    <string name="selected_text_lookup_title">جاپانی لغت</string>
+    <string name="selected_text_lookup_close">تلاش بند کریں</string>
+    <string name="selected_text_lookup_empty">تلاش کے لیے کوئی جاپانی لفظ یا جملہ منتخب کریں۔</string>
+    <string name="selected_text_lookup_too_long">تلاش کے لیے کوئی مختصر عبارت منتخب کریں۔</string>
+    <string name="selected_text_lookup_loading">جاپانی لغت میں تلاش جاری ہے…</string>
+    <string name="selected_text_lookup_unavailable">آف لائن لغت نہیں کھل سکی۔</string>
+    <string name="selected_text_lookup_no_match">آف لائن لغت میں کوئی معنی نہیں ملے۔</string>
+    <string name="selected_text_lookup_words">منتخب متن کے الفاظ</string>
+    <string name="selected_text_lookup_dictionary_form">لغوی صورت · %1$s</string>
+    <string name="selected_text_lookup_source">انگریزی معنی JMdict / EDRDG اور Shima Sanpo کے قواعد کے نوٹس سے لیے گئے ہیں۔</string>
+</resources>

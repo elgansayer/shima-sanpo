@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">ابحث في Shima Sanpo</string>
+    <string name="selected_text_lookup_title">قاموس اليابانية</string>
+    <string name="selected_text_lookup_close">إغلاق البحث</string>
+    <string name="selected_text_lookup_empty">حدّد كلمة أو جملة يابانية للبحث عنها.</string>
+    <string name="selected_text_lookup_too_long">حدّد مقطعًا أقصر للبحث عنه.</string>
+    <string name="selected_text_lookup_loading">جارٍ البحث في قاموس اليابانية…</string>
+    <string name="selected_text_lookup_unavailable">تعذّر فتح القاموس المتاح بلا اتصال.</string>
+    <string name="selected_text_lookup_no_match">لم يُعثر على معانٍ في القاموس المتاح بلا اتصال.</string>
+    <string name="selected_text_lookup_words">الكلمات في النص المحدّد</string>
+    <string name="selected_text_lookup_dictionary_form">الصيغة المعجمية · %1$s</string>
+    <string name="selected_text_lookup_source">المعاني بالإنجليزية من JMdict / EDRDG وملاحظات القواعد في Shima Sanpo.</string>
+</resources>

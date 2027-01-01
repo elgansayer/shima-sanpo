@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_selected_text">Αναζήτηση στο Shima Sanpo</string>
+    <string name="selected_text_lookup_title">Ιαπωνικό λεξικό</string>
+    <string name="selected_text_lookup_close">Κλείσιμο αναζήτησης</string>
+    <string name="selected_text_lookup_empty">Επιλέξτε μια ιαπωνική λέξη ή πρόταση για αναζήτηση.</string>
+    <string name="selected_text_lookup_too_long">Επιλέξτε ένα συντομότερο απόσπασμα για αναζήτηση.</string>
+    <string name="selected_text_lookup_loading">Αναζήτηση στο ιαπωνικό λεξικό…</string>
+    <string name="selected_text_lookup_unavailable">Δεν ήταν δυνατό να ανοίξει το λεξικό εκτός σύνδεσης.</string>
+    <string name="selected_text_lookup_no_match">Δεν βρέθηκαν σημασίες στο λεξικό εκτός σύνδεσης.</string>
+    <string name="selected_text_lookup_words">Λέξεις στο επιλεγμένο κείμενο</string>
+    <string name="selected_text_lookup_dictionary_form">Λεξικογραφικός τύπος · %1$s</string>
+    <string name="selected_text_lookup_source">Αγγλικές σημασίες από το JMdict / EDRDG και τις σημειώσεις γραμματικής του Shima Sanpo.</string>
+</resources>

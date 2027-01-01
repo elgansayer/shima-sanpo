@@ -69,6 +69,13 @@ class FakeSink(private val scope: TestScope) : AudioSink {
         if (playing && currentItem == null) startNext()
     }
 
+    override fun discardQueuedFrom(id: String) {
+        val from = queue.indexOfFirst { it.id == id }
+        if (from < 0) return
+        while (queue.size > from) queue.removeLast()
+        endOfTimeline = false
+    }
+
     override fun clear() {
         job?.cancel()
         currentItem?.let { log += Event(now(), "cleared", it.id) }

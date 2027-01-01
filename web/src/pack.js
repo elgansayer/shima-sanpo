@@ -11,7 +11,7 @@
   const trimSpaces = v => v.replace(/^ +| +$/g, '');
   const APP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
   const ID = /^[A-Za-z0-9_-]{1,128}$/;
-  const ISLAND_ID = /^[-a-zA-Z0-9_]{1,90}$/;
+  const MAX_ISLAND_ID_LENGTH = 90;
   const SENTENCE_ID = /^[-a-zA-Z0-9_]{1,100}$/;
   const LANGUAGE = /^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$/;
   const PLACEHOLDER_GLOSS = ['Your phrase', 'Part of your sentence'];
@@ -93,7 +93,10 @@
       if (island.kana) out.kana = island.kana;
       if (island.description) out.description = island.description;
       if (island.level) out.level = island.level;
-      if (island.track === 'personal' && isColour(island.color)) out.extra = {[APP.id]:{color:island.color}};
+      const extra = {};
+      if (island.track === 'personal' && isColour(island.color)) extra.color = island.color;
+      if (island.packSource) extra.packSource = island.packSource;
+      if (Object.keys(extra).length) out.extra = {[APP.id]:extra};
       out.items = sentences.map(item);
       return out;
     });
@@ -172,10 +175,35 @@
   }
 
   // Import: islands become personal islands. Matching islands and lines are updated, never removed.
-  function islandIdFor(packAppId, id, builtinIslandIds) {
-    let out = (packAppId === APP.id ? id : packAppId + '-' + id).slice(0, 90);
-    if (builtinIslandIds.has(out) || out === 'saved') out = ('my-' + out).slice(0, 90);
-    return out;
+  function islandIdentityFor(packAppId, island, islands, builtinIslandIds, sourceIds) {
+    const own = packAppId === APP.id;
+    const source = {app:packAppId, id:island.id};
+    const matches = (a, b) => !!a && !!b && a.app === b.app && a.id === b.id;
+    const previous = islands.find(i => matches(i.packSource, source));
+    if (previous) return {id:previous.id, packSource:source};
+
+    const preferred = own ? island.id : packAppId + '-' + island.id;
+    const reserved = id => id === 'saved' || builtinIslandIds.has(id);
+    const existing = islands.find(i => i.id === preferred);
+    const exportedSource = own ? cleanOrigin(island.extra?.[APP.id]?.packSource) : undefined;
+    if (matches(existing?.packSource, exportedSource)
+      && !(exportedSource.app === packAppId && sourceIds.has(exportedSource.id))) {
+      return {id:preferred, packSource:existing.packSource};
+    }
+    if (preferred.length <= MAX_ISLAND_ID_LENGTH && !reserved(preferred) && !existing?.packSource) {
+      return {id:preferred};
+    }
+
+    // A renamed island can share its shortened ID with another source or a local island.
+    // Allocate a free ID and keep the full source identity for future imports.
+    const base = reserved(preferred) ? 'my-' + preferred : preferred;
+    const taken = id => reserved(id) || islands.some(i => i.id === id);
+    let id = base.slice(0, MAX_ISLAND_ID_LENGTH);
+    for (let n = 2; taken(id); n++) {
+      const suffix = '-' + n;
+      id = base.slice(0, MAX_ISLAND_ID_LENGTH - suffix.length) + suffix;
+    }
+    return {id, packSource:source};
   }
   function sentenceIdFor(itemId, islandId, keep, taken) {
     const free = id => SENTENCE_ID.test(id) && !taken.has(id);
@@ -199,8 +227,10 @@
     const skipped = [];
     let added = 0, updated = 0, lines = 0;
     const own = pack.app.id === APP.id;
+    const sourceIds = new Set(pack.islands.map(i => i.id));
     for (const src of pack.islands) {
-      const islandId = islandIdFor(pack.app.id, src.id, builtinIslandIds);
+      const identity = islandIdentityFor(pack.app.id, src, islands, builtinIslandIds, sourceIds);
+      const islandId = identity.id;
       const name = [src.name, src.kana, pack.app.name + ' island'].map(v => visible(v, 120)).find(Boolean) || 'Imported island';
       const rows = [];
       for (const it of src.items) {
@@ -251,7 +281,7 @@
       const existing = islands.findIndex(x => x.id === islandId);
       // Keep a local choice on re-import, as on Android.
       const color = src.extra?.[APP.id]?.color;
-      const island = {...(existing >= 0 ? islands[existing] : {icon:'leaf', color:isColour(color) ? color : '#9dbb8d'}), id:islandId, name,
+      const island = {...(existing >= 0 ? islands[existing] : {icon:'leaf', color:isColour(color) ? color : '#9dbb8d'}), ...identity, name,
         kana:typeof src.kana === 'string' && KANA.test(src.kana) ? src.kana : 'わたしの しま',
         description:visible(src.description, 300) || made[0].english.slice(0, 150), track:'personal',
         level:LEVELS.includes(src.level) ? src.level : 'Mixed'};

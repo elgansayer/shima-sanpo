@@ -119,7 +119,7 @@ data class VocabSummary(val entries: Int, val setAside: Int, val checked: Map<Sk
 /** Example lines for a word: exact matches, or lines that share the stem of a verb or adjective. */
 data class WordExamples(val exact: Boolean, val lines: List<LineRef>)
 
-/** A word drill (`ui.wordDrill`): up to ten words in one skill. */
+/** A word drill (`ui.wordDrill`), with each word assigned a skill in a daily quiz. */
 data class WordDrill(
     val skill: Skill,
     val words: List<VocabWord>,
@@ -134,12 +134,14 @@ data class WordDrill(
     val heard: Boolean = false,
     /** The schedule written by the last answer ("Next review …"). */
     val review: Review? = null,
+    val dailySkills: Map<String, Skill> = emptyMap(),
 ) {
     val word: VocabWord? get() = words.getOrNull(at)
+    fun skillFor(word: VocabWord): Skill = dailySkills[word.id] ?: skill
     val finished: Boolean get() = at >= words.size
     val answered: Boolean get() = choice != null
     val correct: Boolean get() = choice != null && options.getOrNull(choice) == answer
-    val canAnswer: Boolean get() = !finished && choice == null && (skill != Skill.LISTENING || heard)
+    val canAnswer: Boolean get() = word?.let { choice == null && (skillFor(it) != Skill.LISTENING || heard) } == true
 }
 
 /** Word list, drill and example rules of dictionary.js over words.json and the course lines. */
@@ -281,11 +283,32 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
         return assemble(WordDrill(skill, words), random)
     }
 
-    /** "Retry missed": the missed words in the same skill, in the order they were missed. */
+    /** A short mix of due and new reading and meaning questions, with one question per word. */
+    fun startDailyQuiz(level: String, bank: WordBank, today: String, random: Random): WordDrill? {
+        val questions = entries.asSequence()
+            .filter { (level == "all" || it.level == level) && !bank.parked(it.id) }
+            .flatMap { word ->
+                listOf(Skill.MEANING, Skill.READING).asSequence()
+                    .filter { eligible(word, it) && priority(word, it, bank, today) < 2 }
+                    .map { word to it }
+            }
+            .toList()
+            .shuffled(random)
+            .sortedWith(compareBy<Pair<VocabWord, Skill>> { (word, skill) -> priority(word, skill, bank, today) }
+                .thenBy { (word, skill) -> bank.review(word.id, skill)?.due }
+                .thenByDescending { (word, _) -> bank.misses(word.id) })
+            .distinctBy { (word, _) -> word.id }
+            .take(DAILY_QUESTIONS)
+        if (questions.isEmpty()) return null
+        return assemble(WordDrill(Skill.MEANING, questions.map { it.first },
+            dailySkills = questions.associate { (word, skill) -> word.id to skill }), random)
+    }
+
+    /** "Retry missed": ask each missed word in its original skill. */
     fun retry(d: WordDrill, bank: WordBank, today: String, random: Random): WordDrill? {
-        val words = d.misses.sortedBy { priority(it, d.skill, bank, today) }.take(10)
+        val words = d.misses.sortedBy { priority(it, d.skillFor(it), bank, today) }.take(10)
         if (words.isEmpty()) return null
-        return assemble(WordDrill(d.skill, words, unit = d.unit), random)
+        return assemble(WordDrill(d.skill, words, unit = d.unit, dailySkills = d.dailySkills), random)
     }
 
     /** "Practise these words" on an island: a meaning drill of its related words. */
@@ -298,11 +321,12 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
     /** Four shuffled options: the answer and three from the same level with another spelling and reading. */
     fun assemble(d: WordDrill, random: Random): WordDrill {
         val w = d.word ?: return d
-        val answer = answerOf(w, d.skill)
+        val skill = d.skillFor(w)
+        val answer = answerOf(w, skill)
         val choices = LinkedHashSet<String>().apply { add(answer) }
-        for (x in entries.filter { it.level == w.level && it.jp != w.jp && it.k != w.k && eligible(it, d.skill) }.shuffled(random)) {
+        for (x in entries.filter { it.level == w.level && it.jp != w.jp && it.k != w.k && eligible(it, skill) }.shuffled(random)) {
             if (choices.size == 4) break
-            choices.add(answerOf(x, d.skill))
+            choices.add(answerOf(x, skill))
         }
         return d.copy(options = choices.toList().shuffled(random), answer = answer, choice = null, heard = false, review = null)
     }
@@ -318,7 +342,7 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
         return d.copy(
             choice = index,
             misses = if (right) d.misses else d.misses + w,
-            review = WordBank.nextReview(bank.review(w.id, d.skill), right, today),
+            review = WordBank.nextReview(bank.review(w.id, d.skillFor(w)), right, today),
         )
     }
 
@@ -329,6 +353,7 @@ class Vocabulary(val entries: List<VocabWord>, val lines: List<LineRef>) {
         private val NUMERALS = Regex("^[一二三四五六七八九十百千]+$")
         private val INFLECTING = Regex("[一-龯][うくぐすつぬぶむるい]$")
         const val PER_PAGE = 12
+        const val DAILY_QUESTIONS = 5
         const val NONE_DUE = "No words due in this skill. Try another skill or choose In rotation."
     }
 }
