@@ -103,6 +103,24 @@ class StateRepository(
         after
     }
 
+    /** Persists a confirmed import before publishing it so a failed write can be retried. */
+    suspend fun updateStored(change: (UserState) -> UserState) = mutex.withLock {
+        check(recoveryRaw == null) { "Saved data needs attention in Backup before changes can be saved." }
+        val before = _state.value
+        val after = change(before)
+        if (after === before) return@withLock
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+            val snapshot = written
+            try {
+                persist(after)
+            } catch (failure: Exception) {
+                written = snapshot
+                throw failure
+            }
+            _state.value = after
+        }
+    }
+
     /** Replaces everything (import, restore, reset) atomically; rolls back on any failure. */
     suspend fun replaceAll(next: UserState, journal: String) = mutex.withLock {
         db.atomically {

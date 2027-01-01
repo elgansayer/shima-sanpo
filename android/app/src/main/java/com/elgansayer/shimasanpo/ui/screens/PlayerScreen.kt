@@ -468,7 +468,7 @@ private fun RoutineEditor(model: AppModel, openExtras: () -> Unit) {
             }
             Routine.JA_EN, Routine.EN_JA, Routine.JA -> {
                 Label("Japanese plays")
-                Choices(listOf(1 to "Once", 2 to "Twice"), w.listenCount, { v -> walk { it.copy(listenCount = v) } })
+                Choices(listOf(1 to "Once", 2 to "Twice"), w.listenCount, { v -> walk { it.copy(listenCount = v) } }, group = "Japanese plays")
                 TimingSlider("Pause after each clip", WalkSettings.GAP_CHOICES, w.gap) { v -> walk { it.copy(gap = v) } }
             }
             Routine.EN -> {
@@ -487,7 +487,7 @@ private fun RoutineEditor(model: AppModel, openExtras: () -> Unit) {
             Routine.RECALL -> {
                 TimingSlider("Time to answer", listOf(1500, 2000, 2500, 3000, 3500, 4000), s.settingNumber("handsFreeGap").toInt()) { v -> model.update { it.withSetting("handsFreeGap", v) } }
                 Label("Answer plays")
-                Choices(listOf(1 to "Once", 2 to "Twice"), s.settingNumber("handsFreeJpReps").toInt(), { v -> model.update { it.withSetting("handsFreeJpReps", v) } })
+                Choices(listOf(1 to "Once", 2 to "Twice"), s.settingNumber("handsFreeJpReps").toInt(), { v -> model.update { it.withSetting("handsFreeJpReps", v) } }, group = "Answer plays")
             }
         }
 

@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const read = name => fs.readFileSync(path.join(root,name),'utf8');
 let html = read('src/page.html');
-const css = ['style','builder','journey','academy','kanji','library','library-detail','language-chooser','course','learning-shell','learning-pages','learning-settings','learning-reader'].map(n=>read('src/'+n+'.css')).join('\n');
+const css = ['ui-tokens','style','builder','journey','academy','kanji','library','library-detail','language-chooser','course','learning-shell','learning-pages','learning-settings','learning-reader'].map(n=>read('src/'+n+'.css')).join('\n');
 html = html.replace('@@STYLE@@', () => '<style>\n'+css+'\n</style>');
 const [fields,...rows] = read('locales/interface.txt').trim().split('\n').map(line=>line.split('|'));
 const locales = Object.fromEntries(rows.map(row=>{

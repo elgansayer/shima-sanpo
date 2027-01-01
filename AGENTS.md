@@ -30,10 +30,11 @@ a temporary copy).
 What it checks, offline:
 
 1. `SHA256SUMS`: every tracked file it lists matches its recorded hash.
-2. Web tests: `node --test tests/*.mjs` inside `web/` (the README command).
-3. Server tests: `node --test *.test.mjs` inside `server/`.
-4. Web build: `node build.mjs` in a temporary copy of `web/`.
-5. Android tooling: Python syntax check of `android/tools/*.py` via `ast.parse`.
+2. UI tokens: the Node generator checks the Kotlin and CSS adapters and the `DESIGN.md` mirror.
+3. Web tests: `node --test tests/*.mjs` inside `web/` (the README command).
+4. Server tests: `node --test *.test.mjs` inside `server/`.
+5. Web build: `node build.mjs` in a temporary copy of `web/`.
+6. Android tooling: Python syntax check of `android/tools/*.py` via `ast.parse`.
 
 What it deliberately skips on a host without the toolchain:
 

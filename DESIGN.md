@@ -201,4 +201,4 @@ Show the current conversation once. Avoid duplicate destinations, setup checklis
 
 Check the empty library and an installed course separately. Try returning, an unavailable voice, enlarged text, right-to-left menus, reduced motion, a narrow landscape window and a keyboard shortcut immediately after touch. Test legibility with people separately from label fit.
 
-For implementation, use the [component guide](android/docs/DESIGN-SYSTEM.md). For the brief, evidence, rejected approaches and next experiments, open the [design memory](android/docs/DESIGN-MEMORY.md). When a token or interaction changes, reconcile this file with the running app and record why.
+For implementation, use the [Renshuu UI guide](docs/ui/README.md) and the [Android design system](android/docs/DESIGN-SYSTEM.md). For the brief, evidence, rejected approaches and next experiments, open the [design memory](android/docs/DESIGN-MEMORY.md). When a token or interaction changes, reconcile this file with the running app and record why.

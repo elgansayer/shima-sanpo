@@ -1441,6 +1441,9 @@ test('a KanaPanel island pack becomes personal islands that keep their origin, a
   assert.deepEqual(r.snapshot().customSentences, s.customSentences);
   assert.match(r.document.querySelector('#toast').textContent, /2 updated, 3 sentences/);
   const reloaded = runtime({ storage: r.storage }).snapshot();
+  assert.deepEqual(reloaded.customIslands.map(i => i.packSource), [
+    { app: 'kanapanel', id: 'hoshi-no-machi' }, { app: 'kanapanel', id: 'kaze-to-ki' }
+  ]);
   assert.deepEqual(reloaded.customSentences.map(x => x.context?.work), ['ほしの まち', 'ほしの まち', undefined]);
   // Exported again from here, each line names the note KanaPanel itself writes for it in Anki.
   await r.action('export-my-islands');

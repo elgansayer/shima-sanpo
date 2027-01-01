@@ -124,7 +124,7 @@ data class Island(
     val raw: JsonObject = JsonObject(emptyMap()),
 ) {
     val isCourse: Boolean get() = track == "course"
-    val category: String? get() = if (custom) IslandPack.cleanCategory(raw["category"]) else null
+    val category: String? get() = if (custom) raw.str("category")?.let(IslandPack::cleanCategory) else null
 
     companion object {
         fun from(o: JsonObject, custom: Boolean = false) = Island(

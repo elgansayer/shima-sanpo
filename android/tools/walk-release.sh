@@ -27,7 +27,7 @@ trap collect_results EXIT
 "$adb_cmd" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 "$adb_cmd" shell wm dismiss-keyguard >/dev/null 2>&1 || true
 "$adb_cmd" shell settings put system font_scale "$font"
-python3 "$walk" "$serial" --library-only --shots "$out/shots" | tee "$out/library.txt"
+timeout --kill-after=15s 5m python3 "$walk" "$serial" --library-only --shots "$out/shots" | tee "$out/library.txt"
 
 # Reproduce an installed course with the current database generated for instrumentation.
 fixture=$(mktemp -d)
@@ -47,4 +47,4 @@ done
 "$adb_cmd" shell chown -R "$owner" "$content"
 "$adb_cmd" shell restorecon -R "$content"
 
-python3 "$walk" "$serial" --shots "$out/shots" | tee "$out/walk.txt"
+timeout --kill-after=15s 5m python3 "$walk" "$serial" --shots "$out/shots" | tee "$out/walk.txt"

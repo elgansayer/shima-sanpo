@@ -13,6 +13,7 @@ font_before=$("$adb_cmd" shell settings get system font_scale)
 ime_before=$("$adb_cmd" shell settings get secure show_ime_with_hard_keyboard)
 collect_results() {
   "$adb_cmd" logcat -d > "$out/logcat.txt" || true
+  "$adb_cmd" exec-out screencap -p > "$out/device.png" || true
   if [[ $font_before == null ]]; then
     "$adb_cmd" shell settings delete system font_scale || true
   else
@@ -43,14 +44,15 @@ fi
 "$adb_cmd" logcat -c >/dev/null 2>&1 || "$adb_cmd" shell logcat -b all -c >/dev/null 2>&1 || true
 
 # Record raw output and surface the running test in CI, including when a shard times out.
-timeout 45m "$adb_cmd" shell am instrument -w -r "$@" "$app.test/$app.CourseTestRunner" 2>&1 |
+timeout --kill-after=15s 45m "$adb_cmd" shell am instrument -w -r "$@" "$app.test/$app.CourseTestRunner" 2>&1 |
   tee "$out/tests.txt" |
   awk '/^INSTRUMENTATION_STATUS: test=/ { test = substr($0, index($0, "test=") + 5) }
        /^INSTRUMENTATION_STATUS_CODE: 1[[:space:]]*$/ { print strftime("%H:%M:%S"), test; fflush() }
        /^INSTRUMENTATION_RESULT: stream=/ { summary = 1 } summary'
 
 # am instrument can return zero on an assertion failure or an empty test selection.
-grep -Eq '^OK \([1-9][0-9]* tests?\)[[:space:]]*$' "$out/tests.txt" || {
+if ! grep -Eq '^OK \([1-9][0-9]* tests?\)[[:space:]]*$' "$out/tests.txt" ||
+   ! grep -Eq '^INSTRUMENTATION_CODE: -1[[:space:]]*$' "$out/tests.txt"; then
   echo "Instrumentation did not report a passing, nonempty test run. See $out/tests.txt." >&2
   exit 1
-}
+fi

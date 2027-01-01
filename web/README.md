@@ -25,3 +25,10 @@ device through a shell update. Online navigation requests the latest shell.
 If startup island storage fails, Create remains available for local manual
 editing. Saving reports the storage error, and **Retry island loading** retries
 the library connection.
+
+## Component gallery
+
+From `web/`, run `python3 -m http.server 17644 --bind 127.0.0.1` and open
+`http://127.0.0.1:17644/gallery/`. The gallery uses local examples and source styles.
+The production build leaves it out of `dist/`. Run `node --test tests/ui-browser.test.mjs`
+from `web/` for the shelf and gallery checks with Google Chrome.
