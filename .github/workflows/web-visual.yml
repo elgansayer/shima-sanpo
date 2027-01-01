@@ -1,0 +1,51 @@
+name: Web visual regression
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gallery:
+    name: Web gallery pixels
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install and test the pixel comparator
+        run: |
+          python3 -m pip install -r tools/visual/requirements.txt
+          python3 -m unittest discover -s tools/visual -p 'test_*.py'
+      - name: Capture the gallery in the pinned browser
+        run: |
+          image="$(cat tools/visual/web-image.txt)"
+          if ! docker pull --platform linux/amd64 "$image"; then
+            echo "::error::Browser gallery runtime unavailable. The pinned image could not be pulled."
+            exit 1
+          fi
+          actual="$PWD/out/gallery/actual"
+          mkdir -p "$actual"
+          docker run --platform linux/amd64 --rm --network none \
+            --user "$(id -u):$(id -g)" -v "$PWD:/src:ro" -v "$actual:/out" -w /src \
+            "$image" node tools/visual/web.mjs /out
+      - name: Compare browser gallery captures
+        if: always()
+        run: python3 tools/visual/compare.py tools/visual/expected/web out/gallery/actual out/gallery/comparison
+      - name: Upload browser gallery failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-gallery-visual-failure
+          path: out/gallery
+          if-no-files-found: warn
+          retention-days: 14

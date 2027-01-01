@@ -1,5 +1,7 @@
+import io
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 from PIL import Image
@@ -11,6 +13,7 @@ class CompareTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
+        self.enterContext(redirect_stdout(io.StringIO()))
         self.expected, self.actual, self.report = [
             Path(temp.name) / name for name in ("expected", "actual", "report")
         ]

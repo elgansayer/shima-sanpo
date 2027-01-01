@@ -18,7 +18,7 @@ APP = "com.elgansayer.shimasanpo"
 ACTIVITY = f"{APP}/.ui.gallery.UiGalleryActivity"
 SYSTEM_IMAGE = "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys"
 HIERARCHY = "/data/local/tmp/renshuu-gallery.xml"
-PRIMARY_ACTION = "Open the Japanese conversation · 朝の会話を開く"
+PRIMARY_ACTION = "Open the Japanese conversation"
 BOUNDS = r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]"
 
 
@@ -45,7 +45,7 @@ class GalleryDevice:
             boot = self.shell("getprop", "sys.boot_completed")
             fingerprint = self.shell("getprop", "ro.system.build.fingerprint")
             locale = self.shell("getprop", "persist.sys.locale") or self.shell("getprop", "ro.product.locale")
-            qemu = self.shell("getprop", "ro.kernel.qemu")
+            qemu = self.shell("getprop", "ro.boot.qemu") or self.shell("getprop", "ro.kernel.qemu")
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             raise Unavailable("the selected emulator did not respond to ADB") from error
         if boot != "1" or qemu != "1" or fingerprint != SYSTEM_IMAGE or locale != "en-US":
@@ -76,6 +76,7 @@ class GalleryDevice:
         self.node("Renshuu UI gallery")
 
     def nodes(self):
+        self.shell("rm", "-f", HIERARCHY)
         self.shell("uiautomator", "dump", HIERARCHY)
         root = ET.fromstring(self.adb("exec-out", "cat", HIERARCHY))
         return [node for node in root.iter("node") if node.get("package") == APP]
@@ -94,12 +95,27 @@ class GalleryDevice:
         left, top, right, bottom = map(int, match.groups())
         self.shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
-    def focus_primary(self):
-        for _ in range(8):
-            self.shell("input", "keyevent", "KEYCODE_TAB")
-            if any(node.get("text") == PRIMARY_ACTION and node.get("focused") == "true" for node in self.nodes()):
-                return
-        raise RuntimeError("Tab traversal did not focus the primary action")
+    def check_choice(self, text):
+        node = self.node(text, clickable="true")
+        if node.get("checked") != "true" and node.get("selected") != "true":
+            raise RuntimeError(f"gallery choice {text!r} did not become selected")
+
+    def capture_focus(self, out, width, height):
+        trace = out.with_suffix(".focus.txt")
+        with trace.open("w", encoding="utf-8") as log:
+            for step in range(1, 6):
+                self.shell("input", "keyboard", "keyevent", "KEYCODE_TAB")
+                focused = [node for node in self.nodes() if node.get("focused") == "true"]
+                labels = [" ".join(item.get("text", "") for item in node.iter("node")).strip() for node in focused]
+                print(f"Tab {step}: {labels}", file=log)
+                if any(PRIMARY_ACTION in label for label in labels):
+                    break
+            log.write(self.adb("exec-out", "cat", HIERARCHY).decode() + "\n")
+        # Some Compose nodes omit input focus in Android's accessibility dump. The primary
+        # action follows four fixture choices. Capture keyboard focus before checking Enter.
+        self.capture(out, width, height)
+        self.shell("input", "keyboard", "keyevent", "KEYCODE_ENTER")
+        self.node("Actions used: 1")
 
     def content_bounds(self, width, height):
         windows = self.shell("dumpsys", "window", "displays")
@@ -150,14 +166,16 @@ def main():
         device.install(args.apk)
 
         device.launch(1080, 2280, "1.0")
-        device.focus_primary()
-        device.capture(args.out / "light.png", 1080, 2280)
+        device.check_choice("Light")
+        device.check_choice("100%")
+        device.capture_focus(args.out / "light.png", 1080, 2280)
 
         device.launch(880, 1980, "2.0")
         device.tap("White on black")
         device.tap("150%")
-        device.focus_primary()
-        device.capture(args.out / "black-large.png", 880, 1980)
+        device.check_choice("White on black")
+        device.check_choice("150%")
+        device.capture_focus(args.out / "black-large.png", 880, 1980)
         for _ in range(3):
             device.shell("input", "swipe", "440", "1750", "440", "500", "400")
         device.node("Personal island · 朝の会話")
