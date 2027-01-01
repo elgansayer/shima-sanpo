@@ -50,9 +50,10 @@ object ExamWords {
         }
     }
 
-    /** What stands in a gap once the question is answered. The gaps of other questions stay empty, so they give nothing away. */
+    /** What stands in a gap once the question is answered. Only the passage shows the answer; questions and options keep their blank. */
     private fun filled(item: ExamItem, text: String, gap: String): String = when {
         gap == "【" || gap == "】" -> ""
+        text != item.passage -> ""
         gap[0] == '（' -> if (gap == "（　）" || item.ask.contains(gap)) item.options.firstOrNull().orEmpty() else ""
         else -> {
             // Sentence composition: the explanation holds the whole sentence.
