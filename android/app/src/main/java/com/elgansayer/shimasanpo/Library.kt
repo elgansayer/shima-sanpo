@@ -122,32 +122,57 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         if (updated.source != current.source) replace(file) { it.writeText(updated.source.toString()) }
     }
 
+    private fun exampleOperation(language: String, meaning: String, text: String, gloss: String?) =
+        MessageDigest.getInstance("SHA-256")
+            .digest("example\u0000$language\u0000$meaning\u0000$text\u0000${gloss.orEmpty()}".toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
+    private fun examplesIsland(file: File, pack: StudyPack, meaning: String): StudyIsland? {
+        if ((pack.source["app"] as? JsonObject)?.get("id") != JsonPrimitive(IslandPack.APP_ID)) return null
+        val island = pack.islands.singleOrNull()?.takeIf { it.name == examplesName } ?: return null
+        val editable = file.parentFile == personal && file.name.startsWith("created-") && file.extension == "json"
+        if (!editable && file != restored) return null
+        val extra = (pack.source["extra"] as? JsonObject)?.get(IslandPack.APP_ID) as? JsonObject
+        val marked = extra?.get("examplesMeaningLanguage")
+        if (marked != null) return island.takeIf { marked == JsonPrimitive(meaning) }
+        if (!editable) return null
+        // Earlier versions had no marker. Their first line and language choice
+        // must match the exact receipt used by the example action.
+        val first = island.items.first()
+        val text = first.forms.getValue("text").text
+        val gloss = first.forms["@$meaning"]?.text
+        val receipt = exampleOperation(pack.language, meaning, text, gloss)
+        if (file.name != "created-$receipt.json") return null
+        val expected = StudyPack.createLines(pack.language, meaning, examplesName, listOf(text to gloss), receipt)
+            .islands.single()
+        return island.takeIf { it.key == expected.key && first.id == expected.items.single().id }
+    }
+
     /** Keeps an exact example once per study and meaning language. Call from the app's IO scope. */
     fun saveExample(study: String, meaning: String, text: String, gloss: String): Boolean = synchronized(personalLibraryWriteLock) {
         val language = StudyPack.tag(study)
         val target = StudyPack.tag(meaning)
         val translation = gloss.takeIf(String::isNotBlank)
         val form = "@$target"
-        val candidates = personalPacks(imported()).asSequence()
-            .filter { (_, pack) -> pack.language == language }
-            .flatMap { (file, pack) ->
-                pack.islands.asSequence().filter { island ->
-                    island.name == examplesName && island.items.all { line ->
-                        val meanings = line.forms.keys.filter { it.startsWith('@') }
-                        meanings.isEmpty() || form in meanings
-                    }
-                }.map { file to it }
-            }.toList()
+        val candidates = personalPacks(imported()).filter { (_, pack) -> pack.language == language }
+            .mapNotNull { (file, pack) -> examplesIsland(file, pack, target)?.let { file to it } }
         if (candidates.any { (_, island) -> island.items.any { it.forms["text"]?.text == text && it.forms[form]?.text == translation } }) {
             return@synchronized false
         }
-        val operation = MessageDigest.getInstance("SHA-256")
-            .digest("example\u0000$language\u0000$target\u0000$text\u0000${translation.orEmpty()}".toByteArray())
-            .joinToString("") { "%02x".format(it) }
+        val operation = exampleOperation(language, target, text, translation)
         val addition = StudyPack.createLines(language, target, examplesName, listOf(text to translation), operation)
-        val destination = candidates.firstOrNull { (file, _) -> file.extension == "json" && file.parentFile == personal }
-        if (destination == null) saveCreated(addition, operation)
-        else appendCreated(destination.first, destination.second.key.substringAfter('/'), target, addition)
+        val destination = candidates.firstOrNull { (file, _) -> file != restored }
+        if (destination == null) {
+            val receipt = File(personal, "created-$operation.json")
+            check(!receipt.exists()) { "An unrelated file occupies the saved example’s receipt." }
+            val extra = buildJsonObject {
+                put(IslandPack.APP_ID, buildJsonObject { put("examplesMeaningLanguage", target) })
+            }
+            val scoped = addition.copy(source = JsonObject(addition.source + ("extra" to extra)))
+            saveCreated(scoped, operation)
+        } else {
+            appendCreated(destination.first, destination.second.key.substringAfter('/'), target, addition)
+        }
         true
     }
     fun install(course: Course) {

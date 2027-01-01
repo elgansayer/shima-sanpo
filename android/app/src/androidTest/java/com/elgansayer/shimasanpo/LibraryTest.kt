@@ -88,6 +88,33 @@ class LibraryTest {
         }
     }
 
+    @Test fun importedNamesAndUnrelatedReceiptsCannotTakeOverSavedExamples() {
+        val library = Library(context)
+        val before = library.personal.listFiles().orEmpty().toSet()
+        val token = "bòrd · " + System.nanoTime()
+        val imported = StudyPack.createLines("gd", "en", "Examples", listOf(token to null))
+        fun made() = library.packs().filter { (file, _) -> file.parentFile == library.personal && file !in before }
+        try {
+            library.save(imported)
+            val source = made().single().first
+            val sourceBytes = source.readBytes()
+            assertTrue(library.saveExample("gd", "en", token, ""))
+            assertTrue(library.saveExample("gd", "fr", token, ""))
+            assertFalse(library.saveExample("gd", "en", token, ""))
+            assertFalse(library.saveExample("gd", "fr", token, ""))
+            assertEquals(3, made().size)
+            assertArrayEquals(sourceBytes, source.readBytes())
+            val receipt = made().first { (_, pack) ->
+                pack.source.toString().contains("\"examplesMeaningLanguage\":\"en\"")
+            }.first
+            receipt.writeBytes(sourceBytes)
+            assertThrows(IllegalStateException::class.java) { library.saveExample("gd", "en", token, "") }
+            assertArrayEquals(sourceBytes, receipt.readBytes())
+        } finally {
+            library.personal.listFiles().orEmpty().filter { it !in before }.forEach { it.delete() }
+        }
+    }
+
     @Test fun createdPackSaveAndAppendAreRetrySafe() {
         val library = Library(context)
         val op = "a".repeat(64)
