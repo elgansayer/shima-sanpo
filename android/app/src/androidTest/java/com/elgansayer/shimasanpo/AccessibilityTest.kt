@@ -6,7 +6,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.disableAccessibilityChecks
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
@@ -69,7 +72,10 @@ class AccessibilityTest {
         check("Language picker")
         rule.onNode(hasSetTextAction()).performTextReplacement("es")
         rule.onNodeWithText("Spanish").performClick()
-        rule.onNodeWithText("Create").performScrollTo().performClick()
+        rule.waitFor("Shima Sanpo")
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag("library-create"))
+        rule.waitUntil(15_000) { rule.onAllNodes(hasTestTag("library-create") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("library-create").performClick()
         rule.waitFor("Save")
         check("Personal island editor")
         val name = "En ruta " + System.nanoTime().toString().takeLast(6)

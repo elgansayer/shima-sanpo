@@ -24,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.*
@@ -111,7 +112,7 @@ internal fun LibraryLanding(
                     Modifier.fillMaxWidth(), maxItemsInEachRow = if (stack) 1 else 2,
                     horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm),
                 ) {
-                    SecondaryButton(stringResource(R.string.lib_create), create, Modifier.weight(1f), Icons.Filled.Add, enabled = !busy)
+                    SecondaryButton(stringResource(R.string.lib_create), create, Modifier.weight(1f).testTag("library-create"), Icons.Filled.Add, enabled = !busy)
                     SecondaryButton(stringResource(R.string.lib_load), load, Modifier.weight(1f), Icons.Filled.FolderOpen, enabled = !busy)
                 }
             }
