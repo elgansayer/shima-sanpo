@@ -33,6 +33,9 @@ fun catalog(raw: String): List<Course> {
 /** Re-export time does not change a pack's study content. Keep the source itself for export. */
 private fun StudyPack.importKey(): JsonObject = JsonObject(source - "exportedAt")
 
+private val personalLibraryWriteLock = Any()
+private const val examplesName = "Examples"
+
 class Library(context: Context, private val fixture: ((String) -> InputStream)? = null) {
     val personal = File(context.filesDir, "personal").apply { mkdirs() }
     val courses = File(context.noBackupFilesDir, "courses").apply { mkdirs() }
@@ -65,7 +68,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     }
 
     /** A restore is additive. Existing local review records win, including after repeated imports. */
-    fun restore(archive: LibraryArchive) {
+    fun restore(archive: LibraryArchive): Unit = synchronized(personalLibraryWriteLock) {
         val previous = imported()
         val combined = LibraryArchive((previous.packs + archive.packs).distinctBy { it.importKey() },
             archive.reviews + previous.reviews)
@@ -97,26 +100,55 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         replace(cache) { it.writeText(raw) }
         return result
     }
-    fun save(pack: StudyPack) {
+    fun save(pack: StudyPack): Unit = synchronized(personalLibraryWriteLock) {
         val key = pack.importKey()
-        if (personalPacks(imported()).any { it.second.importKey() == key }) return
+        if (personalPacks(imported()).any { it.second.importKey() == key }) return@synchronized
         val file = File(personal, java.util.UUID.randomUUID().toString() + ".json")
         replace(file) { it.writeText(pack.source.toString()) }
     }
 
     /** The file name is the local receipt, so a retry after a process death cannot write twice. */
-    fun saveCreated(pack: StudyPack, operationId: String) {
+    fun saveCreated(pack: StudyPack, operationId: String): Unit = synchronized(personalLibraryWriteLock) {
         require(operationId.matches(Regex("[a-f0-9]{64}")))
         val file = File(personal, "created-$operationId.json")
         if (!file.exists()) replace(file) { it.writeText(pack.source.toString()) }
     }
 
     /** Append one stable operation to an editable personal Island Pack island. */
-    fun appendCreated(file: File, islandId: String, meaning: String, addition: StudyPack) {
+    fun appendCreated(file: File, islandId: String, meaning: String, addition: StudyPack): Unit = synchronized(personalLibraryWriteLock) {
         require(file.parentFile?.canonicalFile == personal.canonicalFile && file.isFile)
         val current = StudyPack.read(file.readText())
         val updated = StudyPack.append(current, islandId, meaning, addition)
-        replace(file) { it.writeText(updated.source.toString()) }
+        if (updated.source != current.source) replace(file) { it.writeText(updated.source.toString()) }
+    }
+
+    /** Keeps an exact example once per study and meaning language. Call from the app's IO scope. */
+    fun saveExample(study: String, meaning: String, text: String, gloss: String): Boolean = synchronized(personalLibraryWriteLock) {
+        val language = StudyPack.tag(study)
+        val target = StudyPack.tag(meaning)
+        val translation = gloss.takeIf(String::isNotBlank)
+        val form = "@$target"
+        val candidates = personalPacks(imported()).asSequence()
+            .filter { (_, pack) -> pack.language == language }
+            .flatMap { (file, pack) ->
+                pack.islands.asSequence().filter { island ->
+                    island.name == examplesName && island.items.all { line ->
+                        val meanings = line.forms.keys.filter { it.startsWith('@') }
+                        meanings.isEmpty() || form in meanings
+                    }
+                }.map { file to it }
+            }.toList()
+        if (candidates.any { (_, island) -> island.items.any { it.forms["text"]?.text == text && it.forms[form]?.text == translation } }) {
+            return@synchronized false
+        }
+        val operation = MessageDigest.getInstance("SHA-256")
+            .digest("example\u0000$language\u0000$target\u0000$text\u0000${translation.orEmpty()}".toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        val addition = StudyPack.createLines(language, target, examplesName, listOf(text to translation), operation)
+        val destination = candidates.firstOrNull { (file, _) -> file.extension == "json" && file.parentFile == personal }
+        if (destination == null) saveCreated(addition, operation)
+        else appendCreated(destination.first, destination.second.key.substringAfter('/'), target, addition)
+        true
     }
     fun install(course: Course) {
         require(course.schema == 2)

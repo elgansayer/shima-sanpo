@@ -67,6 +67,27 @@ class LibraryTest {
         }
     }
 
+    @Test fun savedExamplesKeepLanguageAndMeaningAndReportExactRepeats() {
+        val library = Library(context)
+        val before = library.personal.listFiles().orEmpty().toSet()
+        val token = "café · " + System.nanoTime()
+        fun saved() = library.packs().filter { (file, _) -> file.parentFile == library.personal && file !in before }
+        try {
+            assertTrue(library.saveExample("cy-GB", "en", token, "First context"))
+            assertFalse(library.saveExample("CY-gb", "EN", token, "First context"))
+            assertTrue(library.saveExample("ga-IE", "en", token, "First context"))
+            assertTrue(library.saveExample("cy-GB", "en", token, "A different meaning"))
+            val packs = saved().map { it.second }
+            assertEquals(setOf("cy-gb", "ga-ie"), packs.map { it.language }.toSet())
+            val welsh = packs.single { it.language == "cy-gb" }.islands.single().items
+            assertEquals(listOf(token, token), welsh.map { it.forms.getValue("text").text })
+            assertEquals(listOf("First context", "A different meaning"), welsh.map { it.forms.getValue("@en").text })
+            assertEquals(1, packs.single { it.language == "ga-ie" }.islands.single().items.size)
+        } finally {
+            saved().forEach { (file, _) -> file.delete() }
+        }
+    }
+
     @Test fun createdPackSaveAndAppendAreRetrySafe() {
         val library = Library(context)
         val op = "a".repeat(64)

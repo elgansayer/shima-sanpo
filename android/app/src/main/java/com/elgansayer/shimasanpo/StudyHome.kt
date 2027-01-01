@@ -97,6 +97,7 @@ private fun LibraryScreen(
     LaunchedEffect(Unit) { if (get("meaning", "").isBlank()) put("meaning", meaning) }
     fun label(id: Int) = strings.getString(id)
     val scope = rememberCoroutineScope()
+    val libraryMessages = remember { SnackbarHostState() }
     var failure by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
@@ -519,22 +520,11 @@ private fun LibraryScreen(
                                     onAddExample = { example, exampleMeaning ->
                                         val study = open.first.language
                                         val target = meaning
-                                        val key = java.security.MessageDigest.getInstance("SHA-256")
-                                            .digest("example\u0000$study\u0000$target\u0000$example\u0000$exampleMeaning".toByteArray())
-                                            .joinToString("") { "%02x".format(it) }
                                         work {
-                                            val pack = StudyPack.createLines(study, target, "Examples", listOf(example to exampleMeaning), operationId = key)
-                                            val personal = packs.firstOrNull { (file, existing) ->
-                                                file.parentFile?.canonicalFile == store.personal.canonicalFile && existing.language.equals(study, true) &&
-                                                    existing.islands.any { island -> island.name == "Examples" && island.items.isNotEmpty() && island.items.all { "@${target.lowercase(Locale.ROOT)}" in it.forms } }
-                                            }
-                                            withContext(Dispatchers.IO) {
-                                                if (personal != null) {
-                                                    val island = personal.second.islands.first { it.name == "Examples" && it.items.isNotEmpty() && it.items.all { row -> "@${target.lowercase(Locale.ROOT)}" in row.forms } }
-                                                    store.appendCreated(personal.first, island.key.substringAfterLast('/'), target, pack)
-                                                } else store.saveCreated(pack, key)
-                                            }
-                                            model?.toast(if (personal == null) "Added to the Examples island." else "Added to ${personal.second.islands.first { it.name == "Examples" }.name}.")
+                                            val added = withContext(Dispatchers.IO) { store.saveExample(study, target, example, exampleMeaning) }
+                                            val message = if (added) "Added the example to your Examples island." else "This example is already saved."
+                                            if (startCreate || closeLibraryData != null) model?.toast(message)
+                                            else scope.launch { libraryMessages.showSnackbar(message) }
                                         }
                                     },
                                 )
@@ -652,7 +642,8 @@ private fun LibraryScreen(
         }
         if (learn.isBlank() || startCreate || closeLibraryData != null) content(PaddingValues(0.dp))
         else LearningScaffold(
-            tab, ::go, bottomContent = { if (model != null) IslandExportProgress(model) }, content = content,
+            tab, ::go, snack = libraryMessages,
+            bottomContent = { if (model != null) IslandExportProgress(model) }, content = content,
         )
 
         val cancel = label(R.string.lib_cancel)
