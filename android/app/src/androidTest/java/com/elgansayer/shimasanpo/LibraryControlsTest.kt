@@ -1,6 +1,9 @@
 package com.elgansayer.shimasanpo
 
+import android.content.Context
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,12 +16,16 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.core.content.edit
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.elgansayer.shimasanpo.core.interop.StudyForm
 import com.elgansayer.shimasanpo.core.interop.StudyLine
@@ -217,6 +224,73 @@ class LibraryControlsTest {
         rule.onNodeWithText("Sentence").assertExists()
         rule.onNodeWithText("Close").performClick()
         rule.onNodeWithText("Muchas gracias.").assertExists()
+    }
+
+    @Test fun meaningSizeInheritsTheLegacyReadingSizeAndCanThenChangeIndependently() {
+        val study = "zh-Hans-SG"
+        val line = StudyLine(
+            "one", "display/one", mapOf(
+                "text" to StudyForm("Original", study, "早上好。"),
+                "latin" to StudyForm("Pinyin", "zh-Latn", "Zǎoshang hǎo."),
+                "@en" to StudyForm("English", "en", "Good morning."),
+            ), emptyList(),
+        )
+        val island = StudyIsland("display/meaning-size", "Morning greetings", listOf(line))
+        val prefs = InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("study", Context.MODE_PRIVATE)
+        val readingKey = readerPreference(study, "aidSize")
+        val meaningKey = readerPreference(study, "meaningSize")
+        val priorSizes = prefs.all.filterKeys { it == readingKey || it == meaningKey }
+        prefs.edit { putInt(readingKey, 24); remove(meaningKey) }
+        var session by mutableIntStateOf(0)
+
+        fun assertSize(text: String, sp: Int) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            val measurable = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+            rule.onNode(hasText(text) and measurable, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertEquals(sp.sp, layouts.single().layoutInput.style.fontSize)
+        }
+
+        try {
+            rule.setContent {
+                ShimaSanpoTheme {
+                    key(session) {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            Reader(island, "en", LocalContext.current, setOf("read"))
+                        }
+                    }
+                }
+            }
+            assertSize("Zǎoshang hǎo.", 24)
+            assertSize("Good morning.", 24)
+            rule.onNodeWithText("Text options").performScrollTo().performClick()
+            val switch = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)
+            for (section in listOf("Line", "Word", "Sentence")) {
+                rule.onAllNodes(hasText("$section · Pinyin") and switch).assertCountEquals(1)
+                rule.onAllNodes(hasText("$section · Meanings · English") and switch).assertCountEquals(1)
+            }
+            val linePinyin = rule.onNode(hasText("Line · Pinyin") and switch)
+            linePinyin.performScrollTo().performClick().assertIsOff()
+            rule.onNode(hasText("Word · Pinyin") and switch).assertIsOn()
+            linePinyin.performScrollTo().performClick().assertIsOn()
+            rule.onNodeWithContentDescription("Meanings · English")
+                .performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(34f)) }
+            rule.onNodeWithContentDescription("Reading")
+                .performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(28f)) }
+            assertSize("早上好。", 30)
+            assertSize("Zǎoshang hǎo.", 28)
+            assertSize("Good morning.", 34)
+            rule.runOnIdle { session++ }
+            assertSize("Zǎoshang hǎo.", 28)
+            assertSize("Good morning.", 34)
+        } finally {
+            prefs.edit {
+                remove(readingKey)
+                remove(meaningKey)
+                priorSizes.forEach { (key, value) -> if (value is Int) putInt(key, value) }
+            }
+        }
     }
 
     @Test fun theLineSliderJumpsToTheRequestedLineWithoutPlaying() {
