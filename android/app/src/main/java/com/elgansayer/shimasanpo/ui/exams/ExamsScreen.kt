@@ -25,22 +25,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.exams.ExamCentre
+import com.elgansayer.shimasanpo.core.exams.ExamItem
+import com.elgansayer.shimasanpo.core.exams.ExamWords
 import com.elgansayer.shimasanpo.core.exams.ExamsState
 import com.elgansayer.shimasanpo.core.exams.PaperBank
 import com.elgansayer.shimasanpo.core.walk.Lang
+import com.elgansayer.shimasanpo.core.words.WordSplitter
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.EmptyNote
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
 import com.elgansayer.shimasanpo.ui.ScreenHeader
 import com.elgansayer.shimasanpo.ui.theme.Space
+import com.elgansayer.shimasanpo.ui.words.LineShown
+import com.elgansayer.shimasanpo.ui.words.WordsData
 
 /**
  * Exam centre (web exam.js): level choice, practice, timed mocks with wall-clock section deadlines,
@@ -82,7 +90,7 @@ fun ExamsScreen(
             if (n === e) s else s.copy(exams = n.toJson())
         }
     }
-    DisposableEffect(Unit) { onDispose { ctl.stopAudio() } }
+    DisposableEffect(Unit) { onDispose { ctl.stopAudio(); ctl.stopLookup() } }
 
     // The section clock: wall-clock based, so it is right after the app was away or restarted.
     val active = exams.active
@@ -99,6 +107,16 @@ fun ExamsScreen(
     LaunchedEffect(Unit) { ctl.act { it } }
 
     val view = ctl.view(exams)
+    val examRun = (view as? ExamView.Running)?.run
+    val runningQuestion = examRun?.takeUnless { it.pause }
+    if (runningQuestion?.timed == true) {
+        val androidView = LocalView.current
+        DisposableEffect(androidView) {
+            val previous = androidView.keepScreenOn
+            androidView.keepScreenOn = true
+            onDispose { androidView.keepScreenOn = previous }
+        }
+    }
     val back = { if (view is ExamView.Home) onBack() else ctl.goHome() }
     BackHandler(enabled = view !is ExamView.Home) { ctl.goHome() }
 
@@ -111,7 +129,7 @@ fun ExamsScreen(
             ExamView.Home -> "home"
         }
         key(scrollKey) {
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                 Column(
                     Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.gutter, end = Space.gutter, top = Space.sm, bottom = Space.xl),
                     verticalArrangement = Arrangement.spacedBy(Space.md),
@@ -124,6 +142,15 @@ fun ExamsScreen(
                     }
                 }
             }
+        }
+        if (runningQuestion != null) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                ExamSteps(
+                    ctl, runningQuestion,
+                    Modifier.widthIn(max = 760.dp).padding(horizontal = Space.gutter, vertical = Space.sm),
+                )
+            }
+            if (ctl.confirm) ExamSubmitDialog(ctl, runningQuestion)
         }
     }
 }
@@ -158,6 +185,7 @@ internal class ExamController(val model: AppModel, val centre: ExamCentre, priva
     var audio by mutableStateOf<String?>(null)
         private set
     private var audioJob: Job? = null
+    private var lookupJob: Job? = null
     private var seq = 0
 
     fun now(): Long = model.graph.clock.nowMs()
@@ -175,13 +203,14 @@ internal class ExamController(val model: AppModel, val centre: ExamCentre, priva
         }
     }
 
-    fun goHome() { stopAudio(); warning = ""; home = true; result = null; preview = null; discard = false; confirm = false }
+    fun goHome() { stopAudio(); stopLookup(); warning = ""; home = true; result = null; preview = null; discard = false; confirm = false }
     fun resume() { stopAudio(); warning = ""; home = false; result = null; discard = false }
-    fun showResult(i: Int) { stopAudio(); warning = ""; result = i; showAll = false }
+    fun showResult(i: Int) { stopAudio(); stopLookup(); warning = ""; result = i; showAll = false }
 
     /** Applies [f] to the saved exam state. Returns immediately; the save is serialised by the repository. */
     fun act(f: (ExamsState) -> ExamsState) {
         stopAudio()
+        stopLookup()
         warning = ""
         model.update { s ->
             val now = now()
@@ -204,6 +233,29 @@ internal class ExamController(val model: AppModel, val centre: ExamCentre, priva
     }
 
     fun start(f: (ExamsState, Long, String, Random) -> ExamsState) { act { f(it, now(), today(), Random.Default) }; preview = null }
+
+    fun stopLookup() {
+        lookupJob?.cancel()
+        lookupJob = null
+    }
+
+    /** Opens a word from an answered question, keeping the original exam text on screen. */
+    fun lookUp(item: ExamItem, text: String, offset: Int) {
+        stopLookup()
+        lookupJob = scope.launch {
+            val content = model.ready.value?.content ?: return@launch
+            val lines = withContext(Dispatchers.Default) {
+                val dictionary = model.graph.translator.glosses()
+                ExamWords.lines(item, text, dictionary, WordSplitter(dictionary, WordsData.of(content).writing))
+            }
+            val (index, at) = ExamWords.find(lines, offset) ?: run {
+                model.toast("The dictionary on this phone does not have this word.")
+                return@launch
+            }
+            val line = lines[index]
+            model.openWord(LineShown(line.written, line.kana), at)
+        }
+    }
 
     fun stopAudio() {
         audioJob?.cancel()
