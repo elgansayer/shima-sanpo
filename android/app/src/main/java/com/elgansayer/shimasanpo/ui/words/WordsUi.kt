@@ -75,13 +75,16 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.core.words.JapaneseText
+import com.elgansayer.shimasanpo.core.words.CutLine
 import com.elgansayer.shimasanpo.core.words.KanjiIndex
 import com.elgansayer.shimasanpo.core.words.KanjiJourney
 import com.elgansayer.shimasanpo.core.words.KanjiWriting
+import com.elgansayer.shimasanpo.core.words.LessonExamples
 import com.elgansayer.shimasanpo.core.words.LineRef
 import com.elgansayer.shimasanpo.core.words.Piece
 import com.elgansayer.shimasanpo.core.words.VocabWord
 import com.elgansayer.shimasanpo.core.words.Vocabulary
+import com.elgansayer.shimasanpo.core.words.WordCut
 import com.elgansayer.shimasanpo.data.ContentStore
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.PreviewPlayer
@@ -103,6 +106,12 @@ internal class WordsData(val content: ContentStore) {
     val kanji: KanjiIndex
     val journey: KanjiJourney
     val writing: KanjiWriting
+    val lessonExamples by lazy {
+        val lines = content.allIslands.flatMap { content.builtinLines(it.id) }
+            .map { it to WordCut.read(it.cuts) }
+        val glosses = content.glosses(lines.flatMap { (_, cuts) -> cuts.mapNotNull { it.gloss } }.toSet())
+        LessonExamples(lines.asSequence().map { (line, cuts) -> line to CutLine(cuts, glosses) })
+    }
 
     init {
         val rows = content.words.sortedBy { it.extra }

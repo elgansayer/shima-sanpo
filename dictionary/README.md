@@ -5,27 +5,37 @@
 - `h`: source JMdict entry id
 - `k`: written spellings (may be empty)
 - `r`: kana readings, retaining kana-only entries and reading variants
-- `s`: senses, each containing `p` (JMdict part-of-speech codes) and `g` (English gloss strings)
+- `s`: senses with the original 1-based sense number `i`, part-of-speech codes `p`, and English glosses `g`. Optional `k` and `r` arrays restrict the sense to the listed spellings and readings. Optional `a` lists attested antonyms with target JMdict entry ID `h` and any available spelling `k`, reading `r`, and sense number `i`.
+- `rk`: optional reading-to-spelling restrictions. An empty array marks a kana-only reading. A reading absent from this map can pair with any of the entry's written spellings.
 
-The pack has 22,685 entries, is 1,019,395 bytes compressed, and expands to 3,779,015 bytes. It is meant to load lazily when the learner opens sentence analysis. Do not eagerly retain the entire expanded corpus at app start. It has no names, pitch accent or example sentences. A tokenizer must provide the inflected surface, lemma, reading and POS; this pack supplies attested lookup spellings, readings and senses. Unknown tokens stay intact and are not assigned invented dictionary senses.
+The pack has 22,685 entries, is 1,054,350 bytes compressed, and expands to 4,054,410 bytes. It is meant to load lazily when the learner opens sentence analysis. It has no names, pitch accent or example sentences. A tokenizer provides the inflected surface, lemma, reading and part of speech. This pack supplies attested lookup spellings, readings and senses. Unknown tokens stay intact.
+
+`packs/ja-kanjidic2-common.jsonl.gz` contains 3,533 kanji records and is 100,176 bytes compressed. Each record has the literal character `u` and optional arrays of English meanings `m`, on readings `o`, and kun readings `k`. These lists describe the character independently of the word reading and gloss. See the [word discovery source audit](word-discovery-sources.md) for coverage by field.
 
 ## Attribution shown in the app
 
 Display this near JMdict results, with a link to the source/licence page:
 
-> Dictionary data: JMdict © Electronic Dictionary Research and Development Group (EDRDG), used under CC BY-SA 4.0. Common entries and English glosses are included in a compact adapted index. Source: scriptin/jmdict-simplified.
+> JMdict © Electronic Dictionary Research and Development Group (EDRDG), used under CC BY-SA 4.0. Common entries, English glosses and selected antonym links are included in a compact adapted index from scriptin/jmdict-simplified.
+
+Display the KANJIDIC2 source alongside kanji details.
+
+> KANJIDIC2 © Electronic Dictionary Research and Development Group and Jim Breen, used under CC BY-SA 4.0. This subset includes English meanings and Japanese on and kun readings from scriptin/jmdict-simplified.
 
 The app distribution and this directory must carry `NOTICE.txt`. Keep the adaptation description, source version, source URL, source licence URL, and generated pack checksum in the manifest. The source dictionary's share-alike terms apply to the adapted dictionary data. This notice is not a legal review.
 
 ## Rebuild
 
-The generated pack comes from the pinned common-only JMdict file distributed by scriptin/jmdict-simplified. Download the `jmdict-eng-common-3.6.2+20261228215504.json.zip` release asset from the URL in `manifest.json`, then run:
+Download and verify the source archives from [the JMdict manifest](manifest.json) and [the KANJIDIC2 manifest](kanjidic-manifest.json). Rebuild both packs using their local paths.
 
 ```sh
-python3 dictionary/build_jmdict.py /path/to/source.zip dictionary/packs/ja-jmdict-common.jsonl.gz
+python3 dictionary/build_jmdict.py /path/to/jmdict-eng-common.zip dictionary/packs/ja-jmdict-common.jsonl.gz \
+  --kanjidic-source /path/to/kanjidic2-en.zip \
+  --kanjidic-output dictionary/packs/ja-kanjidic2-common.jsonl.gz
+python3 dictionary/verify_jmdict.py
 ```
 
-The build drops fields outside spelling, reading, English senses and POS, and omits entries with no English gloss. It keeps all common entries with these fields, not just a hand-picked vocabulary list. Output is deterministic. Verify the resulting SHA-256 against `manifest.json`.
+The JMdict build keeps common entries with English glosses, their form restrictions and antonyms with a uniquely resolved bundled target. For KANJIDIC2 it keeps only literal characters occurring in a bundled JMdict spelling. Both outputs are deterministic. The verifier checks their sizes and SHA-256 digests against the manifests.
 
 
 `ja-teaching.json` is an original CC0-1.0 teaching supplement. Its `entries` contain stable `id`, `kind`, `pattern` or `headword`, a short `explanation`, a `contrast`, and `examples` arrays with `ja` and `en` strings. Word entries also contain `reading` and `pos`, while grammar entries can include `formation`. These are teaching notes, not JMdict senses. The examples are original and can be passed to the app's existing Japanese voice path when an example is played. Do not label these authored explanations as dictionary facts.

@@ -13,8 +13,8 @@
   "license": "CC-BY-SA-4.0",
   "licenseUrl": "https://www.edrdg.org/edrdg/licence.html",
   "entryCount": 22685,
-  "compressedBytes": 1019395,
-  "uncompressedBytes": 3779015,
-  "sha256": "29d1b25cb2c7c170b8d7411c9777dfa44d27a69985bb5c8c3f93f5c782b6d816",
+  "compressedBytes": 1054350,
+  "uncompressedBytes": 4054410,
+  "sha256": "4e011c370f08bacd1af12ce379e3ae7df303418540f998a551c8cb1bfd841353",
   "path": "packs/ja-jmdict-common.jsonl.gz"
 }

@@ -73,6 +73,10 @@ android {
             into("dictionary")
             rename { "ja-jmdict-common.jsonl.data" }
         }
+        from("../../dictionary/packs/ja-kanjidic2-common.jsonl.gz") {
+            into("dictionary")
+            rename { "ja-kanjidic2-common.jsonl.data" }
+        }
         from("../../dictionary/packs/index.json") { into("dictionary/packs") }
         from(fileTree("../../dictionary/packs") { include("*.manifest.json") }) { into("dictionary/packs") }
         from("../../dictionary/ja-teaching.json") { into("dictionary") }

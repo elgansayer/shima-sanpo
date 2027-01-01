@@ -6,8 +6,9 @@ International license. License information: https://www.edrdg.org/edrdg/licence.
 
 This index is adapted from scriptin/jmdict-simplified 3.6.2+20261228215504,
 which distributes JMdict data in JSON form: https://github.com/scriptin/jmdict-simplified
-Changes made for this index: retained common entries, Japanese written spellings,
-kana readings, English glosses and part-of-speech codes; removed other fields and
-non-English glosses; emitted compact JSON Lines compressed with gzip.
+This adaptation keeps common entries, written spellings, kana readings, English
+glosses, part-of-speech codes, form restrictions, and explicit antonym references
+that resolve to one bundled entry. The output is a compressed JSON Lines index
+distributed under CC BY-SA 4.0.
 
 No endorsement by EDRDG is implied.
