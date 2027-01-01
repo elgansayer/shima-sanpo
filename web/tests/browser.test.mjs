@@ -111,22 +111,26 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
       document.querySelector('[data-appearance-setting="app-text-size"]').value==='100'`),true);
     const previewHeight=`document.querySelector('.ri-appearance-preview-action').getBoundingClientRect().height`;
     const standardHeight=await evaluate(previewHeight);
-    await evaluate(`(()=>{const density=document.querySelector('[data-appearance-setting="density"]');
-      density.value='compact';density.dispatchEvent(new Event('change',{bubbles:true}));
-    })()`);
+    await clickSelector('[data-preset="compact"]');
     const compactHeight=await evaluate(previewHeight);
     assert.ok(compactHeight>=44&&compactHeight<standardHeight);
     await clickScopedButton('.ri-appearance-setup','Back');
     assert.equal(await evaluate(`document.querySelector('[data-language="zh"]').getAttribute('aria-pressed')`),'true');
     await clickSelector('[data-language-continue]');
-    await evaluate(`(()=>{for(const [key,value] of [['appearance','dark'],['accent','blue'],['density','large'],['app-text-size','130']]){
+    await clickSelector('[data-preset="easy-reading"]');
+    assert.equal(await evaluate(`document.body.style.getPropertyValue('--study-scale')==='1.45'&&
+      document.querySelector('[data-preset="easy-reading"]').getAttribute('aria-pressed')==='true'`),true);
+    await clickSelector('[data-preset="comfortable"]');
+    await clickSelector('[data-preset="custom"]');
+    assert.equal(await evaluate(`document.querySelector('.ri-appearance-advanced').open`),true);
+    await evaluate(`(()=>{for(const [key,value] of [['appearance','dark'],['accent','#174B99'],['density','large'],['app-text-size','130']]){
       const input=document.querySelector('[data-appearance-setting="'+key+'"]');
       input.value=value;
       input.dispatchEvent(new Event(input.type==='range'?'input':'change',{bubbles:true}));
     }})()`);
-    assert.equal(await evaluate(`document.body.dataset.theme==='dark'&&document.body.dataset.accent==='blue'&&
+    assert.equal(await evaluate(`document.body.dataset.theme==='dark'&&document.body.dataset.accent==='#174B99'&&
       document.body.dataset.density==='large'&&parseFloat(getComputedStyle(document.querySelector('.ri-appearance-preview')).fontSize)>20&&
-      localStorage.getItem('islands:accent')===null`),true);
+      localStorage.getItem('islands:appearance-v1')===null`),true);
     assert.ok(await evaluate(previewHeight)>standardHeight);
     await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:640,deviceScaleFactor:1,mobile:true});
     await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');
@@ -143,13 +147,27 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
       size.value='130';size.dispatchEvent(new Event('input',{bubbles:true}));
     })()`);
     await cdp('Emulation.clearDeviceMetricsOverride');
+    await evaluate(`(()=>{for(const [key,value] of [['level','beginner'],['goal','listening'],['minutes','15']]){
+      const input=document.querySelector('[data-learning-preference="'+key+'"]');
+      input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));
+    }})()`);
     await clickSelector('[data-setup-finish]');
     assert.equal(await waitForPredicate(`document.querySelector('.library-hero-copy h3')?.textContent==='Basics · 基础'`,'course title explains the localized type'),true);
     await clickSelector('[data-start-language-course="zh-basics"]');
     assert.equal(await waitForPredicate(`document.querySelector('#library [data-library-line]')?.textContent.includes('基础')&&document.querySelector('[data-reading-form="pinyin"]')?.textContent==='Nǐ hǎo!'&&document.querySelector('[data-reading-form="zhuyin"]')?.textContent==='ㄋㄧˇ ㄏㄠˇ！'`,'Chinese lesson shows its Pinyin and Zhuyin'),true);
     assert.equal(await evaluate(`localStorage.getItem('islands:learn')==='zh'&&!window.RI_BOOK&&window.__courseRequests.length===2`),true);
-    assert.equal(await evaluate(`localStorage.getItem('islands:density')==='large'&&
-      localStorage.getItem('islands:accent')==='blue'&&localStorage.getItem('islands:app-text-size')==='130'`),true);
+    assert.deepEqual(await evaluate(`JSON.parse(localStorage.getItem('islands:learning-preferences:zh'))`),
+      {level:'beginner',goal:'listening',minutes:'15'});
+    assert.equal(await evaluate(`(()=>{const a=JSON.parse(localStorage.getItem('islands:appearance-v1'));
+      return a.density==='large'&&a.accent==='#174B99'&&a.menuScale===130;
+    })()`),true);
+    await clickSelector('.ri-quick-appearance summary');
+    await evaluate(`(()=>{const size=document.querySelector('[data-appearance-setting="studyScale"]');
+      size.value='150';size.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-reading-form="text"]')).fontSize`),'45px');
+    await clickScopedButton('.ri-quick-appearance','Reset reading appearance');
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-reading-form="text"]')).fontSize`),'30px');
     await clickSelector('.library-reader-options summary');
     await clickSelector('[data-reading-option="linelatin"]');
     assert.equal(await evaluate(`!document.querySelector('[data-reading-form="pinyin"]')&&!!document.querySelector('[data-reading-form="zhuyin"]')&&!document.querySelector('[data-reading-form="kana"]')`),true);
@@ -179,9 +197,9 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await evaluate(`document.querySelector('[data-learning-page="settings"]').textContent==='设置'`),true);
     await evaluate(`localStorage.removeItem('islands:recent-island:zh')`);
     await reloadAndWait();
-    assert.equal(await waitForPredicate(`document.querySelector('[data-continue-lesson]')?.textContent==='继续课程'&&document.body?.dataset.theme==='dark'&&document.body?.dataset.accent==='blue'&&document.body?.dataset.density==='large'`,'appearance and interface language persist after reload'),true);
+    assert.equal(await waitForPredicate(`document.querySelector('[data-continue-lesson]')?.textContent==='继续课程'&&document.body?.dataset.theme==='dark'&&document.body?.dataset.accent==='#174B99'&&document.body?.dataset.density==='large'`,'appearance and interface language persist after reload'),true);
     await clickSelector('[data-continue-lesson]');
-    assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&document.querySelector('.library-reader [data-reading-form=text]').style.fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
+    assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&getComputedStyle(document.querySelector('.library-reader [data-reading-form=text]')).fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
     await clickSelector('[data-learning-page="settings"]');
     await evaluate(`(()=>{
       const language=document.querySelector('.library-menu-language');
@@ -195,7 +213,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:catalogFixture.identifier});
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&document.querySelector('#app h1')?.textContent==='Islands'&&window.RI_BOOK?.units?.length===620`,'choosing Japanese opens its bundled course'),true);
     assert.equal(await evaluate(`document.querySelector('#library').hidden&&document.querySelector('#library').inert&&
-      document.body.dataset.density==='compact'&&localStorage.getItem('islands:density')==='compact'`),true);
+      document.body.dataset.density==='compact'&&JSON.parse(localStorage.getItem('islands:appearance-v1')).density==='compact'`),true);
     assert.equal(await evaluate(`document.querySelectorAll('#app .ri-course-list-item [lang="ja"]').length`),5);
     await clickSelector('#app .ri-course-card [data-action="walk-island"]');
     assert.equal(await waitForPredicate(`document.querySelector('#app .journey h1')?.textContent.includes('Meeting your neighbours')`,'reading opens the island lesson'),true);
@@ -462,7 +480,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.match(restoredStatus,/restored from this device/i,'expected an explanation cache hit after a completed offline reload');
     assert.equal(await evaluate(`window.__offlineConsents`),0);
     assert.equal(await evaluate(`window.__offlineRequests`),0);
-    await evaluate(`['learn','appearance','accent','density','app-text-size'].forEach(key=>localStorage.removeItem('islands:'+key))`);
+    await evaluate(`['learn','appearance','accent','density','app-text-size','appearance-v1'].forEach(key=>localStorage.removeItem('islands:'+key))`);
     await reloadAndWait();
     await clickSelector('[data-language="ja"]');
     await clickSelector('[data-language-continue]');
@@ -472,7 +490,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await clickSelector('[data-setup-skip]');
     assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&document.body.dataset.density==='standard'&&
       document.body.dataset.appAppearance==='system'&&localStorage.getItem('islands:learn')==='ja'&&
-      localStorage.getItem('islands:density')===null&&document.body.style.getPropertyValue('--app-text-scale')==='1'`,'skipping preview uses Standard and device text size in the Japanese course'),true);
+      JSON.parse(localStorage.getItem('islands:appearance-v1')).density==='standard'&&document.body.style.getPropertyValue('--app-text-scale')==='1'`,'skipping preview uses Standard and device text size in the Japanese course'),true);
     t.diagnostic('screenshots: '+path.join(cache,'create-desktop.png')+' and create-mobile.png');
   } finally {
     try{ws?.close()}catch{};

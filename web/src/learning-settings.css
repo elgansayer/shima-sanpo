@@ -1,11 +1,11 @@
 :is(#library,#app) .ri-learning-settings { display: grid; gap: .8rem; }
 :is(#library,#app) .ri-settings-section {
   min-width: 0;
-  padding: .8rem 0 .6rem;
+  padding: .45rem 0 .35rem;
   border-top: 1px solid var(--border);
 }
-:is(#library,#app) .ri-settings-section > :is(h2, h3) {
-  margin: .13rem 0 .7rem;
+:is(#library,#app) .ri-settings-section > details > summary {
+  margin: .1rem 0 .45rem;
   font-family: var(--font-display);
   font-size: 1.34rem;
   font-weight: 810;
@@ -17,7 +17,7 @@
   border-radius: 1rem;
   background: var(--sand);
 }
-:is(#library,#app) .ri-settings-section[data-settings-group="language"] > :is(h2,h3) {
+:is(#library,#app) .ri-settings-section[data-settings-group="language"] > details > summary {
   min-height: 2.35rem;
   display: flex;
   align-items: center;

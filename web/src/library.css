@@ -104,47 +104,6 @@ body[data-ri-view][data-density="large"] {
   --library-article-padding: clamp(1.45rem, 3vw, 1.9rem);
 }
 
-body[data-ri-view][data-accent="blue"] {
-  --accent: #174b99;
-  --accent-soft: #e0eeff;
-}
-body[data-ri-view][data-accent="violet"] {
-  --accent: #593589;
-  --accent-soft: #ede3fc;
-}
-body[data-ri-view][data-accent="amber"] {
-  --accent: #774400;
-  --accent-soft: #fff0cb;
-}
-body[data-ri-view][data-accent="pink"] {
-  --accent: #8c2e56;
-  --accent-soft: #fce4ed;
-}
-body[data-ri-view][data-theme="dark"][data-accent="blue"] {
-  --accent: #a3ccff;
-  --accent-ink: #0a2146;
-  --accent-soft: #193956;
-}
-body[data-ri-view][data-theme="dark"][data-accent="violet"] {
-  --accent: #dac0ff;
-  --accent-ink: #281840;
-  --accent-soft: #3a2856;
-}
-body[data-ri-view][data-theme="dark"][data-accent="amber"] {
-  --accent: #ffca80;
-  --accent-ink: #351d00;
-  --accent-soft: #4a341b;
-}
-body[data-ri-view][data-theme="dark"][data-accent="pink"] {
-  --accent: #ffb4d3;
-  --accent-ink: #3b1127;
-  --accent-soft: #532a40;
-}
-body[data-ri-view][data-app-appearance="cream"] {
-  --bg: #f4ebd5;
-  --panel: #fff7e3;
-  --topbar: #fff7e3;
-}
 body[data-ri-view][data-app-appearance="contrast"] {
   --bg: #000;
   --panel: #101010;
@@ -191,7 +150,7 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
   border: 1px solid var(--border);
   border-radius: 1rem;
   color: var(--text);
-  padding: var(--library-article-padding, clamp(1rem, 2.2vw, 1.6rem));
+  padding: calc(var(--library-article-padding, clamp(1rem, 2.2vw, 1.6rem)) * var(--card-padding-scale, 1));
 }
 #library article + article { margin-block-start: .75rem; }
 
@@ -207,13 +166,13 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
 
 #library :where(button, select, input:not([type=checkbox]):not([type=range]), textarea) {
   max-width: 100%;
-  min-height: var(--control-height, 3rem);
+  min-height: max(44px, calc(var(--control-height, 3rem) * var(--ui-scale, 1)));
   font: inherit;
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--control-border);
   border-radius: .75rem;
-  padding: var(--control-padding-block, .55rem) var(--control-padding-inline, .9rem);
+  padding: calc(var(--control-padding-block, .55rem) * var(--ui-scale, 1)) calc(var(--control-padding-inline, .9rem) * var(--ui-scale, 1));
 }
 
 #library :is(button, select) { cursor: pointer; }

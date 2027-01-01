@@ -28,11 +28,22 @@ the library connection.
 
 ## First-run appearance
 
-After choosing a learning language, learners can preview a theme, accent colour,
-app text size and interface size. The default is Standard interface spacing and
-100% app text size, which follow the browser’s text and zoom settings. Compact
-reduces spacing and Large adds room. Learners can skip this step or change these
-preferences later from Settings in the library or Japanese course.
+After choosing a learning language, learners can preview Compact, Comfortable,
+Spacious and Easy Reading presets, or choose Custom. Comfortable keeps Standard
+interface spacing and 100% app text size, which preserve the browser’s text and
+zoom settings. Learners can skip appearance setup and optionally select a level,
+main goal and daily practice time.
+
+Settings in the library and Japanese course have remembered expandable sections.
+Fine-tune appearance includes separate interface, menu, study, translation and
+furigana sizes, line and card spacing, and icon size. The Aa control in readers
+changes reading settings without restarting playback. List/grid, tablet split
+view, desktop reading width and sidebar width are device preferences.
+
+Export appearance creates a version 1 `language-apps-appearance` JSON file.
+Import checks known appearance values before applying them, keeps settings left
+out of a partial file, and leaves learning preferences, content, progress and
+device layout choices in place.
 
 ## Component gallery
 

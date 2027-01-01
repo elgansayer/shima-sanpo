@@ -16,6 +16,8 @@ let startupFailed=false;
 let openingCourse=false;
 let choosingInitialView=false;
 let setupDraft=null;
+let setupLearning=null;
+let setupAdvancedOpen=false;
 const systemAppearance=window.matchMedia('(prefers-color-scheme: dark)');
 let courseLoadError;
 let catalogRequest;
@@ -184,37 +186,55 @@ function interfaceLanguageControl(parent,refresh=render) {
   menu.className='library-menu-language';
   menu.ariaLabel=labelText;
 }
-const appearanceDefaults={appearance:'system',accent:'teal',density:'standard','app-text-size':'100'};
-const appearanceOptions={
-  appearance:['system','light','dark','cream','contrast'],
-  accent:['teal','blue','violet','amber','pink'],
-  density:['compact','standard','large']
-};
-function appTextSize(value) {
-  const size=Number(value);
-  return Number.isFinite(size)&&size>=85&&size<=200?Math.round(size/5)*5:100;
+const appearanceKey='appearance-v1';
+const darkThemes=new Set(['dark','midnight','oled','contrast']);
+function readAppearance(fallback='system') {
+  let saved=null;
+  try { saved=JSON.parse(get(appearanceKey,'null')); } catch {}
+  const legacyTheme=get('appearance',fallback);
+  return normalizeAppearance({
+    theme:legacyTheme==='cream'?'paper':legacyTheme,accent:legacyAccents[get('accent')]||'default',
+    density:get('density'),menuScale:Number(get('app-text-size','100')),...saved
+  });
 }
-function savedAppearance(key,fallback=appearanceDefaults[key]) {
-  const value=get(key,fallback);
-  if(key==='app-text-size')return String(appTextSize(value));
-  return appearanceOptions[key].includes(value)?value:fallback;
+function saveAppearance(next) {
+  if(!put(appearanceKey,JSON.stringify(normalizeAppearance(next))))return false;
+  applyLibraryAppearance();
+  return true;
 }
-function applyLibraryAppearance(legacyDark) {
+function applyLibraryAppearance(legacyDark,preview) {
   const fallback=typeof legacyDark==='boolean'
     ?(legacyDark?'dark':'light')
     :(document.body.dataset.appAppearance||'system');
-  const appearance=setupDraft?.appearance??savedAppearance('appearance',fallback);
-  const dark=appearance==='dark'||appearance==='contrast'||appearance==='system'&&systemAppearance.matches;
+  const appearance=preview??setupDraft??readAppearance(fallback);
+  const {theme,accent,density,lineSpacing,cardSpacing,icons}=appearance;
+  const dark=darkThemes.has(theme)||theme==='system'&&systemAppearance.matches;
   const {dataset,style}=document.body;
-  dataset.appAppearance=appearance;
-  dataset.theme=dark?'dark':'light';
-  dataset.accent=setupDraft?.accent??savedAppearance('accent');
-  dataset.density=setupDraft?.density??savedAppearance('density');
-  const size=setupDraft?.['app-text-size']??savedAppearance('app-text-size');
-  style.setProperty('--app-text-scale',String(appTextSize(size)/100));
+  Object.assign(dataset,{appAppearance:theme,theme:dark?'dark':'light',density,lineSpacing,cardSpacing,icons,
+    uiScale:String(appearance.uiScale),menuScale:String(appearance.menuScale),
+    listLayout:get('list-layout','list'),tabletSplit:get('tablet-split','off')});
+  for(const [field,property] of [['uiScale','--ui-scale'],['menuScale','--app-text-scale'],['studyScale','--study-scale'],
+    ['translationScale','--translation-scale'],['furiganaScale','--furigana-scale']]) {
+    style.setProperty(property,String(appearance[field]/100));
+  }
+  for(const [key,property,units,allowed] of [
+    ['content-width','--preferred-content-width','rem',['38','55','72']],['sidebar-width','--preferred-sidebar-width','rem',['10','12','16']]
+  ]) {
+    const value=get(key);
+    if(allowed.includes(value))style.setProperty(property,value+units);
+    else style.removeProperty(property);
+  }
+  style.removeProperty('--custom-accent');
+  style.removeProperty('--custom-on-accent');
+  if(accent!=='default') {
+    const palette=accessibleAccent(accent,dark);
+    style.setProperty('--custom-accent',palette.colour);
+    style.setProperty('--custom-on-accent',palette.ink);
+  }
+  dataset.accent=accent;
 }
 window.RIApplyAppearance=applyLibraryAppearance;
-window.RISetAppearance=value=>{put('appearance',value);applyLibraryAppearance();};
+window.RISetAppearance=theme=>saveAppearance({...readAppearance(),theme});
 systemAppearance.addEventListener('change',()=>{
   if(document.body.dataset.appAppearance==='system')applyLibraryAppearance();
 });
@@ -285,7 +305,9 @@ function languageChooser() {
   actions.className='library-chooser-actions';
   const proceed=action(actions,m.continueStudy||'Continue',()=>{
     if(selectedLanguage())return chooseStudyLanguage(state.languageCandidate);
-    setupDraft=Object.fromEntries(Object.keys(appearanceDefaults).map(key=>[key,savedAppearance(key)]));
+    setupDraft=readAppearance();
+    setupLearning=readLearningPreferences(state.languageCandidate);
+    setupAdvancedOpen=false;
     render();
     focusSetupHeading();
   },'primary');
@@ -330,22 +352,27 @@ function setupAppearance() {
   const title=el(section,'h2',m.appearance||'Appearance');
   title.tabIndex=-1;
   const choices=el(section,'div');
-  appearanceSettings(choices,{draft:setupDraft});
+  appearanceSettings(choices,{draft:setupDraft,setup:true});
   const preview=el(section,'div');
   preview.className='ri-appearance-preview';
   preview.setAttribute('aria-hidden','true');
   el(preview,'strong',m.study);
   el(preview,'span',m.listen).className='ri-appearance-preview-action';
+  const learning=el(section,'details');
+  el(learning,'summary',m.learningPreferences||'Learning preferences (optional)');
+  learningPreferences(learning,{draft:setupLearning,language:state.languageCandidate});
   const actions=el(section,'div');
   actions.className='library-chooser-actions';
   async function finish(save) {
-    const preferences=save?setupDraft:{appearance:savedAppearance('appearance')};
-    for(const [key,value] of Object.entries(preferences))if(!put(key,value))return;
+    if(!saveAppearance(save?setupDraft:readAppearance()))return;
+    if(save&&!putLearningPreferences(state.languageCandidate,setupLearning))return;
     setupDraft=null;
+    setupLearning=null;
     await chooseStudyLanguage(state.languageCandidate);
   }
   action(actions,m.back||'Back',()=>{
     setupDraft=null;
+    setupLearning=null;
     render();
     focusSetupHeading();
   });
@@ -596,7 +623,10 @@ function library() {
   const m=messages,studyName=languageName(selectedLanguage()),japanese=window.RICanOpenJapanese();
   const landing=el(surface,'div');
   landing.className='library-landing';
-  el(landing,'h2',m.islands).className='ri-learning-heading';
+  const collectionHeader=el(landing,'div');
+  collectionHeader.className='ri-collection-header';
+  el(collectionHeader,'h2',m.islands).className='ri-learning-heading';
+  collectionLayoutControl(collectionHeader);
   const hero=el(landing,'section');
   hero.className='library-hero';
   const heroCopy=el(hero,'div');
@@ -831,8 +861,12 @@ function settingsSection(parent,group,title) {
   const section=el(parent,'section');
   section.className='ri-settings-section';
   section.dataset.settingsGroup=group;
-  el(section,'h3',title);
-  return section;
+  const fold=el(section,'details');
+  el(fold,'summary',title);
+  const key='settings-open:'+group;
+  fold.open=get(key,['language','reading'].includes(group)?'on':'off')==='on';
+  fold.ontoggle=()=>{const next=fold.open?'on':'off';if(get(key)!==next)put(key,next);};
+  return el(fold,'div');
 }
 function settingChoice(parent,label,choices,value,change) {
   const row=el(parent,'label');
@@ -896,50 +930,216 @@ function dictionarySettings(parent) {
   }
   update().catch(()=>{});
 }
-function appearanceSettings(parent,{draft,fallback='system'}={}) {
+function appearanceSettings(parent,{draft,setup=false,quick=false}={}) {
   const m=messages;
-  const options={
-    appearance:[m.systemTheme||'System',m.lightTheme||'Light',m.darkTheme||'Dark',
-      m.creamTheme||'Cream',m.contrastTheme||'High contrast'],
-    accent:[m.teal||'Teal',m.blue||'Blue',m.violet||'Violet',m.amber||'Amber',m.pink||'Pink'],
-    density:[m.compact||'Compact',m.standard||'Standard',m.large||'Large']
+  const current=draft??readAppearance(document.body.dataset.appAppearance||'system');
+  const themes=[m.systemTheme||'System',m.lightTheme||'Light',m.darkTheme||'Dark',m.paper||'Paper',
+    m.midnight||'Midnight','OLED',m.matcha||'Matcha',m.sakura||'Sakura',m.ocean||'Ocean',m.contrastTheme||'High contrast'];
+  const colours=[m.teal||'Teal',m.blue||'Blue',m.violet||'Violet',m.amber||'Amber',m.pink||'Pink'];
+  const presetLabels=[m.compact||'Compact',m.comfortable||'Comfortable',m.spacious||'Spacious',m.easyReading||'Easy Reading',m.custom||'Custom'];
+  const controls={};
+  let presetButtons=[],advanced,accentSelect;
+  function sync() {
+    for(const [key,controller] of Object.entries(controls))controller(current[key]);
+    const preset=matchingAppearancePreset(current);
+    for(const button of presetButtons)button.setAttribute('aria-pressed',String(button.dataset.preset===preset));
+  }
+  function update(patch,{persist=true,refresh=true}={}) {
+    Object.assign(current,patch);
+    if(draft||!persist)applyLibraryAppearance(undefined,current);
+    else if(!saveAppearance(current))return false;
+    if(refresh)sync();
+    return true;
+  }
+  function choice(container,key,label,items,tag=key) {
+    const control=settingChoice(container,label,items,current[key],value=>update({[key]:value}));
+    control.dataset.appearanceSetting=tag;
+    controls[key]=value=>{control.value=value;};
+    return control;
+  }
+  function slider(container,key,label,tag=key) {
+    const row=el(container,'label');
+    row.className='ri-setting-row ri-appearance-text-size';
+    el(row,'span',label);
+    const output=el(row,'output');
+    output.setAttribute('aria-hidden','true');
+    const range=el(row,'input');
+    range.type='range';
+    [range.min,range.max]=appearanceRanges[key];
+    range.step=1;
+    range.dataset.appearanceSetting=tag;
+    function show(value) {
+      output.value=new Intl.NumberFormat(m.tag,{style:'percent'}).format(value/100);
+      range.setAttribute('aria-valuetext',output.value);
+    }
+    controls[key]=value=>{range.value=value;show(value);};
+    range.oninput=()=>{show(Number(range.value));update({[key]:Number(range.value)},{persist:false,refresh:false});};
+    range.onchange=()=>update({[key]:Number(range.value)});
+  }
+  const readerFields=['studyScale','translationScale','furiganaScale','lineSpacing'];
+  function readingControls(container) {
+    slider(container,'studyScale',m.studyTextSize||'Study text size');
+    slider(container,'translationScale',m.translationTextSize||'Translation text size');
+    slider(container,'furiganaScale',m.furiganaSize||'Furigana and reading aids');
+    choice(container,'lineSpacing',m.lineSpacing||'Line spacing',
+      [['tight',m.tight||'Tight'],['normal',m.normal||'Normal'],['relaxed',m.relaxed||'Relaxed']]);
+  }
+  if(quick) {
+    readingControls(parent);
+    action(parent,m.resetReadingAppearance||'Reset reading appearance',()=>update(Object.fromEntries(
+      readerFields.map(key=>[key,appearanceDefaults[key]]))),'btn');
+    sync();
+    return;
+  }
+  const presets=el(parent,'div');
+  presets.className='ri-appearance-presets';
+  const keys=[...Object.keys(appearancePresets),'custom'];
+  presetButtons=keys.map((key,i)=>{
+    const button=action(presets,'',()=>{
+      if(key==='custom') {
+        if(advanced)advanced.open=true;
+        if(setup)setupAdvancedOpen=true;
+        for(const item of presetButtons)item.setAttribute('aria-pressed',String(item===button));
+      } else update(appearancePresets[key]);
+    });
+    button.dataset.preset=key;
+    const sample=el(button,'span');
+    sample.setAttribute('aria-hidden','true');
+    sample.className='ri-preset-sample';
+    el(sample,'i');el(sample,'i');el(sample,'i');
+    el(button,'span',presetLabels[i]);
+    return button;
+  });
+  choice(parent,'theme',m.theme||'Theme',appearanceThemes.map((key,i)=>[key,themes[i]]),'appearance');
+  const named=Object.values(legacyAccents).map((value,i)=>[value,colours[i]]);
+  accentSelect=settingChoice(parent,m.accentColour||'Accent colour',[...named,['custom',m.custom||'Custom']],
+    current.accent,value=>{
+      update({accent:value==='custom'?'#2563EB':value});
+      if(value==='custom')colour.focus();
+    });
+  accentSelect.dataset.appearanceSetting='accent';
+  const colourRow=el(parent,'label');
+  colourRow.className='ri-setting-row';
+  el(colourRow,'span',m.customColour||'Custom accent colour');
+  const colour=el(colourRow,'input');
+  colour.type='color';
+  colour.oninput=()=>update({accent:colour.value.toUpperCase()},{persist:false,refresh:false});
+  colour.onchange=()=>update({accent:colour.value.toUpperCase()});
+  controls.accent=value=>{
+    const namedAccent=named.some(([key])=>key===value);
+    accentSelect.value=namedAccent?value:'custom';
+    colourRow.hidden=namedAccent;
+    colour.value=value==='default'?'#2563eb':value;
   };
-  function update(key,value) {
-    if(draft)draft[key]=value;
-    else put(key,value);
-    applyLibraryAppearance();
+  advanced=el(parent,'details');
+  advanced.className='ri-appearance-advanced';
+  el(advanced,'summary',m.customizeAppearance||'Fine-tune appearance');
+  if(setup) {
+    advanced.open=setupAdvancedOpen;
+    advanced.ontoggle=()=>{setupAdvancedOpen=advanced.open;};
+  } else {
+    advanced.open=get('appearance-advanced')==='on';
+    advanced.ontoggle=()=>put('appearance-advanced',advanced.open?'on':'off');
   }
-  function choice(key,label) {
-    const items=appearanceOptions[key].map((value,i)=>[value,options[key][i]]);
-    const control=settingChoice(parent,label,items,draft?.[key]??savedAppearance(key,
-      key==='appearance'?fallback:appearanceDefaults[key]),value=>update(key,value));
-    control.dataset.appearanceSetting=key;
+  choice(advanced,'density',m.interfaceSize||'Interface size',
+    [['compact',m.compact||'Compact'],['standard',m.standard||'Standard'],['large',m.large||'Large']]);
+  slider(advanced,'uiScale',m.interfaceScale||'Interface scale');
+  slider(advanced,'menuScale',m.appTextSize||'App text size','app-text-size');
+  readingControls(advanced);
+  choice(advanced,'cardSpacing',m.cardSpacing||'Card spacing',
+    [['tight',m.tight||'Tight'],['normal',m.normal||'Normal'],['relaxed',m.relaxed||'Relaxed']]);
+  choice(advanced,'icons',m.iconSize||'Icon size',[['small',m.small||'Small'],['medium',m.standard||'Standard'],['large',m.large||'Large']]);
+  if(!setup) {
+    layoutPreferences(advanced);
+    const transfer=el(advanced,'div');
+    transfer.className='ri-appearance-transfer';
+    action(transfer,m.exportAppearance||'Export appearance',()=>
+      download(appearanceDocument(readAppearance()),'language-apps-appearance.json'),'btn');
+    action(transfer,m.importAppearance||'Import appearance',()=>{
+      const input=document.createElement('input');
+      input.type='file';
+      input.accept='.json,application/json';
+      input.hidden=true;
+      input.dataset.appearanceFile='';
+      transfer.querySelector('[data-appearance-file]')?.remove();
+      transfer.append(input);
+      input.onchange=async()=>{
+        const item=input.files[0];
+        input.remove();
+        if(!item)return;
+        try {
+          if(item.size>8192)throw Error(m.appearanceTooLarge||'Appearance file is too large.');
+          const patch=appearancePatch(JSON.parse(await item.text()));
+          if(!update(patch))throw Error(m.error);
+          result.textContent=m.appearanceImported||'Appearance imported.';
+        } catch(error) {
+          result.textContent=(m.appearanceInvalid||'Could not import appearance')+' · '+error.message;
+        }
+      };
+      input.click();
+    },'btn');
+    const result=el(transfer,'p');
+    result.setAttribute('role','status');
   }
-  choice('appearance',m.theme||'Theme');
-  choice('accent',m.accentColour||'Accent colour');
-  choice('density',m.interfaceSize||'Interface size');
-  const row=el(parent,'label');
-  row.className='ri-setting-row ri-appearance-text-size';
-  el(row,'span',m.appTextSize||'App text size');
-  const output=el(row,'output');
-  const range=el(row,'input');
-  range.type='range';
-  range.min='85';
-  range.max='200';
-  range.step='5';
-  range.value=draft?.['app-text-size']??savedAppearance('app-text-size');
-  range.dataset.appearanceSetting='app-text-size';
-  function showSize() {
-    output.value=range.value+'%';
-    range.setAttribute('aria-valuetext',output.value);
-  }
-  range.oninput=()=>{
-    showSize();
-    if(draft)update('app-text-size',range.value);
-  };
-  range.onchange=()=>update('app-text-size',range.value);
-  showSize();
+  sync();
 }
+
+function collectionLayoutControl(parent) {
+  const m=locales[get('ui','en')]||locales.en;
+  const control=settingChoice(parent,m.collectionLayout||'Collection layout',
+    [['list',m.listLayout||'List'],['grid',m.gridLayout||'Grid']],get('list-layout','list'),value=>{
+      put('list-layout',value);
+      applyLibraryAppearance();
+    });
+  control.dataset.collectionLayout='';
+}
+window.RIMountCollectionLayout=collectionLayoutControl;
+
+function layoutPreferences(parent) {
+  const m=messages;
+  collectionLayoutControl(parent);
+  for(const [key,label,items] of [
+    ['tablet-split',m.tabletLayout||'Tablet layout',[['off',m.standard||'Standard'],['on',m.splitLayout||'Split view']]],
+    ['content-width',m.contentWidth||'Reading width',[['',m.standard||'Standard'],['38',m.narrow||'Narrow'],['55',m.medium||'Medium'],['72',m.wide||'Wide']]],
+    ['sidebar-width',m.sidebarWidth||'Sidebar width',[['',m.standard||'Standard'],['10',m.narrow||'Narrow'],['12',m.medium||'Medium'],['16',m.wide||'Wide']]]
+  ])settingChoice(parent,label,items,get(key,items[0][0]),value=>{put(key,value);applyLibraryAppearance();});
+}
+
+function readLearningPreferences(language) {
+  const defaults={level:'',goal:'',minutes:'0'};
+  try { return {...defaults,...JSON.parse(get('learning-preferences:'+language,'null'))}; } catch { return defaults; }
+}
+
+function putLearningPreferences(language,preferences) {
+  return put('learning-preferences:'+language,JSON.stringify(preferences));
+}
+
+function learningPreferences(parent,{draft,language=selectedLanguage()}={}) {
+  const m=messages,current=draft??readLearningPreferences(language);
+  const levels=[['',m.notSure||'Not sure'],['beginner',m.beginner||'Beginner'],
+    ['intermediate',m.intermediate||'Intermediate'],['advanced',m.advanced||'Advanced']];
+  if(baseLanguage(language)==='ja')for(const code of ['N5','N4','N3','N2'])levels.push([code.toLowerCase(),code]);
+  for(const [key,label,items] of [
+    ['level',m.learningLevel||'Learning level',levels],
+    ['goal',m.mainGoal||'Main goal',[['',m.notSure||'Not sure'],['listening',m.listen],['reading',m.readingGoal||'Reading'],['review',m.review]]],
+    ['minutes',m.dailyPractice||'Daily practice',[[0,m.off||'Off'],...[5,10,15,30,45,60].map(n=>
+      [n,new Intl.NumberFormat(m.tag,{style:'unit',unit:'minute',unitDisplay:'short'}).format(n)])]]
+  ]) {
+    const control=settingChoice(parent,label,items,current[key],value=>{current[key]=value;if(!draft)putLearningPreferences(language,current);});
+    control.dataset.learningPreference=key;
+  }
+}
+
+function mountQuickAppearance(parent) {
+  messages=locales[get('ui','en')]||locales.en;
+  const quick=el(parent,'details');
+  quick.className='ri-quick-appearance';
+  const summary=el(quick,'summary','Aa');
+  summary.setAttribute('aria-label',messages.readingAppearance||'Reading appearance');
+  const content=el(quick,'div');
+  appearanceSettings(content,{quick:true});
+}
+window.RIMountQuickAppearance=mountQuickAppearance;
 function languageSettings(parent,{course=false}={}) {
   const ui=get('ui','en'),m=locales[ui]||locales.en;
   const group=settingsSection(parent,'language',m.languageSettings||m.learn);
@@ -949,16 +1149,29 @@ function languageSettings(parent,{course=false}={}) {
   settingChoice(group,m.mean,knownLanguages().map(code=>[code,languageName(code,ui)]),selectedMeaning(),
     code=>put('mean:'+selectedLanguage(),code));
   interfaceLanguageControl(group,course?()=>window.RIRenderCourse?.():render);
+  learningPreferences(group);
 }
 window.RIMountSharedSettings=parent=>{
   messages=locales[get('ui','en')]||locales.en;
   const status=el(parent,'output');
   status.dataset.sharedSettingsNotice='';
   languageSettings(parent,{course:true});
-  appearanceSettings(settingsSection(parent,'reading',messages.readingAppearance||messages.display),{fallback:document.body.dataset.theme});
+  appearanceSettings(settingsSection(parent,'reading',messages.readingAppearance||messages.display));
   writingAssistance(settingsSection(parent,'analysis',messages.practice||messages.study));
   dictionarySettings(settingsSection(parent,'downloads',messages.downloads||messages.download));
   libraryDataActions(settingsSection(parent,'data',messages.yourData||messages.backup));
+  for(const [index,section] of [...parent.parentElement.querySelectorAll(':scope > .settings-section')].entries()) {
+    const title=section.querySelector(':scope > h3');
+    if(!title)continue;
+    const content=[...section.childNodes].filter(node=>node!==title);
+    const fold=el(section,'details');
+    el(fold,'summary',title.textContent);
+    title.remove();
+    fold.append(...content);
+    const key='settings-open:japanese-'+index;
+    fold.open=get(key,'off')==='on';
+    fold.ontoggle=()=>put(key,fold.open?'on':'off');
+  }
 };
 function settingsView() {
   const m=messages,page=learningPage(m.settings);
@@ -1579,7 +1792,9 @@ function display(parent,area,span,reveal=false) {
     row.dir='auto';
     row.lang=form.tag||form.language;
     row.dataset.readingForm=key;
-    row.style.fontSize=readerSetting(key===first?'size':'aid',key===first?30:21)+'px';
+    row.style.setProperty('--line-base-size',readerSetting(key===first?'size':'aid',key===first?30:21)+'px');
+    row.style.fontSize='calc(var(--line-base-size) * var(--line-text-scale, 1))';
+    row.dataset.appearanceType=key.startsWith('@')?'translation':key==='text'?'study':'reading';
     if(area!=='line') {
       row.textContent=span?form.text.slice(...span[key]):form.text;
       continue;
@@ -1754,9 +1969,11 @@ async function grade(correct) {
 }
 function reader() {
   const m=messages, all=visible();
+  surface.classList.add('ri-reader-surface');
   const bar=el(surface,'section');
   bar.className='library-reader-tools';
   action(bar,m.close,()=>{stop();state.pack=null;state.reviewRound=null;state.readerMeaningLanguage=null;render()});
+  mountQuickAppearance(bar);
   const more=el(bar,'details');
   more.className='library-reader-more';
   el(more,'summary',m.more);
@@ -1767,6 +1984,21 @@ function reader() {
   const heading=el(surface,'h2',state.island.name+' · '+(state.index+1)+' / '+state.island.items.length);
   heading.dataset.libraryLine='';
   heading.tabIndex=-1;
+  if(!state.review&&get('tablet-split')==='on') {
+    const sidebar=el(surface,'aside');
+    sidebar.className='ri-reader-sidebar';
+    sidebar.ariaLabel=m.lines;
+    const first=Math.max(0,state.index-4);
+    for(const [offset,item] of state.island.items.slice(first,first+9).entries()) {
+      const index=first+offset;
+      const button=action(sidebar,index+1+' · '+item.text,()=>{
+        move(index-state.index);
+        root.querySelector('[data-library-line]')?.focus();
+      });
+      button.lang=state.pack.language;
+      if(index===state.index)button.setAttribute('aria-current','step');
+    }
+  }
   const card=el(surface,'article');
   card.className='library-reader';
   const position=el(card,'progress');
@@ -1776,7 +2008,9 @@ function reader() {
   position.ariaLabel=m.line+' '+position.value+' / '+position.max;
   if(state.reviewRound)el(card,'p',(state.reviewRound.position+1)+' / '+state.reviewRound.entries.length).className='ri-learning-stats';
   if(state.review&&!state.answer) {
-    el(card,'p',(all.get(meaning())||all.get('text')).text).dir='auto';
+    const question=el(card,'p',(all.get(meaning())||all.get('text')).text);
+    question.dir='auto';
+    question.className='ri-reader-question';
     action(card,m.show,()=>{state.answer=true;render()});
   } else {
     display(card,'line');
