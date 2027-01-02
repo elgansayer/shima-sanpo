@@ -64,9 +64,13 @@ class LibraryTest {
             val amended = library.importDocument(edited)
             assertEquals("ja", amended.language)
             assertTrue(amended.added)
-            assertNotEquals(saved.firstIslandKey, amended.firstIslandKey)
-            assertEquals(2, copies().size)
-            assertEquals(setOf(original.source, revised.source), copies().map { it.second.source }.toSet())
+            // An update now merges into the stored copy and keeps one file.
+            assertEquals(1, copies().size)
+            val updated = copies().single().second
+            assertEquals(
+                revised.islands.single().items.single().forms.getValue("@en").text,
+                updated.islands.single().items.single().forms.getValue("@en").text,
+            )
         } finally {
             copies().filter { (file, _) -> file.parentFile == library.personal && file.extension == "json" }
                 .forEach { (file, _) -> file.delete() }
