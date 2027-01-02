@@ -95,7 +95,7 @@ private fun <T> Segmented(
             Box(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = Ri.control)
                     .clip(Radius.sm)
                     .background(if (on && enabled) t.primaryContainer else Color.Transparent)
                     .then(if (on) Modifier.border(1.dp, if (enabled) t.primary else t.borderSubtle, Radius.sm) else Modifier)
@@ -163,7 +163,7 @@ private fun <T> ChoiceChips(
             }
             Row(
                 Modifier
-                    .defaultMinSize(48.dp, 48.dp)
+                    .defaultMinSize(48.dp, Ri.control)
                     .clip(Radius.sm)
                     .background(fill)
                     .border(if (on && accent != null) 2.dp else 1.dp, edge, Radius.sm)

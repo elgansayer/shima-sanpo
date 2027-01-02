@@ -1,6 +1,7 @@
 /* Android's day and night palette extends to the library and Japanese course. */
 body[data-ri-view] {
   color-scheme: light;
+  --nav-label-size: clamp(.63rem, 2.55vw, .85rem);
   --bg: #f8f4e8;
   --panel: #fffdf7;
   --panel-soft: #ebf7ee;
@@ -84,6 +85,38 @@ body[data-ri-view][data-theme="dark"] {
   }
 }
 
+body[data-ri-view][data-density="compact"] {
+  --control-height: max(44px, 2.75rem);
+  --control-padding-block: .35rem;
+  --control-padding-inline: .7rem;
+  --row-padding: .4rem;
+  --row-gap: .45rem;
+  --nav-height: max(44px, 2.75rem);
+  --library-article-padding: .85rem;
+}
+body[data-ri-view][data-density="large"] {
+  --control-height: max(44px, 3.5rem);
+  --control-padding-block: .75rem;
+  --control-padding-inline: 1.1rem;
+  --row-padding: .85rem;
+  --row-gap: .85rem;
+  --nav-height: max(44px, 3.8rem);
+  --library-article-padding: clamp(1.45rem, 3vw, 1.9rem);
+}
+
+body[data-ri-view][data-app-appearance="contrast"] {
+  --bg: #000;
+  --panel: #101010;
+  --panel-soft: #222;
+  --panel-deep: #171717;
+  --topbar: #101010;
+  --text: #fff;
+  --muted: #f5f5f5;
+  --faint: #dedede;
+  --border: #a6a6a6;
+  --control-border: #dedede;
+}
+
 body[data-ri-view] [hidden] { display: none !important; }
 body[data-ri-view] ::selection { background: var(--accent); color: var(--accent-ink); }
 body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
@@ -94,7 +127,7 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
   padding-inline: clamp(1rem, 4vw, 3rem);
   padding-bottom: max(3rem, env(safe-area-inset-bottom));
   color: var(--text);
-  font-size: 1rem;
+  font-size: calc(1rem * var(--app-text-scale, 1));
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -117,7 +150,7 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
   border: 1px solid var(--border);
   border-radius: 1rem;
   color: var(--text);
-  padding: clamp(1rem, 2.2vw, 1.6rem);
+  padding: calc(var(--library-article-padding, clamp(1rem, 2.2vw, 1.6rem)) * var(--card-padding-scale, 1));
 }
 #library article + article { margin-block-start: .75rem; }
 
@@ -133,13 +166,13 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
 
 #library :where(button, select, input:not([type=checkbox]):not([type=range]), textarea) {
   max-width: 100%;
-  min-height: 3rem;
+  min-height: max(44px, calc(var(--control-height, 3rem) * var(--ui-scale, 1)));
   font: inherit;
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--control-border);
   border-radius: .75rem;
-  padding: .55rem .9rem;
+  padding: calc(var(--control-padding-block, .55rem) * var(--ui-scale, 1)) calc(var(--control-padding-inline, .9rem) * var(--ui-scale, 1));
 }
 
 #library :is(button, select) { cursor: pointer; }

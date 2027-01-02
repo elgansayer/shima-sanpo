@@ -167,8 +167,8 @@ fun Heading(text: String, modifier: Modifier = Modifier, style: androidx.compose
 /** An icon on a rounded tile of its colour family: the lead of a link or list row. */
 @Composable
 fun IconTile(icon: ImageVector, colors: Accent, modifier: Modifier = Modifier) {
-    Box(modifier.size(44.dp).clip(Radius.md).background(colors.container), contentAlignment = Alignment.Center) {
-        Icon(icon, null, Modifier.size(24.dp), tint = colors.fg)
+    Box(modifier.size(Ri.tile).clip(Radius.md).background(colors.container), contentAlignment = Alignment.Center) {
+        Icon(icon, null, Modifier.size(24.dp * Ri.tuning.iconSize.factor), tint = colors.fg)
     }
 }
 
@@ -251,7 +251,8 @@ fun EmptyState(
 fun LinkRow(title: String, subtitle: String?, icon: ImageVector, colors: Accent? = null, onClick: () -> Unit) {
     val t = Ri.c
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Space.gutter, vertical = Space.md),
+        Modifier.fillMaxWidth().heightIn(min = Ri.row).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Space.gutter, vertical = Ri.rowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTile(icon, colors ?: t.green)
@@ -317,7 +318,7 @@ internal fun RiIconButton(
 @Composable
 fun Toggle(label: String, checked: Boolean, help: String? = null, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = Space.xs),
+        Modifier.fillMaxWidth().heightIn(min = Ri.control).toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = Space.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

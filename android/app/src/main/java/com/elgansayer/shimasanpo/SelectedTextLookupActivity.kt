@@ -57,9 +57,9 @@ class SelectedTextLookupActivity : ComponentActivity() {
         val input = lookupInput(intent)
         setContent {
             val native by graph.native.collectAsStateWithLifecycle()
-            val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme())
+            val colors = ThemeMode.of(native.themeMode, null).tokens(isSystemInDarkTheme(), native.accent, native.tuning.customAccent)
             SystemBarIcons(colors.dark)
-            ShimaSanpoTheme(colors, textScale = native.textScale / 100f, display = native.display) {
+            ShimaSanpoTheme(colors, textScale = native.textScale / 100f, display = native.display, density = native.uiDensity, tuning = native.tuning) {
                 SelectedTextLookup(input, ::finish)
             }
         }

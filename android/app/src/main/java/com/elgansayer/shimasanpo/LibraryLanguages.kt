@@ -71,10 +71,10 @@ internal fun languageName(tag: String, locale: Locale): String =
     Locale.forLanguageTag(tag).getDisplayName(locale).ifBlank { tag }.replaceFirstChar { it.titlecase(locale) }
 
 @Composable
-internal fun InterfaceLanguage(ui: Locale, onClick: () -> Unit) {
+internal fun InterfaceLanguage(ui: Locale, iconOnly: Boolean = false, onClick: () -> Unit) {
     val title = stringResource(R.string.lib_ui)
     val name = languageName(ui.toLanguageTag(), ui)
-    if (Ri.fontScale > 1.3f) {
+    if (iconOnly || Ri.fontScale > 1.3f) {
         RiIconButton(title, Icons.Filled.Language, onClick, state = name)
     } else {
         TextButton(onClick, Modifier.heightIn(min = 48.dp).widthIn(max = 158.dp)) {
@@ -146,7 +146,7 @@ internal fun LanguagePicker(
         stringResource(if (first) R.string.app_name else target.label),
         onBack = close.takeUnless { first }, backLabel = stringResource(R.string.lib_close),
     ) {
-        if (first && onInterface != null) InterfaceLanguage(ui, onInterface)
+        if (first && onInterface != null) InterfaceLanguage(ui, onClick = onInterface)
     }
     Column(Modifier.fillMaxWidth().fillMaxHeight()) {
         if (first) {
@@ -221,14 +221,14 @@ private fun LanguageSearch(input: String, change: (String) -> Unit, menu: Boolea
 @Composable
 private fun LanguageTile(name: String, native: String?, active: Boolean, choose: () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = Ri.row + Space.xs)
             .semantics { selected = active }.clickable(role = Role.RadioButton, onClick = choose),
         shape = Radius.lg,
         color = if (active) Ri.c.primaryContainer else Ri.c.surface1,
         border = BorderStroke(1.dp, if (active) Ri.c.primary else Ri.c.borderSubtle),
     ) {
         Row(
-            Modifier.padding(Space.md), verticalAlignment = Alignment.CenterVertically,
+            Modifier.padding(horizontal = Space.gutter - Space.xs, vertical = Ri.rowPadding), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
             Column(Modifier.weight(1f)) {
@@ -244,8 +244,9 @@ private fun LanguageTile(name: String, native: String?, active: Boolean, choose:
 @Composable
 private fun LanguageRow(name: String, detail: String?, active: Boolean, choose: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { selected = active }
-            .clickable(role = Role.Button, onClick = choose).padding(Space.md),
+        Modifier.fillMaxWidth().heightIn(min = (Ri.row - Space.sm).coerceAtLeast(Ri.control)).semantics { selected = active }
+            .clickable(role = Role.Button, onClick = choose)
+            .padding(horizontal = Space.gutter - Space.xs, vertical = Ri.rowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

@@ -25,6 +25,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -74,9 +77,12 @@ internal fun LibraryLanding(
     val context = LocalContext.current
     // The same bookmark that Reader restores determines where the boat rests on return.
     val bookmark = first?.let { context.getSharedPreferences("study", Context.MODE_PRIVATE).getInt(it.key, 0) } ?: 0
+    val viewport = LocalWindowInfo.current.containerSize
+    val width = with(LocalDensity.current) { viewport.width.toDp() }
+    val grid = Ri.tuning.grid && width >= 350.dp && Ri.fontScale <= 1.3f && Ri.unitScale <= 1.15f
     val bookmarkProgress = if (first == null || first.lineCount <= 1) 0f else bookmark.toFloat() / (first.lineCount - 1)
     LazyColumn(
-        Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md),
+        Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.cardGap),
         contentPadding = PaddingValues(bottom = Space.xl),
     ) {
         item("start") {
@@ -117,13 +123,30 @@ internal fun LibraryLanding(
             }
         }
         if (entries.size > 1) item("trail") { Heading(stringResource(R.string.lib_islands)) }
-        items(entries.drop(1)) { item ->
-            RiCard(padding = 0.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        LinkRow(item.name, item.preview ?: languageName(item.language, ui), Icons.Filled.Landscape, onClick = item.open)
+        if (grid) {
+            items(entries.drop(1).chunked(2), key = { "tiles-" + it.first().key }) { tiles ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.cardGap)) {
+                    tiles.forEach { item ->
+                        RiCard(Modifier.weight(1f), padding = Space.sm) {
+                            SecondaryButton(item.name, item.open, Modifier.fillMaxWidth())
+                            val preview = item.preview ?: languageName(item.language, ui)
+                            Text(preview, Modifier.padding(Space.xs), style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            RemoveCourse(item)
+                        }
                     }
-                    RemoveCourse(item)
+                    if (tiles.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        } else {
+            items(entries.drop(1), key = { it.key }) { item ->
+                RiCard(padding = 0.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            LinkRow(item.name, item.preview ?: languageName(item.language, ui), Icons.Filled.Landscape, onClick = item.open)
+                        }
+                        RemoveCourse(item)
+                    }
                 }
             }
         }

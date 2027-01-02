@@ -106,8 +106,13 @@ fun IslandsScreen(
     val v by model.player.view.collectAsStateWithLifecycle()
     val content = ready?.content ?: return
     val t = Ri.c
+    val native by model.native.collectAsStateWithLifecycle()
+    val viewport = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    val width = with(androidx.compose.ui.platform.LocalDensity.current) { viewport.width.toDp() }
+    val grid = Ri.tuning.grid && width >= 350.dp && Ri.fontScale <= 1.3f && Ri.unitScale <= 1.15f
+    val level = native.practice.level.uppercase().takeIf { it in STAGES }
     val filter = s.settingString("levelFilter").ifEmpty { "all" }
-    var tab by rememberSaveable { mutableStateOf(if (filter == "all") s.courseLevel else filter) }
+    var tab by rememberSaveable { mutableStateOf(if (filter == "all") level ?: s.courseLevel else filter) }
     val current = remember(content, v.islandId, s.walk.id, s.customIslands, s.customSentences, s.courseLevel) {
         val id = v.islandId ?: content.line(s, s.walk.id)?.islandId
         content.islandOf(s, id) ?: content.courseIslands.firstOrNull { it.level == s.courseLevel } ?: content.courseIslands.first()
@@ -130,7 +135,7 @@ fun IslandsScreen(
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = list,
             contentPadding = PaddingValues(horizontal = Space.gutter, vertical = Space.sm),
-            verticalArrangement = Arrangement.spacedBy(Space.md),
+            verticalArrangement = Arrangement.spacedBy(Space.cardGap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item(key = "header") {
@@ -177,8 +182,23 @@ fun IslandsScreen(
                     body = "Save a word from a sentence, import an island from the menu or make your own.",
                 )
             }
-            items(active, key = { "island-" + it.id }) { island ->
-                IslandRow(content, s, island, Modifier.widthIn(max = MAX)) { openIsland(island.id) }
+            if (grid) {
+                items(active.chunked(2), key = { "tiles-" + it.first().id }) { islands ->
+                    Row(Modifier.widthIn(max = MAX).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.cardGap)) {
+                        islands.forEach { island ->
+                            RiCard(Modifier.weight(1f), onClick = { openIsland(island.id) }) {
+                                Heading(island.name, style = MaterialTheme.typography.titleMedium)
+                                val summary = stats(content, s, island.id)
+                                Text("${summary.total} sentences", style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+                            }
+                        }
+                        if (islands.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                items(active, key = { "island-" + it.id }) { island ->
+                    IslandRow(content, s, island, Modifier.widthIn(max = MAX)) { openIsland(island.id) }
+                }
             }
             if (skipped.isNotEmpty()) {
                 item {

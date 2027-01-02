@@ -61,7 +61,7 @@ object WebNormaliser {
         "sessionSize" to ("2" to listOf("2", "5", "all")),
         "provider" to ("browser" to PROVIDERS),
         // Native only: a daily practice-time goal in minutes; "0" is off.
-        "minutesGoal" to ("0" to listOf("0", "10", "15", "30", "45", "60")),
+        "minutesGoal" to ("0" to listOf("0", "5", "10", "15", "30", "45", "60")),
     )
     private val FREE_SETTINGS = linkedMapOf(
         "geminiVoice" to "Kore", "aivisSpeaker" to "", "voicevoxSpeaker" to "1", "azureRegion" to "japaneast",

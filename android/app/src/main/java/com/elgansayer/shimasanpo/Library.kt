@@ -36,6 +36,14 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     val japanese = File(context.noBackupFilesDir, "content/content.db")
     private val cache = File(courses, "catalog")
     private val records = context.getSharedPreferences("library-reviews", Context.MODE_PRIVATE)
+    private val practice = context.getSharedPreferences("library-practice", Context.MODE_PRIVATE)
+
+    fun practiceSeconds(language: String, day: String): Int = practice.getInt("$day/$language", 0)
+
+    fun recordPractice(language: String, day: String, seconds: Int) {
+        if (seconds <= 0) return
+        practice.edit { putInt("$day/$language", practiceSeconds(language, day) + seconds) }
+    }
     private val restored = File(personal, "archive")
     private fun imported() = if (restored.exists()) LibraryArchive.parse(Json.parseToJsonElement(restored.readText()).jsonObject)
         else LibraryArchive(emptyList(), emptyMap())

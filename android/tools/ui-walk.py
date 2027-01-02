@@ -134,6 +134,8 @@ def walk_library():
         return False
     if not check("Select Japanese", tap("Japanese") and tap("Continue")):
         return False
+    if not check("Display setup", wait_for("Set up your display") and tap("Skip display setup")):
+        return False
     return check("Library landing", wait_for("Islands") and reveal("Find courses"))
 
 

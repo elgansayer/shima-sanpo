@@ -66,9 +66,11 @@ fun ScreenHeader(
 ) {
     val t = Ri.c
     val pushed = onBack != null
+    val minHeight = if (pushed) (Ri.row - Space.sm).coerceAtLeast(Ri.control)
+        else Ri.row.coerceAtLeast(Ri.control + Space.sm)
     Row(
         modifier.fillMaxWidth().wrapContentWidth().widthIn(max = maxWidth).fillMaxWidth()
-            .heightIn(min = if (pushed) 56.dp else 64.dp)
+            .heightIn(min = minHeight)
             .padding(horizontal = if (pushed) Space.xs else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -108,13 +110,14 @@ fun Page(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val width = Ri.tuning.contentWidth.takeIf { it > 0 }?.dp
     Column(Modifier.fillMaxSize()) {
-        if (onBack != null) ScreenHeader(title, onBack = onBack, backLabel = backLabel, context = context, actions = actions)
+        if (onBack != null) ScreenHeader(title, onBack = onBack, backLabel = backLabel, context = context, maxWidth = width ?: 760.dp, actions = actions)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = Space.gutter, end = Space.gutter, bottom = Space.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            Column(Modifier.widthIn(max = width ?: 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.cardGap)) {
                 if (onBack == null) ScreenHeader(title, context = context, actions = actions)
                 content()
             }

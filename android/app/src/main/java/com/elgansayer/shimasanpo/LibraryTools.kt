@@ -34,6 +34,7 @@ import com.elgansayer.shimasanpo.data.NativeSettings
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.IslandPostcard
 import com.elgansayer.shimasanpo.ui.LinkRow
+import com.elgansayer.shimasanpo.ui.Meter
 import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.SecondaryButton
 import com.elgansayer.shimasanpo.ui.SliderRow
@@ -146,10 +147,6 @@ internal fun LibrarySettingsDetail(
     fun boolean(name: String, value: Boolean) {
         prefs.edit { languageTags.forEach { putBoolean(readerPreference(it, name), value) } }
     }
-    val last = remember(learning, packs) {
-        packs.asSequence().flatMap { it.islands.asSequence() }.flatMap { it.items.asSequence() }
-            .firstOrNull()?.forms?.get("text")?.text
-    }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
         verticalArrangement = Arrangement.spacedBy(Space.md),
@@ -163,11 +160,19 @@ internal fun LibrarySettingsDetail(
                         SliderRow(stringResource(R.string.lib_text_size), native.textScale, NativeSettings.TEXT_SCALE, 5, { "$it%" }, live = false) { value ->
                             model.native { it.copy(textScale = value) }
                         }
+                        DisplaySizeOptions(native.uiDensity) { value -> model.native { it.copy(uiDensity = value) } }
                         Toggle(stringResource(R.string.lib_bold), native.display.bold) { value ->
                             model.display { it.copy(bold = value) }
                         }
                     }
-                    ColourOptions(model, learner, sample = last?.take(4) ?: languageName(learning, ui).take(4), localize = true)
+                    var revealSizes by remember { mutableStateOf(false) }
+                    PresetChoices(native, model::native) { revealSizes = true }
+                    RememberedAppearanceSection("library-sizes", "Fine-tune sizes and spacing", reveal = revealSizes, onRevealed = { revealSizes = false }) {
+                        SizeControls(native, model::native, includeFurigana = studyLanguageMatches(learning, "ja"))
+                    }
+                    RememberedAppearanceSection("library-theme", "Theme and colour", initiallyOpen = true) { ColourOptions(model, learner) }
+                    RememberedAppearanceSection("library-layout", "Layout and navigation") { LayoutOptions(native, model::native) }
+                    RememberedAppearanceSection("library-transfer", "Import or export appearance") { AppearanceTransfer(native) }
                 }
                 val aids = remember(packs) {
                     packs.asSequence().flatMap { it.islands.asSequence() }.flatMap { it.items.asSequence() }
@@ -221,7 +226,15 @@ internal fun LibrarySettingsDetail(
                 }
             }
             LibraryTool.Practice -> {
-                if (model != null) ReminderCard(model)
+                if (model != null) {
+                    ReminderCard(model)
+                    val native by model.native.collectAsStateWithLifecycle()
+                    RememberedAppearanceSection("library-practice", "Practice preferences", initiallyOpen = true) {
+                        PracticeOptions(native.practice, studyLanguageMatches(learning, "ja")) { profile ->
+                            model.native { it.copy(practice = profile) }
+                        }
+                    }
+                }
                 var autoAudio by remember(learning) { mutableStateOf(prefs.getBoolean(key("review-audio"), false)) }
                 OptionCard(stringResource(R.string.lib_review)) {
                     Toggle(stringResource(R.string.lib_review_audio), autoAudio) {
@@ -277,7 +290,7 @@ internal fun libraryProgressTotals(
 }
 
 @Composable
-internal fun LibraryProgress(learning: String, meaning: String, ui: Locale, store: Library, packs: List<StudyPack>) {
+internal fun LibraryProgress(learning: String, meaning: String, ui: Locale, store: Library, packs: List<StudyPack>, minuteGoal: Int) {
     val totals by produceState<Result<LibraryProgressTotals>?>(null, packs, learning, meaning) {
         value = try {
             Result.success(withContext(Dispatchers.IO) {
@@ -296,6 +309,11 @@ internal fun LibraryProgress(learning: String, meaning: String, ui: Locale, stor
         RiCard {
             Heading(languageName(learning, ui))
             Text(stringResource(R.string.lib_mean) + " · " + languageName(meaning, ui), color = Ri.c.textSecondary)
+            val minutes = store.practiceSeconds(learning, Days.of(System.currentTimeMillis())) / 60
+            if (minuteGoal > 0) {
+                Text("$minutes of $minuteGoal minutes today")
+                Meter((minutes.toFloat() / minuteGoal).coerceAtMost(1f))
+            } else if (minutes > 0) Text("$minutes minutes today")
             val summary = totals
             when {
                 summary == null -> Text(stringResource(R.string.lib_progress_loading))

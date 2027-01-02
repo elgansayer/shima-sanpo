@@ -215,11 +215,12 @@ fun ProgressScreen(model: AppModel, onOpen: (route: String) -> Unit = {}) {
     val content = ready?.content ?: return
     val t = Ri.c
     val day = model.today()
+    val native by model.native.collectAsStateWithLifecycle()
     val goal = s.settingNumber("dailyGoal").toInt()
     val ids = remember(content) { content.contentIds.coreSentenceIds }
     val o = remember(s.progress, s.activity, s.customSentences, day, goal, ids) { Progress.overview(s.progress, s.activity, ids + s.sentences.map { it.id }, day, goal) }
     Page("Progress") {
-        val minutesGoal = s.settingString("minutesGoal").toIntOrNull() ?: 0
+        val minutesGoal = s.settingString("minutesGoal").toIntOrNull()?.takeIf { it > 0 } ?: native.practice.minutes
         val complete = o.today >= o.goal
         val timeReached = minutesGoal > 0 && o.minutesToday >= minutesGoal
         RiCard {
@@ -258,7 +259,8 @@ fun ProgressScreen(model: AppModel, onOpen: (route: String) -> Unit = {}) {
                         PresetSlider("Sentences", goal, listOf(2, 5, 10), Int::toString) { g ->
                             model.update { it.withSetting("dailyGoal", g) }
                         }
-                        PresetSlider("Practice time", minutesGoal, listOf(0, 10, 15, 30, 45, 60), { if (it == 0) "Off" else "$it min" }) { g ->
+                        PresetSlider("Practice time", minutesGoal, listOf(0, 5, 10, 15, 30, 45, 60), { if (it == 0) "Off" else "$it min" }) { g ->
+                            model.native { it.copy(practice = it.practice.copy(minutes = g)) }
                             model.update { it.withSetting("minutesGoal", g.toString()) }
                         }
                         Text(

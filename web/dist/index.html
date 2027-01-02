@@ -664,6 +664,7 @@ rt{color:var(--accent);font-size:clamp(15px,.55em,32px);letter-spacing:.02em;lin
 /* Android's day and night palette extends to the library and Japanese course. */
 body[data-ri-view] {
   color-scheme: light;
+  --nav-label-size: clamp(.63rem, 2.55vw, .85rem);
   --bg: #f8f4e8;
   --panel: #fffdf7;
   --panel-soft: #ebf7ee;
@@ -747,6 +748,38 @@ body[data-ri-view][data-theme="dark"] {
   }
 }
 
+body[data-ri-view][data-density="compact"] {
+  --control-height: max(44px, 2.75rem);
+  --control-padding-block: .35rem;
+  --control-padding-inline: .7rem;
+  --row-padding: .4rem;
+  --row-gap: .45rem;
+  --nav-height: max(44px, 2.75rem);
+  --library-article-padding: .85rem;
+}
+body[data-ri-view][data-density="large"] {
+  --control-height: max(44px, 3.5rem);
+  --control-padding-block: .75rem;
+  --control-padding-inline: 1.1rem;
+  --row-padding: .85rem;
+  --row-gap: .85rem;
+  --nav-height: max(44px, 3.8rem);
+  --library-article-padding: clamp(1.45rem, 3vw, 1.9rem);
+}
+
+body[data-ri-view][data-app-appearance="contrast"] {
+  --bg: #000;
+  --panel: #101010;
+  --panel-soft: #222;
+  --panel-deep: #171717;
+  --topbar: #101010;
+  --text: #fff;
+  --muted: #f5f5f5;
+  --faint: #dedede;
+  --border: #a6a6a6;
+  --control-border: #dedede;
+}
+
 body[data-ri-view] [hidden] { display: none !important; }
 body[data-ri-view] ::selection { background: var(--accent); color: var(--accent-ink); }
 body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
@@ -757,7 +790,7 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
   padding-inline: clamp(1rem, 4vw, 3rem);
   padding-bottom: max(3rem, env(safe-area-inset-bottom));
   color: var(--text);
-  font-size: 1rem;
+  font-size: calc(1rem * var(--app-text-scale, 1));
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -780,7 +813,7 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
   border: 1px solid var(--border);
   border-radius: 1rem;
   color: var(--text);
-  padding: clamp(1rem, 2.2vw, 1.6rem);
+  padding: calc(var(--library-article-padding, clamp(1rem, 2.2vw, 1.6rem)) * var(--card-padding-scale, 1));
 }
 #library article + article { margin-block-start: .75rem; }
 
@@ -796,13 +829,13 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
 
 #library :where(button, select, input:not([type=checkbox]):not([type=range]), textarea) {
   max-width: 100%;
-  min-height: 3rem;
+  min-height: max(44px, calc(var(--control-height, 3rem) * var(--ui-scale, 1)));
   font: inherit;
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--control-border);
   border-radius: .75rem;
-  padding: .55rem .9rem;
+  padding: calc(var(--control-padding-block, .55rem) * var(--ui-scale, 1)) calc(var(--control-padding-inline, .9rem) * var(--ui-scale, 1));
 }
 
 #library :is(button, select) { cursor: pointer; }
@@ -1176,17 +1209,17 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
 #library .library-language-choice {
   position: relative;
   min-width: 0;
-  min-height: 3.25rem;
+  min-height: var(--control-height, 3.25rem);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: .45rem .65rem;
+  padding: var(--control-padding-block, .45rem) .65rem;
   padding-inline-end: 1.85rem;
   border-color: var(--border);
   background: var(--panel);
   color: var(--text);
   line-height: 1.24;
-  font-size: .96rem;
+  font-size: calc(.96rem * var(--app-text-scale, 1));
   font-weight: 710;
 }
 #library .library-language-choice span {
@@ -1534,15 +1567,15 @@ body[data-ri-view="course"] #main {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: .85rem;
-  padding: .7rem .9rem;
+  padding: var(--row-padding, .7rem) var(--control-padding-inline, .9rem);
 }
 .ri-course-list-copy { min-width: 0; }
 .ri-course-list-copy :is(h3, p) { margin-block: 0 .15rem; }
-.ri-course-list-copy h3 { color: var(--text); font-size: 1rem; }
+.ri-course-list-copy h3 { color: var(--text); font-size: calc(1rem * var(--app-text-scale, 1)); }
 .ri-course-preview {
   display: block;
   color: var(--muted);
-  font-size: .92rem;
+  font-size: calc(.92rem * var(--app-text-scale, 1));
   line-height: 1.5;
 }
 .ri-course-row-actions {
@@ -1550,7 +1583,16 @@ body[data-ri-view="course"] #main {
   flex-wrap: wrap;
   gap: .35rem;
 }
-body[data-ri-view="course"] .ri-course-row-actions .btn { min-height: 2.75rem; }
+body[data-ri-view="course"] .ri-course-row-actions .btn { min-height: var(--control-height, 2.75rem); }
+body[data-ri-view="course"] :is(.ri-course-menu .btn, .ri-course-row-actions .btn) {
+  font-size: calc(12px * var(--app-text-scale, 1));
+}
+body[data-ri-view="course"]:is([data-density="compact"], [data-density="large"]) .ri-course-menu .btn {
+  min-height: var(--control-height);
+}
+body[data-ri-view="course"]:is([data-density="compact"], [data-density="large"]) :is(.ri-course-menu .btn, .ri-course-row-actions .btn) {
+  padding: var(--control-padding-block) var(--control-padding-inline);
+}
 
 .ri-course-menu {
   display: grid;
@@ -1575,7 +1617,7 @@ body[data-ri-view="course"] .ri-course-row-actions .btn { min-height: 2.75rem; }
 }
 .ri-course-nav button {
   min-width: 0;
-  min-height: 3.4rem;
+  min-height: var(--nav-height, 3.4rem);
   display: grid;
   justify-items: center;
   align-content: center;
@@ -1587,7 +1629,8 @@ body[data-ri-view="course"] .ri-course-row-actions .btn { min-height: 2.75rem; }
   color: var(--muted);
   font-size: clamp(.68rem, 2.45vw, .9rem);
   font-weight: 650;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .ri-course-nav button:is(:hover, [aria-current="page"]) {
   background: var(--accent-soft);
@@ -1837,7 +1880,7 @@ body[data-ri-view] #app .ri-course-nav button {
   border: 0;
   border-radius: .75rem;
   font-family: var(--font-app);
-  font-size: clamp(.63rem, 2.55vw, .85rem);
+  font-size: calc(var(--nav-label-size) * min(1.25, var(--app-text-scale, 1)));
   font-weight: 690;
   line-height: 1.15;
   text-align: center;
@@ -2070,9 +2113,9 @@ body[data-ri-view][data-app-appearance="contrast"] {
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: .25rem .7rem;
+  gap: .25rem var(--row-gap, .7rem);
   align-items: center;
-  padding: .6rem 0;
+  padding: var(--row-padding, .6rem) 0;
   border-bottom: 1px solid var(--border);
   color: var(--text);
 }
@@ -2087,7 +2130,7 @@ body[data-ri-view][data-app-appearance="contrast"] {
 }
 #library .ri-learning-trail .ri-learning-row {
   position: relative;
-  min-height: 4.2rem;
+  min-height: calc(var(--control-height, 3.15rem) + 1.05rem);
   padding-inline-start: 2.8rem;
 }
 #library .ri-learning-trail .ri-learning-row:has(+ .ri-learning-row)::after {
@@ -2293,11 +2336,11 @@ body[data-ri-view][data-app-appearance="contrast"] {
 :is(#library,#app) .ri-learning-settings { display: grid; gap: .8rem; }
 :is(#library,#app) .ri-settings-section {
   min-width: 0;
-  padding: .8rem 0 .6rem;
+  padding: .45rem 0 .35rem;
   border-top: 1px solid var(--border);
 }
-:is(#library,#app) .ri-settings-section > :is(h2, h3) {
-  margin: .13rem 0 .7rem;
+:is(#library,#app) .ri-settings-section > details > summary {
+  margin: .1rem 0 .45rem;
   font-family: var(--font-display);
   font-size: 1.34rem;
   font-weight: 810;
@@ -2309,7 +2352,7 @@ body[data-ri-view][data-app-appearance="contrast"] {
   border-radius: 1rem;
   background: var(--sand);
 }
-:is(#library,#app) .ri-settings-section[data-settings-group="language"] > :is(h2,h3) {
+:is(#library,#app) .ri-settings-section[data-settings-group="language"] > details > summary {
   min-height: 2.35rem;
   display: flex;
   align-items: center;
@@ -2331,10 +2374,10 @@ body[data-ri-view][data-app-appearance="contrast"] {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(6.3rem,11.5rem);
   align-items: center;
-  gap: .65rem;
-  min-height: 3.15rem;
-  padding-block: .35rem;
-  font-size: .96rem;
+  gap: var(--row-gap, .65rem);
+  min-height: var(--control-height, 3.15rem);
+  padding-block: var(--control-padding-block, .35rem);
+  font-size: calc(.96rem * var(--app-text-scale, 1));
 }
 :is(#library,#app) .ri-settings-section .library-interface-language :is(span, select.library-menu-language) {
   grid-area: auto;
@@ -2360,13 +2403,13 @@ body[data-ri-view][data-app-appearance="contrast"] {
   border-color: var(--control-border);
 }
 #app .ri-settings-section :is(button, select) {
-  min-height: 3rem;
+  min-height: var(--control-height, 3rem);
   font: inherit;
   border: 1px solid var(--control-border);
   border-radius: .75rem;
   background: var(--panel);
   color: var(--text);
-  padding: .55rem .8rem;
+  padding: var(--control-padding-block, .55rem) var(--control-padding-inline, .8rem);
 }
 #app .ri-settings-section button:hover { background: var(--accent-soft); }
 
@@ -2477,6 +2520,48 @@ body[data-ri-view][data-app-appearance="contrast"] {
   :is(#library,#app) .ri-setting-row input[type="checkbox"]::before { transition: none; }
 }
 
+#library .ri-appearance-setup {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  margin-block-start: clamp(.75rem, 4vw, 2rem);
+  padding: clamp(.9rem, 3vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--panel);
+}
+#library .ri-appearance-setup > h2 {
+  margin-block-end: 1rem;
+}
+#library .ri-appearance-setup .library-chooser-actions {
+  justify-content: flex-end;
+  gap: var(--row-gap, .65rem);
+}
+:is(#library,#app) .ri-appearance-text-size input[type="range"] {
+  min-height: max(44px, 2.75rem);
+}
+#library .ri-appearance-preview {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--row-gap, .65rem);
+  margin-block: .7rem 1rem;
+  padding: var(--row-padding, .6rem) var(--control-padding-inline, .9rem);
+  border: 1px solid var(--border);
+  border-radius: .85rem;
+  background: var(--panel-soft);
+}
+#library .ri-appearance-preview-action {
+  background: var(--accent);
+  color: var(--accent-ink);
+  min-height: var(--control-height, 3rem);
+  padding: var(--control-padding-block, .55rem) var(--control-padding-inline, .9rem);
+  border-radius: .65rem;
+  display: inline-grid;
+  align-items: center;
+  font-weight: 650;
+}
+
 #library .ri-reading-progress {
   appearance: none;
   display: block;
@@ -2538,6 +2623,279 @@ body[data-ri-view][data-app-appearance="contrast"] {
   #library .library-reader-options { margin-block-start: .72rem; }
 }
 
+body[data-ri-view][data-app-appearance="paper"] {
+  --bg:#f5ecd9; --panel:#fff8e6; --panel-soft:#f5ede0; --panel-deep:#ede0c9; --topbar:#fff8e6;
+  --text:#292016; --muted:#584731; --border:#cdbf9f; --control-border:#7d6a50;
+}
+body[data-ri-view][data-app-appearance="midnight"] {
+  --bg:#111726; --panel:#1b263b; --panel-soft:#24334c; --panel-deep:#172235; --topbar:#1b263b;
+  --text:#f4f7ff; --muted:#ced9f2; --border:#526787; --control-border:#839cbe;
+  --accent:#b5ceff; --accent-ink:#12223a; --accent-soft:#293e64;
+}
+body[data-ri-view][data-app-appearance="oled"] {
+  --bg:#000; --panel:#101010; --panel-soft:#181818; --panel-deep:#080808; --topbar:#101010;
+  --text:#f8f8f8; --muted:#d3d3d3; --border:#525252; --control-border:#999;
+}
+body[data-ri-view][data-app-appearance="matcha"] {
+  --bg:#eef3df; --panel:#fbfff0; --panel-soft:#e1ebcc; --panel-deep:#d4e2b9; --topbar:#fbfff0;
+  --text:#203019; --muted:#435338; --border:#b5c49a; --control-border:#647952;
+  --accent:#305325; --accent-ink:#fff; --accent-soft:#d7e6bc;
+}
+body[data-ri-view][data-app-appearance="sakura"] {
+  --bg:#fff0f3; --panel:#fff9fb; --panel-soft:#f7e1e9; --panel-deep:#f0d4e0; --topbar:#fff9fb;
+  --text:#351f2e; --muted:#623e56; --border:#dabaac; --control-border:#926f86;
+  --accent:#862e59; --accent-ink:#fff; --accent-soft:#f6d8e6;
+}
+body[data-ri-view][data-app-appearance="ocean"] {
+  --bg:#e9f5fa; --panel:#f8fcff; --panel-soft:#e1f0f6; --panel-deep:#d4e9f4; --topbar:#f8fcff;
+  --text:#122e42; --muted:#37566b; --border:#aac7d8; --control-border:#5e7d95;
+  --accent:#125786; --accent-ink:#fff; --accent-soft:#d2e9fa;
+}
+body[data-ri-view][data-accent]:not([data-accent="default"]) {
+  --accent:var(--custom-accent);
+  --accent-ink:var(--custom-on-accent);
+  --accent-soft:color-mix(in srgb,var(--custom-accent) 16%,var(--panel));
+}
+body[data-ri-view][data-line-spacing="tight"] { --reading-line-height:1.3; }
+body[data-ri-view][data-line-spacing="relaxed"] { --reading-line-height:1.95; }
+body[data-ri-view][data-card-spacing="tight"] { --card-padding-scale:.78; --card-gap-scale:.65; }
+body[data-ri-view][data-card-spacing="relaxed"] { --card-padding-scale:1.22; --card-gap-scale:1.35; }
+body[data-ri-view][data-icons="small"] { --preferred-icon-scale:.82; }
+body[data-ri-view][data-icons="large"] { --preferred-icon-scale:1.2; }
+
+:is(#library,#app) :is(.ri-settings-section > details > summary,.ri-appearance-advanced > summary,.ri-appearance-setup > details > summary) {
+  min-height:44px;
+  padding-block:.55rem;
+  cursor:pointer;
+  font-size:calc(1.05rem * var(--app-text-scale,1));
+  font-weight:750;
+  overflow-wrap:anywhere;
+}
+:is(#library,#app) .ri-appearance-advanced {
+  margin-block:.55rem;
+  border-block-start:1px solid var(--border);
+}
+:is(#library,#app) .ri-appearance-setup > details { margin-block:.65rem; }
+:is(#library,#app) .ri-appearance-presets {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,6.1rem),1fr));
+  gap:.45rem;
+  margin-block:.2rem .75rem;
+}
+:is(#library,#app) .ri-appearance-presets button {
+  display:grid;
+  align-content:start;
+  justify-items:center;
+  gap:.25rem;
+  padding:.4rem;
+  max-width:100%;
+  min-width:0;
+  text-align:center;
+  overflow-wrap:anywhere;
+  line-height:1.15;
+}
+:is(#library,#app) .ri-appearance-presets button[aria-pressed="true"] {
+  background:var(--accent-soft);
+  border-color:var(--accent);
+  box-shadow:inset 0 0 0 1px var(--accent);
+}
+.ri-preset-sample {
+  position:relative;
+  display:grid;
+  align-content:center;
+  justify-items:start;
+  gap:.13rem;
+  width:2.8rem;
+  height:1.75rem;
+  padding:.3rem .34rem;
+  overflow:hidden;
+  border:1px solid var(--border);
+  border-radius:.32rem;
+  background:var(--bg);
+}
+.ri-preset-sample i { width:60%; height:2px; background:var(--accent); border-radius:1rem; }
+.ri-preset-sample i:nth-child(2) { width:78%; }
+[data-preset="compact"] .ri-preset-sample { gap:.07rem; }
+[data-preset="spacious"] .ri-preset-sample { gap:.29rem; }
+[data-preset="easy-reading"] .ri-preset-sample i { height:3px; }
+[data-preset="custom"] .ri-preset-sample i:nth-child(2) { margin-inline-start:20%; width:55%; }
+#library .ri-appearance-preview {
+  background:var(--panel-soft) url("./assets/otter_book.webp") center / auto 85% no-repeat;
+  padding:calc(var(--row-padding,.6rem) * var(--card-padding-scale,1)) var(--control-padding-inline,.9rem);
+}
+#library .ri-appearance-preview strong { font-size:calc(1em * var(--study-scale,1)); }
+#library .ri-appearance-preview-action { min-height:max(44px,calc(var(--control-height,3rem) * var(--ui-scale,1))); }
+.ri-appearance-transfer { display:flex; flex-wrap:wrap; gap:.4rem; margin-block:.65rem; }
+.ri-appearance-transfer [role="status"] { flex-basis:100%; }
+:is(#library,#app) .ri-setting-row > input[type="color"] {
+  justify-self:end;
+  width:min(100%,6rem);
+  padding:.2rem;
+}
+
+:is(#library,#app) .ri-quick-appearance { position:relative; min-width:0; }
+:is(#library,#app) .ri-quick-appearance > summary {
+  display:grid;
+  place-items:center;
+  width:max(44px,2.75rem);
+  min-height:max(44px,2.75rem);
+  border:1px solid var(--control-border);
+  border-radius:.65rem;
+  background:var(--panel);
+  color:var(--text);
+  cursor:pointer;
+  font-weight:700;
+  list-style:none;
+}
+.ri-quick-appearance > summary::-webkit-details-marker { display:none; }
+:is(#library,#app) .ri-quick-appearance > div {
+  position:absolute;
+  z-index:26;
+  inset-block-start:calc(100% + .4rem);
+  inset-inline-start:0;
+  width:min(21rem,calc(100vw - 6.5rem));
+  max-height:65vh;
+  overflow:auto;
+  padding:.7rem;
+  border:1px solid var(--border);
+  border-radius:.75rem;
+  background:var(--panel);
+  box-shadow:var(--shadow);
+}
+[data-course-quick-appearance] { display:inline-block; }
+@media (max-width:390px) {
+  :is(#library,#app) .ri-quick-appearance > div { max-width:calc(100vw - 7rem); }
+}
+
+#library .library-reader > [data-reading-form] {
+  font-size:calc(var(--line-base-size,1em) * var(--line-text-scale,1));
+  line-height:var(--reading-line-height,1.5);
+}
+#library [data-appearance-type="study"] { --line-text-scale:var(--study-scale,1); }
+#library [data-appearance-type="translation"] { --line-text-scale:var(--translation-scale,1); }
+#library [data-appearance-type="reading"] { --line-text-scale:var(--furigana-scale,1); }
+#library .library-reader ruby rt, #app ruby rt { font-size:calc(.5em * var(--furigana-scale,1)); }
+body:is([data-line-spacing="tight"],[data-line-spacing="relaxed"]) #app :is(.walk-script,.journey,.study-layout) :is(.kana,.english,.romaji) {
+  line-height:var(--reading-line-height);
+}
+#app .walk-script .english { font-size:calc(clamp(1.05rem,2.4vw,1.4rem) * var(--translation-scale,1)); }
+#app .walk-script .romaji { font-size:calc(1rem * var(--furigana-scale,1)); }
+#app .journey :is(.route-translation,.story-translation) { font-size:calc(1rem * var(--translation-scale,1)); }
+body:is([data-card-spacing="tight"],[data-card-spacing="relaxed"]) #library .library-reader {
+  padding:calc(clamp(1.2rem,4vw,2.4rem) * var(--card-padding-scale,1));
+}
+#app .ri-course-player .walk-card { padding:calc(clamp(1rem,3.2vw,2rem) * var(--card-padding-scale,1)); }
+#app .ri-course-list { gap:calc(.5rem * var(--card-gap-scale,1)); }
+#library :is(.library-shelf,.library-catalog) { gap:calc(.15rem * var(--card-gap-scale,1)); }
+#library :is(.library-reader-tools,[data-library-line],.library-reader,.library-reader + section,.library-reader-options) {
+  width:min(100%,var(--preferred-content-width,53rem));
+}
+#app .ri-course-player { width:min(100%,var(--preferred-content-width,55rem)); }
+#app .ri-course-home { width:min(100%,var(--preferred-content-width,59rem)); }
+body:is([data-icons="small"],[data-icons="large"]) #library .ri-learning-nav .ri-learning-tab-icon,
+body:is([data-icons="small"],[data-icons="large"]) #app .ri-course-nav svg {
+  width:calc(1.25rem * var(--preferred-icon-scale,1));
+  height:calc(1.25rem * var(--preferred-icon-scale,1));
+}
+body[data-ri-view] #app .ri-course-nav button { min-height:max(44px,calc(var(--nav-height,3.4rem) * var(--ui-scale,1))); }
+body[data-ri-view] #app .ri-course-row-actions .btn { min-height:max(44px,calc(var(--control-height,2.75rem) * var(--ui-scale,1))); }
+
+
+body[data-list-layout="grid"] #library :is(.library-shelf,.library-catalog),
+body[data-list-layout="grid"] #app .ri-course-list {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));
+  gap:calc(.55rem * var(--card-gap-scale,1));
+}
+body[data-list-layout="grid"] #library :is(.library-shelf,.library-catalog) > :is(h2,.ri-learning-line-trail,.saved-words) { grid-column:1/-1; }
+body[data-list-layout="grid"] #library .library-shelf > .ri-learning-row {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:.8rem;
+  padding:calc(.65rem * var(--card-padding-scale,1));
+}
+body[data-list-layout="grid"] #library .library-shelf > .ri-learning-row .ri-learning-trail-marker { display:none; }
+body[data-list-layout="grid"] #library .library-shelf > .ri-learning-row::after { content:none; }
+.ri-reader-sidebar { display:none; }
+@media (min-width:700px) {
+  body[data-tablet-split="on"] :is(#library .ri-reader-surface,#app .ri-course-player .walk) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(11rem,.55fr);
+    align-items:start;
+    column-gap:1rem;
+  }
+  body[data-tablet-split="on"] :is(#library .ri-reader-surface,#app .ri-course-player .walk) > * { grid-column:1; }
+  body[data-tablet-split="on"] :is(#library .ri-reader-surface,#app .ri-course-player .walk) > .ri-reader-sidebar {
+    grid-column:2;
+    grid-row:2/span 4;
+    display:grid;
+    gap:.3rem;
+    min-width:0;
+    max-height:65vh;
+    overflow:auto;
+    padding:.7rem;
+    border:1px solid var(--border);
+    border-radius:.75rem;
+    background:var(--panel);
+  }
+}
+@media (min-width:900px) {
+  #library.ri-learning-shell:has(> .ri-learning-nav),
+  body[data-ri-view="course"] #app:not([data-ri-course-screen="player"]) {
+    grid-template-columns:var(--preferred-sidebar-width,minmax(10.25rem,12rem)) minmax(0,1fr);
+  }
+  body[data-ri-view="course"] #app:not([data-ri-course-screen="player"]) {
+    grid-template-columns:var(--preferred-sidebar-width,12rem) minmax(0,1fr);
+  }
+}
+@media (orientation:landscape) and (max-height:600px) and (max-width:899px) {
+  #library .ri-learning-shell .library-hero, #app .ri-course-player .ri-course-player-art { min-height:0; }
+  #library .ri-learning-nav, #app .ri-course-nav { padding-block-start:.2rem; }
+  #app .ri-course-player .ri-course-player-art { height:clamp(3.2rem,18vh,6rem); }
+}
+
+
+.ri-collection-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.4rem; }
+:is(#library,#app) .ri-collection-header .ri-setting-row {
+  display:flex; align-items:center; gap:.4rem; padding-block:0; min-height:0;
+}
+:is(#library,#app) .ri-collection-header select { width:auto; }
+#app .ri-course-player-top .ri-quick-appearance > div { inset-inline-start:auto; inset-inline-end:0; }
+#library .ri-reader-question { font-size:calc(1.08em * var(--translation-scale,1)); }
+#library .ri-reader-sidebar button[aria-current="step"], #app .ri-reader-sidebar button[aria-current="step"] {
+  border-color:var(--accent);
+  background:var(--accent-soft);
+}
+@media (max-width:570px) {
+  body[data-density="compact"] #library.ri-learning-shell .library-hero {
+    min-height:0;
+    grid-template-columns:minmax(0,1fr);
+  }
+  body[data-density="compact"] #library.ri-learning-shell .library-hero-art { display:none; }
+  body[data-density="compact"] #library.ri-learning-shell .library-hero-copy { grid-area:auto; padding:.7rem; }
+  body[data-density="compact"] #app .ri-course-home .ri-course-art { min-height:0; height:5.5rem; }
+}
+
+#app .ri-course-settings > .settings-section > details > summary {
+  min-height:44px;
+  padding-block:.55rem;
+  cursor:pointer;
+  font-weight:700;
+}
+#app .route-narrow { max-width:var(--preferred-content-width,860px); }
+body[data-ui-scale]:not([data-ui-scale="100"]) #app :is(.ri-course-menu .btn,.ri-course-actions .btn,.ri-course-levels .btn) {
+  min-height:max(44px,calc(40px * var(--ui-scale,1)));
+  padding-block:calc(9px * var(--ui-scale,1));
+  padding-inline:calc(15px * var(--ui-scale,1));
+}
+body[data-menu-scale]:not([data-menu-scale="100"]) #app :is(.ri-course-actions .btn,.ri-course-levels .btn,.ri-course-entry-actions .btn) {
+  font-size:calc(12px * var(--app-text-scale,1));
+}
+body:is([data-icons="small"],[data-icons="large"]) #app :is(.ri-course-actions,.walk-controls,.ri-course-menu) button svg {
+  width:calc(1.2rem * var(--preferred-icon-scale,1));
+  height:calc(1.2rem * var(--preferred-icon-scale,1));
+}
+
 </style></head><body data-ri-view="library">
 <div id="app" hidden></div><div id="overlay"></div><div class="toast" id="toast" role="status" aria-live="polite"></div><noscript>This app needs JavaScript to run.</noscript>
 
@@ -2581,10 +2939,56 @@ body[data-ri-view][data-app-appearance="contrast"] {
   const broken = where => new Error(`This island pack could not be read (${where}). Nothing was changed.`);
 
   const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const validId = (value, pattern = ID) => typeof value === 'string' && pattern.test(value);
   const str = (v, max = 2000) => typeof v === 'string' && v.length <= max;
   const optionalStr = (v, max = 2000) => v === undefined || str(v, max);
   const nonEmpty = v => typeof v === 'string' && v.trim() !== '';
   const isColour = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  // Keep calendar dates with a numeric offset or Z. JavaScript's Date.parse
+  // normalizes nonexistent dates, and leap seconds are outside this storage format.
+  const dateTime = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i;
+  function cleanAddedAt(value) {
+    const fields = str(value, 48) && dateTime.exec(value);
+    if (!fields) return undefined;
+    const [year, month, day] = fields.slice(1).map(Number);
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    return day <= days[month - 1] ? value : undefined;
+  }
+  const unsafeKey = k => k === '__proto__' || k === 'constructor' || k === 'prototype';
+  const extensionLimit = 2048;
+
+  /** Keep bounded, inert JSON from foreign namespaces. Shima never interprets it. */
+  function cleanPackExtensions(extra) {
+    if (!isObject(extra)) return undefined;
+    const out = {};
+    let retained = 0;
+    for (const [app, data] of Object.entries(extra)) {
+      if (app === APP.id || !validId(app, APP_ID) || unsafeKey(app) || !isObject(data)) continue;
+      let remaining = 128;
+      function valid(value, depth) {
+        if (--remaining < 0 || depth > 5) return false;
+        if (value === null || typeof value === 'boolean' || Number.isFinite(value)) return true;
+        if (typeof value === 'string') return value.length <= 512;
+        if (Array.isArray(value)) return value.every(item => valid(item, depth + 1));
+        return isObject(value) && Object.entries(value).every(([key, item]) =>
+          key.length <= 80 && !unsafeKey(key) && valid(item, depth + 1));
+      }
+      if (!valid(data, 0)) continue;
+      const json = JSON.stringify(data);
+      const size = app.length + json.length + 4;
+      if (retained + size > extensionLimit) continue;
+      out[app] = JSON.parse(json);
+      retained += size;
+    }
+    return retained ? out : undefined;
+  }
+
+  function attachExtra(out, foreign, own) {
+    const extra = cleanPackExtensions(foreign) ?? {};
+    if (Object.keys(own).length) extra[APP.id] = own;
+    if (Object.keys(extra).length) out.extra = extra;
+  }
 
   /** Structural checks from the spec. Throws on anything that is not a usable version 1 pack. */
   function check(raw) {
@@ -2593,12 +2997,12 @@ body[data-ri-view][data-app-appearance="contrast"] {
     if (raw.version > 1) throw new Error(NEWER);
     if (typeof raw.language !== 'string' || !LANGUAGE.test(raw.language)) throw broken('language');
     if (raw.language.split('-')[0] !== 'ja') throw new Error(NOT_JAPANESE);
-    if (!isObject(raw.app) || !APP_ID.test(raw.app.id) || !nonEmpty(raw.app.name) || !str(raw.app.name, 80)) throw broken('app');
+    if (!isObject(raw.app) || !validId(raw.app.id, APP_ID) || !nonEmpty(raw.app.name) || !str(raw.app.name, 80)) throw broken('app');
     if (!Array.isArray(raw.islands) || !raw.islands.length || raw.islands.length > 300) throw broken('islands');
     const islandIds = new Set();
     raw.islands.forEach((island, i) => {
       const where = `island ${i + 1}`;
-      if (!isObject(island) || !ID.test(island.id) || islandIds.has(island.id)) throw broken(`${where} id`);
+      if (!isObject(island) || !validId(island.id) || islandIds.has(island.id)) throw broken(`${where} id`);
       islandIds.add(island.id);
       if (!nonEmpty(island.name) || !str(island.name, 200)) throw broken(`${where} name`);
       for (const key of ['kana', 'description', 'level']) if (!optionalStr(island[key])) throw broken(`${where} ${key}`);
@@ -2610,7 +3014,7 @@ body[data-ri-view][data-app-appearance="contrast"] {
   }
 
   function checkItem(item, itemIds, where) {
-    if (!isObject(item) || !ID.test(item.id) || itemIds.has(item.id)) throw broken(`${where} id`);
+    if (!isObject(item) || !validId(item.id) || itemIds.has(item.id)) throw broken(`${where} id`);
     itemIds.add(item.id);
     if (item.kind !== 'sentence' && item.kind !== 'word') throw broken(`${where} kind`);
     if (!nonEmpty(item.kana) || !str(item.kana)) throw broken(`${where} kana`);
@@ -2621,7 +3025,7 @@ body[data-ri-view][data-app-appearance="contrast"] {
       || !str(k.kana, 250) || ['surface', 'romaji', 'gloss', 'pos'].some(f => !optionalStr(k[f], 500))))) throw broken(`${where} tokens`);
     if (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.length > 20 || item.tags.some(x => !str(x, 60)))) throw broken(`${where} tags`);
     if (item.context !== undefined && (!isObject(item.context) || ['work', 'section', 'location', 'url'].some(f => !optionalStr(item.context[f], 500)))) throw broken(`${where} context`);
-    if (item.origin !== undefined && (!isObject(item.origin) || !APP_ID.test(item.origin.app) || !ID.test(item.origin.id))) throw broken(`${where} origin`);
+    if (item.origin !== undefined && (!isObject(item.origin) || !validId(item.origin.app, APP_ID) || !validId(item.origin.id))) throw broken(`${where} origin`);
     if (item.extra !== undefined && !isObject(item.extra)) throw broken(`${where} extra`);
   }
 
@@ -2657,7 +3061,7 @@ body[data-ri-view][data-app-appearance="contrast"] {
       const extra = {};
       if (island.track === 'personal' && isColour(island.color)) extra.color = island.color;
       if (island.packSource) extra.packSource = island.packSource;
-      if (Object.keys(extra).length) out.extra = {[APP.id]:extra};
+      attachExtra(out, island.packExtensions, extra);
       out.items = sentences.map(item);
       return out;
     });
@@ -2687,9 +3091,11 @@ body[data-ri-view][data-app-appearance="contrast"] {
     const context = cleanContext(s.context), origin = cleanOrigin(s.origin);
     if (context) out.context = context;
     if (origin) out.origin = origin;
-    if (tokens.length && Number.isInteger(s.blankIndex)) {
-      out.extra = {[APP.id]:{blankIndex:s.blankIndex, distractors:[...(s.distractors || [])], tts:tokens.map(t => t.tts || t.kana)}};
-    }
+    const addedAt = cleanAddedAt(s.addedAt);
+    if (addedAt) out.addedAt = addedAt;
+    const owned = tokens.length && Number.isInteger(s.blankIndex)
+      ? {blankIndex:s.blankIndex, distractors:[...(s.distractors || [])], tts:tokens.map(t => t.tts || t.kana)} : {};
+    attachExtra(out, s.packExtensions, owned);
     return out;
   }
 
@@ -2855,6 +3261,9 @@ body[data-ri-view][data-app-appearance="contrast"] {
           patternNote:visible(it.note, 1000) || RIBuilder.NOTE};
         if (!(origin.app === APP.id && origin.id === id)) sentence.origin = origin;
         if (it.context) sentence.context = it.context;
+        const addedAt = cleanAddedAt(it.addedAt), packExtensions = cleanPackExtensions(it.extra);
+        if (addedAt) sentence.addedAt = addedAt;
+        if (packExtensions) sentence.packExtensions = packExtensions;
         try {
           made.push(validateSentence(sentence, new Set([islandId])));
           taken.add(id);
@@ -2872,6 +3281,9 @@ body[data-ri-view][data-app-appearance="contrast"] {
         kana:typeof src.kana === 'string' && KANA.test(src.kana) ? src.kana : 'わたしの しま',
         description:visible(src.description, 300) || made[0].english.slice(0, 150), track:'personal',
         level:LEVELS.includes(src.level) ? src.level : 'Mixed'};
+      const packExtensions = cleanPackExtensions(src.extra);
+      if (packExtensions) island.packExtensions = packExtensions;
+      else delete island.packExtensions;
       if (existing >= 0) { islands[existing] = island; updated++; } else { islands.push(island); added++; }
       const fresh = new Map(made.map(s => [s.id, s]));
       sentences = sentences.map(s => {
@@ -2891,7 +3303,7 @@ body[data-ri-view][data-app-appearance="contrast"] {
   /** A file name part from an island id or name. */
   const fileName = v => String(v).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'island';
 
-  window.RIPack = Object.freeze({APP, parse, check, fromIslands, stringify, anki, merge, cleanOrigin, cleanContext, fileName});
+  window.RIPack = Object.freeze({APP, parse, check, fromIslands, stringify, anki, merge, cleanOrigin, cleanContext, cleanAddedAt, cleanPackExtensions, fileName});
 })();
 
 ;
@@ -6645,12 +7057,18 @@ window.RIWalk = (() => {
   const kanaMarkup = text => S.settings.spacing ? text.split(/\s+/).map(w=>`<span class="kana-word">${esc(w)}</span>`).join(' ') : esc(text.replace(/\s+/g,''));
   const romaji = s => s.tokens.map(t=>t.romaji).join(' ');
   const day = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-  const save = () => {
-    if(recoveryRaw!==null){storageOK=false;refreshSaveStatus();return;}
-    if(persistenceReady) S.progress.resume=checkpoint();
+  const writeState = next => {
+    if(recoveryRaw!==null)return false;
     const timestamp=new Date().toISOString();
-    try {localStorage.setItem(KEY,JSON.stringify({...S,progress:RIProgress.compact(S.progress,S.comprehension),savedAt:timestamp,version:1}));S.savedAt=timestamp;storageOK=true;}
-    catch{storageOK=false;}
+    try {
+      localStorage.setItem(KEY,JSON.stringify({...next,progress:RIProgress.compact(next.progress,next.comprehension),savedAt:timestamp,version:1}));
+      next.savedAt=timestamp;
+      return true;
+    } catch {return false;}
+  };
+  const save = () => {
+    if(recoveryRaw===null&&persistenceReady)S.progress.resume=checkpoint();
+    storageOK=writeState(S);
     refreshSaveStatus();
   };
   const touch = (kind,id) => {const d=day(); S.activity[d]||={shadow:0,recall:0,practice:0,input:0,ids:[]};S.activity[d][kind]=(S.activity[d][kind]||0)+1;if(!S.activity[d].ids.includes(id))S.activity[d].ids.push(id);save();refreshDailyProgress();};
@@ -7009,7 +7427,7 @@ window.RIWalk = (() => {
     ui.walkVisible=at;
     const button=(name,id,label,style='',extra='')=>`<button class="btn ${style}" data-action="walk-${name}" data-id="${id}" ${extra}>${label}</button>`;
     const undo=ui.walkUndo?button('undo','',icon('undo',16)+' Undo skip'):'';
-    const back=`<div class="route-flex route-top ri-course-player-top">${routeButton('islands','Islands','arrow-left')}<button class="btn icon" data-action="settings" aria-label="Audio settings">${icon('settings',20)}</button>${undo}</div>`;
+    const back=`<div class="route-flex route-top ri-course-player-top">${routeButton('islands','Islands','arrow-left')}<button class="btn icon" data-action="settings" aria-label="Audio settings">${icon('settings',20)}</button><div data-course-quick-appearance></div>${undo}</div>`;
     if(!s)return `<div class="journey route-narrow">${back}<section class="card route-intro"><h1>No lines left in this playlist</h1><p>Bring back an island or a line, or choose a different starting point on the map.</p>${w.scope!=='all'?button('scope','all','All islands'):''}</section></div>`;
     const script=walkText(s);
     const {u,number,lines,first}=meta.get(s.islandId),next=islands[number+1],n=lines.indexOf(s)+1;
@@ -7028,6 +7446,8 @@ window.RIWalk = (() => {
       <div class="walk-info route-flex"><span class="section-kicker">${esc(u.level)} · ${u.number?'Island '+u.number:'My islands'}</span>
       <span>${w.done?'End of playlist':w.scope==='island'?'This island':w.scope==='level'?'This level':'All islands'}</span></div>
       <h1>${esc(u.name)}</h1>
+      ${recall||document.body.dataset.tabletSplit!=='on'?'':`<aside class="ri-reader-sidebar" aria-label="Lines in this island">${lines.map((line,index)=>
+        `<button class="btn" lang="ja" data-action="walk-seek-line" data-id="${esc(u.id)}" data-index="${index}" ${line.id===s.id?'aria-current="step"':''}>${index+1} · ${esc(line.ttsText||'')}</button>`).join('')}</aside>`}
       <section class="card walk-card">
         <div class="walk-script">
         ${hidden?'':`<div class="kana" lang="ja">${script.jp}</div>${S.settings.romaji?`<p class="romaji">${script.latin}</p>`:''}`}
@@ -7332,7 +7752,7 @@ window.RIWalk = (() => {
       </div>
     </article>`:'<p>Choose an island to start listening.</p>';
     return `<section class="ri-course-home">
-      <h1>Islands</h1>
+      <div class="ri-collection-header"><h1>Islands</h1><div data-course-collection-layout></div></div>
       ${card}
       <section><h2>Explore by level</h2><div class="ri-course-levels">${levelButtons}</div></section>
       <div class="ri-course-actions">
@@ -7391,6 +7811,7 @@ window.RIWalk = (() => {
       document.body.classList.toggle('focus',ui.focus);
     }
     document.documentElement.style.setProperty('--kana-size',S.settings.fontSize+'px');
+    app.style.setProperty('--kana-size','calc('+S.settings.fontSize+'px * var(--study-scale,1))');
     const player=!coursePage&&S.tab==='walk';
     const active=selectedCourseTab();
     app.dataset.riCourseScreen=player?'player':active;
@@ -7413,6 +7834,16 @@ window.RIWalk = (() => {
     if(newOptions)newOptions.open=walkOptionsOpen;
     const sharedSettings=app.querySelector('[data-shared-learning-settings]');
     if(sharedSettings)window.RIMountSharedSettings?.(sharedSettings);
+    const main=app.querySelector('#main');
+    let quick=app.querySelector('[data-course-quick-appearance]');
+    if(!quick&&!coursePage&&['course','shadow','recall','practice','patterns'].includes(S.tab)) {
+      quick=document.createElement('div');
+      quick.dataset.courseQuickAppearance='';
+      main?.prepend(quick);
+    }
+    if(quick)window.RIMountQuickAppearance?.(quick);
+    const collection=app.querySelector('[data-course-collection-layout]');
+    if(collection)window.RIMountCollectionLayout?.(collection);
     renderOverlay();
     updateTransport();
     syncBackgroundUI();
@@ -7589,11 +8020,50 @@ window.RIWalk = (() => {
   function exportAnki(){const pack=islandPack(false);if(!pack.islands.length){toast('This island has no sentences to export yet.');return;}exportFile('Renshuu-Islands-'+RIPack.fileName(island().id)+'.anki.txt','text/plain;charset=utf-8',RIPack.anki(pack),false);}
   function exportPack(mine){const pack=islandPack(mine);if(!pack.islands.length){toast(mine?'You have no personal islands to export yet.':'This island has no sentences to export yet.');return;}exportFile(mine?'Renshuu-Islands-my-islands.island-pack.json':'Renshuu-Islands-'+RIPack.fileName(island().id)+'.island-pack.json','application/json',RIPack.stringify(pack),false);}
   function packSummary(r){const parts=[];if(r.added)parts.push(`${r.added} new island${r.added===1?'':'s'}`);if(r.updated)parts.push(`${r.updated} updated`);return `Island pack imported: ${parts.join(', ')}, ${r.lines} sentence${r.lines===1?'':'s'}.`+(r.skipped.length?` ${r.skipped.length} skipped. ${r.skipped[0]}`:'');}
-  function importPack(){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{const file=input.files[0];if(!file)return;if(file.size>24*1024*1024){toast('That island pack is too large. Choose a file smaller than 24 MB.');return;}try{const pack=RIPack.parse(await file.text());const r=RIPack.merge(pack,{customIslands:S.customIslands,customSentences:S.customSentences,builtinIslandIds:new Set(D.islands.map(i=>i.id)),builtinSentenceIds:new Set([...D.sentences.map(x=>x.id),...D.monologues.flatMap(story=>story.lines.map((_,index)=>storySentenceId(story,index)))]),validateSentence,romanise:RIRomanise});S.customIslands=r.customIslands;S.customSentences=r.customSentences;ui.hub='personal';save();render();toast(packSummary(r));}catch(e){toast(e.message||'This island pack could not be imported. Nothing was changed.');}};input.click();}
+  function importPack() {
+    const input=document.createElement('input');
+    input.type='file';
+    input.accept='.json,application/json';
+    input.onchange=async()=>{
+      const file=input.files[0];
+      if(!file)return;
+      if(file.size>24*1024*1024){toast('That island pack is too large. Choose a file smaller than 24 MB.');return;}
+      try {
+        const pack=RIPack.parse(await file.text());
+        const r=RIPack.merge(pack,{customIslands:S.customIslands,customSentences:S.customSentences,
+          builtinIslandIds:new Set(D.islands.map(i=>i.id)),
+          builtinSentenceIds:new Set([...D.sentences.map(x=>x.id),...D.monologues.flatMap(story=>story.lines.map((_,index)=>storySentenceId(story,index)))]),
+          validateSentence,romanise:RIRomanise});
+        const next={...S,customIslands:r.customIslands,customSentences:r.customSentences};
+        if(persistenceReady)next.progress={...S.progress,resume:checkpoint()};
+        if(!writeState(next)){
+          toast('This island pack could not be saved on this device. Nothing was changed.');
+          return;
+        }
+        S=next;
+        storageOK=true;
+        ui.hub='personal';
+        render();
+        toast(packSummary(r));
+      } catch(e){toast(e.message||'This island pack could not be imported. Nothing was changed.');}
+    };
+    input.click();
+  }
   function safeVisible(value,max=1000){if(typeof value!=='string'||value.length>max||HAN.test(value)||/[<>]/.test(value))throw new Error('The backup contains invalid visible text. Only kana and plain English are allowed.');return value;}
   function validateSentence(s,islandIds){if(!s||typeof s!=='object'||!/^[-a-zA-Z0-9_]{1,100}$/.test(s.id)||!islandIds.has(s.islandId))throw new Error('The backup has an invalid sentence.');if(!Array.isArray(s.tokens)||s.tokens.length<1||s.tokens.length>50)throw new Error('A sentence has an invalid word list.');const tokens=s.tokens.map(t=>{if(!t||!KANA.test(t.kana)||String(t.kana).length>250)throw new Error('Japanese words must contain kana only.');return {kana:t.kana,romaji:safeVisible(t.romaji||'',300),pos:safeVisible(t.pos||'word',80),meaning:safeVisible(t.meaning||'',500),tts:typeof t.tts==='string'&&t.tts.length<=500?t.tts:t.kana};});if(!Number.isInteger(s.blankIndex)||s.blankIndex<0||s.blankIndex>=tokens.length||!Array.isArray(s.distractors)||s.distractors.length<1||s.distractors.length>8)throw new Error('A sentence has invalid practice options.');const distractors=[...new Set(s.distractors.map(x=>{if(typeof x!=='string'||!KANA.test(x)||x.length>250)throw new Error('Practice options must use kana.');return x;}))].filter(x=>x!==tokens[s.blankIndex].kana);if(!distractors.length)throw new Error('A sentence needs a distinct practice option.');return{id:s.id,islandId:s.islandId,english:safeVisible(s.english,1000),ttsText:typeof s.ttsText==='string'&&s.ttsText.length<=2000?s.ttsText:tokens.map(t=>t.kana).join('')+'。',blankIndex:s.blankIndex,distractors,patternNote:safeVisible(s.patternNote||'',1000),tokens,level:RI_BOOK.levels.includes(s.level)?s.level:'N5',...provenance(s)};}
-  function provenance(s){const out={},origin=RIPack.cleanOrigin(s.origin),context=RIPack.cleanContext(s.context);if(origin)out.origin=origin;if(context)out.context=context;return out;}
-  function islandPackSource(i){const packSource=RIPack.cleanOrigin(i.packSource);return packSource?{packSource}:{};}
+  function provenance(s) {
+    const out={}, origin=RIPack.cleanOrigin(s.origin), context=RIPack.cleanContext(s.context);
+    const addedAt=RIPack.cleanAddedAt(s.addedAt), packExtensions=RIPack.cleanPackExtensions(s.packExtensions);
+    if(origin)out.origin=origin;
+    if(context)out.context=context;
+    if(addedAt)out.addedAt=addedAt;
+    if(packExtensions)out.packExtensions=packExtensions;
+    return out;
+  }
+  function islandPackSource(i) {
+    const packSource=RIPack.cleanOrigin(i.packSource), packExtensions=RIPack.cleanPackExtensions(i.packExtensions);
+    return {...(packSource?{packSource}:{}), ...(packExtensions?{packExtensions}:{})};
+  }
   function normaliseBackup(raw){if(!raw||raw.version!==1||!Array.isArray(raw.customIslands)||!Array.isArray(raw.customSentences)||raw.customIslands.length>300||raw.customSentences.length>5000)throw new Error('This is not a supported Renshuu Islands backup.');const next=structuredClone(defaults),ids=new Set(D.islands.map(i=>i.id));next.customIslands=raw.customIslands.map(i=>{if(!i||!/^[-a-zA-Z0-9_]{1,90}$/.test(i.id)||ids.has(i.id)||i.id==='saved')throw new Error('The backup has duplicate or invalid islands.');ids.add(i.id);return{id:i.id,name:safeVisible(i.name,120),kana:KANA.test(i.kana)?i.kana:'わたしの しま',description:safeVisible(i.description||'',300),icon:'leaf',color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:'#9dbb8d',track:'personal',level:RI_BOOK.levels.includes(i.level)?i.level:'Mixed',...islandPackSource(i)};});const sentenceIds=new Set(D.sentences.map(s=>s.id));next.customSentences=raw.customSentences.map(s=>{const v=validateSentence(s,ids);if(sentenceIds.has(v.id))throw new Error('The backup has duplicate sentence IDs.');sentenceIds.add(v.id);return v;});for(const story of D.monologues)story.lines.forEach((_,index)=>sentenceIds.add(storySentenceId(story,index)));for(const key of ['comprehension','speaking','passes']){if(raw[key]&&typeof raw[key]==='object')for(const [id,value]of Object.entries(raw[key]))if(sentenceIds.has(id)&&Number.isFinite(value))next[key][id]=Math.min(key==='passes'?1000000:3,Math.max(0,Math.floor(value)));}next.favorites=Array.isArray(raw.favorites)?[...new Set(raw.favorites.filter(id=>sentenceIds.has(id)))]:[];for(const key of ['mnemonics','vocabMissed'])if(raw[key]&&typeof raw[key]==='object')for(const [k,v]of Object.entries(raw[key]).slice(0,10000))if(KANA.test(k)&&typeof v==='string'&&!HAN.test(v)&&v.length<3000&&(key==='mnemonics'||/^\d{4}-\d\d-\d\d$/.test(v)))next[key][k]=v;for(const [date,value]of Object.entries(raw.activity||{}).slice(-1000)){if(/^\d{4}-\d\d-\d\d$/.test(date)&&value&&typeof value==='object'){next.activity[date]={input:Math.max(0,Number(value.input)||0),shadow:Math.max(0,Number(value.shadow)||0),recall:Math.max(0,Number(value.recall)||0),practice:Math.max(0,Number(value.practice)||0),ids:Array.isArray(value.ids)?value.ids.filter(id=>sentenceIds.has(id)):[]};}}const settings=raw.settings||{};for(const k of ['spacing','romaji','autoAudio','dark','inputOnly','keepScreenOn'])if(typeof settings[k]==='boolean')next.settings[k]=settings[k];for(const [k,min,max]of [['fontSize',30,68],['speed',0.7,1.1],['shadowReps',1,5],['shadowGap',0,4000],['handsFreeGap',1500,4000],['handsFreeJpReps',1,2],['listeningStage',1,3]])if(Number.isFinite(settings[k]))next.settings[k]=Math.max(min,Math.min(max,settings[k]));if(['2','5','10','continuous'].includes(settings.practiceRound))next.settings.practiceRound=settings.practiceRound;
     if(['browser','gemini','aivis','voicevox','azure','openai','eleven'].includes(settings.provider))next.settings.provider=settings.provider;
     for(const k of ['geminiVoice','aivisSpeaker','voicevoxSpeaker','azureRegion','azureVoice','openaiModel','openaiVoice','elevenVoiceId'])if(typeof settings[k]==='string'&&settings[k].length<=200&&!HAN.test(settings[k])&&!/[<>\r\n]/.test(settings[k]))next.settings[k]=settings[k];
@@ -7626,6 +8096,11 @@ window.RIWalk = (() => {
       return kanji.handle(action.slice(6),id);
     }
     if(action==='listen-english')return hearEnglish(id);
+    if(action==='walk-seek-line'){
+      const slider=app.querySelector('[data-player-seek]');
+      if(slider){slider.value=button.dataset.index;slider.dispatchEvent(new Event('change',{bubbles:true}));}
+      return;
+    }
     if(action.startsWith('walk-'))return walkAction(action.slice(5),id);
     if(S.tab==='walk'&&backgroundKind==='walk'&&['course-map','course-level','course-open','tab','pick-island'].includes(action))forgetTrack();
     if(action==='course-stop'){stopRun();return;}
@@ -7953,7 +8428,7 @@ window.RIWalk = (() => {
 })();
 
 ;
-(()=>{const locales={"en":{"tag":"en","learn":"Learning language","mean":"Meanings","create":"Create","title":"Island name","lines":"Text → meaning","save":"Save","load":"Import","export":"Export","courses":"Find courses","empty":"No course found","download":"Download","delete":"Delete course","cancel":"Cancel","listen":"Listen","pause":"Pause","resume":"Resume","next":"Next","review":"Review","show":"Reveal","known":"Remembered","reading":"Reading","latin":"Latin","highlight":"Highlight","missing":"No translation","voice":"Local voice unavailable","error":"Action failed","original":"Original","close":"Close","display":"Text options","japan":"Japanese · JLPT and kanji","line":"Line","word":"Word","sentence":"Sentence","backup":"Library backup","again":"Again","spacing":"Word spacing","markers":"Word boundaries","ruby":"Above the text","chooseLanguage":"Choose a language","uiLanguage":"App language","languageCode":"Language name or code","noLanguage":"No matching language","catalogError":"Couldn’t load courses","retry":"Try again","continueStudy":"Continue","changeStudyLanguage":"Change learning language","startLesson":"Start lesson","openLesson":"Open lesson","loadingCourse":"Finding courses","openingLesson":"Opening lesson","courseBasics":"Basics","courseIdioms":"Idioms","more":"More","islands":"Islands","study":"Study","settings":"Settings","languageSettings":"Language","readingAppearance":"Reading and appearance","playbackVoices":"Playback and voices","practice":"Practice","downloads":"Downloads","yourData":"Your data","continueLesson":"Continue lesson","recallCards":"Recall cards","dueReview":"Due for review","progress":"Progress"},"fr":{"tag":"fr","learn":"Langue étudiée","mean":"Traductions","create":"Créer","title":"Nom de l’île","lines":"Texte → traduction","save":"Enregistrer","load":"Importer","export":"Exporter","courses":"Chercher des cours","empty":"Aucun cours disponible","download":"Télécharger","delete":"Supprimer le cours","cancel":"Annuler","listen":"Écouter","pause":"Pause","resume":"Reprendre","next":"Suivant","review":"Réviser","show":"Afficher","known":"Mémorisé","reading":"Lecture","latin":"Latin","highlight":"Surligner","missing":"Traduction indisponible","voice":"Voix locale indisponible","error":"Action impossible","original":"Original","close":"Fermer","display":"Affichage","japan":"Japonais · JLPT et kanji","line":"Ligne","word":"Mot","sentence":"Phrase","backup":"Sauvegarde de la bibliothèque","again":"À revoir","spacing":"Espacement des mots","markers":"Limites des mots","ruby":"Au-dessus du texte","chooseLanguage":"Choisir une langue","uiLanguage":"Langue de l’application","languageCode":"Nom ou code de langue","noLanguage":"Aucune langue correspondante","catalogError":"Impossible de charger les cours","retry":"Réessayer","continueStudy":"Continuer","changeStudyLanguage":"Changer de langue d’apprentissage","startLesson":"Commencer la leçon","openLesson":"Ouvrir la leçon","loadingCourse":"Recherche de cours","openingLesson":"Ouverture de la leçon","courseBasics":"Bases","courseIdioms":"Expressions idiomatiques","more":"Plus","islands":"Îles","study":"Étudier","settings":"Paramètres","languageSettings":"Langue","readingAppearance":"Lecture et apparence","playbackVoices":"Lecture audio et voix","practice":"Entraînement","downloads":"Téléchargements","yourData":"Vos données","continueLesson":"Reprendre la leçon","recallCards":"Cartes de rappel","dueReview":"À réviser","progress":"Progression"},"zh":{"tag":"zh","learn":"学习语言","mean":"释义","create":"创建","title":"岛屿名称","lines":"原文 → 释义","save":"保存","load":"导入","export":"导出","courses":"查找课程","empty":"没有课程","download":"下载","delete":"删除课程","cancel":"取消","listen":"听读","pause":"暂停","resume":"继续","next":"下一条","review":"复习","show":"显示","known":"已记住","reading":"读音","latin":"拉丁字母","highlight":"高亮","missing":"暂无翻译","voice":"无本地语音","error":"操作失败","original":"原文","close":"关闭","display":"文字设置","japan":"日语 · JLPT 和汉字","line":"行","word":"词","sentence":"句子","backup":"备份资料库","again":"再来一次","spacing":"词间距","markers":"词边界","ruby":"上方注音","chooseLanguage":"选择语言","uiLanguage":"应用语言","languageCode":"语言名称或代码","noLanguage":"没有匹配的语言","catalogError":"无法加载课程","retry":"重试","continueStudy":"继续","changeStudyLanguage":"更换学习语言","startLesson":"开始课程","openLesson":"打开课程","loadingCourse":"正在查找课程","openingLesson":"正在打开课程","courseBasics":"基础","courseIdioms":"成语","more":"更多","islands":"岛屿","study":"学习","settings":"设置","languageSettings":"语言","readingAppearance":"阅读和外观","playbackVoices":"播放和语音","practice":"练习","downloads":"下载","yourData":"你的数据","continueLesson":"继续课程","recallCards":"回忆卡片","dueReview":"待复习","progress":"学习进度"},"hi":{"tag":"hi","learn":"अध्ययन भाषा","mean":"अर्थ","create":"बनाएँ","title":"द्वीप का नाम","lines":"पाठ → अर्थ","save":"सहेजें","load":"आयात","export":"निर्यात","courses":"पाठ्यक्रम खोजें","empty":"कोई पाठ्यक्रम नहीं","download":"डाउनलोड","delete":"पाठ्यक्रम हटाएँ","cancel":"रद्द करें","listen":"सुनें","pause":"रोकें","resume":"जारी रखें","next":"अगला","review":"दोहराएँ","show":"दिखाएँ","known":"याद है","reading":"उच्चारण","latin":"लैटिन","highlight":"हाइलाइट","missing":"अनुवाद नहीं है","voice":"स्थानीय आवाज़ उपलब्ध नहीं","error":"कार्य विफल","original":"मूल","close":"बंद करें","display":"पाठ विकल्प","japan":"जापानी · JLPT और कांजी","line":"पंक्ति","word":"शब्द","sentence":"वाक्य","backup":"संग्रह बैकअप","again":"फिर से","spacing":"शब्दों की दूरी","markers":"शब्द सीमाएँ","ruby":"पाठ के ऊपर","chooseLanguage":"भाषा चुनें","uiLanguage":"ऐप की भाषा","languageCode":"भाषा का नाम या कोड","noLanguage":"कोई मेल खाती भाषा नहीं मिली","catalogError":"कोर्स लोड नहीं हो सके","retry":"फिर से कोशिश करें","continueStudy":"जारी रखें","changeStudyLanguage":"सीखने की भाषा बदलें","startLesson":"पाठ शुरू करें","openLesson":"पाठ खोलें","loadingCourse":"पाठ्यक्रम खोज रहे हैं","openingLesson":"पाठ खोल रहे हैं","courseBasics":"बुनियादी बातें","courseIdioms":"मुहावरे","more":"और विकल्प","islands":"द्वीप","study":"अध्ययन","settings":"सेटिंग्स","languageSettings":"भाषा","readingAppearance":"पठन और रूप","playbackVoices":"प्लेबैक और आवाज़ें","practice":"अभ्यास","downloads":"डाउनलोड","yourData":"आपका डेटा","continueLesson":"पाठ जारी रखें","recallCards":"स्मरण कार्ड","dueReview":"समीक्षा बाकी","progress":"प्रगति"},"es":{"tag":"es","learn":"Idioma de estudio","mean":"Significados","create":"Crear","title":"Nombre de la isla","lines":"Texto → significado","save":"Guardar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sin cursos","download":"Descargar","delete":"Eliminar curso","cancel":"Cancelar","listen":"Escuchar","pause":"Pausa","resume":"Continuar","next":"Siguiente","review":"Repasar","show":"Mostrar","known":"Lo sabía","reading":"Lectura","latin":"Latino","highlight":"Resaltar","missing":"Sin traducción","voice":"Voz local no disponible","error":"Error","original":"Original","close":"Cerrar","display":"Opciones de texto","japan":"Japonés · JLPT y kanji","line":"Línea","word":"Palabra","sentence":"Frase","backup":"Copia de la biblioteca","again":"Otra vez","spacing":"Espacio entre palabras","markers":"Límites de palabras","ruby":"Encima del texto","chooseLanguage":"Elegir un idioma","uiLanguage":"Idioma de la aplicación","languageCode":"Nombre o código de idioma","noLanguage":"No se encontró ningún idioma","catalogError":"No se pudieron cargar los cursos","retry":"Volver a intentar","continueStudy":"Continuar","changeStudyLanguage":"Cambiar idioma de estudio","startLesson":"Empezar lección","openLesson":"Abrir lección","loadingCourse":"Buscando cursos","openingLesson":"Abriendo lección","courseBasics":"Nociones básicas","courseIdioms":"Modismos","more":"Más","islands":"Islas","study":"Estudiar","settings":"Ajustes","languageSettings":"Idioma","readingAppearance":"Lectura y apariencia","playbackVoices":"Reproducción y voces","practice":"Práctica","downloads":"Descargas","yourData":"Tus datos","continueLesson":"Continuar lección","recallCards":"Tarjetas de recuerdo","dueReview":"Pendiente de repaso","progress":"Progreso"},"ar":{"tag":"ar","learn":"لغة الدراسة","mean":"المعاني","create":"إنشاء","title":"اسم الجزيرة","lines":"النص ← المعنى","save":"حفظ","load":"استيراد","export":"تصدير","courses":"البحث عن دورات","empty":"لا توجد دورات","download":"تنزيل","delete":"حذف الدورة","cancel":"إلغاء","listen":"استماع","pause":"إيقاف مؤقت","resume":"متابعة","next":"التالي","review":"مراجعة","show":"إظهار","known":"تذكرت","reading":"القراءة","latin":"اللاتينية","highlight":"تمييز","missing":"لا توجد ترجمة","voice":"الصوت المحلي غير متاح","error":"تعذّر الإجراء","original":"الأصل","close":"إغلاق","display":"خيارات النص","japan":"اليابانية · JLPT وكانجي","line":"سطر","word":"كلمة","sentence":"جملة","backup":"نسخة المكتبة","again":"مرة أخرى","spacing":"تباعد الكلمات","markers":"حدود الكلمات","ruby":"فوق النص","chooseLanguage":"اختر لغة","uiLanguage":"لغة التطبيق","languageCode":"اسم اللغة أو رمزها","noLanguage":"لا توجد لغة مطابقة","catalogError":"تعذّر تحميل الدورات","retry":"حاول مرة أخرى","continueStudy":"متابعة","changeStudyLanguage":"تغيير لغة التعلّم","startLesson":"ابدأ الدرس","openLesson":"افتح الدرس","loadingCourse":"جارٍ البحث عن دورات","openingLesson":"جارٍ فتح الدرس","courseBasics":"الأساسيات","courseIdioms":"التعابير الاصطلاحية","more":"المزيد","islands":"الجزر","study":"الدراسة","settings":"الإعدادات","languageSettings":"اللغة","readingAppearance":"القراءة والمظهر","playbackVoices":"التشغيل والأصوات","practice":"التدريب","downloads":"التنزيلات","yourData":"بياناتك","continueLesson":"متابعة الدرس","recallCards":"بطاقات الاستذكار","dueReview":"للمراجعة","progress":"التقدّم"},"bn":{"tag":"bn","learn":"শেখার ভাষা","mean":"অর্থ","create":"তৈরি করুন","title":"দ্বীপের নাম","lines":"পাঠ → অর্থ","save":"সংরক্ষণ","load":"আমদানি","export":"রপ্তানি","courses":"কোর্স খুঁজুন","empty":"কোর্স নেই","download":"ডাউনলোড","delete":"কোর্স মুছুন","cancel":"বাতিল","listen":"শুনুন","pause":"বিরতি","resume":"চালিয়ে যান","next":"পরবর্তী","review":"ঝালাই","show":"দেখান","known":"মনে আছে","reading":"উচ্চারণ","latin":"লাতিন","highlight":"হাইলাইট","missing":"অনুবাদ নেই","voice":"স্থানীয় কণ্ঠ নেই","error":"ব্যর্থ হয়েছে","original":"মূল","close":"বন্ধ করুন","display":"পাঠের বিকল্প","japan":"জাপানি · JLPT ও কাঞ্জি","line":"লাইন","word":"শব্দ","sentence":"বাক্য","backup":"গ্রন্থাগারের ব্যাকআপ","again":"আবার","spacing":"শব্দের ফাঁক","markers":"শব্দের সীমানা","ruby":"পাঠের উপরে","chooseLanguage":"ভাষা বেছে নিন","uiLanguage":"অ্যাপের ভাষা","languageCode":"ভাষার নাম বা কোড","noLanguage":"কোনো ভাষা মেলেনি","catalogError":"কোর্স লোড করা যায়নি","retry":"আবার চেষ্টা করুন","continueStudy":"চালিয়ে যান","changeStudyLanguage":"শেখার ভাষা বদলান","startLesson":"পাঠ শুরু করুন","openLesson":"পাঠ খুলুন","loadingCourse":"কোর্স খোঁজা হচ্ছে","openingLesson":"পাঠ খোলা হচ্ছে","courseBasics":"মৌলিক বিষয়","courseIdioms":"বাগ্‌ধারা","more":"আরও","islands":"দ্বীপ","study":"পড়াশোনা","settings":"সেটিংস","languageSettings":"ভাষা","readingAppearance":"পড়া ও চেহারা","playbackVoices":"প্লেব্যাক ও কণ্ঠ","practice":"অনুশীলন","downloads":"ডাউনলোড","yourData":"আপনার তথ্য","continueLesson":"পাঠ চালিয়ে যান","recallCards":"স্মরণ কার্ড","dueReview":"পর্যালোচনা বাকি","progress":"অগ্রগতি"},"pt":{"tag":"pt","learn":"Idioma de estudo","mean":"Significados","create":"Criar","title":"Nome da ilha","lines":"Texto → significado","save":"Salvar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sem cursos","download":"Baixar","delete":"Excluir curso","cancel":"Cancelar","listen":"Ouvir","pause":"Pausar","resume":"Continuar","next":"Próximo","review":"Revisar","show":"Mostrar","known":"Lembrei","reading":"Leitura","latin":"Latim","highlight":"Destacar","missing":"Sem tradução","voice":"Voz local indisponível","error":"Falha","original":"Original","close":"Fechar","display":"Opções de texto","japan":"Japonês · JLPT e kanji","line":"Linha","word":"Palavra","sentence":"Frase","backup":"Backup da biblioteca","again":"De novo","spacing":"Espaço entre palavras","markers":"Limites das palavras","ruby":"Acima do texto","chooseLanguage":"Escolher idioma","uiLanguage":"Idioma da aplicação","languageCode":"Nome ou código do idioma","noLanguage":"Nenhum idioma encontrado","catalogError":"Não foi possível carregar os cursos","retry":"Tentar novamente","continueStudy":"Continuar","changeStudyLanguage":"Mudar o idioma de estudo","startLesson":"Iniciar lição","openLesson":"Abrir lição","loadingCourse":"A procurar cursos","openingLesson":"A abrir a lição","courseBasics":"Noções básicas","courseIdioms":"Expressões idiomáticas","more":"Mais","islands":"Ilhas","study":"Estudar","settings":"Definições","languageSettings":"Idioma","readingAppearance":"Leitura e aparência","playbackVoices":"Reprodução e vozes","practice":"Prática","downloads":"Transferências","yourData":"Os seus dados","continueLesson":"Continuar lição","recallCards":"Cartões de memória","dueReview":"Para rever","progress":"Progresso"},"id":{"tag":"id","learn":"Bahasa yang dipelajari","mean":"Arti","create":"Buat","title":"Nama pulau","lines":"Teks → arti","save":"Simpan","load":"Impor","export":"Ekspor","courses":"Cari kursus","empty":"Tidak ada kursus","download":"Unduh","delete":"Hapus kursus","cancel":"Batal","listen":"Dengarkan","pause":"Jeda","resume":"Lanjutkan","next":"Berikutnya","review":"Ulangi","show":"Tampilkan","known":"Ingat","reading":"Bacaan","latin":"Latin","highlight":"Sorot","missing":"Tidak ada terjemahan","voice":"Suara lokal tidak tersedia","error":"Gagal","original":"Asli","close":"Tutup","display":"Opsi teks","japan":"Bahasa Jepang · JLPT dan kanji","line":"Baris","word":"Kata","sentence":"Kalimat","backup":"Cadangan pustaka","again":"Ulangi lagi","spacing":"Jarak kata","markers":"Batas kata","ruby":"Di atas teks","chooseLanguage":"Pilih bahasa","uiLanguage":"Bahasa aplikasi","languageCode":"Nama atau kode bahasa","noLanguage":"Tidak ada bahasa yang cocok","catalogError":"Kursus gagal dimuat","retry":"Coba lagi","continueStudy":"Lanjutkan","changeStudyLanguage":"Ubah bahasa yang dipelajari","startLesson":"Mulai pelajaran","openLesson":"Buka pelajaran","loadingCourse":"Mencari kursus","openingLesson":"Membuka pelajaran","courseBasics":"Dasar","courseIdioms":"Idiom","more":"Lainnya","islands":"Pulau","study":"Belajar","settings":"Pengaturan","languageSettings":"Bahasa","readingAppearance":"Bacaan dan tampilan","playbackVoices":"Pemutaran dan suara","practice":"Latihan","downloads":"Unduhan","yourData":"Data Anda","continueLesson":"Lanjutkan pelajaran","recallCards":"Kartu ingatan","dueReview":"Perlu ditinjau","progress":"Kemajuan"},"ur":{"tag":"ur","learn":"مطالعے کی زبان","mean":"معانی","create":"بنائیں","title":"جزیرے کا نام","lines":"متن ← معنی","save":"محفوظ کریں","load":"درآمد","export":"برآمد","courses":"کورس تلاش کریں","empty":"کوئی کورس نہیں","download":"ڈاؤن لوڈ","delete":"کورس حذف کریں","cancel":"منسوخ","listen":"سنیں","pause":"وقفہ","resume":"جاری رکھیں","next":"اگلا","review":"دہرائیں","show":"دکھائیں","known":"یاد ہے","reading":"تلفظ","latin":"لاطینی","highlight":"نمایاں کریں","missing":"ترجمہ نہیں","voice":"مقامی آواز دستیاب نہیں","error":"ناکام","original":"اصل","close":"بند کریں","display":"متن کے اختیارات","japan":"جاپانی · JLPT اور کانجی","line":"سطر","word":"لفظ","sentence":"جملہ","backup":"لائبریری کا بیک اپ","again":"دوبارہ","spacing":"الفاظ کا فاصلہ","markers":"الفاظ کی حد","ruby":"متن کے اوپر","chooseLanguage":"زبان منتخب کریں","uiLanguage":"ایپ کی زبان","languageCode":"زبان کا نام یا کوڈ","noLanguage":"کوئی مماثل زبان نہیں ملی","catalogError":"کورس لوڈ نہیں ہو سکے","retry":"دوبارہ کوشش کریں","continueStudy":"جاری رکھیں","changeStudyLanguage":"سیکھنے کی زبان بدلیں","startLesson":"سبق شروع کریں","openLesson":"سبق کھولیں","loadingCourse":"کورس تلاش کیے جا رہے ہیں","openingLesson":"سبق کھولا جا رہا ہے","courseBasics":"بنیادی باتیں","courseIdioms":"محاورے","more":"مزید","islands":"جزیرے","study":"مطالعہ","settings":"ترتیبات","languageSettings":"زبان","readingAppearance":"مطالعہ اور ظاہری شکل","playbackVoices":"پلے بیک اور آوازیں","practice":"مشق","downloads":"ڈاؤن لوڈز","yourData":"آپ کا ڈیٹا","continueLesson":"سبق جاری رکھیں","recallCards":"یادداشت کارڈ","dueReview":"دہرائی باقی","progress":"پیش رفت"},"ja":{"tag":"ja","learn":"学習言語","mean":"意味","create":"作成","title":"島の名前","lines":"原文 → 意味","save":"保存","load":"読み込む","export":"書き出す","courses":"コースを探す","empty":"コースなし","download":"ダウンロード","delete":"コースを削除","cancel":"キャンセル","listen":"聞く","pause":"一時停止","resume":"再開","next":"次へ","review":"復習","show":"表示","known":"覚えた","reading":"読み方","latin":"ローマ字","highlight":"強調表示","missing":"翻訳なし","voice":"端末の音声なし","error":"操作に失敗しました","original":"原文","close":"閉じる","display":"文字設定","japan":"日本語 · JLPTと漢字","line":"行","word":"単語","sentence":"文","backup":"ライブラリのバックアップ","again":"もう一度","spacing":"単語の間隔","markers":"単語の区切り","ruby":"振り仮名","chooseLanguage":"言語を選ぶ","uiLanguage":"アプリの言語","languageCode":"言語名または言語コード","noLanguage":"一致する言語がありません","catalogError":"コースを読み込めませんでした","retry":"もう一度試す","continueStudy":"続ける","changeStudyLanguage":"学習言語を変更","startLesson":"レッスンを始める","openLesson":"レッスンを開く","loadingCourse":"コースを検索中","openingLesson":"レッスンを開いています","courseBasics":"基本","courseIdioms":"慣用句","more":"その他","islands":"島","study":"学習","settings":"設定","languageSettings":"言語","readingAppearance":"読み方と外観","playbackVoices":"再生と音声","practice":"練習","downloads":"ダウンロード","yourData":"あなたのデータ","continueLesson":"レッスンを続ける","recallCards":"思い出すカード","dueReview":"復習待ち","progress":"学習の進み具合"},"de":{"tag":"de","learn":"Lernsprache","mean":"Bedeutungen","create":"Erstellen","title":"Inselname","lines":"Text → Bedeutung","save":"Speichern","load":"Importieren","export":"Exportieren","courses":"Kurse suchen","empty":"Keine Kurse","download":"Herunterladen","delete":"Kurs löschen","cancel":"Abbrechen","listen":"Anhören","pause":"Pause","resume":"Fortsetzen","next":"Weiter","review":"Wiederholen","show":"Anzeigen","known":"Gewusst","reading":"Lesung","latin":"Lateinisch","highlight":"Hervorheben","missing":"Keine Übersetzung","voice":"Lokale Stimme fehlt","error":"Fehlgeschlagen","original":"Original","close":"Schließen","display":"Textoptionen","japan":"Japanisch · JLPT und Kanji","line":"Zeile","word":"Wort","sentence":"Satz","backup":"Bibliothek sichern","again":"Noch einmal","spacing":"Wortabstand","markers":"Wortgrenzen","ruby":"Über dem Text","chooseLanguage":"Sprache auswählen","uiLanguage":"App-Sprache","languageCode":"Sprachname oder Sprachcode","noLanguage":"Keine passende Sprache gefunden","catalogError":"Kurse konnten nicht geladen werden","retry":"Erneut versuchen","continueStudy":"Weiter","changeStudyLanguage":"Lernsprache ändern","startLesson":"Lektion starten","openLesson":"Lektion öffnen","loadingCourse":"Kurse werden gesucht","openingLesson":"Lektion wird geöffnet","courseBasics":"Grundlagen","courseIdioms":"Redewendungen","more":"Mehr","islands":"Inseln","study":"Lernen","settings":"Einstellungen","languageSettings":"Sprache","readingAppearance":"Lesen und Darstellung","playbackVoices":"Wiedergabe und Stimmen","practice":"Üben","downloads":"Downloads","yourData":"Deine Daten","continueLesson":"Lektion fortsetzen","recallCards":"Karteikarten","dueReview":"Zur Wiederholung fällig","progress":"Fortschritt"},"ko":{"tag":"ko","learn":"학습 언어","mean":"뜻","create":"만들기","title":"섬 이름","lines":"본문 → 뜻","save":"저장","load":"가져오기","export":"내보내기","courses":"강좌 찾기","empty":"강좌 없음","download":"다운로드","delete":"강좌 삭제","cancel":"취소","listen":"듣기","pause":"일시 정지","resume":"계속","next":"다음","review":"복습","show":"보기","known":"기억함","reading":"읽기","latin":"로마자","highlight":"강조","missing":"번역 없음","voice":"기기 음성 없음","error":"실패","original":"원문","close":"닫기","display":"텍스트 설정","japan":"일본어 · JLPT 및 한자","line":"줄","word":"단어","sentence":"문장","backup":"보관함 백업","again":"다시","spacing":"단어 간격","markers":"단어 경계","ruby":"본문 위","chooseLanguage":"언어 선택","uiLanguage":"앱 언어","languageCode":"언어 이름 또는 코드","noLanguage":"일치하는 언어가 없습니다","catalogError":"강좌를 불러올 수 없어요","retry":"다시 시도","continueStudy":"계속","changeStudyLanguage":"학습 언어 변경","startLesson":"수업 시작","openLesson":"수업 열기","loadingCourse":"강좌를 찾는 중","openingLesson":"수업을 여는 중","courseBasics":"기초","courseIdioms":"관용 표현","more":"더 보기","islands":"섬","study":"학습","settings":"설정","languageSettings":"언어","readingAppearance":"읽기 및 모양","playbackVoices":"재생 및 음성","practice":"연습","downloads":"다운로드","yourData":"내 데이터","continueLesson":"수업 계속하기","recallCards":"회상 카드","dueReview":"복습할 항목","progress":"학습 진행 상황"},"it":{"tag":"it","learn":"Lingua di studio","mean":"Significati","create":"Crea","title":"Nome dell’isola","lines":"Testo → significato","save":"Salva","load":"Importa","export":"Esporta","courses":"Cerca corsi","empty":"Nessun corso","download":"Scarica","delete":"Elimina corso","cancel":"Annulla","listen":"Ascolta","pause":"Pausa","resume":"Riprendi","next":"Avanti","review":"Ripassa","show":"Mostra","known":"Ricordato","reading":"Lettura","latin":"Latino","highlight":"Evidenzia","missing":"Nessuna traduzione","voice":"Voce locale non disponibile","error":"Errore","original":"Originale","close":"Chiudi","display":"Opzioni di testo","japan":"Giapponese · JLPT e kanji","line":"Riga","word":"Parola","sentence":"Frase","backup":"Backup della raccolta","again":"Di nuovo","spacing":"Spazio tra parole","markers":"Confini delle parole","ruby":"Sopra il testo","chooseLanguage":"Scegli una lingua","uiLanguage":"Lingua dell’app","languageCode":"Nome o codice della lingua","noLanguage":"Nessuna lingua corrispondente","catalogError":"Impossibile caricare i corsi","retry":"Riprova","continueStudy":"Continua","changeStudyLanguage":"Cambia lingua di studio","startLesson":"Inizia lezione","openLesson":"Apri lezione","loadingCourse":"Ricerca dei corsi","openingLesson":"Apertura della lezione","courseBasics":"Nozioni di base","courseIdioms":"Espressioni idiomatiche","more":"Altro","islands":"Isole","study":"Studia","settings":"Impostazioni","languageSettings":"Lingua","readingAppearance":"Lettura e aspetto","playbackVoices":"Riproduzione e voci","practice":"Pratica","downloads":"Download","yourData":"I tuoi dati","continueLesson":"Continua la lezione","recallCards":"Schede di richiamo","dueReview":"Da ripassare","progress":"Progressi"},"th":{"tag":"th","learn":"ภาษาที่เรียน","mean":"ความหมาย","create":"สร้าง","title":"ชื่อเกาะ","lines":"ข้อความ → ความหมาย","save":"บันทึก","load":"นำเข้า","export":"ส่งออก","courses":"ค้นหาหลักสูตร","empty":"ไม่มีหลักสูตร","download":"ดาวน์โหลด","delete":"ลบหลักสูตร","cancel":"ยกเลิก","listen":"ฟัง","pause":"หยุดชั่วคราว","resume":"เล่นต่อ","next":"ถัดไป","review":"ทบทวน","show":"แสดง","known":"จำได้","reading":"คำอ่าน","latin":"อักษรละติน","highlight":"เน้น","missing":"ไม่มีคำแปล","voice":"ไม่มีเสียงในเครื่อง","error":"ไม่สำเร็จ","original":"ต้นฉบับ","close":"ปิด","display":"ตัวเลือกข้อความ","japan":"ภาษาญี่ปุ่น · JLPT และคันจิ","line":"บรรทัด","word":"คำ","sentence":"ประโยค","backup":"สำรองคลัง","again":"อีกครั้ง","spacing":"ระยะห่างคำ","markers":"ขอบเขตคำ","ruby":"เหนือข้อความ","chooseLanguage":"เลือกภาษา","uiLanguage":"ภาษาของแอป","languageCode":"ชื่อหรือรหัสภาษา","noLanguage":"ไม่พบภาษาที่ตรงกัน","catalogError":"โหลดหลักสูตรไม่ได้","retry":"ลองอีกครั้ง","continueStudy":"ดำเนินการต่อ","changeStudyLanguage":"เปลี่ยนภาษาที่เรียน","startLesson":"เริ่มบทเรียน","openLesson":"เปิดบทเรียน","loadingCourse":"กำลังค้นหาหลักสูตร","openingLesson":"กำลังเปิดบทเรียน","courseBasics":"พื้นฐาน","courseIdioms":"สำนวน","more":"เพิ่มเติม","islands":"เกาะ","study":"เรียน","settings":"การตั้งค่า","languageSettings":"ภาษา","readingAppearance":"การอ่านและรูปลักษณ์","playbackVoices":"การเล่นและเสียง","practice":"ฝึกฝน","downloads":"ดาวน์โหลด","yourData":"ข้อมูลของคุณ","continueLesson":"เรียนบทเรียนต่อ","recallCards":"บัตรทบทวน","dueReview":"ถึงเวลาทบทวน","progress":"ความคืบหน้า"},"ru":{"tag":"ru","learn":"Язык изучения","mean":"Значения","create":"Создать","title":"Название острова","lines":"Текст → значение","save":"Сохранить","load":"Импорт","export":"Экспорт","courses":"Найти курсы","empty":"Нет курсов","download":"Скачать","delete":"Удалить курс","cancel":"Отмена","listen":"Слушать","pause":"Пауза","resume":"Продолжить","next":"Далее","review":"Повторить","show":"Показать","known":"Помню","reading":"Чтение","latin":"Латиница","highlight":"Выделить","missing":"Нет перевода","voice":"Нет локального голоса","error":"Ошибка","original":"Оригинал","close":"Закрыть","display":"Настройки текста","japan":"Японский · JLPT и кандзи","line":"Строка","word":"Слово","sentence":"Предложение","backup":"Копия библиотеки","again":"Ещё раз","spacing":"Интервал между словами","markers":"Границы слов","ruby":"Над текстом","chooseLanguage":"Выбрать язык","uiLanguage":"Язык приложения","languageCode":"Название или код языка","noLanguage":"Подходящий язык не найден","catalogError":"Не удалось загрузить курсы","retry":"Повторить","continueStudy":"Продолжить","changeStudyLanguage":"Сменить изучаемый язык","startLesson":"Начать урок","openLesson":"Открыть урок","loadingCourse":"Поиск курсов","openingLesson":"Открытие урока","courseBasics":"Основы","courseIdioms":"Идиомы","more":"Ещё","islands":"Острова","study":"Учёба","settings":"Настройки","languageSettings":"Язык","readingAppearance":"Чтение и оформление","playbackVoices":"Воспроизведение и голоса","practice":"Практика","downloads":"Загрузки","yourData":"Ваши данные","continueLesson":"Продолжить урок","recallCards":"Карточки на запоминание","dueReview":"К повторению","progress":"Прогресс"},"tr":{"tag":"tr","learn":"Öğrenilen dil","mean":"Anlamlar","create":"Oluştur","title":"Ada adı","lines":"Metin → anlam","save":"Kaydet","load":"İçe aktar","export":"Dışa aktar","courses":"Kurs ara","empty":"Kurs yok","download":"İndir","delete":"Kursu sil","cancel":"İptal","listen":"Dinle","pause":"Duraklat","resume":"Devam","next":"Sonraki","review":"Tekrarla","show":"Göster","known":"Hatırladım","reading":"Okunuş","latin":"Latin","highlight":"Vurgula","missing":"Çeviri yok","voice":"Yerel ses yok","error":"Başarısız","original":"Özgün","close":"Kapat","display":"Metin seçenekleri","japan":"Japonca · JLPT ve kanji","line":"Satır","word":"Kelime","sentence":"Cümle","backup":"Kitaplık yedeği","again":"Tekrar","spacing":"Sözcük aralığı","markers":"Sözcük sınırları","ruby":"Metnin üstünde","chooseLanguage":"Dil seçin","uiLanguage":"Uygulama dili","languageCode":"Dil adı veya kodu","noLanguage":"Eşleşen dil bulunamadı","catalogError":"Kurslar yüklenemedi","retry":"Tekrar dene","continueStudy":"Devam et","changeStudyLanguage":"Öğrenme dilini değiştir","startLesson":"Dersi başlat","openLesson":"Dersi aç","loadingCourse":"Kurslar aranıyor","openingLesson":"Ders açılıyor","courseBasics":"Temel bilgiler","courseIdioms":"Deyimler","more":"Diğer","islands":"Adalar","study":"Öğren","settings":"Ayarlar","languageSettings":"Dil","readingAppearance":"Okuma ve görünüm","playbackVoices":"Oynatma ve sesler","practice":"Alıştırma","downloads":"İndirilenler","yourData":"Verileriniz","continueLesson":"Derse devam et","recallCards":"Hatırlama kartları","dueReview":"Tekrar zamanı","progress":"İlerleme"},"vi":{"tag":"vi","learn":"Ngôn ngữ học","mean":"Nghĩa","create":"Tạo","title":"Tên đảo","lines":"Văn bản → nghĩa","save":"Lưu","load":"Nhập","export":"Xuất","courses":"Tìm khóa học","empty":"Không có khóa học","download":"Tải về","delete":"Xóa khóa học","cancel":"Hủy","listen":"Nghe","pause":"Tạm dừng","resume":"Tiếp tục","next":"Tiếp","review":"Ôn tập","show":"Hiện","known":"Đã nhớ","reading":"Cách đọc","latin":"Chữ Latinh","highlight":"Tô sáng","missing":"Không có bản dịch","voice":"Không có giọng đọc cục bộ","error":"Thất bại","original":"Bản gốc","close":"Đóng","display":"Tùy chọn văn bản","japan":"Tiếng Nhật · JLPT và kanji","line":"Dòng","word":"Từ","sentence":"Câu","backup":"Sao lưu thư viện","again":"Lại lần nữa","spacing":"Khoảng cách từ","markers":"Ranh giới từ","ruby":"Trên văn bản","chooseLanguage":"Chọn ngôn ngữ","uiLanguage":"Ngôn ngữ ứng dụng","languageCode":"Tên hoặc mã ngôn ngữ","noLanguage":"Không tìm thấy ngôn ngữ phù hợp","catalogError":"Không tải được khóa học","retry":"Thử lại","continueStudy":"Tiếp tục","changeStudyLanguage":"Đổi ngôn ngữ học","startLesson":"Bắt đầu bài học","openLesson":"Mở bài học","loadingCourse":"Đang tìm khóa học","openingLesson":"Đang mở bài học","courseBasics":"Cơ bản","courseIdioms":"Thành ngữ","more":"Thêm","islands":"Đảo","study":"Học","settings":"Cài đặt","languageSettings":"Ngôn ngữ","readingAppearance":"Cách đọc và giao diện","playbackVoices":"Phát và giọng đọc","practice":"Luyện tập","downloads":"Tải xuống","yourData":"Dữ liệu của bạn","continueLesson":"Tiếp tục bài học","recallCards":"Thẻ ghi nhớ","dueReview":"Đến hạn ôn tập","progress":"Tiến độ"},"nl":{"tag":"nl","learn":"Leertaal","mean":"Betekenissen","create":"Maken","title":"Eilandnaam","lines":"Tekst → betekenis","save":"Opslaan","load":"Importeren","export":"Exporteren","courses":"Cursussen zoeken","empty":"Geen cursussen","download":"Downloaden","delete":"Cursus verwijderen","cancel":"Annuleren","listen":"Luisteren","pause":"Pauze","resume":"Hervatten","next":"Volgende","review":"Herhalen","show":"Tonen","known":"Onthouden","reading":"Lezing","latin":"Latijns","highlight":"Markeren","missing":"Geen vertaling","voice":"Geen lokale stem","error":"Mislukt","original":"Origineel","close":"Sluiten","display":"Tekstopties","japan":"Japans · JLPT en kanji","line":"Regel","word":"Woord","sentence":"Zin","backup":"Bibliotheekkopie","again":"Opnieuw","spacing":"Woordafstand","markers":"Woordgrenzen","ruby":"Boven de tekst","chooseLanguage":"Kies een taal","uiLanguage":"App-taal","languageCode":"Naam of taalcode","noLanguage":"Geen overeenkomende taal","catalogError":"Cursussen laden is mislukt","retry":"Opnieuw proberen","continueStudy":"Doorgaan","changeStudyLanguage":"Leertaal wijzigen","startLesson":"Les starten","openLesson":"Les openen","loadingCourse":"Cursussen zoeken","openingLesson":"Les openen","courseBasics":"Basis","courseIdioms":"Uitdrukkingen","more":"Meer","islands":"Eilanden","study":"Studeren","settings":"Instellingen","languageSettings":"Taal","readingAppearance":"Lezen en weergave","playbackVoices":"Afspelen en stemmen","practice":"Oefenen","downloads":"Downloads","yourData":"Je gegevens","continueLesson":"Les hervatten","recallCards":"Geheugenkaarten","dueReview":"Te herhalen","progress":"Voortgang"},"pl":{"tag":"pl","learn":"Język nauki","mean":"Znaczenia","create":"Utwórz","title":"Nazwa wyspy","lines":"Tekst → znaczenie","save":"Zapisz","load":"Importuj","export":"Eksportuj","courses":"Znajdź kursy","empty":"Brak kursów","download":"Pobierz","delete":"Usuń kurs","cancel":"Anuluj","listen":"Słuchaj","pause":"Pauza","resume":"Wznów","next":"Dalej","review":"Powtórka","show":"Pokaż","known":"Pamiętam","reading":"Czytanie","latin":"Łacinka","highlight":"Podświetl","missing":"Brak tłumaczenia","voice":"Brak lokalnego głosu","error":"Błąd","original":"Oryginał","close":"Zamknij","display":"Opcje tekstu","japan":"Japoński · JLPT i kanji","line":"Wiersz","word":"Słowo","sentence":"Zdanie","backup":"Kopia biblioteki","again":"Ponownie","spacing":"Odstępy między słowami","markers":"Granice słów","ruby":"Nad tekstem","chooseLanguage":"Wybierz język","uiLanguage":"Język aplikacji","languageCode":"Nazwa lub kod języka","noLanguage":"Nie znaleziono pasującego języka","catalogError":"Nie udało się wczytać kursów","retry":"Spróbuj ponownie","continueStudy":"Kontynuuj","changeStudyLanguage":"Zmień język nauki","startLesson":"Rozpocznij lekcję","openLesson":"Otwórz lekcję","loadingCourse":"Szukanie kursów","openingLesson":"Otwieranie lekcji","courseBasics":"Podstawy","courseIdioms":"Idiomy","more":"Więcej","islands":"Wyspy","study":"Nauka","settings":"Ustawienia","languageSettings":"Język","readingAppearance":"Czytanie i wygląd","playbackVoices":"Odtwarzanie i głosy","practice":"Ćwiczenia","downloads":"Pobrane","yourData":"Twoje dane","continueLesson":"Kontynuuj lekcję","recallCards":"Fiszki pamięciowe","dueReview":"Do powtórki","progress":"Postępy"},"sv":{"tag":"sv","learn":"Studiespråk","mean":"Betydelser","create":"Skapa","title":"Öns namn","lines":"Text → betydelse","save":"Spara","load":"Importera","export":"Exportera","courses":"Sök kurser","empty":"Inga kurser","download":"Ladda ner","delete":"Ta bort kurs","cancel":"Avbryt","listen":"Lyssna","pause":"Paus","resume":"Fortsätt","next":"Nästa","review":"Repetera","show":"Visa","known":"Kom ihåg","reading":"Läsning","latin":"Latinsk","highlight":"Markera","missing":"Ingen översättning","voice":"Lokal röst saknas","error":"Misslyckades","original":"Original","close":"Stäng","display":"Textalternativ","japan":"Japanska · JLPT och kanji","line":"Rad","word":"Ord","sentence":"Mening","backup":"Säkerhetskopiera biblioteket","again":"Igen","spacing":"Ordavstånd","markers":"Ordgränser","ruby":"Ovanför texten","chooseLanguage":"Välj ett språk","uiLanguage":"Appspråk","languageCode":"Språknamn eller språkkod","noLanguage":"Inget matchande språk","catalogError":"Det gick inte att ladda kurserna","retry":"Försök igen","continueStudy":"Fortsätt","changeStudyLanguage":"Byt studiespråk","startLesson":"Börja lektionen","openLesson":"Öppna lektionen","loadingCourse":"Söker efter kurser","openingLesson":"Öppnar lektionen","courseBasics":"Grunder","courseIdioms":"Idiom","more":"Mer","islands":"Öar","study":"Studera","settings":"Inställningar","languageSettings":"Språk","readingAppearance":"Läsning och utseende","playbackVoices":"Uppspelning och röster","practice":"Övning","downloads":"Nedladdningar","yourData":"Dina data","continueLesson":"Fortsätt lektionen","recallCards":"Minneskort","dueReview":"Att repetera","progress":"Framsteg"},"el":{"tag":"el","learn":"Γλώσσα εκμάθησης","mean":"Σημασίες","create":"Δημιουργία","title":"Όνομα νησιού","lines":"Κείμενο → σημασία","save":"Αποθήκευση","load":"Εισαγωγή","export":"Εξαγωγή","courses":"Αναζήτηση μαθημάτων","empty":"Δεν υπάρχουν μαθήματα","download":"Λήψη","delete":"Διαγραφή μαθήματος","cancel":"Ακύρωση","listen":"Ακρόαση","pause":"Παύση","resume":"Συνέχεια","next":"Επόμενο","review":"Επανάληψη","show":"Εμφάνιση","known":"Το θυμήθηκα","reading":"Ανάγνωση","latin":"Λατινικά","highlight":"Επισήμανση","missing":"Χωρίς μετάφραση","voice":"Δεν υπάρχει τοπική φωνή","error":"Αποτυχία","original":"Πρωτότυπο","close":"Κλείσιμο","display":"Επιλογές κειμένου","japan":"Ιαπωνικά · JLPT και κάντζι","line":"Γραμμή","word":"Λέξη","sentence":"Πρόταση","backup":"Αντίγραφο βιβλιοθήκης","again":"Ξανά","spacing":"Διάστημα λέξεων","markers":"Όρια λέξεων","ruby":"Πάνω από το κείμενο","chooseLanguage":"Επιλέξτε γλώσσα","uiLanguage":"Γλώσσα εφαρμογής","languageCode":"Όνομα ή κωδικός γλώσσας","noLanguage":"Δεν βρέθηκε γλώσσα","catalogError":"Δεν ήταν δυνατή η φόρτωση των μαθημάτων","retry":"Δοκιμάστε ξανά","continueStudy":"Συνέχεια","changeStudyLanguage":"Αλλαγή γλώσσας εκμάθησης","startLesson":"Έναρξη μαθήματος","openLesson":"Άνοιγμα μαθήματος","loadingCourse":"Αναζήτηση μαθημάτων","openingLesson":"Άνοιγμα μαθήματος","courseBasics":"Βασικά","courseIdioms":"Ιδιωματικές εκφράσεις","more":"Περισσότερα","islands":"Νησιά","study":"Μελέτη","settings":"Ρυθμίσεις","languageSettings":"Γλώσσα","readingAppearance":"Ανάγνωση και εμφάνιση","playbackVoices":"Αναπαραγωγή και φωνές","practice":"Εξάσκηση","downloads":"Λήψεις","yourData":"Τα δεδομένα σας","continueLesson":"Συνέχεια μαθήματος","recallCards":"Κάρτες ανάκλησης","dueReview":"Για επανάληψη","progress":"Πρόοδος"},"sw":{"tag":"sw","learn":"Lugha ya kujifunza","mean":"Maana","create":"Unda","title":"Jina la kisiwa","lines":"Maandishi → maana","save":"Hifadhi","load":"Ingiza","export":"Hamisha","courses":"Tafuta kozi","empty":"Hakuna kozi","download":"Pakua","delete":"Futa kozi","cancel":"Ghairi","listen":"Sikiliza","pause":"Sitisha","resume":"Endelea","next":"Ifuatayo","review":"Rudia","show":"Onyesha","known":"Nimekumbuka","reading":"Matamshi","latin":"Kilatini","highlight":"Angazia","missing":"Hakuna tafsiri","voice":"Hakuna sauti ya kifaa","error":"Imeshindikana","original":"Asili","close":"Funga","display":"Chaguo za maandishi","japan":"Kijapani · JLPT na kanji","line":"Mstari","word":"Neno","sentence":"Sentensi","backup":"Nakala ya maktaba","again":"Tena","spacing":"Nafasi za maneno","markers":"Mipaka ya maneno","ruby":"Juu ya maandishi","chooseLanguage":"Chagua lugha","uiLanguage":"Lugha ya programu","languageCode":"Jina au msimbo wa lugha","noLanguage":"Hakuna lugha inayolingana","catalogError":"Imeshindikana kupakia kozi","retry":"Jaribu tena","continueStudy":"Endelea","changeStudyLanguage":"Badilisha lugha ya kujifunza","startLesson":"Anza somo","openLesson":"Fungua somo","loadingCourse":"Inatafuta kozi","openingLesson":"Inafungua somo","courseBasics":"Misingi","courseIdioms":"Nahau","more":"Zaidi","islands":"Visiwa","study":"Soma","settings":"Mipangilio","languageSettings":"Lugha","readingAppearance":"Usomaji na mwonekano","playbackVoices":"Uchezaji na sauti","practice":"Mazoezi","downloads":"Vipakuliwa","yourData":"Data yako","continueLesson":"Endelea na somo","recallCards":"Kadi za kumbukumbu","dueReview":"Zinahitaji marudio","progress":"Maendeleo"},"uk":{"tag":"uk","learn":"Мова вивчення","mean":"Значення","create":"Створити","title":"Назва острова","lines":"Текст → значення","save":"Зберегти","load":"Імпорт","export":"Експорт","courses":"Знайти курси","empty":"Немає курсів","download":"Завантажити","delete":"Видалити курс","cancel":"Скасувати","listen":"Слухати","pause":"Пауза","resume":"Продовжити","next":"Далі","review":"Повторити","show":"Показати","known":"Пам’ятаю","reading":"Читання","latin":"Латиниця","highlight":"Виділити","missing":"Немає перекладу","voice":"Немає локального голосу","error":"Помилка","original":"Оригінал","close":"Закрити","display":"Параметри тексту","japan":"Японська · JLPT і кандзі","line":"Рядок","word":"Слово","sentence":"Речення","backup":"Копія бібліотеки","again":"Ще раз","spacing":"Інтервал між словами","markers":"Межі слів","ruby":"Над текстом","chooseLanguage":"Вибрати мову","uiLanguage":"Мова застосунку","languageCode":"Назва або код мови","noLanguage":"Відповідну мову не знайдено","catalogError":"Не вдалося завантажити курси","retry":"Спробувати ще раз","continueStudy":"Продовжити","changeStudyLanguage":"Змінити мову навчання","startLesson":"Почати урок","openLesson":"Відкрити урок","loadingCourse":"Пошук курсів","openingLesson":"Відкриття уроку","courseBasics":"Основи","courseIdioms":"Ідіоми","more":"Більше","islands":"Острови","study":"Навчання","settings":"Налаштування","languageSettings":"Мова","readingAppearance":"Читання та вигляд","playbackVoices":"Відтворення та голоси","practice":"Вправи","downloads":"Завантаження","yourData":"Ваші дані","continueLesson":"Продовжити урок","recallCards":"Картки на запам’ятовування","dueReview":"До повторення","progress":"Прогрес"},"cy":{"tag":"cy","learn":"Iaith ddysgu","mean":"Ystyron","create":"Creu","title":"Enw’r ynys","lines":"Testun → ystyr","save":"Cadw","load":"Mewnforio","export":"Allforio","courses":"Chwilio am gyrsiau","empty":"Dim cyrsiau","download":"Lawrlwytho","delete":"Dileu cwrs","cancel":"Canslo","listen":"Gwrando","pause":"Oedi","resume":"Parhau","next":"Nesaf","review":"Adolygu","show":"Dangos","known":"Cofiais","reading":"Darlleniad","latin":"Lladin","highlight":"Amlygu","missing":"Dim cyfieithiad","voice":"Dim llais lleol","error":"Methiant","original":"Gwreiddiol","close":"Cau","display":"Dewisiadau testun","japan":"Japaneg · JLPT a kanji","line":"Llinell","word":"Gair","sentence":"Brawddeg","backup":"Copi o’r llyfrgell","again":"Eto","spacing":"Bylchau geiriau","markers":"Ffiniau geiriau","ruby":"Uwchben y testun","chooseLanguage":"Dewis iaith","uiLanguage":"Iaith yr ap","languageCode":"Enw neu god iaith","noLanguage":"Dim iaith gyfatebol","catalogError":"Methu llwytho’r cyrsiau","retry":"Rhoi cynnig arall arni","continueStudy":"Parhau","changeStudyLanguage":"Newid iaith ddysgu","startLesson":"Dechrau gwers","openLesson":"Agor gwers","loadingCourse":"Chwilio am gyrsiau","openingLesson":"Agor y wers","courseBasics":"Hanfodion","courseIdioms":"Idiomau","more":"Mwy","islands":"Ynysoedd","study":"Astudio","settings":"Gosodiadau","languageSettings":"Iaith","readingAppearance":"Darllen ac ymddangosiad","playbackVoices":"Chwarae a lleisiau","practice":"Ymarfer","downloads":"Lawrlwythiadau","yourData":"Eich data","continueLesson":"Parhau â’r wers","recallCards":"Cardiau cofio","dueReview":"I’w hadolygu","progress":"Cynnydd"}};
+(()=>{const locales={"en":{"tag":"en","learn":"Learning language","mean":"Meanings","create":"Create","title":"Island name","lines":"Text → meaning","save":"Save","load":"Import","export":"Export","courses":"Find courses","empty":"No course found","download":"Download","delete":"Delete course","cancel":"Cancel","listen":"Listen","pause":"Pause","resume":"Resume","next":"Next","review":"Review","show":"Reveal","known":"Remembered","reading":"Reading","latin":"Latin","highlight":"Highlight","missing":"No translation","voice":"Local voice unavailable","error":"Action failed","original":"Original","close":"Close","display":"Text options","japan":"Japanese · JLPT and kanji","line":"Line","word":"Word","sentence":"Sentence","backup":"Library backup","again":"Again","spacing":"Word spacing","markers":"Word boundaries","ruby":"Above the text","chooseLanguage":"Choose a language","uiLanguage":"App language","languageCode":"Language name or code","noLanguage":"No matching language","catalogError":"Couldn’t load courses","retry":"Try again","continueStudy":"Continue","changeStudyLanguage":"Change learning language","startLesson":"Start lesson","openLesson":"Open lesson","loadingCourse":"Finding courses","openingLesson":"Opening lesson","courseBasics":"Basics","courseIdioms":"Idioms","more":"More","islands":"Islands","study":"Study","settings":"Settings","languageSettings":"Language","readingAppearance":"Reading and appearance","playbackVoices":"Playback and voices","practice":"Practice","downloads":"Downloads","yourData":"Your data","continueLesson":"Continue lesson","recallCards":"Recall cards","dueReview":"Due for review","progress":"Progress","appearance":"Appearance","back":"Back","skipAppearance":"Skip","finishSetup":"Start learning","theme":"Theme","systemTheme":"System","lightTheme":"Light","darkTheme":"Dark","creamTheme":"Cream","contrastTheme":"High contrast","accentColour":"Accent colour","teal":"Teal","blue":"Blue","violet":"Violet","amber":"Amber","pink":"Pink","interfaceSize":"Interface size","compact":"Compact","standard":"Standard","large":"Large","appTextSize":"App text size"},"fr":{"tag":"fr","learn":"Langue étudiée","mean":"Traductions","create":"Créer","title":"Nom de l’île","lines":"Texte → traduction","save":"Enregistrer","load":"Importer","export":"Exporter","courses":"Chercher des cours","empty":"Aucun cours disponible","download":"Télécharger","delete":"Supprimer le cours","cancel":"Annuler","listen":"Écouter","pause":"Pause","resume":"Reprendre","next":"Suivant","review":"Réviser","show":"Afficher","known":"Mémorisé","reading":"Lecture","latin":"Latin","highlight":"Surligner","missing":"Traduction indisponible","voice":"Voix locale indisponible","error":"Action impossible","original":"Original","close":"Fermer","display":"Affichage","japan":"Japonais · JLPT et kanji","line":"Ligne","word":"Mot","sentence":"Phrase","backup":"Sauvegarde de la bibliothèque","again":"À revoir","spacing":"Espacement des mots","markers":"Limites des mots","ruby":"Au-dessus du texte","chooseLanguage":"Choisir une langue","uiLanguage":"Langue de l’application","languageCode":"Nom ou code de langue","noLanguage":"Aucune langue correspondante","catalogError":"Impossible de charger les cours","retry":"Réessayer","continueStudy":"Continuer","changeStudyLanguage":"Changer de langue d’apprentissage","startLesson":"Commencer la leçon","openLesson":"Ouvrir la leçon","loadingCourse":"Recherche de cours","openingLesson":"Ouverture de la leçon","courseBasics":"Bases","courseIdioms":"Expressions idiomatiques","more":"Plus","islands":"Îles","study":"Étudier","settings":"Paramètres","languageSettings":"Langue","readingAppearance":"Lecture et apparence","playbackVoices":"Lecture audio et voix","practice":"Entraînement","downloads":"Téléchargements","yourData":"Vos données","continueLesson":"Reprendre la leçon","recallCards":"Cartes de rappel","dueReview":"À réviser","progress":"Progression","appearance":"Apparence","back":"Retour","skipAppearance":"Passer","finishSetup":"Commencer à apprendre","theme":"Thème","systemTheme":"Système","lightTheme":"Clair","darkTheme":"Sombre","creamTheme":"Crème","contrastTheme":"Contraste élevé","accentColour":"Couleur d’accentuation","teal":"Sarcelle","blue":"Bleu","violet":"Violet","amber":"Ambre","pink":"Rose","interfaceSize":"Taille de l’interface","compact":"Compacte","standard":"Standard","large":"Grande","appTextSize":"Taille du texte de l’appli"},"zh":{"tag":"zh","learn":"学习语言","mean":"释义","create":"创建","title":"岛屿名称","lines":"原文 → 释义","save":"保存","load":"导入","export":"导出","courses":"查找课程","empty":"没有课程","download":"下载","delete":"删除课程","cancel":"取消","listen":"听读","pause":"暂停","resume":"继续","next":"下一条","review":"复习","show":"显示","known":"已记住","reading":"读音","latin":"拉丁字母","highlight":"高亮","missing":"暂无翻译","voice":"无本地语音","error":"操作失败","original":"原文","close":"关闭","display":"文字设置","japan":"日语 · JLPT 和汉字","line":"行","word":"词","sentence":"句子","backup":"备份资料库","again":"再来一次","spacing":"词间距","markers":"词边界","ruby":"上方注音","chooseLanguage":"选择语言","uiLanguage":"应用语言","languageCode":"语言名称或代码","noLanguage":"没有匹配的语言","catalogError":"无法加载课程","retry":"重试","continueStudy":"继续","changeStudyLanguage":"更换学习语言","startLesson":"开始课程","openLesson":"打开课程","loadingCourse":"正在查找课程","openingLesson":"正在打开课程","courseBasics":"基础","courseIdioms":"成语","more":"更多","islands":"岛屿","study":"学习","settings":"设置","languageSettings":"语言","readingAppearance":"阅读和外观","playbackVoices":"播放和语音","practice":"练习","downloads":"下载","yourData":"你的数据","continueLesson":"继续课程","recallCards":"回忆卡片","dueReview":"待复习","progress":"学习进度","appearance":"外观","back":"返回","skipAppearance":"跳过","finishSetup":"开始学习","theme":"主题","systemTheme":"跟随系统","lightTheme":"浅色","darkTheme":"深色","creamTheme":"奶油色","contrastTheme":"高对比度","accentColour":"强调色","teal":"青绿","blue":"蓝","violet":"紫","amber":"琥珀","pink":"粉","interfaceSize":"界面大小","compact":"紧凑","standard":"标准","large":"大","appTextSize":"应用文字大小"},"hi":{"tag":"hi","learn":"अध्ययन भाषा","mean":"अर्थ","create":"बनाएँ","title":"द्वीप का नाम","lines":"पाठ → अर्थ","save":"सहेजें","load":"आयात","export":"निर्यात","courses":"पाठ्यक्रम खोजें","empty":"कोई पाठ्यक्रम नहीं","download":"डाउनलोड","delete":"पाठ्यक्रम हटाएँ","cancel":"रद्द करें","listen":"सुनें","pause":"रोकें","resume":"जारी रखें","next":"अगला","review":"दोहराएँ","show":"दिखाएँ","known":"याद है","reading":"उच्चारण","latin":"लैटिन","highlight":"हाइलाइट","missing":"अनुवाद नहीं है","voice":"स्थानीय आवाज़ उपलब्ध नहीं","error":"कार्य विफल","original":"मूल","close":"बंद करें","display":"पाठ विकल्प","japan":"जापानी · JLPT और कांजी","line":"पंक्ति","word":"शब्द","sentence":"वाक्य","backup":"संग्रह बैकअप","again":"फिर से","spacing":"शब्दों की दूरी","markers":"शब्द सीमाएँ","ruby":"पाठ के ऊपर","chooseLanguage":"भाषा चुनें","uiLanguage":"ऐप की भाषा","languageCode":"भाषा का नाम या कोड","noLanguage":"कोई मेल खाती भाषा नहीं मिली","catalogError":"कोर्स लोड नहीं हो सके","retry":"फिर से कोशिश करें","continueStudy":"जारी रखें","changeStudyLanguage":"सीखने की भाषा बदलें","startLesson":"पाठ शुरू करें","openLesson":"पाठ खोलें","loadingCourse":"पाठ्यक्रम खोज रहे हैं","openingLesson":"पाठ खोल रहे हैं","courseBasics":"बुनियादी बातें","courseIdioms":"मुहावरे","more":"और विकल्प","islands":"द्वीप","study":"अध्ययन","settings":"सेटिंग्स","languageSettings":"भाषा","readingAppearance":"पठन और रूप","playbackVoices":"प्लेबैक और आवाज़ें","practice":"अभ्यास","downloads":"डाउनलोड","yourData":"आपका डेटा","continueLesson":"पाठ जारी रखें","recallCards":"स्मरण कार्ड","dueReview":"समीक्षा बाकी","progress":"प्रगति","appearance":"दिखावट","back":"वापस","skipAppearance":"छोड़ें","finishSetup":"सीखना शुरू करें","theme":"थीम","systemTheme":"सिस्टम","lightTheme":"हल्की","darkTheme":"गहरी","creamTheme":"क्रीम","contrastTheme":"उच्च कंट्रास्ट","accentColour":"मुख्य रंग","teal":"हरा-नीला","blue":"नीला","violet":"बैंगनी","amber":"अंबर","pink":"गुलाबी","interfaceSize":"इंटरफ़ेस का आकार","compact":"सघन","standard":"सामान्य","large":"बड़ा","appTextSize":"ऐप के टेक्स्ट का आकार"},"es":{"tag":"es","learn":"Idioma de estudio","mean":"Significados","create":"Crear","title":"Nombre de la isla","lines":"Texto → significado","save":"Guardar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sin cursos","download":"Descargar","delete":"Eliminar curso","cancel":"Cancelar","listen":"Escuchar","pause":"Pausa","resume":"Continuar","next":"Siguiente","review":"Repasar","show":"Mostrar","known":"Lo sabía","reading":"Lectura","latin":"Latino","highlight":"Resaltar","missing":"Sin traducción","voice":"Voz local no disponible","error":"Error","original":"Original","close":"Cerrar","display":"Opciones de texto","japan":"Japonés · JLPT y kanji","line":"Línea","word":"Palabra","sentence":"Frase","backup":"Copia de la biblioteca","again":"Otra vez","spacing":"Espacio entre palabras","markers":"Límites de palabras","ruby":"Encima del texto","chooseLanguage":"Elegir un idioma","uiLanguage":"Idioma de la aplicación","languageCode":"Nombre o código de idioma","noLanguage":"No se encontró ningún idioma","catalogError":"No se pudieron cargar los cursos","retry":"Volver a intentar","continueStudy":"Continuar","changeStudyLanguage":"Cambiar idioma de estudio","startLesson":"Empezar lección","openLesson":"Abrir lección","loadingCourse":"Buscando cursos","openingLesson":"Abriendo lección","courseBasics":"Nociones básicas","courseIdioms":"Modismos","more":"Más","islands":"Islas","study":"Estudiar","settings":"Ajustes","languageSettings":"Idioma","readingAppearance":"Lectura y apariencia","playbackVoices":"Reproducción y voces","practice":"Práctica","downloads":"Descargas","yourData":"Tus datos","continueLesson":"Continuar lección","recallCards":"Tarjetas de recuerdo","dueReview":"Pendiente de repaso","progress":"Progreso","appearance":"Apariencia","back":"Atrás","skipAppearance":"Omitir","finishSetup":"Empezar a aprender","theme":"Tema","systemTheme":"Sistema","lightTheme":"Claro","darkTheme":"Oscuro","creamTheme":"Crema","contrastTheme":"Alto contraste","accentColour":"Color de acento","teal":"Verde azulado","blue":"Azul","violet":"Violeta","amber":"Ámbar","pink":"Rosa","interfaceSize":"Tamaño de la interfaz","compact":"Compacto","standard":"Estándar","large":"Grande","appTextSize":"Tamaño del texto de la aplicación"},"ar":{"tag":"ar","learn":"لغة الدراسة","mean":"المعاني","create":"إنشاء","title":"اسم الجزيرة","lines":"النص ← المعنى","save":"حفظ","load":"استيراد","export":"تصدير","courses":"البحث عن دورات","empty":"لا توجد دورات","download":"تنزيل","delete":"حذف الدورة","cancel":"إلغاء","listen":"استماع","pause":"إيقاف مؤقت","resume":"متابعة","next":"التالي","review":"مراجعة","show":"إظهار","known":"تذكرت","reading":"القراءة","latin":"اللاتينية","highlight":"تمييز","missing":"لا توجد ترجمة","voice":"الصوت المحلي غير متاح","error":"تعذّر الإجراء","original":"الأصل","close":"إغلاق","display":"خيارات النص","japan":"اليابانية · JLPT وكانجي","line":"سطر","word":"كلمة","sentence":"جملة","backup":"نسخة المكتبة","again":"مرة أخرى","spacing":"تباعد الكلمات","markers":"حدود الكلمات","ruby":"فوق النص","chooseLanguage":"اختر لغة","uiLanguage":"لغة التطبيق","languageCode":"اسم اللغة أو رمزها","noLanguage":"لا توجد لغة مطابقة","catalogError":"تعذّر تحميل الدورات","retry":"حاول مرة أخرى","continueStudy":"متابعة","changeStudyLanguage":"تغيير لغة التعلّم","startLesson":"ابدأ الدرس","openLesson":"افتح الدرس","loadingCourse":"جارٍ البحث عن دورات","openingLesson":"جارٍ فتح الدرس","courseBasics":"الأساسيات","courseIdioms":"التعابير الاصطلاحية","more":"المزيد","islands":"الجزر","study":"الدراسة","settings":"الإعدادات","languageSettings":"اللغة","readingAppearance":"القراءة والمظهر","playbackVoices":"التشغيل والأصوات","practice":"التدريب","downloads":"التنزيلات","yourData":"بياناتك","continueLesson":"متابعة الدرس","recallCards":"بطاقات الاستذكار","dueReview":"للمراجعة","progress":"التقدّم","appearance":"المظهر","back":"رجوع","skipAppearance":"تخطٍّ","finishSetup":"ابدأ التعلّم","theme":"السمة","systemTheme":"النظام","lightTheme":"فاتحة","darkTheme":"داكنة","creamTheme":"كريمية","contrastTheme":"تباين عالٍ","accentColour":"اللون المميز","teal":"أخضر مزرق","blue":"أزرق","violet":"بنفسجي","amber":"كهرماني","pink":"وردي","interfaceSize":"حجم الواجهة","compact":"مضغوط","standard":"قياسي","large":"كبير","appTextSize":"حجم نص التطبيق","advanced":"متقدم","appearanceImported":"تم استيراد المظهر.","appearanceInvalid":"تعذّر استيراد المظهر","appearanceTooLarge":"ملف المظهر كبير جدًا.","beginner":"مبتدئ","cardSpacing":"تباعد البطاقات","collectionLayout":"تخطيط المجموعة","comfortable":"مريح","contentWidth":"عرض منطقة القراءة","custom":"مخصّص","customColour":"لون مميز مخصّص","customizeAppearance":"ضبط المظهر","dailyPractice":"التدريب اليومي","easyReading":"قراءة سهلة","exportAppearance":"تصدير المظهر","furiganaSize":"حجم الفوريغانا ومساعدات القراءة","gridLayout":"شبكة","iconSize":"حجم الرموز","importAppearance":"استيراد المظهر","interfaceScale":"مقياس حجم الواجهة","intermediate":"متوسط","learningLevel":"مستوى التعلّم","learningPreferences":"تفضيلات التعلّم (اختياري)","lineSpacing":"تباعد الأسطر","listLayout":"قائمة","mainGoal":"الهدف الرئيسي","matcha":"ماتشا","medium":"متوسط","midnight":"منتصف الليل","narrow":"ضيق","normal":"عادي","notSure":"غير متأكد","ocean":"محيط","off":"إيقاف","paper":"ورق","readingGoal":"القراءة","relaxed":"متباعد","resetReadingAppearance":"إعادة ضبط مظهر القراءة","sakura":"ساكورا","sidebarWidth":"عرض الشريط الجانبي","small":"صغير","spacious":"فسيح","splitLayout":"عرض منقسم","studyTextSize":"حجم نص الدراسة","tabletLayout":"تخطيط الجهاز اللوحي","tight":"متقارب","translationTextSize":"حجم نص الترجمة","wide":"واسع"},"bn":{"tag":"bn","learn":"শেখার ভাষা","mean":"অর্থ","create":"তৈরি করুন","title":"দ্বীপের নাম","lines":"পাঠ → অর্থ","save":"সংরক্ষণ","load":"আমদানি","export":"রপ্তানি","courses":"কোর্স খুঁজুন","empty":"কোর্স নেই","download":"ডাউনলোড","delete":"কোর্স মুছুন","cancel":"বাতিল","listen":"শুনুন","pause":"বিরতি","resume":"চালিয়ে যান","next":"পরবর্তী","review":"ঝালাই","show":"দেখান","known":"মনে আছে","reading":"উচ্চারণ","latin":"লাতিন","highlight":"হাইলাইট","missing":"অনুবাদ নেই","voice":"স্থানীয় কণ্ঠ নেই","error":"ব্যর্থ হয়েছে","original":"মূল","close":"বন্ধ করুন","display":"পাঠের বিকল্প","japan":"জাপানি · JLPT ও কাঞ্জি","line":"লাইন","word":"শব্দ","sentence":"বাক্য","backup":"গ্রন্থাগারের ব্যাকআপ","again":"আবার","spacing":"শব্দের ফাঁক","markers":"শব্দের সীমানা","ruby":"পাঠের উপরে","chooseLanguage":"ভাষা বেছে নিন","uiLanguage":"অ্যাপের ভাষা","languageCode":"ভাষার নাম বা কোড","noLanguage":"কোনো ভাষা মেলেনি","catalogError":"কোর্স লোড করা যায়নি","retry":"আবার চেষ্টা করুন","continueStudy":"চালিয়ে যান","changeStudyLanguage":"শেখার ভাষা বদলান","startLesson":"পাঠ শুরু করুন","openLesson":"পাঠ খুলুন","loadingCourse":"কোর্স খোঁজা হচ্ছে","openingLesson":"পাঠ খোলা হচ্ছে","courseBasics":"মৌলিক বিষয়","courseIdioms":"বাগ্‌ধারা","more":"আরও","islands":"দ্বীপ","study":"পড়াশোনা","settings":"সেটিংস","languageSettings":"ভাষা","readingAppearance":"পড়া ও চেহারা","playbackVoices":"প্লেব্যাক ও কণ্ঠ","practice":"অনুশীলন","downloads":"ডাউনলোড","yourData":"আপনার তথ্য","continueLesson":"পাঠ চালিয়ে যান","recallCards":"স্মরণ কার্ড","dueReview":"পর্যালোচনা বাকি","progress":"অগ্রগতি","appearance":"চেহারা","back":"ফিরুন","skipAppearance":"এড়িয়ে যান","finishSetup":"শেখা শুরু করুন","theme":"থিম","systemTheme":"সিস্টেম","lightTheme":"হালকা","darkTheme":"গাঢ়","creamTheme":"ক্রিম","contrastTheme":"উচ্চ কনট্রাস্ট","accentColour":"প্রধান রং","teal":"নীলচে সবুজ","blue":"নীল","violet":"বেগুনি","amber":"অ্যাম্বার","pink":"গোলাপি","interfaceSize":"ইন্টারফেসের আকার","compact":"সংকুচিত","standard":"সাধারণ","large":"বড়","appTextSize":"অ্যাপের লেখার আকার"},"pt":{"tag":"pt","learn":"Idioma de estudo","mean":"Significados","create":"Criar","title":"Nome da ilha","lines":"Texto → significado","save":"Salvar","load":"Importar","export":"Exportar","courses":"Buscar cursos","empty":"Sem cursos","download":"Baixar","delete":"Excluir curso","cancel":"Cancelar","listen":"Ouvir","pause":"Pausar","resume":"Continuar","next":"Próximo","review":"Revisar","show":"Mostrar","known":"Lembrei","reading":"Leitura","latin":"Latim","highlight":"Destacar","missing":"Sem tradução","voice":"Voz local indisponível","error":"Falha","original":"Original","close":"Fechar","display":"Opções de texto","japan":"Japonês · JLPT e kanji","line":"Linha","word":"Palavra","sentence":"Frase","backup":"Backup da biblioteca","again":"De novo","spacing":"Espaço entre palavras","markers":"Limites das palavras","ruby":"Acima do texto","chooseLanguage":"Escolher idioma","uiLanguage":"Idioma da aplicação","languageCode":"Nome ou código do idioma","noLanguage":"Nenhum idioma encontrado","catalogError":"Não foi possível carregar os cursos","retry":"Tentar novamente","continueStudy":"Continuar","changeStudyLanguage":"Mudar o idioma de estudo","startLesson":"Iniciar lição","openLesson":"Abrir lição","loadingCourse":"A procurar cursos","openingLesson":"A abrir a lição","courseBasics":"Noções básicas","courseIdioms":"Expressões idiomáticas","more":"Mais","islands":"Ilhas","study":"Estudar","settings":"Definições","languageSettings":"Idioma","readingAppearance":"Leitura e aparência","playbackVoices":"Reprodução e vozes","practice":"Prática","downloads":"Transferências","yourData":"Os seus dados","continueLesson":"Continuar lição","recallCards":"Cartões de memória","dueReview":"Para rever","progress":"Progresso","appearance":"Aparência","back":"Voltar","skipAppearance":"Ignorar","finishSetup":"Começar a aprender","theme":"Tema","systemTheme":"Sistema","lightTheme":"Claro","darkTheme":"Escuro","creamTheme":"Creme","contrastTheme":"Alto contraste","accentColour":"Cor de destaque","teal":"Verde-azulado","blue":"Azul","violet":"Violeta","amber":"Âmbar","pink":"Rosa","interfaceSize":"Tamanho da interface","compact":"Compacto","standard":"Padrão","large":"Grande","appTextSize":"Tamanho do texto do app"},"id":{"tag":"id","learn":"Bahasa yang dipelajari","mean":"Arti","create":"Buat","title":"Nama pulau","lines":"Teks → arti","save":"Simpan","load":"Impor","export":"Ekspor","courses":"Cari kursus","empty":"Tidak ada kursus","download":"Unduh","delete":"Hapus kursus","cancel":"Batal","listen":"Dengarkan","pause":"Jeda","resume":"Lanjutkan","next":"Berikutnya","review":"Ulangi","show":"Tampilkan","known":"Ingat","reading":"Bacaan","latin":"Latin","highlight":"Sorot","missing":"Tidak ada terjemahan","voice":"Suara lokal tidak tersedia","error":"Gagal","original":"Asli","close":"Tutup","display":"Opsi teks","japan":"Bahasa Jepang · JLPT dan kanji","line":"Baris","word":"Kata","sentence":"Kalimat","backup":"Cadangan pustaka","again":"Ulangi lagi","spacing":"Jarak kata","markers":"Batas kata","ruby":"Di atas teks","chooseLanguage":"Pilih bahasa","uiLanguage":"Bahasa aplikasi","languageCode":"Nama atau kode bahasa","noLanguage":"Tidak ada bahasa yang cocok","catalogError":"Kursus gagal dimuat","retry":"Coba lagi","continueStudy":"Lanjutkan","changeStudyLanguage":"Ubah bahasa yang dipelajari","startLesson":"Mulai pelajaran","openLesson":"Buka pelajaran","loadingCourse":"Mencari kursus","openingLesson":"Membuka pelajaran","courseBasics":"Dasar","courseIdioms":"Idiom","more":"Lainnya","islands":"Pulau","study":"Belajar","settings":"Pengaturan","languageSettings":"Bahasa","readingAppearance":"Bacaan dan tampilan","playbackVoices":"Pemutaran dan suara","practice":"Latihan","downloads":"Unduhan","yourData":"Data Anda","continueLesson":"Lanjutkan pelajaran","recallCards":"Kartu ingatan","dueReview":"Perlu ditinjau","progress":"Kemajuan","appearance":"Tampilan","back":"Kembali","skipAppearance":"Lewati","finishSetup":"Mulai belajar","theme":"Tema","systemTheme":"Sistem","lightTheme":"Terang","darkTheme":"Gelap","creamTheme":"Krem","contrastTheme":"Kontras tinggi","accentColour":"Warna aksen","teal":"Hijau kebiruan","blue":"Biru","violet":"Ungu","amber":"Ambar","pink":"Merah muda","interfaceSize":"Ukuran antarmuka","compact":"Ringkas","standard":"Standar","large":"Besar","appTextSize":"Ukuran teks aplikasi"},"ur":{"tag":"ur","learn":"مطالعے کی زبان","mean":"معانی","create":"بنائیں","title":"جزیرے کا نام","lines":"متن ← معنی","save":"محفوظ کریں","load":"درآمد","export":"برآمد","courses":"کورس تلاش کریں","empty":"کوئی کورس نہیں","download":"ڈاؤن لوڈ","delete":"کورس حذف کریں","cancel":"منسوخ","listen":"سنیں","pause":"وقفہ","resume":"جاری رکھیں","next":"اگلا","review":"دہرائیں","show":"دکھائیں","known":"یاد ہے","reading":"تلفظ","latin":"لاطینی","highlight":"نمایاں کریں","missing":"ترجمہ نہیں","voice":"مقامی آواز دستیاب نہیں","error":"ناکام","original":"اصل","close":"بند کریں","display":"متن کے اختیارات","japan":"جاپانی · JLPT اور کانجی","line":"سطر","word":"لفظ","sentence":"جملہ","backup":"لائبریری کا بیک اپ","again":"دوبارہ","spacing":"الفاظ کا فاصلہ","markers":"الفاظ کی حد","ruby":"متن کے اوپر","chooseLanguage":"زبان منتخب کریں","uiLanguage":"ایپ کی زبان","languageCode":"زبان کا نام یا کوڈ","noLanguage":"کوئی مماثل زبان نہیں ملی","catalogError":"کورس لوڈ نہیں ہو سکے","retry":"دوبارہ کوشش کریں","continueStudy":"جاری رکھیں","changeStudyLanguage":"سیکھنے کی زبان بدلیں","startLesson":"سبق شروع کریں","openLesson":"سبق کھولیں","loadingCourse":"کورس تلاش کیے جا رہے ہیں","openingLesson":"سبق کھولا جا رہا ہے","courseBasics":"بنیادی باتیں","courseIdioms":"محاورے","more":"مزید","islands":"جزیرے","study":"مطالعہ","settings":"ترتیبات","languageSettings":"زبان","readingAppearance":"مطالعہ اور ظاہری شکل","playbackVoices":"پلے بیک اور آوازیں","practice":"مشق","downloads":"ڈاؤن لوڈز","yourData":"آپ کا ڈیٹا","continueLesson":"سبق جاری رکھیں","recallCards":"یادداشت کارڈ","dueReview":"دہرائی باقی","progress":"پیش رفت","appearance":"ظاہری شکل","back":"واپس","skipAppearance":"چھوڑیں","finishSetup":"سیکھنا شروع کریں","theme":"تھیم","systemTheme":"سسٹم","lightTheme":"ہلکی","darkTheme":"گہری","creamTheme":"کریم","contrastTheme":"زیادہ کنٹراسٹ","accentColour":"نمایاں رنگ","teal":"نیلگوں سبز","blue":"نیلا","violet":"بنفشی","amber":"عنبر","pink":"گلابی","interfaceSize":"انٹرفیس کا سائز","compact":"مختصر","standard":"معیاری","large":"بڑا","appTextSize":"ایپ کے متن کا سائز"},"ja":{"tag":"ja","learn":"学習言語","mean":"意味","create":"作成","title":"島の名前","lines":"原文 → 意味","save":"保存","load":"読み込む","export":"書き出す","courses":"コースを探す","empty":"コースなし","download":"ダウンロード","delete":"コースを削除","cancel":"キャンセル","listen":"聞く","pause":"一時停止","resume":"再開","next":"次へ","review":"復習","show":"表示","known":"覚えた","reading":"読み方","latin":"ローマ字","highlight":"強調表示","missing":"翻訳なし","voice":"端末の音声なし","error":"操作に失敗しました","original":"原文","close":"閉じる","display":"文字設定","japan":"日本語 · JLPTと漢字","line":"行","word":"単語","sentence":"文","backup":"ライブラリのバックアップ","again":"もう一度","spacing":"単語の間隔","markers":"単語の区切り","ruby":"振り仮名","chooseLanguage":"言語を選ぶ","uiLanguage":"アプリの言語","languageCode":"言語名または言語コード","noLanguage":"一致する言語がありません","catalogError":"コースを読み込めませんでした","retry":"もう一度試す","continueStudy":"続ける","changeStudyLanguage":"学習言語を変更","startLesson":"レッスンを始める","openLesson":"レッスンを開く","loadingCourse":"コースを検索中","openingLesson":"レッスンを開いています","courseBasics":"基本","courseIdioms":"慣用句","more":"その他","islands":"島","study":"学習","settings":"設定","languageSettings":"言語","readingAppearance":"読み方と外観","playbackVoices":"再生と音声","practice":"練習","downloads":"ダウンロード","yourData":"あなたのデータ","continueLesson":"レッスンを続ける","recallCards":"思い出すカード","dueReview":"復習待ち","progress":"学習の進み具合","appearance":"外観","back":"戻る","skipAppearance":"スキップ","finishSetup":"学習を始める","theme":"テーマ","systemTheme":"システム設定","lightTheme":"ライト","darkTheme":"ダーク","creamTheme":"クリーム","contrastTheme":"ハイコントラスト","accentColour":"アクセントカラー","teal":"青緑","blue":"青","violet":"紫","amber":"琥珀","pink":"ピンク","interfaceSize":"画面の表示サイズ","compact":"コンパクト","standard":"標準","large":"大きめ","appTextSize":"アプリの文字サイズ"},"de":{"tag":"de","learn":"Lernsprache","mean":"Bedeutungen","create":"Erstellen","title":"Inselname","lines":"Text → Bedeutung","save":"Speichern","load":"Importieren","export":"Exportieren","courses":"Kurse suchen","empty":"Keine Kurse","download":"Herunterladen","delete":"Kurs löschen","cancel":"Abbrechen","listen":"Anhören","pause":"Pause","resume":"Fortsetzen","next":"Weiter","review":"Wiederholen","show":"Anzeigen","known":"Gewusst","reading":"Lesung","latin":"Lateinisch","highlight":"Hervorheben","missing":"Keine Übersetzung","voice":"Lokale Stimme fehlt","error":"Fehlgeschlagen","original":"Original","close":"Schließen","display":"Textoptionen","japan":"Japanisch · JLPT und Kanji","line":"Zeile","word":"Wort","sentence":"Satz","backup":"Bibliothek sichern","again":"Noch einmal","spacing":"Wortabstand","markers":"Wortgrenzen","ruby":"Über dem Text","chooseLanguage":"Sprache auswählen","uiLanguage":"App-Sprache","languageCode":"Sprachname oder Sprachcode","noLanguage":"Keine passende Sprache gefunden","catalogError":"Kurse konnten nicht geladen werden","retry":"Erneut versuchen","continueStudy":"Weiter","changeStudyLanguage":"Lernsprache ändern","startLesson":"Lektion starten","openLesson":"Lektion öffnen","loadingCourse":"Kurse werden gesucht","openingLesson":"Lektion wird geöffnet","courseBasics":"Grundlagen","courseIdioms":"Redewendungen","more":"Mehr","islands":"Inseln","study":"Lernen","settings":"Einstellungen","languageSettings":"Sprache","readingAppearance":"Lesen und Darstellung","playbackVoices":"Wiedergabe und Stimmen","practice":"Üben","downloads":"Downloads","yourData":"Deine Daten","continueLesson":"Lektion fortsetzen","recallCards":"Karteikarten","dueReview":"Zur Wiederholung fällig","progress":"Fortschritt","appearance":"Darstellung","back":"Zurück","skipAppearance":"Überspringen","finishSetup":"Mit dem Lernen beginnen","theme":"Design","systemTheme":"System","lightTheme":"Hell","darkTheme":"Dunkel","creamTheme":"Creme","contrastTheme":"Hoher Kontrast","accentColour":"Akzentfarbe","teal":"Blaugrün","blue":"Blau","violet":"Violett","amber":"Bernstein","pink":"Rosa","interfaceSize":"Größe der Oberfläche","compact":"Kompakt","standard":"Standard","large":"Groß","appTextSize":"Schriftgröße der App"},"ko":{"tag":"ko","learn":"학습 언어","mean":"뜻","create":"만들기","title":"섬 이름","lines":"본문 → 뜻","save":"저장","load":"가져오기","export":"내보내기","courses":"강좌 찾기","empty":"강좌 없음","download":"다운로드","delete":"강좌 삭제","cancel":"취소","listen":"듣기","pause":"일시 정지","resume":"계속","next":"다음","review":"복습","show":"보기","known":"기억함","reading":"읽기","latin":"로마자","highlight":"강조","missing":"번역 없음","voice":"기기 음성 없음","error":"실패","original":"원문","close":"닫기","display":"텍스트 설정","japan":"일본어 · JLPT 및 한자","line":"줄","word":"단어","sentence":"문장","backup":"보관함 백업","again":"다시","spacing":"단어 간격","markers":"단어 경계","ruby":"본문 위","chooseLanguage":"언어 선택","uiLanguage":"앱 언어","languageCode":"언어 이름 또는 코드","noLanguage":"일치하는 언어가 없습니다","catalogError":"강좌를 불러올 수 없어요","retry":"다시 시도","continueStudy":"계속","changeStudyLanguage":"학습 언어 변경","startLesson":"수업 시작","openLesson":"수업 열기","loadingCourse":"강좌를 찾는 중","openingLesson":"수업을 여는 중","courseBasics":"기초","courseIdioms":"관용 표현","more":"더 보기","islands":"섬","study":"학습","settings":"설정","languageSettings":"언어","readingAppearance":"읽기 및 모양","playbackVoices":"재생 및 음성","practice":"연습","downloads":"다운로드","yourData":"내 데이터","continueLesson":"수업 계속하기","recallCards":"회상 카드","dueReview":"복습할 항목","progress":"학습 진행 상황","appearance":"모양","back":"뒤로","skipAppearance":"건너뛰기","finishSetup":"학습 시작","theme":"테마","systemTheme":"시스템 설정","lightTheme":"밝게","darkTheme":"어둡게","creamTheme":"크림색","contrastTheme":"고대비","accentColour":"강조 색상","teal":"청록색","blue":"파란색","violet":"보라색","amber":"호박색","pink":"분홍색","interfaceSize":"인터페이스 크기","compact":"작게","standard":"표준","large":"크게","appTextSize":"앱 글자 크기"},"it":{"tag":"it","learn":"Lingua di studio","mean":"Significati","create":"Crea","title":"Nome dell’isola","lines":"Testo → significato","save":"Salva","load":"Importa","export":"Esporta","courses":"Cerca corsi","empty":"Nessun corso","download":"Scarica","delete":"Elimina corso","cancel":"Annulla","listen":"Ascolta","pause":"Pausa","resume":"Riprendi","next":"Avanti","review":"Ripassa","show":"Mostra","known":"Ricordato","reading":"Lettura","latin":"Latino","highlight":"Evidenzia","missing":"Nessuna traduzione","voice":"Voce locale non disponibile","error":"Errore","original":"Originale","close":"Chiudi","display":"Opzioni di testo","japan":"Giapponese · JLPT e kanji","line":"Riga","word":"Parola","sentence":"Frase","backup":"Backup della raccolta","again":"Di nuovo","spacing":"Spazio tra parole","markers":"Confini delle parole","ruby":"Sopra il testo","chooseLanguage":"Scegli una lingua","uiLanguage":"Lingua dell’app","languageCode":"Nome o codice della lingua","noLanguage":"Nessuna lingua corrispondente","catalogError":"Impossibile caricare i corsi","retry":"Riprova","continueStudy":"Continua","changeStudyLanguage":"Cambia lingua di studio","startLesson":"Inizia lezione","openLesson":"Apri lezione","loadingCourse":"Ricerca dei corsi","openingLesson":"Apertura della lezione","courseBasics":"Nozioni di base","courseIdioms":"Espressioni idiomatiche","more":"Altro","islands":"Isole","study":"Studia","settings":"Impostazioni","languageSettings":"Lingua","readingAppearance":"Lettura e aspetto","playbackVoices":"Riproduzione e voci","practice":"Pratica","downloads":"Download","yourData":"I tuoi dati","continueLesson":"Continua la lezione","recallCards":"Schede di richiamo","dueReview":"Da ripassare","progress":"Progressi","appearance":"Aspetto","back":"Indietro","skipAppearance":"Salta","finishSetup":"Inizia a imparare","theme":"Tema","systemTheme":"Sistema","lightTheme":"Chiaro","darkTheme":"Scuro","creamTheme":"Crema","contrastTheme":"Contrasto elevato","accentColour":"Colore di risalto","teal":"Verde acqua","blue":"Blu","violet":"Viola","amber":"Ambra","pink":"Rosa","interfaceSize":"Dimensione dell’interfaccia","compact":"Compatta","standard":"Standard","large":"Grande","appTextSize":"Dimensione del testo dell’app"},"th":{"tag":"th","learn":"ภาษาที่เรียน","mean":"ความหมาย","create":"สร้าง","title":"ชื่อเกาะ","lines":"ข้อความ → ความหมาย","save":"บันทึก","load":"นำเข้า","export":"ส่งออก","courses":"ค้นหาหลักสูตร","empty":"ไม่มีหลักสูตร","download":"ดาวน์โหลด","delete":"ลบหลักสูตร","cancel":"ยกเลิก","listen":"ฟัง","pause":"หยุดชั่วคราว","resume":"เล่นต่อ","next":"ถัดไป","review":"ทบทวน","show":"แสดง","known":"จำได้","reading":"คำอ่าน","latin":"อักษรละติน","highlight":"เน้น","missing":"ไม่มีคำแปล","voice":"ไม่มีเสียงในเครื่อง","error":"ไม่สำเร็จ","original":"ต้นฉบับ","close":"ปิด","display":"ตัวเลือกข้อความ","japan":"ภาษาญี่ปุ่น · JLPT และคันจิ","line":"บรรทัด","word":"คำ","sentence":"ประโยค","backup":"สำรองคลัง","again":"อีกครั้ง","spacing":"ระยะห่างคำ","markers":"ขอบเขตคำ","ruby":"เหนือข้อความ","chooseLanguage":"เลือกภาษา","uiLanguage":"ภาษาของแอป","languageCode":"ชื่อหรือรหัสภาษา","noLanguage":"ไม่พบภาษาที่ตรงกัน","catalogError":"โหลดหลักสูตรไม่ได้","retry":"ลองอีกครั้ง","continueStudy":"ดำเนินการต่อ","changeStudyLanguage":"เปลี่ยนภาษาที่เรียน","startLesson":"เริ่มบทเรียน","openLesson":"เปิดบทเรียน","loadingCourse":"กำลังค้นหาหลักสูตร","openingLesson":"กำลังเปิดบทเรียน","courseBasics":"พื้นฐาน","courseIdioms":"สำนวน","more":"เพิ่มเติม","islands":"เกาะ","study":"เรียน","settings":"การตั้งค่า","languageSettings":"ภาษา","readingAppearance":"การอ่านและรูปลักษณ์","playbackVoices":"การเล่นและเสียง","practice":"ฝึกฝน","downloads":"ดาวน์โหลด","yourData":"ข้อมูลของคุณ","continueLesson":"เรียนบทเรียนต่อ","recallCards":"บัตรทบทวน","dueReview":"ถึงเวลาทบทวน","progress":"ความคืบหน้า","appearance":"ลักษณะการแสดงผล","back":"ย้อนกลับ","skipAppearance":"ข้าม","finishSetup":"เริ่มเรียน","theme":"ธีม","systemTheme":"ตามระบบ","lightTheme":"สว่าง","darkTheme":"มืด","creamTheme":"สีครีม","contrastTheme":"คอนทราสต์สูง","accentColour":"สีเน้น","teal":"เขียวอมฟ้า","blue":"น้ำเงิน","violet":"ม่วง","amber":"เหลืองอำพัน","pink":"ชมพู","interfaceSize":"ขนาดอินเทอร์เฟซ","compact":"กะทัดรัด","standard":"มาตรฐาน","large":"ใหญ่","appTextSize":"ขนาดข้อความในแอป","advanced":"ขั้นสูง","appearanceImported":"นำเข้าการตั้งค่าการแสดงผลแล้ว","appearanceInvalid":"นำเข้าการตั้งค่าการแสดงผลไม่ได้","appearanceTooLarge":"ไฟล์การตั้งค่าการแสดงผลมีขนาดใหญ่เกินไป","beginner":"เริ่มต้น","cardSpacing":"ระยะห่างระหว่างการ์ด","collectionLayout":"รูปแบบการจัดคอลเลกชัน","comfortable":"สบาย","contentWidth":"ความกว้างพื้นที่อ่าน","custom":"กำหนดเอง","customColour":"สีเน้นที่กำหนดเอง","customizeAppearance":"ปรับการแสดงผลแบบละเอียด","dailyPractice":"ฝึกในแต่ละวัน","easyReading":"อ่านง่าย","exportAppearance":"ส่งออกการตั้งค่าการแสดงผล","furiganaSize":"ขนาดฟุริงานะและตัวช่วยอ่าน","gridLayout":"ตาราง","iconSize":"ขนาดไอคอน","importAppearance":"นำเข้าการตั้งค่าการแสดงผล","interfaceScale":"สัดส่วนขนาดอินเทอร์เฟซ","intermediate":"ระดับกลาง","learningLevel":"ระดับที่เรียน","learningPreferences":"การตั้งค่าการเรียน (ไม่บังคับ)","lineSpacing":"ระยะห่างระหว่างบรรทัด","listLayout":"รายการ","mainGoal":"เป้าหมายหลัก","matcha":"มัทฉะ","medium":"ปานกลาง","midnight":"เที่ยงคืน","narrow":"แคบ","normal":"ปกติ","notSure":"ไม่แน่ใจ","ocean":"มหาสมุทร","off":"ปิด","paper":"กระดาษ","readingGoal":"การอ่าน","relaxed":"เว้นห่าง","resetReadingAppearance":"รีเซ็ตการแสดงผลขณะอ่าน","sakura":"ซากุระ","sidebarWidth":"ความกว้างแถบด้านข้าง","small":"เล็ก","spacious":"กว้างขวาง","splitLayout":"แบ่งมุมมอง","studyTextSize":"ขนาดข้อความที่เรียน","tabletLayout":"รูปแบบการแสดงผลบนแท็บเล็ต","tight":"ชิด","translationTextSize":"ขนาดข้อความแปล","wide":"กว้าง"},"ru":{"tag":"ru","learn":"Язык изучения","mean":"Значения","create":"Создать","title":"Название острова","lines":"Текст → значение","save":"Сохранить","load":"Импорт","export":"Экспорт","courses":"Найти курсы","empty":"Нет курсов","download":"Скачать","delete":"Удалить курс","cancel":"Отмена","listen":"Слушать","pause":"Пауза","resume":"Продолжить","next":"Далее","review":"Повторить","show":"Показать","known":"Помню","reading":"Чтение","latin":"Латиница","highlight":"Выделить","missing":"Нет перевода","voice":"Нет локального голоса","error":"Ошибка","original":"Оригинал","close":"Закрыть","display":"Настройки текста","japan":"Японский · JLPT и кандзи","line":"Строка","word":"Слово","sentence":"Предложение","backup":"Копия библиотеки","again":"Ещё раз","spacing":"Интервал между словами","markers":"Границы слов","ruby":"Над текстом","chooseLanguage":"Выбрать язык","uiLanguage":"Язык приложения","languageCode":"Название или код языка","noLanguage":"Подходящий язык не найден","catalogError":"Не удалось загрузить курсы","retry":"Повторить","continueStudy":"Продолжить","changeStudyLanguage":"Сменить изучаемый язык","startLesson":"Начать урок","openLesson":"Открыть урок","loadingCourse":"Поиск курсов","openingLesson":"Открытие урока","courseBasics":"Основы","courseIdioms":"Идиомы","more":"Ещё","islands":"Острова","study":"Учёба","settings":"Настройки","languageSettings":"Язык","readingAppearance":"Чтение и оформление","playbackVoices":"Воспроизведение и голоса","practice":"Практика","downloads":"Загрузки","yourData":"Ваши данные","continueLesson":"Продолжить урок","recallCards":"Карточки на запоминание","dueReview":"К повторению","progress":"Прогресс","appearance":"Внешний вид","back":"Назад","skipAppearance":"Пропустить","finishSetup":"Начать обучение","theme":"Тема","systemTheme":"Системная","lightTheme":"Светлая","darkTheme":"Тёмная","creamTheme":"Кремовая","contrastTheme":"Высокая контрастность","accentColour":"Цвет акцента","teal":"Сине-зелёный","blue":"Синий","violet":"Фиолетовый","amber":"Янтарный","pink":"Розовый","interfaceSize":"Размер интерфейса","compact":"Компактный","standard":"Стандартный","large":"Крупный","appTextSize":"Размер текста в приложении"},"tr":{"tag":"tr","learn":"Öğrenilen dil","mean":"Anlamlar","create":"Oluştur","title":"Ada adı","lines":"Metin → anlam","save":"Kaydet","load":"İçe aktar","export":"Dışa aktar","courses":"Kurs ara","empty":"Kurs yok","download":"İndir","delete":"Kursu sil","cancel":"İptal","listen":"Dinle","pause":"Duraklat","resume":"Devam","next":"Sonraki","review":"Tekrarla","show":"Göster","known":"Hatırladım","reading":"Okunuş","latin":"Latin","highlight":"Vurgula","missing":"Çeviri yok","voice":"Yerel ses yok","error":"Başarısız","original":"Özgün","close":"Kapat","display":"Metin seçenekleri","japan":"Japonca · JLPT ve kanji","line":"Satır","word":"Kelime","sentence":"Cümle","backup":"Kitaplık yedeği","again":"Tekrar","spacing":"Sözcük aralığı","markers":"Sözcük sınırları","ruby":"Metnin üstünde","chooseLanguage":"Dil seçin","uiLanguage":"Uygulama dili","languageCode":"Dil adı veya kodu","noLanguage":"Eşleşen dil bulunamadı","catalogError":"Kurslar yüklenemedi","retry":"Tekrar dene","continueStudy":"Devam et","changeStudyLanguage":"Öğrenme dilini değiştir","startLesson":"Dersi başlat","openLesson":"Dersi aç","loadingCourse":"Kurslar aranıyor","openingLesson":"Ders açılıyor","courseBasics":"Temel bilgiler","courseIdioms":"Deyimler","more":"Diğer","islands":"Adalar","study":"Öğren","settings":"Ayarlar","languageSettings":"Dil","readingAppearance":"Okuma ve görünüm","playbackVoices":"Oynatma ve sesler","practice":"Alıştırma","downloads":"İndirilenler","yourData":"Verileriniz","continueLesson":"Derse devam et","recallCards":"Hatırlama kartları","dueReview":"Tekrar zamanı","progress":"İlerleme","appearance":"Görünüm","back":"Geri","skipAppearance":"Atla","finishSetup":"Öğrenmeye başla","theme":"Tema","systemTheme":"Sistem","lightTheme":"Açık","darkTheme":"Koyu","creamTheme":"Krem","contrastTheme":"Yüksek kontrast","accentColour":"Vurgu rengi","teal":"Camgöbeği","blue":"Mavi","violet":"Mor","amber":"Kehribar","pink":"Pembe","interfaceSize":"Arayüz boyutu","compact":"Kompakt","standard":"Standart","large":"Büyük","appTextSize":"Uygulama metin boyutu"},"vi":{"tag":"vi","learn":"Ngôn ngữ học","mean":"Nghĩa","create":"Tạo","title":"Tên đảo","lines":"Văn bản → nghĩa","save":"Lưu","load":"Nhập","export":"Xuất","courses":"Tìm khóa học","empty":"Không có khóa học","download":"Tải về","delete":"Xóa khóa học","cancel":"Hủy","listen":"Nghe","pause":"Tạm dừng","resume":"Tiếp tục","next":"Tiếp","review":"Ôn tập","show":"Hiện","known":"Đã nhớ","reading":"Cách đọc","latin":"Chữ Latinh","highlight":"Tô sáng","missing":"Không có bản dịch","voice":"Không có giọng đọc cục bộ","error":"Thất bại","original":"Bản gốc","close":"Đóng","display":"Tùy chọn văn bản","japan":"Tiếng Nhật · JLPT và kanji","line":"Dòng","word":"Từ","sentence":"Câu","backup":"Sao lưu thư viện","again":"Lại lần nữa","spacing":"Khoảng cách từ","markers":"Ranh giới từ","ruby":"Trên văn bản","chooseLanguage":"Chọn ngôn ngữ","uiLanguage":"Ngôn ngữ ứng dụng","languageCode":"Tên hoặc mã ngôn ngữ","noLanguage":"Không tìm thấy ngôn ngữ phù hợp","catalogError":"Không tải được khóa học","retry":"Thử lại","continueStudy":"Tiếp tục","changeStudyLanguage":"Đổi ngôn ngữ học","startLesson":"Bắt đầu bài học","openLesson":"Mở bài học","loadingCourse":"Đang tìm khóa học","openingLesson":"Đang mở bài học","courseBasics":"Cơ bản","courseIdioms":"Thành ngữ","more":"Thêm","islands":"Đảo","study":"Học","settings":"Cài đặt","languageSettings":"Ngôn ngữ","readingAppearance":"Cách đọc và giao diện","playbackVoices":"Phát và giọng đọc","practice":"Luyện tập","downloads":"Tải xuống","yourData":"Dữ liệu của bạn","continueLesson":"Tiếp tục bài học","recallCards":"Thẻ ghi nhớ","dueReview":"Đến hạn ôn tập","progress":"Tiến độ","appearance":"Giao diện","back":"Quay lại","skipAppearance":"Bỏ qua","finishSetup":"Bắt đầu học","theme":"Chủ đề","systemTheme":"Hệ thống","lightTheme":"Sáng","darkTheme":"Tối","creamTheme":"Kem","contrastTheme":"Độ tương phản cao","accentColour":"Màu nhấn","teal":"Xanh mòng két","blue":"Xanh dương","violet":"Tím","amber":"Hổ phách","pink":"Hồng","interfaceSize":"Kích thước giao diện","compact":"Gọn","standard":"Tiêu chuẩn","large":"Lớn","appTextSize":"Cỡ chữ trong ứng dụng"},"nl":{"tag":"nl","learn":"Leertaal","mean":"Betekenissen","create":"Maken","title":"Eilandnaam","lines":"Tekst → betekenis","save":"Opslaan","load":"Importeren","export":"Exporteren","courses":"Cursussen zoeken","empty":"Geen cursussen","download":"Downloaden","delete":"Cursus verwijderen","cancel":"Annuleren","listen":"Luisteren","pause":"Pauze","resume":"Hervatten","next":"Volgende","review":"Herhalen","show":"Tonen","known":"Onthouden","reading":"Lezing","latin":"Latijns","highlight":"Markeren","missing":"Geen vertaling","voice":"Geen lokale stem","error":"Mislukt","original":"Origineel","close":"Sluiten","display":"Tekstopties","japan":"Japans · JLPT en kanji","line":"Regel","word":"Woord","sentence":"Zin","backup":"Bibliotheekkopie","again":"Opnieuw","spacing":"Woordafstand","markers":"Woordgrenzen","ruby":"Boven de tekst","chooseLanguage":"Kies een taal","uiLanguage":"App-taal","languageCode":"Naam of taalcode","noLanguage":"Geen overeenkomende taal","catalogError":"Cursussen laden is mislukt","retry":"Opnieuw proberen","continueStudy":"Doorgaan","changeStudyLanguage":"Leertaal wijzigen","startLesson":"Les starten","openLesson":"Les openen","loadingCourse":"Cursussen zoeken","openingLesson":"Les openen","courseBasics":"Basis","courseIdioms":"Uitdrukkingen","more":"Meer","islands":"Eilanden","study":"Studeren","settings":"Instellingen","languageSettings":"Taal","readingAppearance":"Lezen en weergave","playbackVoices":"Afspelen en stemmen","practice":"Oefenen","downloads":"Downloads","yourData":"Je gegevens","continueLesson":"Les hervatten","recallCards":"Geheugenkaarten","dueReview":"Te herhalen","progress":"Voortgang","appearance":"Uiterlijk","back":"Terug","skipAppearance":"Overslaan","finishSetup":"Begin met leren","theme":"Thema","systemTheme":"Systeem","lightTheme":"Licht","darkTheme":"Donker","creamTheme":"Crème","contrastTheme":"Hoog contrast","accentColour":"Accentkleur","teal":"Blauwgroen","blue":"Blauw","violet":"Violet","amber":"Amber","pink":"Roze","interfaceSize":"Grootte van de interface","compact":"Compact","standard":"Standaard","large":"Groot","appTextSize":"Tekstgrootte van de app"},"pl":{"tag":"pl","learn":"Język nauki","mean":"Znaczenia","create":"Utwórz","title":"Nazwa wyspy","lines":"Tekst → znaczenie","save":"Zapisz","load":"Importuj","export":"Eksportuj","courses":"Znajdź kursy","empty":"Brak kursów","download":"Pobierz","delete":"Usuń kurs","cancel":"Anuluj","listen":"Słuchaj","pause":"Pauza","resume":"Wznów","next":"Dalej","review":"Powtórka","show":"Pokaż","known":"Pamiętam","reading":"Czytanie","latin":"Łacinka","highlight":"Podświetl","missing":"Brak tłumaczenia","voice":"Brak lokalnego głosu","error":"Błąd","original":"Oryginał","close":"Zamknij","display":"Opcje tekstu","japan":"Japoński · JLPT i kanji","line":"Wiersz","word":"Słowo","sentence":"Zdanie","backup":"Kopia biblioteki","again":"Ponownie","spacing":"Odstępy między słowami","markers":"Granice słów","ruby":"Nad tekstem","chooseLanguage":"Wybierz język","uiLanguage":"Język aplikacji","languageCode":"Nazwa lub kod języka","noLanguage":"Nie znaleziono pasującego języka","catalogError":"Nie udało się wczytać kursów","retry":"Spróbuj ponownie","continueStudy":"Kontynuuj","changeStudyLanguage":"Zmień język nauki","startLesson":"Rozpocznij lekcję","openLesson":"Otwórz lekcję","loadingCourse":"Szukanie kursów","openingLesson":"Otwieranie lekcji","courseBasics":"Podstawy","courseIdioms":"Idiomy","more":"Więcej","islands":"Wyspy","study":"Nauka","settings":"Ustawienia","languageSettings":"Język","readingAppearance":"Czytanie i wygląd","playbackVoices":"Odtwarzanie i głosy","practice":"Ćwiczenia","downloads":"Pobrane","yourData":"Twoje dane","continueLesson":"Kontynuuj lekcję","recallCards":"Fiszki pamięciowe","dueReview":"Do powtórki","progress":"Postępy","appearance":"Wygląd","back":"Wstecz","skipAppearance":"Pomiń","finishSetup":"Zacznij naukę","theme":"Motyw","systemTheme":"Systemowy","lightTheme":"Jasny","darkTheme":"Ciemny","creamTheme":"Kremowy","contrastTheme":"Wysoki kontrast","accentColour":"Kolor akcentu","teal":"Morski","blue":"Niebieski","violet":"Fioletowy","amber":"Bursztynowy","pink":"Różowy","interfaceSize":"Rozmiar interfejsu","compact":"Kompaktowy","standard":"Standardowy","large":"Duży","appTextSize":"Rozmiar tekstu w aplikacji"},"sv":{"tag":"sv","learn":"Studiespråk","mean":"Betydelser","create":"Skapa","title":"Öns namn","lines":"Text → betydelse","save":"Spara","load":"Importera","export":"Exportera","courses":"Sök kurser","empty":"Inga kurser","download":"Ladda ner","delete":"Ta bort kurs","cancel":"Avbryt","listen":"Lyssna","pause":"Paus","resume":"Fortsätt","next":"Nästa","review":"Repetera","show":"Visa","known":"Kom ihåg","reading":"Läsning","latin":"Latinsk","highlight":"Markera","missing":"Ingen översättning","voice":"Lokal röst saknas","error":"Misslyckades","original":"Original","close":"Stäng","display":"Textalternativ","japan":"Japanska · JLPT och kanji","line":"Rad","word":"Ord","sentence":"Mening","backup":"Säkerhetskopiera biblioteket","again":"Igen","spacing":"Ordavstånd","markers":"Ordgränser","ruby":"Ovanför texten","chooseLanguage":"Välj ett språk","uiLanguage":"Appspråk","languageCode":"Språknamn eller språkkod","noLanguage":"Inget matchande språk","catalogError":"Det gick inte att ladda kurserna","retry":"Försök igen","continueStudy":"Fortsätt","changeStudyLanguage":"Byt studiespråk","startLesson":"Börja lektionen","openLesson":"Öppna lektionen","loadingCourse":"Söker efter kurser","openingLesson":"Öppnar lektionen","courseBasics":"Grunder","courseIdioms":"Idiom","more":"Mer","islands":"Öar","study":"Studera","settings":"Inställningar","languageSettings":"Språk","readingAppearance":"Läsning och utseende","playbackVoices":"Uppspelning och röster","practice":"Övning","downloads":"Nedladdningar","yourData":"Dina data","continueLesson":"Fortsätt lektionen","recallCards":"Minneskort","dueReview":"Att repetera","progress":"Framsteg","appearance":"Utseende","back":"Tillbaka","skipAppearance":"Hoppa över","finishSetup":"Börja lära dig","theme":"Tema","systemTheme":"System","lightTheme":"Ljust","darkTheme":"Mörkt","creamTheme":"Gräddvitt","contrastTheme":"Hög kontrast","accentColour":"Accentfärg","teal":"Blågrön","blue":"Blå","violet":"Violett","amber":"Bärnsten","pink":"Rosa","interfaceSize":"Gränssnittsstorlek","compact":"Kompakt","standard":"Standard","large":"Stor","appTextSize":"Textstorlek i appen"},"el":{"tag":"el","learn":"Γλώσσα εκμάθησης","mean":"Σημασίες","create":"Δημιουργία","title":"Όνομα νησιού","lines":"Κείμενο → σημασία","save":"Αποθήκευση","load":"Εισαγωγή","export":"Εξαγωγή","courses":"Αναζήτηση μαθημάτων","empty":"Δεν υπάρχουν μαθήματα","download":"Λήψη","delete":"Διαγραφή μαθήματος","cancel":"Ακύρωση","listen":"Ακρόαση","pause":"Παύση","resume":"Συνέχεια","next":"Επόμενο","review":"Επανάληψη","show":"Εμφάνιση","known":"Το θυμήθηκα","reading":"Ανάγνωση","latin":"Λατινικά","highlight":"Επισήμανση","missing":"Χωρίς μετάφραση","voice":"Δεν υπάρχει τοπική φωνή","error":"Αποτυχία","original":"Πρωτότυπο","close":"Κλείσιμο","display":"Επιλογές κειμένου","japan":"Ιαπωνικά · JLPT και κάντζι","line":"Γραμμή","word":"Λέξη","sentence":"Πρόταση","backup":"Αντίγραφο βιβλιοθήκης","again":"Ξανά","spacing":"Διάστημα λέξεων","markers":"Όρια λέξεων","ruby":"Πάνω από το κείμενο","chooseLanguage":"Επιλέξτε γλώσσα","uiLanguage":"Γλώσσα εφαρμογής","languageCode":"Όνομα ή κωδικός γλώσσας","noLanguage":"Δεν βρέθηκε γλώσσα","catalogError":"Δεν ήταν δυνατή η φόρτωση των μαθημάτων","retry":"Δοκιμάστε ξανά","continueStudy":"Συνέχεια","changeStudyLanguage":"Αλλαγή γλώσσας εκμάθησης","startLesson":"Έναρξη μαθήματος","openLesson":"Άνοιγμα μαθήματος","loadingCourse":"Αναζήτηση μαθημάτων","openingLesson":"Άνοιγμα μαθήματος","courseBasics":"Βασικά","courseIdioms":"Ιδιωματικές εκφράσεις","more":"Περισσότερα","islands":"Νησιά","study":"Μελέτη","settings":"Ρυθμίσεις","languageSettings":"Γλώσσα","readingAppearance":"Ανάγνωση και εμφάνιση","playbackVoices":"Αναπαραγωγή και φωνές","practice":"Εξάσκηση","downloads":"Λήψεις","yourData":"Τα δεδομένα σας","continueLesson":"Συνέχεια μαθήματος","recallCards":"Κάρτες ανάκλησης","dueReview":"Για επανάληψη","progress":"Πρόοδος","appearance":"Εμφάνιση","back":"Πίσω","skipAppearance":"Παράλειψη","finishSetup":"Έναρξη μάθησης","theme":"Θέμα","systemTheme":"Συστήματος","lightTheme":"Φωτεινό","darkTheme":"Σκούρο","creamTheme":"Κρεμ","contrastTheme":"Υψηλή αντίθεση","accentColour":"Χρώμα έμφασης","teal":"Γαλαζοπράσινο","blue":"Μπλε","violet":"Μοβ","amber":"Κεχριμπαρί","pink":"Ροζ","interfaceSize":"Μέγεθος διεπαφής","compact":"Συμπαγές","standard":"Τυπικό","large":"Μεγάλο","appTextSize":"Μέγεθος κειμένου εφαρμογής"},"sw":{"tag":"sw","learn":"Lugha ya kujifunza","mean":"Maana","create":"Unda","title":"Jina la kisiwa","lines":"Maandishi → maana","save":"Hifadhi","load":"Ingiza","export":"Hamisha","courses":"Tafuta kozi","empty":"Hakuna kozi","download":"Pakua","delete":"Futa kozi","cancel":"Ghairi","listen":"Sikiliza","pause":"Sitisha","resume":"Endelea","next":"Ifuatayo","review":"Rudia","show":"Onyesha","known":"Nimekumbuka","reading":"Matamshi","latin":"Kilatini","highlight":"Angazia","missing":"Hakuna tafsiri","voice":"Hakuna sauti ya kifaa","error":"Imeshindikana","original":"Asili","close":"Funga","display":"Chaguo za maandishi","japan":"Kijapani · JLPT na kanji","line":"Mstari","word":"Neno","sentence":"Sentensi","backup":"Nakala ya maktaba","again":"Tena","spacing":"Nafasi za maneno","markers":"Mipaka ya maneno","ruby":"Juu ya maandishi","chooseLanguage":"Chagua lugha","uiLanguage":"Lugha ya programu","languageCode":"Jina au msimbo wa lugha","noLanguage":"Hakuna lugha inayolingana","catalogError":"Imeshindikana kupakia kozi","retry":"Jaribu tena","continueStudy":"Endelea","changeStudyLanguage":"Badilisha lugha ya kujifunza","startLesson":"Anza somo","openLesson":"Fungua somo","loadingCourse":"Inatafuta kozi","openingLesson":"Inafungua somo","courseBasics":"Misingi","courseIdioms":"Nahau","more":"Zaidi","islands":"Visiwa","study":"Soma","settings":"Mipangilio","languageSettings":"Lugha","readingAppearance":"Usomaji na mwonekano","playbackVoices":"Uchezaji na sauti","practice":"Mazoezi","downloads":"Vipakuliwa","yourData":"Data yako","continueLesson":"Endelea na somo","recallCards":"Kadi za kumbukumbu","dueReview":"Zinahitaji marudio","progress":"Maendeleo","appearance":"Mwonekano","back":"Rudi","skipAppearance":"Ruka","finishSetup":"Anza kujifunza","theme":"Mandhari","systemTheme":"Mfumo","lightTheme":"Angavu","darkTheme":"Giza","creamTheme":"Krimu","contrastTheme":"Utofautishaji wa juu","accentColour":"Rangi ya msisitizo","teal":"Kijani cha samawati","blue":"Samawati","violet":"Urudani","amber":"Kaharabu","pink":"Waridi","interfaceSize":"Ukubwa wa kiolesura","compact":"Mdogo","standard":"Wa kawaida","large":"Mkubwa","appTextSize":"Ukubwa wa maandishi ya programu"},"uk":{"tag":"uk","learn":"Мова вивчення","mean":"Значення","create":"Створити","title":"Назва острова","lines":"Текст → значення","save":"Зберегти","load":"Імпорт","export":"Експорт","courses":"Знайти курси","empty":"Немає курсів","download":"Завантажити","delete":"Видалити курс","cancel":"Скасувати","listen":"Слухати","pause":"Пауза","resume":"Продовжити","next":"Далі","review":"Повторити","show":"Показати","known":"Пам’ятаю","reading":"Читання","latin":"Латиниця","highlight":"Виділити","missing":"Немає перекладу","voice":"Немає локального голосу","error":"Помилка","original":"Оригінал","close":"Закрити","display":"Параметри тексту","japan":"Японська · JLPT і кандзі","line":"Рядок","word":"Слово","sentence":"Речення","backup":"Копія бібліотеки","again":"Ще раз","spacing":"Інтервал між словами","markers":"Межі слів","ruby":"Над текстом","chooseLanguage":"Вибрати мову","uiLanguage":"Мова застосунку","languageCode":"Назва або код мови","noLanguage":"Відповідну мову не знайдено","catalogError":"Не вдалося завантажити курси","retry":"Спробувати ще раз","continueStudy":"Продовжити","changeStudyLanguage":"Змінити мову навчання","startLesson":"Почати урок","openLesson":"Відкрити урок","loadingCourse":"Пошук курсів","openingLesson":"Відкриття уроку","courseBasics":"Основи","courseIdioms":"Ідіоми","more":"Більше","islands":"Острови","study":"Навчання","settings":"Налаштування","languageSettings":"Мова","readingAppearance":"Читання та вигляд","playbackVoices":"Відтворення та голоси","practice":"Вправи","downloads":"Завантаження","yourData":"Ваші дані","continueLesson":"Продовжити урок","recallCards":"Картки на запам’ятовування","dueReview":"До повторення","progress":"Прогрес","appearance":"Вигляд","back":"Назад","skipAppearance":"Пропустити","finishSetup":"Почати навчання","theme":"Тема","systemTheme":"Системна","lightTheme":"Світла","darkTheme":"Темна","creamTheme":"Кремова","contrastTheme":"Висока контрастність","accentColour":"Колір акценту","teal":"Синьо-зелений","blue":"Синій","violet":"Фіолетовий","amber":"Бурштиновий","pink":"Рожевий","interfaceSize":"Розмір інтерфейсу","compact":"Компактний","standard":"Стандартний","large":"Великий","appTextSize":"Розмір тексту в застосунку"},"cy":{"tag":"cy","learn":"Iaith ddysgu","mean":"Ystyron","create":"Creu","title":"Enw’r ynys","lines":"Testun → ystyr","save":"Cadw","load":"Mewnforio","export":"Allforio","courses":"Chwilio am gyrsiau","empty":"Dim cyrsiau","download":"Lawrlwytho","delete":"Dileu cwrs","cancel":"Canslo","listen":"Gwrando","pause":"Oedi","resume":"Parhau","next":"Nesaf","review":"Adolygu","show":"Dangos","known":"Cofiais","reading":"Darlleniad","latin":"Lladin","highlight":"Amlygu","missing":"Dim cyfieithiad","voice":"Dim llais lleol","error":"Methiant","original":"Gwreiddiol","close":"Cau","display":"Dewisiadau testun","japan":"Japaneg · JLPT a kanji","line":"Llinell","word":"Gair","sentence":"Brawddeg","backup":"Copi o’r llyfrgell","again":"Eto","spacing":"Bylchau geiriau","markers":"Ffiniau geiriau","ruby":"Uwchben y testun","chooseLanguage":"Dewis iaith","uiLanguage":"Iaith yr ap","languageCode":"Enw neu god iaith","noLanguage":"Dim iaith gyfatebol","catalogError":"Methu llwytho’r cyrsiau","retry":"Rhoi cynnig arall arni","continueStudy":"Parhau","changeStudyLanguage":"Newid iaith ddysgu","startLesson":"Dechrau gwers","openLesson":"Agor gwers","loadingCourse":"Chwilio am gyrsiau","openingLesson":"Agor y wers","courseBasics":"Hanfodion","courseIdioms":"Idiomau","more":"Mwy","islands":"Ynysoedd","study":"Astudio","settings":"Gosodiadau","languageSettings":"Iaith","readingAppearance":"Darllen ac ymddangosiad","playbackVoices":"Chwarae a lleisiau","practice":"Ymarfer","downloads":"Lawrlwythiadau","yourData":"Eich data","continueLesson":"Parhau â’r wers","recallCards":"Cardiau cofio","dueReview":"I’w hadolygu","progress":"Cynnydd","appearance":"Golwg","back":"Yn ôl","skipAppearance":"Hepgor","finishSetup":"Dechrau dysgu","theme":"Thema","systemTheme":"System","lightTheme":"Golau","darkTheme":"Tywyll","creamTheme":"Hufen","contrastTheme":"Cyferbyniad uchel","accentColour":"Lliw acen","teal":"Gwyrddlas","blue":"Glas","violet":"Fioled","amber":"Ambr","pink":"Pinc","interfaceSize":"Maint y rhyngwyneb","compact":"Cryno","standard":"Safonol","large":"Mawr","appTextSize":"Maint testun yr ap"}};
 ;
 const origin = 'https://elgansayer.github.io/shima-courses/';
 function check(ok) {
@@ -8153,6 +8628,83 @@ function studyLine(pack,item) {
 }
 
 ;
+const appearanceThemes=['system','light','dark','paper','midnight','oled','matcha','sakura','ocean','contrast'];
+const appearanceRanges={
+  uiScale:[80,140],menuScale:[85,200],studyScale:[80,250],translationScale:[80,200],furiganaScale:[75,200]
+};
+const appearanceChoices={
+  theme:appearanceThemes,density:['compact','standard','large'],
+  lineSpacing:['tight','normal','relaxed'],cardSpacing:['tight','normal','relaxed'],icons:['small','medium','large']
+};
+const appearanceDefaults={
+  theme:'system',accent:'default',density:'standard',
+  uiScale:100,menuScale:100,studyScale:100,translationScale:100,furiganaScale:100,
+  lineSpacing:'normal',cardSpacing:'normal',icons:'medium'
+};
+const appearancePresets={
+  compact:{density:'compact',uiScale:90,menuScale:100,studyScale:100,translationScale:100,furiganaScale:100,
+    lineSpacing:'tight',cardSpacing:'tight',icons:'small'},
+  comfortable:{density:'standard',uiScale:100,menuScale:100,studyScale:100,translationScale:100,furiganaScale:100,
+    lineSpacing:'normal',cardSpacing:'normal',icons:'medium'},
+  spacious:{density:'large',uiScale:110,menuScale:110,studyScale:115,translationScale:110,furiganaScale:110,
+    lineSpacing:'relaxed',cardSpacing:'relaxed',icons:'large'},
+  'easy-reading':{density:'standard',uiScale:110,menuScale:135,studyScale:145,translationScale:130,furiganaScale:130,
+    lineSpacing:'relaxed',cardSpacing:'normal',icons:'medium'}
+};
+const legacyAccents={teal:'default',blue:'#174B99',violet:'#593589',amber:'#774400',pink:'#8C2E56'};
+
+function validAppearanceValue(key,value) {
+  if(key==='accent')return value==='default'||typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+  const limits=appearanceRanges[key];
+  if(limits)return Number.isInteger(value)&&value>=limits[0]&&value<=limits[1];
+  return Boolean(appearanceChoices[key]?.includes(value));
+}
+
+function appearancePatch(doc) {
+  if(!doc||typeof doc!=='object'||Array.isArray(doc)||doc.format!=='language-apps-appearance'||doc.version!==1)
+    throw Error('Unsupported appearance file.');
+  const patch={};
+  for(const key of Object.keys(appearanceDefaults)) {
+    if(!Object.hasOwn(doc,key))continue;
+    if(!validAppearanceValue(key,doc[key]))throw Error('Invalid appearance setting: '+key);
+    patch[key]=key==='accent'&&doc[key]!=='default'?doc[key].toUpperCase():doc[key];
+  }
+  if(!Object.keys(patch).length)throw Error('No appearance settings in this file.');
+  return patch;
+}
+
+function appearanceDocument(appearance) {
+  return {format:'language-apps-appearance',version:1,...Object.fromEntries(
+    Object.keys(appearanceDefaults).map(key=>[key,appearance[key]]))};
+}
+
+function normalizeAppearance(saved) {
+  const result={...appearanceDefaults};
+  for(const key of Object.keys(result))if(validAppearanceValue(key,saved?.[key]))result[key]=saved[key];
+  return result;
+}
+
+function matchingAppearancePreset(settings) {
+  return Object.keys(appearancePresets).find(key=>Object.entries(appearancePresets[key])
+    .every(([field,value])=>settings[field]===value))||'custom';
+}
+
+function accessibleAccent(hex, dark) {
+  const bytes=hex.slice(1).match(/../g).map(byte=>Number.parseInt(byte,16));
+  const luminance=channels=>channels.map(channel=>{
+    const n=channel/255;
+    return n<=.04045?n/12.92:((n+.055)/1.055)**2.4;
+  }).reduce((value,n,i)=>value+n*[.2126,.7152,.0722][i],0);
+  const base=dark?[236,248,246]:[13,23,26];
+  const limit=dark ? .48 : .10;
+  let tone=bytes;
+  for(let amount=.1;dark?luminance(tone)<limit:luminance(tone)>limit;amount+=.1) {
+    tone=bytes.map((value,i)=>Math.round(value+(base[i]-value)*Math.min(amount,1)));
+  }
+  return {colour:'rgb('+tone.join(',')+')',ink:dark?'#090D10':'#FFFFFF'};
+}
+
+;
 const root = document.querySelector('#library');
 let surface=root;
 const voices = window.speechSynthesis;
@@ -8170,6 +8722,10 @@ let startupReady=false;
 let startupFailed=false;
 let openingCourse=false;
 let choosingInitialView=false;
+let setupDraft=null;
+let setupLearning=null;
+let setupAdvancedOpen=false;
+const systemAppearance=window.matchMedia('(prefers-color-scheme: dark)');
 let courseLoadError;
 let catalogRequest;
 let catalogStatus='idle';
@@ -8179,7 +8735,13 @@ function get(key,fallback='') {
   try { return localStorage.getItem('islands:'+key) ?? fallback; } catch { return fallback; }
 }
 function put(key,value) {
-  try { localStorage.setItem('islands:'+key,value); } catch (e) { failure(e); }
+  try {
+    localStorage.setItem('islands:'+key,value);
+    return true;
+  } catch(e) {
+    failure(e);
+    return false;
+  }
 }
 function baseLanguage(code) { return (code||'').toLowerCase().split('-')[0]; }
 function selectedLanguage() { return get('learn'); }
@@ -8273,7 +8835,7 @@ function render() {
   const shell=Boolean(selectedLanguage()&&!state.choosingLanguage&&!choosingInitialView);
   const page=state.createOpen?'create':state.page;
   root.classList.toggle('ri-learning-shell',shell);
-  root.dataset.learningScreen=shell?page:'welcome';
+  root.dataset.learningScreen=shell?page:setupDraft?'setup':'welcome';
   if(document.body.dataset.riView==='library')applyLibraryAppearance();
   const header = el(root,'header');
   header.className=shell?'library-topbar ri-course-top ri-learning-top':'library-topbar';
@@ -8308,7 +8870,8 @@ function render() {
   }
   if(courseLoadError)failure(courseLoadError);
   if(startupFailed)action(header,'Retry island loading',retryLibrary);
-  if(state.choosingLanguage||!selectedLanguage()) languageChooser();
+  if(setupDraft) setupAppearance();
+  else if(state.choosingLanguage||!selectedLanguage()) languageChooser();
   else if(state.createOpen) createView();
   else if(state.pack&&state.readerPage===page) reader();
   else if(page==='study')studyView();
@@ -8330,15 +8893,58 @@ function interfaceLanguageControl(parent,refresh=render) {
   menu.className='library-menu-language';
   menu.ariaLabel=labelText;
 }
-function applyLibraryAppearance(legacyDark) {
-  const fallback=typeof legacyDark==='boolean'?(legacyDark?'dark':'light'):'system';
-  const appearance=get('appearance',fallback);
-  const dark=appearance==='dark'||appearance==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  document.body.dataset.appAppearance=appearance;
-  document.body.dataset.theme=dark?'dark':'light';
+const appearanceKey='appearance-v1';
+const darkThemes=new Set(['dark','midnight','oled','contrast']);
+function readAppearance(fallback='system') {
+  let saved=null;
+  try { saved=JSON.parse(get(appearanceKey,'null')); } catch {}
+  const legacyTheme=get('appearance',fallback);
+  return normalizeAppearance({
+    theme:legacyTheme==='cream'?'paper':legacyTheme,accent:legacyAccents[get('accent')]||'default',
+    density:get('density'),menuScale:Number(get('app-text-size','100')),...saved
+  });
+}
+function saveAppearance(next) {
+  if(!put(appearanceKey,JSON.stringify(normalizeAppearance(next))))return false;
+  applyLibraryAppearance();
+  return true;
+}
+function applyLibraryAppearance(legacyDark,preview) {
+  const fallback=typeof legacyDark==='boolean'
+    ?(legacyDark?'dark':'light')
+    :(document.body.dataset.appAppearance||'system');
+  const appearance=preview??setupDraft??readAppearance(fallback);
+  const {theme,accent,density,lineSpacing,cardSpacing,icons}=appearance;
+  const dark=darkThemes.has(theme)||theme==='system'&&systemAppearance.matches;
+  const {dataset,style}=document.body;
+  Object.assign(dataset,{appAppearance:theme,theme:dark?'dark':'light',density,lineSpacing,cardSpacing,icons,
+    uiScale:String(appearance.uiScale),menuScale:String(appearance.menuScale),
+    listLayout:get('list-layout','list'),tabletSplit:get('tablet-split','off')});
+  for(const [field,property] of [['uiScale','--ui-scale'],['menuScale','--app-text-scale'],['studyScale','--study-scale'],
+    ['translationScale','--translation-scale'],['furiganaScale','--furigana-scale']]) {
+    style.setProperty(property,String(appearance[field]/100));
+  }
+  for(const [key,property,units,allowed] of [
+    ['content-width','--preferred-content-width','rem',['38','55','72']],['sidebar-width','--preferred-sidebar-width','rem',['10','12','16']]
+  ]) {
+    const value=get(key);
+    if(allowed.includes(value))style.setProperty(property,value+units);
+    else style.removeProperty(property);
+  }
+  style.removeProperty('--custom-accent');
+  style.removeProperty('--custom-on-accent');
+  if(accent!=='default') {
+    const palette=accessibleAccent(accent,dark);
+    style.setProperty('--custom-accent',palette.colour);
+    style.setProperty('--custom-on-accent',palette.ink);
+  }
+  dataset.accent=accent;
 }
 window.RIApplyAppearance=applyLibraryAppearance;
-window.RISetAppearance=value=>{put('appearance',value);applyLibraryAppearance();};
+window.RISetAppearance=theme=>saveAppearance({...readAppearance(),theme});
+systemAppearance.addEventListener('change',()=>{
+  if(document.body.dataset.appAppearance==='system')applyLibraryAppearance();
+});
 function goLearningPage(page) {
   if(page!=='create')stop();
   invalidateExplanationRun();
@@ -8382,7 +8988,8 @@ function languageChooser() {
   chooser.className='library-chooser';
   const copy=el(chooser,'div');
   copy.className='library-chooser-copy';
-  el(copy,'h2',m.chooseLanguage);
+  const title=el(copy,'h2',m.chooseLanguage);
+  title.tabIndex=-1;
   const art=el(chooser,'div');
   art.className='library-chooser-art';
   art.setAttribute('aria-hidden','true');
@@ -8403,7 +9010,14 @@ function languageChooser() {
   selection.setAttribute('role','status');
   const actions=el(confirm,'div');
   actions.className='library-chooser-actions';
-  const proceed=action(actions,m.continueStudy||'Continue',()=>chooseStudyLanguage(state.languageCandidate),'primary');
+  const proceed=action(actions,m.continueStudy||'Continue',()=>{
+    if(selectedLanguage())return chooseStudyLanguage(state.languageCandidate);
+    setupDraft=readAppearance();
+    setupLearning=readLearningPreferences(state.languageCandidate);
+    setupAdvancedOpen=false;
+    render();
+    focusSetupHeading();
+  },'primary');
   proceed.dataset.languageContinue='';
   if(selectedLanguage())action(actions,m.cancel,()=>{
     state.choosingLanguage=false;
@@ -8433,6 +9047,44 @@ function languageChooser() {
   }
   search.addEventListener('input',showChoices);
   showChoices();
+}
+function focusSetupHeading() {
+  window.scrollTo({top:0,behavior:'instant'});
+  root.querySelector('section h2')?.focus({preventScroll:true});
+}
+function setupAppearance() {
+  const m=messages;
+  const section=el(root,'section');
+  section.className='ri-appearance-setup';
+  const title=el(section,'h2',m.appearance||'Appearance');
+  title.tabIndex=-1;
+  const choices=el(section,'div');
+  appearanceSettings(choices,{draft:setupDraft,setup:true});
+  const preview=el(section,'div');
+  preview.className='ri-appearance-preview';
+  preview.setAttribute('aria-hidden','true');
+  el(preview,'strong',m.study);
+  el(preview,'span',m.listen).className='ri-appearance-preview-action';
+  const learning=el(section,'details');
+  el(learning,'summary',m.learningPreferences||'Learning preferences (optional)');
+  learningPreferences(learning,{draft:setupLearning,language:state.languageCandidate});
+  const actions=el(section,'div');
+  actions.className='library-chooser-actions';
+  async function finish(save) {
+    if(!saveAppearance(save?setupDraft:readAppearance()))return;
+    if(save&&!putLearningPreferences(state.languageCandidate,setupLearning))return;
+    setupDraft=null;
+    setupLearning=null;
+    await chooseStudyLanguage(state.languageCandidate);
+  }
+  action(actions,m.back||'Back',()=>{
+    setupDraft=null;
+    setupLearning=null;
+    render();
+    focusSetupHeading();
+  });
+  action(actions,m.skipAppearance||'Skip',()=>finish(false)).dataset.setupSkip='';
+  action(actions,m.finishSetup||'Start learning',()=>finish(true),'primary').dataset.setupFinish='';
 }
 async function chooseStudyLanguage(language) {
   if(!language)return;
@@ -8678,7 +9330,10 @@ function library() {
   const m=messages,studyName=languageName(selectedLanguage()),japanese=window.RICanOpenJapanese();
   const landing=el(surface,'div');
   landing.className='library-landing';
-  el(landing,'h2',m.islands).className='ri-learning-heading';
+  const collectionHeader=el(landing,'div');
+  collectionHeader.className='ri-collection-header';
+  el(collectionHeader,'h2',m.islands).className='ri-learning-heading';
+  collectionLayoutControl(collectionHeader);
   const hero=el(landing,'section');
   hero.className='library-hero';
   const heroCopy=el(hero,'div');
@@ -8913,8 +9568,12 @@ function settingsSection(parent,group,title) {
   const section=el(parent,'section');
   section.className='ri-settings-section';
   section.dataset.settingsGroup=group;
-  el(section,'h3',title);
-  return section;
+  const fold=el(section,'details');
+  el(fold,'summary',title);
+  const key='settings-open:'+group;
+  fold.open=get(key,['language','reading'].includes(group)?'on':'off')==='on';
+  fold.ontoggle=()=>{const next=fold.open?'on':'off';if(get(key)!==next)put(key,next);};
+  return el(fold,'div');
 }
 function settingChoice(parent,label,choices,value,change) {
   const row=el(parent,'label');
@@ -8978,13 +9637,219 @@ function dictionarySettings(parent) {
   }
   update().catch(()=>{});
 }
-function appearanceSetting(parent,fallback='system') {
+function appearanceSettings(parent,{draft,setup=false,quick=false}={}) {
   const m=messages;
-  settingChoice(parent,m.appearance||'Appearance',[
-    ['system',m.systemTheme||'System'],['light',m.lightTheme||'Light'],['dark',m.darkTheme||'Dark'],
-    ['cream',m.creamTheme||'Cream'],['contrast',m.contrastTheme||'High contrast']
-  ],get('appearance',fallback),window.RISetAppearance);
+  const current=draft??readAppearance(document.body.dataset.appAppearance||'system');
+  const themes=[m.systemTheme||'System',m.lightTheme||'Light',m.darkTheme||'Dark',m.paper||'Paper',
+    m.midnight||'Midnight','OLED',m.matcha||'Matcha',m.sakura||'Sakura',m.ocean||'Ocean',m.contrastTheme||'High contrast'];
+  const colours=[m.teal||'Teal',m.blue||'Blue',m.violet||'Violet',m.amber||'Amber',m.pink||'Pink'];
+  const presetLabels=[m.compact||'Compact',m.comfortable||'Comfortable',m.spacious||'Spacious',m.easyReading||'Easy Reading',m.custom||'Custom'];
+  const controls={};
+  let presetButtons=[],advanced,accentSelect;
+  function sync() {
+    for(const [key,controller] of Object.entries(controls))controller(current[key]);
+    const preset=matchingAppearancePreset(current);
+    for(const button of presetButtons)button.setAttribute('aria-pressed',String(button.dataset.preset===preset));
+  }
+  function update(patch,{persist=true,refresh=true}={}) {
+    Object.assign(current,patch);
+    if(draft||!persist)applyLibraryAppearance(undefined,current);
+    else if(!saveAppearance(current))return false;
+    if(refresh)sync();
+    return true;
+  }
+  function choice(container,key,label,items,tag=key) {
+    const control=settingChoice(container,label,items,current[key],value=>update({[key]:value}));
+    control.dataset.appearanceSetting=tag;
+    controls[key]=value=>{control.value=value;};
+    return control;
+  }
+  function slider(container,key,label,tag=key) {
+    const row=el(container,'label');
+    row.className='ri-setting-row ri-appearance-text-size';
+    el(row,'span',label);
+    const output=el(row,'output');
+    output.setAttribute('aria-hidden','true');
+    const range=el(row,'input');
+    range.type='range';
+    [range.min,range.max]=appearanceRanges[key];
+    range.step=1;
+    range.dataset.appearanceSetting=tag;
+    function show(value) {
+      output.value=new Intl.NumberFormat(m.tag,{style:'percent'}).format(value/100);
+      range.setAttribute('aria-valuetext',output.value);
+    }
+    controls[key]=value=>{range.value=value;show(value);};
+    range.oninput=()=>{show(Number(range.value));update({[key]:Number(range.value)},{persist:false,refresh:false});};
+    range.onchange=()=>update({[key]:Number(range.value)});
+  }
+  const readerFields=['studyScale','translationScale','furiganaScale','lineSpacing'];
+  function readingControls(container) {
+    slider(container,'studyScale',m.studyTextSize||'Study text size');
+    slider(container,'translationScale',m.translationTextSize||'Translation text size');
+    slider(container,'furiganaScale',m.furiganaSize||'Furigana and reading aids');
+    choice(container,'lineSpacing',m.lineSpacing||'Line spacing',
+      [['tight',m.tight||'Tight'],['normal',m.normal||'Normal'],['relaxed',m.relaxed||'Relaxed']]);
+  }
+  if(quick) {
+    readingControls(parent);
+    action(parent,m.resetReadingAppearance||'Reset reading appearance',()=>update(Object.fromEntries(
+      readerFields.map(key=>[key,appearanceDefaults[key]]))),'btn');
+    sync();
+    return;
+  }
+  const presets=el(parent,'div');
+  presets.className='ri-appearance-presets';
+  const keys=[...Object.keys(appearancePresets),'custom'];
+  presetButtons=keys.map((key,i)=>{
+    const button=action(presets,'',()=>{
+      if(key==='custom') {
+        if(advanced)advanced.open=true;
+        if(setup)setupAdvancedOpen=true;
+        for(const item of presetButtons)item.setAttribute('aria-pressed',String(item===button));
+      } else update(appearancePresets[key]);
+    });
+    button.dataset.preset=key;
+    const sample=el(button,'span');
+    sample.setAttribute('aria-hidden','true');
+    sample.className='ri-preset-sample';
+    el(sample,'i');el(sample,'i');el(sample,'i');
+    el(button,'span',presetLabels[i]);
+    return button;
+  });
+  choice(parent,'theme',m.theme||'Theme',appearanceThemes.map((key,i)=>[key,themes[i]]),'appearance');
+  const named=Object.values(legacyAccents).map((value,i)=>[value,colours[i]]);
+  accentSelect=settingChoice(parent,m.accentColour||'Accent colour',[...named,['custom',m.custom||'Custom']],
+    current.accent,value=>{
+      update({accent:value==='custom'?'#2563EB':value});
+      if(value==='custom')colour.focus();
+    });
+  accentSelect.dataset.appearanceSetting='accent';
+  const colourRow=el(parent,'label');
+  colourRow.className='ri-setting-row';
+  el(colourRow,'span',m.customColour||'Custom accent colour');
+  const colour=el(colourRow,'input');
+  colour.type='color';
+  colour.oninput=()=>update({accent:colour.value.toUpperCase()},{persist:false,refresh:false});
+  colour.onchange=()=>update({accent:colour.value.toUpperCase()});
+  controls.accent=value=>{
+    const namedAccent=named.some(([key])=>key===value);
+    accentSelect.value=namedAccent?value:'custom';
+    colourRow.hidden=namedAccent;
+    colour.value=value==='default'?'#2563eb':value;
+  };
+  advanced=el(parent,'details');
+  advanced.className='ri-appearance-advanced';
+  el(advanced,'summary',m.customizeAppearance||'Fine-tune appearance');
+  if(setup) {
+    advanced.open=setupAdvancedOpen;
+    advanced.ontoggle=()=>{setupAdvancedOpen=advanced.open;};
+  } else {
+    advanced.open=get('appearance-advanced')==='on';
+    advanced.ontoggle=()=>put('appearance-advanced',advanced.open?'on':'off');
+  }
+  choice(advanced,'density',m.interfaceSize||'Interface size',
+    [['compact',m.compact||'Compact'],['standard',m.standard||'Standard'],['large',m.large||'Large']]);
+  slider(advanced,'uiScale',m.interfaceScale||'Interface scale');
+  slider(advanced,'menuScale',m.appTextSize||'App text size','app-text-size');
+  readingControls(advanced);
+  choice(advanced,'cardSpacing',m.cardSpacing||'Card spacing',
+    [['tight',m.tight||'Tight'],['normal',m.normal||'Normal'],['relaxed',m.relaxed||'Relaxed']]);
+  choice(advanced,'icons',m.iconSize||'Icon size',[['small',m.small||'Small'],['medium',m.standard||'Standard'],['large',m.large||'Large']]);
+  if(!setup) {
+    layoutPreferences(advanced);
+    const transfer=el(advanced,'div');
+    transfer.className='ri-appearance-transfer';
+    action(transfer,m.exportAppearance||'Export appearance',()=>
+      download(appearanceDocument(readAppearance()),'language-apps-appearance.json'),'btn');
+    action(transfer,m.importAppearance||'Import appearance',()=>{
+      const input=document.createElement('input');
+      input.type='file';
+      input.accept='.json,application/json';
+      input.hidden=true;
+      input.dataset.appearanceFile='';
+      transfer.querySelector('[data-appearance-file]')?.remove();
+      transfer.append(input);
+      input.onchange=async()=>{
+        const item=input.files[0];
+        input.remove();
+        if(!item)return;
+        try {
+          if(item.size>8192)throw Error(m.appearanceTooLarge||'Appearance file is too large.');
+          const patch=appearancePatch(JSON.parse(await item.text()));
+          if(!update(patch))throw Error(m.error);
+          result.textContent=m.appearanceImported||'Appearance imported.';
+        } catch(error) {
+          result.textContent=(m.appearanceInvalid||'Could not import appearance')+' · '+error.message;
+        }
+      };
+      input.click();
+    },'btn');
+    const result=el(transfer,'p');
+    result.setAttribute('role','status');
+  }
+  sync();
 }
+
+function collectionLayoutControl(parent) {
+  const m=locales[get('ui','en')]||locales.en;
+  const control=settingChoice(parent,m.collectionLayout||'Collection layout',
+    [['list',m.listLayout||'List'],['grid',m.gridLayout||'Grid']],get('list-layout','list'),value=>{
+      put('list-layout',value);
+      applyLibraryAppearance();
+    });
+  control.dataset.collectionLayout='';
+}
+window.RIMountCollectionLayout=collectionLayoutControl;
+
+function layoutPreferences(parent) {
+  const m=messages;
+  collectionLayoutControl(parent);
+  for(const [key,label,items] of [
+    ['tablet-split',m.tabletLayout||'Tablet layout',[['off',m.standard||'Standard'],['on',m.splitLayout||'Split view']]],
+    ['content-width',m.contentWidth||'Reading width',[['',m.standard||'Standard'],['38',m.narrow||'Narrow'],['55',m.medium||'Medium'],['72',m.wide||'Wide']]],
+    ['sidebar-width',m.sidebarWidth||'Sidebar width',[['',m.standard||'Standard'],['10',m.narrow||'Narrow'],['12',m.medium||'Medium'],['16',m.wide||'Wide']]]
+  ]) {
+    const control=settingChoice(parent,label,items,get(key,items[0][0]),value=>{put(key,value);applyLibraryAppearance();});
+    control.dataset.layoutSetting=key;
+  }
+}
+
+function readLearningPreferences(language) {
+  const defaults={level:'',goal:'',minutes:'0'};
+  try { return {...defaults,...JSON.parse(get('learning-preferences:'+language,'null'))}; } catch { return defaults; }
+}
+
+function putLearningPreferences(language,preferences) {
+  return put('learning-preferences:'+language,JSON.stringify(preferences));
+}
+
+function learningPreferences(parent,{draft,language=selectedLanguage()}={}) {
+  const m=messages,current=draft??readLearningPreferences(language);
+  const levels=[['',m.notSure||'Not sure'],['beginner',m.beginner||'Beginner'],
+    ['intermediate',m.intermediate||'Intermediate'],['advanced',m.advanced||'Advanced']];
+  if(baseLanguage(language)==='ja')for(const code of ['N5','N4','N3','N2'])levels.push([code.toLowerCase(),code]);
+  for(const [key,label,items] of [
+    ['level',m.learningLevel||'Learning level',levels],
+    ['goal',m.mainGoal||'Main goal',[['',m.notSure||'Not sure'],['listening',m.listen],['reading',m.readingGoal||'Reading'],['review',m.review]]],
+    ['minutes',m.dailyPractice||'Daily practice',[[0,m.off||'Off'],...[5,10,15,30,45,60].map(n=>
+      [n,new Intl.NumberFormat(m.tag,{style:'unit',unit:'minute',unitDisplay:'short'}).format(n)])]]
+  ]) {
+    const control=settingChoice(parent,label,items,current[key],value=>{current[key]=value;if(!draft)putLearningPreferences(language,current);});
+    control.dataset.learningPreference=key;
+  }
+}
+
+function mountQuickAppearance(parent) {
+  messages=locales[get('ui','en')]||locales.en;
+  const quick=el(parent,'details');
+  quick.className='ri-quick-appearance';
+  const summary=el(quick,'summary','Aa');
+  summary.setAttribute('aria-label',messages.readingAppearance||'Reading appearance');
+  const content=el(quick,'div');
+  appearanceSettings(content,{quick:true});
+}
+window.RIMountQuickAppearance=mountQuickAppearance;
 function languageSettings(parent,{course=false}={}) {
   const ui=get('ui','en'),m=locales[ui]||locales.en;
   const group=settingsSection(parent,'language',m.languageSettings||m.learn);
@@ -8994,16 +9859,29 @@ function languageSettings(parent,{course=false}={}) {
   settingChoice(group,m.mean,knownLanguages().map(code=>[code,languageName(code,ui)]),selectedMeaning(),
     code=>put('mean:'+selectedLanguage(),code));
   interfaceLanguageControl(group,course?()=>window.RIRenderCourse?.():render);
+  learningPreferences(group);
 }
 window.RIMountSharedSettings=parent=>{
   messages=locales[get('ui','en')]||locales.en;
   const status=el(parent,'output');
   status.dataset.sharedSettingsNotice='';
   languageSettings(parent,{course:true});
-  appearanceSetting(settingsSection(parent,'reading',messages.readingAppearance||messages.display),document.body.dataset.theme);
+  appearanceSettings(settingsSection(parent,'reading',messages.readingAppearance||messages.display));
   writingAssistance(settingsSection(parent,'analysis',messages.practice||messages.study));
   dictionarySettings(settingsSection(parent,'downloads',messages.downloads||messages.download));
   libraryDataActions(settingsSection(parent,'data',messages.yourData||messages.backup));
+  for(const [index,section] of [...parent.parentElement.querySelectorAll(':scope > .settings-section')].entries()) {
+    const title=section.querySelector(':scope > h3');
+    if(!title)continue;
+    const content=[...section.childNodes].filter(node=>node!==title);
+    const fold=el(section,'details');
+    el(fold,'summary',title.textContent);
+    title.remove();
+    fold.append(...content);
+    const key='settings-open:japanese-'+index;
+    fold.open=get(key,'off')==='on';
+    fold.ontoggle=()=>put(key,fold.open?'on':'off');
+  }
 };
 function settingsView() {
   const m=messages,page=learningPage(m.settings);
@@ -9011,7 +9889,7 @@ function settingsView() {
   const packs=selectedPacks(),study=selectedLanguage(),meaningCode=selectedMeaning();
   languageSettings(page);
   const reading=settingsSection(page,'reading',m.readingAppearance||m.display);
-  appearanceSetting(reading);
+  appearanceSettings(reading);
   settingRange(reading,m.original+' · '+(m.textSize||'Text size'),'size',30);
   settingRange(reading,m.reading+' · '+(m.textSize||'Text size'),'aid',21);
   settingToggle(reading,m.highlight,'highlight');
@@ -9624,7 +10502,9 @@ function display(parent,area,span,reveal=false) {
     row.dir='auto';
     row.lang=form.tag||form.language;
     row.dataset.readingForm=key;
-    row.style.fontSize=readerSetting(key===first?'size':'aid',key===first?30:21)+'px';
+    row.style.setProperty('--line-base-size',readerSetting(key===first?'size':'aid',key===first?30:21)+'px');
+    row.style.fontSize='calc(var(--line-base-size) * var(--line-text-scale, 1))';
+    row.dataset.appearanceType=key.startsWith('@')?'translation':key==='text'?'study':'reading';
     if(area!=='line') {
       row.textContent=span?form.text.slice(...span[key]):form.text;
       continue;
@@ -9799,9 +10679,11 @@ async function grade(correct) {
 }
 function reader() {
   const m=messages, all=visible();
+  surface.classList.add('ri-reader-surface');
   const bar=el(surface,'section');
   bar.className='library-reader-tools';
   action(bar,m.close,()=>{stop();state.pack=null;state.reviewRound=null;state.readerMeaningLanguage=null;render()});
+  mountQuickAppearance(bar);
   const more=el(bar,'details');
   more.className='library-reader-more';
   el(more,'summary',m.more);
@@ -9812,6 +10694,21 @@ function reader() {
   const heading=el(surface,'h2',state.island.name+' · '+(state.index+1)+' / '+state.island.items.length);
   heading.dataset.libraryLine='';
   heading.tabIndex=-1;
+  if(!state.review&&get('tablet-split')==='on') {
+    const sidebar=el(surface,'aside');
+    sidebar.className='ri-reader-sidebar';
+    sidebar.ariaLabel=m.lines;
+    const first=Math.max(0,state.index-4);
+    for(const [offset,item] of state.island.items.slice(first,first+9).entries()) {
+      const index=first+offset;
+      const button=action(sidebar,index+1+' · '+item.text,()=>{
+        move(index-state.index);
+        root.querySelector('[data-library-line]')?.focus();
+      });
+      button.lang=state.pack.language;
+      if(index===state.index)button.setAttribute('aria-current','step');
+    }
+  }
   const card=el(surface,'article');
   card.className='library-reader';
   const position=el(card,'progress');
@@ -9821,7 +10718,9 @@ function reader() {
   position.ariaLabel=m.line+' '+position.value+' / '+position.max;
   if(state.reviewRound)el(card,'p',(state.reviewRound.position+1)+' / '+state.reviewRound.entries.length).className='ri-learning-stats';
   if(state.review&&!state.answer) {
-    el(card,'p',(all.get(meaning())||all.get('text')).text).dir='auto';
+    const question=el(card,'p',(all.get(meaning())||all.get('text')).text);
+    question.dir='auto';
+    question.className='ri-reader-question';
     action(card,m.show,()=>{state.answer=true;render()});
   } else {
     display(card,'line');

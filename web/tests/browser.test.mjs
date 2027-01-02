@@ -12,8 +12,20 @@ import {fileURLToPath} from 'node:url';
 const repo=path.resolve(fileURLToPath(new URL('../..',import.meta.url)));
 const chrome=spawnSync('which',['google-chrome'],{encoding:'utf8'}).stdout.trim();
 
-async function freePort() { const server=createServer();server.listen(0,'127.0.0.1');await once(server,'listening');const port=server.address().port;server.close();return port; }
-async function waitFor(url,tries=100) { for(let i=0;i<tries;i++){try{const response=await fetch(url);if(response.ok)return response}catch{}await new Promise(resolve=>setTimeout(resolve,100));}throw Error('Timed out waiting for '+url); }
+async function waitForChromePort(browser, profile) {
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  let diagnostics = '';
+  browser.stderr.setEncoding('utf8').on('data', chunk => {
+    diagnostics = (diagnostics + chunk).slice(-4096);
+  });
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline && browser.exitCode === null && browser.signalCode === null) {
+    const [port] = (await readFile(portFile, 'utf8').catch(() => '')).split('\n');
+    if (/^\d+$/.test(port)) return port;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw Error('Chrome did not open its debugging port (' + (browser.exitCode ?? browser.signalCode ?? 'timeout') + ')\n' + diagnostics);
+}
 
 test('the bundled course and multilingual Create work under a subdirectory', {skip:!chrome}, async t=>{
   const cache=path.join(process.env.XDG_CACHE_HOME||path.join(os.homedir(),'.cache'),'shima-browser-test');
@@ -35,9 +47,10 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     const build=spawnSync(process.execPath,[path.join(dir,'web','build.mjs')],{encoding:'utf8'});
     assert.equal(build.status,0,build.stderr);
     server.listen(0,'127.0.0.1');await once(server,'listening');
-    const httpPort=server.address().port,debugPort=await freePort();
-    browser=spawn(chrome,['--headless=new','--disable-gpu',`--remote-debugging-port=${debugPort}`,`--user-data-dir=${path.join(dir,'profile')}`,'about:blank'],{stdio:'ignore'});
-    await waitFor(`http://127.0.0.1:${debugPort}/json/version`);
+    const httpPort=server.address().port;
+    const profile=path.join(dir,'profile');
+    browser=spawn(chrome,['--headless=new','--disable-gpu','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:['ignore','ignore','pipe']});
+    const debugPort=await waitForChromePort(browser,profile);
     target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent('about:blank')}`,{method:'PUT'})).json();
     ws=new WebSocket(target.webSocketDebuggerUrl);
     await once(ws,'open');
@@ -89,11 +102,78 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await evaluate(`!performance.getEntriesByType('resource').some(entry=>entry.name.includes('/course/ja.js'))`),true);
     await evaluate(`(()=>{const search=document.querySelector('.library-language-search');search.value='中文';search.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     await clickSelector('[data-language="zh"]');
+    const browserTextSize=await evaluate(`parseFloat(getComputedStyle(document.documentElement).fontSize)`);
+    assert.equal(await evaluate(`parseFloat(getComputedStyle(document.querySelector('[data-language="zh"]')).minHeight)`),
+      browserTextSize*3.25);
     await clickSelector('[data-language-continue]');
+    assert.equal(await waitForPredicate(`document.querySelector('#library')?.dataset.learningScreen==='setup'&&document.activeElement===document.querySelector('.ri-appearance-setup h2')`,'appearance setup receives focus'),true);
+    assert.equal(await evaluate(`document.body.dataset.density==='standard'&&localStorage.getItem('islands:learn')===null&&
+      document.querySelector('[data-appearance-setting="app-text-size"]').value==='100'`),true);
+    const previewHeight=`document.querySelector('.ri-appearance-preview-action').getBoundingClientRect().height`;
+    const standardHeight=await evaluate(previewHeight);
+    await clickSelector('[data-preset="compact"]');
+    const compactHeight=await evaluate(previewHeight);
+    assert.ok(compactHeight>=44&&compactHeight<standardHeight);
+    await clickScopedButton('.ri-appearance-setup','Back');
+    assert.equal(await evaluate(`document.querySelector('[data-language="zh"]').getAttribute('aria-pressed')`),'true');
+    await clickSelector('[data-language-continue]');
+    await clickSelector('[data-preset="easy-reading"]');
+    assert.equal(await evaluate(`document.body.style.getPropertyValue('--study-scale')==='1.45'&&
+      document.querySelector('[data-preset="easy-reading"]').getAttribute('aria-pressed')==='true'`),true);
+    await clickSelector('[data-preset="comfortable"]');
+    await clickSelector('[data-preset="custom"]');
+    assert.equal(await evaluate(`document.querySelector('.ri-appearance-advanced').open`),true);
+    await evaluate(`(()=>{for(const [key,value] of [['appearance','dark'],['accent','#174B99'],['density','large'],['app-text-size','130']]){
+      const input=document.querySelector('[data-appearance-setting="'+key+'"]');
+      input.value=value;
+      input.dispatchEvent(new Event(input.type==='range'?'input':'change',{bubbles:true}));
+    }})()`);
+    assert.equal(await evaluate(`document.body.dataset.theme==='dark'&&document.body.dataset.accent==='#174B99'&&
+      document.body.dataset.density==='large'&&parseFloat(getComputedStyle(document.querySelector('.ri-appearance-preview')).fontSize)>20&&
+      localStorage.getItem('islands:appearance-v1')===null`),true);
+    assert.ok(await evaluate(previewHeight)>standardHeight);
+    await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:640,deviceScaleFactor:1,mobile:true});
+    await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');
+      language.value='ar';language.dispatchEvent(new Event('change',{bubbles:true}));
+      const size=document.querySelector('[data-appearance-setting="app-text-size"]');
+      size.value='200';size.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    assert.equal(await evaluate(`document.documentElement.dir==='rtl'&&
+      document.querySelector('.ri-appearance-setup h2').textContent==='المظهر'&&
+      document.documentElement.scrollWidth===320&&document.querySelector('[data-setup-finish]').getBoundingClientRect().left>=0`),true);
+    await cdp('Emulation.setDeviceMetricsOverride',{width:360,height:700,deviceScaleFactor:1,mobile:true});
+    await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');
+      language.value='th';language.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    assert.equal(await evaluate(`document.querySelector('[data-preset="easy-reading"]').textContent==='อ่านง่าย'&&
+      document.querySelector('.ri-appearance-advanced').open&&document.documentElement.scrollWidth===360`),true);
+    await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');
+      language.value='en';language.dispatchEvent(new Event('change',{bubbles:true}));
+      const size=document.querySelector('[data-appearance-setting="app-text-size"]');
+      size.value='130';size.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await cdp('Emulation.clearDeviceMetricsOverride');
+    await evaluate(`(()=>{for(const [key,value] of [['level','beginner'],['goal','listening'],['minutes','15']]){
+      const input=document.querySelector('[data-learning-preference="'+key+'"]');
+      input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));
+    }})()`);
+    await clickSelector('[data-setup-finish]');
     assert.equal(await waitForPredicate(`document.querySelector('.library-hero-copy h3')?.textContent==='Basics · 基础'`,'course title explains the localized type'),true);
     await clickSelector('[data-start-language-course="zh-basics"]');
     assert.equal(await waitForPredicate(`document.querySelector('#library [data-library-line]')?.textContent.includes('基础')&&document.querySelector('[data-reading-form="pinyin"]')?.textContent==='Nǐ hǎo!'&&document.querySelector('[data-reading-form="zhuyin"]')?.textContent==='ㄋㄧˇ ㄏㄠˇ！'`,'Chinese lesson shows its Pinyin and Zhuyin'),true);
     assert.equal(await evaluate(`localStorage.getItem('islands:learn')==='zh'&&!window.RI_BOOK&&window.__courseRequests.length===2`),true);
+    assert.deepEqual(await evaluate(`JSON.parse(localStorage.getItem('islands:learning-preferences:zh'))`),
+      {level:'beginner',goal:'listening',minutes:'15'});
+    assert.equal(await evaluate(`(()=>{const a=JSON.parse(localStorage.getItem('islands:appearance-v1'));
+      return a.density==='large'&&a.accent==='#174B99'&&a.menuScale===130;
+    })()`),true);
+    await clickSelector('.ri-quick-appearance summary');
+    await evaluate(`(()=>{const size=document.querySelector('[data-appearance-setting="studyScale"]');
+      size.value='150';size.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-reading-form="text"]')).fontSize`),'45px');
+    await clickScopedButton('.ri-quick-appearance','Reset reading appearance');
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-reading-form="text"]')).fontSize`),'30px');
     await clickSelector('.library-reader-options summary');
     await clickSelector('[data-reading-option="linelatin"]');
     assert.equal(await evaluate(`!document.querySelector('[data-reading-form="pinyin"]')&&!!document.querySelector('[data-reading-form="zhuyin"]')&&!document.querySelector('[data-reading-form="kana"]')`),true);
@@ -113,7 +193,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await evaluate(`(()=>{
       const appearance=document.querySelector('[data-settings-group="reading"] select');
       appearance.value='dark';appearance.dispatchEvent(new Event('change',{bubbles:true}));
-      const size=document.querySelector('[data-settings-group="reading"] input[type=range]');
+      const size=document.querySelector('[data-settings-group="reading"] input[type=range]:not([data-appearance-setting])');
       size.value='34';size.dispatchEvent(new Event('change',{bubbles:true}));
       const speed=document.querySelector('[data-settings-group="playback"] select');
       speed.value='1.25';speed.dispatchEvent(new Event('change',{bubbles:true}));
@@ -123,18 +203,64 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await evaluate(`document.querySelector('[data-learning-page="settings"]').textContent==='设置'`),true);
     await evaluate(`localStorage.removeItem('islands:recent-island:zh')`);
     await reloadAndWait();
-    assert.equal(await waitForPredicate(`document.querySelector('[data-continue-lesson]')?.textContent==='继续课程'&&document.body?.dataset.theme==='dark'`,'appearance and interface language persist after reload'),true);
+    assert.equal(await waitForPredicate(`document.querySelector('[data-continue-lesson]')?.textContent==='继续课程'&&document.body?.dataset.theme==='dark'&&document.body?.dataset.accent==='#174B99'&&document.body?.dataset.density==='large'`,'appearance and interface language persist after reload'),true);
     await clickSelector('[data-continue-lesson]');
-    assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&document.querySelector('.library-reader [data-reading-form=text]').style.fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
+    assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&getComputedStyle(document.querySelector('.library-reader [data-reading-form=text]')).fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
     await clickSelector('[data-learning-page="settings"]');
-    await evaluate(`(()=>{const language=document.querySelector('.library-menu-language');language.value='en';language.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    await evaluate(`(()=>{
+      const language=document.querySelector('.library-menu-language');
+      language.value='en';language.dispatchEvent(new Event('change',{bubbles:true}));
+      const density=document.querySelector('[data-appearance-setting="density"]');
+      density.value='compact';density.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    const importAppearance=async payload=>{
+      await clickScopedButton('[data-settings-group="reading"]','Import appearance');
+      await evaluate(`(()=>{const input=document.querySelector('[data-appearance-file]');
+        const file=new File([${JSON.stringify(JSON.stringify(payload))}],'appearance.json',{type:'application/json'});
+        const transfer=new DataTransfer();transfer.items.add(file);input.files=transfer.files;
+        input.dispatchEvent(new Event('change',{bubbles:true}));
+      })()`);
+    };
+    const presetFile={format:'language-apps-appearance',version:1,theme:'ocean',accent:'#2563EB',translationScale:135};
+    await importAppearance(presetFile);
+    await waitForPredicate(`document.body.dataset.appAppearance==='ocean'&&document.body.dataset.accent==='#2563EB'&&
+      document.body.style.getPropertyValue('--translation-scale')==='1.35'&&document.body.dataset.menuScale==='130'&&
+      localStorage.getItem('islands:learn')==='zh'`,'partial import changes only appearance fields present');
+    await importAppearance({...presetFile,studyScale:999});
+    await waitForPredicate(`document.querySelector('.ri-appearance-transfer [role=status]')?.textContent.includes('Could not import appearance')
+      &&document.body.style.getPropertyValue('--study-scale')==='1'`,'invalid portable file leaves appearance unchanged');
+    const exportedAppearance=await evaluate(`(async()=>{
+      const createUrl=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;
+      let saved;
+      URL.createObjectURL=blob=>{saved=blob;return createUrl(blob)};
+      HTMLAnchorElement.prototype.click=function(){};
+      try {
+        [...document.querySelectorAll('.ri-appearance-transfer button')].find(b=>b.textContent==='Export appearance').click();
+        return JSON.parse(await saved.text());
+      } finally {URL.createObjectURL=createUrl;HTMLAnchorElement.prototype.click=click;}
+    })()`);
+    assert.equal(exportedAppearance.format,'language-apps-appearance');
+    assert.equal(exportedAppearance.translationScale,135);
+    assert.equal(exportedAppearance.accent,'#2563EB');
+    assert.equal(exportedAppearance.learningPreferences,undefined);
+    await evaluate(`(()=>{const set=(selector,value)=>{
+      const control=document.querySelector(selector);control.value=value;
+      control.dispatchEvent(new Event('change',{bubbles:true}));
+    };set('[data-collection-layout]','grid');set('[data-layout-setting="tablet-split"]','on');
+      set('[data-layout-setting="content-width"]','55');set('[data-layout-setting="sidebar-width"]','16');
+      document.querySelector('[data-settings-group="reading"] > details').open=false;
+    })()`);
+    await waitForPredicate(`localStorage.getItem('islands:settings-open:reading')==='off'&&document.body.dataset.listLayout==='grid'
+      &&document.body.style.getPropertyValue('--preferred-sidebar-width')==='16rem'`,'settings layout and collapsed state are remembered');
     await clickSelector('[data-settings-group="language"] [data-change-study-language]');
     await clickSelector('[data-language="ja"]');
     await clickSelector('[data-language-continue]');
     await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:catalogFixture.identifier});
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&document.querySelector('#app h1')?.textContent==='Islands'&&window.RI_BOOK?.units?.length===620`,'choosing Japanese opens its bundled course'),true);
-    assert.equal(await evaluate(`document.querySelector('#library').hidden&&document.querySelector('#library').inert`),true);
+    assert.equal(await evaluate(`document.querySelector('#library').hidden&&document.querySelector('#library').inert&&
+      document.body.dataset.density==='compact'&&JSON.parse(localStorage.getItem('islands:appearance-v1')).density==='compact'`),true);
     assert.equal(await evaluate(`document.querySelectorAll('#app .ri-course-list-item [lang="ja"]').length`),5);
+    assert.equal(await evaluate(`document.querySelector('#app [data-collection-layout]').value==='grid'`),true);
     await clickSelector('#app .ri-course-card [data-action="walk-island"]');
     assert.equal(await waitForPredicate(`document.querySelector('#app .journey h1')?.textContent.includes('Meeting your neighbours')`,'reading opens the island lesson'),true);
     for(const destination of ['study','review','progress','settings','islands']){
@@ -153,6 +279,18 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await clickSelector('#app .ri-course-card [data-action="walk-start"]');
     assert.equal(await waitForPredicate(`document.querySelector('#app')?.dataset.riCourseScreen==='player'&&!!document.querySelector('#app .walk-card [data-action="settings"]')`,'player shows voice recovery after speech is unavailable'),true);
     assert.equal(await evaluate(`window.__courseVoiceAttempts[0]?.[1]==='ja-JP'&&!document.querySelector('#app .ri-course-nav')`),true);
+    await cdp('Emulation.setDeviceMetricsOverride',{width:820,height:480,deviceScaleFactor:1,mobile:true});
+    assert.equal(await evaluate(`(()=>{const sidebar=document.querySelector('#app .ri-reader-sidebar');
+      return getComputedStyle(sidebar).display==='grid'&&sidebar.querySelectorAll('button').length>1&&
+      document.documentElement.scrollWidth===820&&!!document.querySelector('#app .ri-quick-appearance');
+    })()`),true);
+    await clickSelector('#app .ri-quick-appearance summary');
+    await evaluate(`(()=>{const size=document.querySelector('#app .ri-quick-appearance [data-appearance-setting="studyScale"]');
+      size.value='140';size.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    assert.equal(await evaluate(`document.body.style.getPropertyValue('--study-scale')==='1.4'`),true);
+    await clickScopedButton('#app .ri-quick-appearance','Reset reading appearance');
+    await cdp('Emulation.clearDeviceMetricsOverride');
     await evaluate(`(()=>{
       const slider=document.querySelector('#app [data-player-seek]');
       slider.value='1';
@@ -400,6 +538,17 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.match(restoredStatus,/restored from this device/i,'expected an explanation cache hit after a completed offline reload');
     assert.equal(await evaluate(`window.__offlineConsents`),0);
     assert.equal(await evaluate(`window.__offlineRequests`),0);
+    await evaluate(`['learn','appearance','accent','density','app-text-size','appearance-v1'].forEach(key=>localStorage.removeItem('islands:'+key))`);
+    await reloadAndWait();
+    await clickSelector('[data-language="ja"]');
+    await clickSelector('[data-language-continue]');
+    await evaluate(`(()=>{const density=document.querySelector('[data-appearance-setting="density"]');
+      density.value='large';density.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    await clickSelector('[data-setup-skip]');
+    assert.equal(await waitForPredicate(`document.body.dataset.riView==='course'&&document.body.dataset.density==='standard'&&
+      document.body.dataset.appAppearance==='system'&&localStorage.getItem('islands:learn')==='ja'&&
+      JSON.parse(localStorage.getItem('islands:appearance-v1')).density==='standard'&&document.body.style.getPropertyValue('--app-text-scale')==='1'`,'skipping preview uses Standard and device text size in the Japanese course'),true);
     t.diagnostic('screenshots: '+path.join(cache,'create-desktop.png')+' and create-mobile.png');
   } finally {
     try{ws?.close()}catch{};

@@ -89,6 +89,33 @@ class ThemeContrastTest {
         }
     }
 
+    @Test fun accentChoicesKeepFilledButtonsAndSelectionsReadable() {
+        for (mode in ThemeMode.entries) for (dark in listOf(false, true)) for (accent in ThemeAccent.entries) {
+            val colors = mode.tokens(dark, accent)
+            if (!mode.supportsAccent) assertEquals(mode.tokens(dark), colors)
+            val name = "${mode.key}/${accent.key}"
+            assertAtLeast(7.0, colors.onPrimary, colors.primary, "$name button text")
+            assertAtLeast(7.0, colors.onPrimaryContainer, colors.primaryContainer, "$name selected text")
+            assertAtLeast(4.5, colors.primary, colors.primaryContainer, "$name selected border")
+            for ((surface, background) in colors.surfaces()) {
+                assertAtLeast(4.5, colors.primary, background, "$name accent on $surface")
+            }
+        }
+    }
+
+    @Test fun customAccentsRemainReadableEvenAtTheLuminanceExtremes() {
+        for (mode in ThemeMode.entries) for (dark in listOf(false, true)) {
+            for (hex in listOf("#FFFFFF", "#000000", "#F0F000", "#2563EB", "#F447A0")) {
+                val colors = mode.tokens(dark, ThemeAccent.TEAL, hex)
+                val name = "${mode.key}/$hex"
+                assertAtLeast(7.0, colors.onPrimary, colors.primary, "$name button text")
+                for ((surface, background) in colors.surfaces()) {
+                    assertAtLeast(4.5, colors.primary, background, "$name accent on $surface")
+                }
+            }
+        }
+    }
+
     @Test fun controlEdgesReachThreeToOne() {
         for ((name, t) in themes) for ((s, bg) in t.surfaces().take(3)) {
             assertAtLeast(3.0, t.borderStrong, bg, "$name borderStrong on $s")

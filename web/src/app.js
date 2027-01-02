@@ -423,7 +423,7 @@
     ui.walkVisible=at;
     const button=(name,id,label,style='',extra='')=>`<button class="btn ${style}" data-action="walk-${name}" data-id="${id}" ${extra}>${label}</button>`;
     const undo=ui.walkUndo?button('undo','',icon('undo',16)+' Undo skip'):'';
-    const back=`<div class="route-flex route-top ri-course-player-top">${routeButton('islands','Islands','arrow-left')}<button class="btn icon" data-action="settings" aria-label="Audio settings">${icon('settings',20)}</button>${undo}</div>`;
+    const back=`<div class="route-flex route-top ri-course-player-top">${routeButton('islands','Islands','arrow-left')}<button class="btn icon" data-action="settings" aria-label="Audio settings">${icon('settings',20)}</button><div data-course-quick-appearance></div>${undo}</div>`;
     if(!s)return `<div class="journey route-narrow">${back}<section class="card route-intro"><h1>No lines left in this playlist</h1><p>Bring back an island or a line, or choose a different starting point on the map.</p>${w.scope!=='all'?button('scope','all','All islands'):''}</section></div>`;
     const script=walkText(s);
     const {u,number,lines,first}=meta.get(s.islandId),next=islands[number+1],n=lines.indexOf(s)+1;
@@ -442,6 +442,8 @@
       <div class="walk-info route-flex"><span class="section-kicker">${esc(u.level)} · ${u.number?'Island '+u.number:'My islands'}</span>
       <span>${w.done?'End of playlist':w.scope==='island'?'This island':w.scope==='level'?'This level':'All islands'}</span></div>
       <h1>${esc(u.name)}</h1>
+      ${recall||document.body.dataset.tabletSplit!=='on'?'':`<aside class="ri-reader-sidebar" aria-label="Lines in this island">${lines.map((line,index)=>
+        `<button class="btn" lang="ja" data-action="walk-seek-line" data-id="${esc(u.id)}" data-index="${index}" ${line.id===s.id?'aria-current="step"':''}>${index+1} · ${esc(line.ttsText||'')}</button>`).join('')}</aside>`}
       <section class="card walk-card">
         <div class="walk-script">
         ${hidden?'':`<div class="kana" lang="ja">${script.jp}</div>${S.settings.romaji?`<p class="romaji">${script.latin}</p>`:''}`}
@@ -746,7 +748,7 @@
       </div>
     </article>`:'<p>Choose an island to start listening.</p>';
     return `<section class="ri-course-home">
-      <h1>Islands</h1>
+      <div class="ri-collection-header"><h1>Islands</h1><div data-course-collection-layout></div></div>
       ${card}
       <section><h2>Explore by level</h2><div class="ri-course-levels">${levelButtons}</div></section>
       <div class="ri-course-actions">
@@ -805,6 +807,7 @@
       document.body.classList.toggle('focus',ui.focus);
     }
     document.documentElement.style.setProperty('--kana-size',S.settings.fontSize+'px');
+    app.style.setProperty('--kana-size','calc('+S.settings.fontSize+'px * var(--study-scale,1))');
     const player=!coursePage&&S.tab==='walk';
     const active=selectedCourseTab();
     app.dataset.riCourseScreen=player?'player':active;
@@ -827,6 +830,16 @@
     if(newOptions)newOptions.open=walkOptionsOpen;
     const sharedSettings=app.querySelector('[data-shared-learning-settings]');
     if(sharedSettings)window.RIMountSharedSettings?.(sharedSettings);
+    const main=app.querySelector('#main');
+    let quick=app.querySelector('[data-course-quick-appearance]');
+    if(!quick&&!coursePage&&['course','shadow','recall','practice','patterns'].includes(S.tab)) {
+      quick=document.createElement('div');
+      quick.dataset.courseQuickAppearance='';
+      main?.prepend(quick);
+    }
+    if(quick)window.RIMountQuickAppearance?.(quick);
+    const collection=app.querySelector('[data-course-collection-layout]');
+    if(collection)window.RIMountCollectionLayout?.(collection);
     renderOverlay();
     updateTransport();
     syncBackgroundUI();
@@ -1079,6 +1092,11 @@
       return kanji.handle(action.slice(6),id);
     }
     if(action==='listen-english')return hearEnglish(id);
+    if(action==='walk-seek-line'){
+      const slider=app.querySelector('[data-player-seek]');
+      if(slider){slider.value=button.dataset.index;slider.dispatchEvent(new Event('change',{bubbles:true}));}
+      return;
+    }
     if(action.startsWith('walk-'))return walkAction(action.slice(5),id);
     if(S.tab==='walk'&&backgroundKind==='walk'&&['course-map','course-level','course-open','tab','pick-island'].includes(action))forgetTrack();
     if(action==='course-stop'){stopRun();return;}

@@ -86,9 +86,13 @@ in view.
 
 | Choice | Values |
 |---|---|
-| App text | 85 to 200% |
+| App menu text | 85 to 200%, on top of Android font size |
+| Interface and study text | Interface 80 to 140%, study text 80 to 250% |
+| Lines, cards and icons | Tight, normal or relaxed spacing and small, medium or large icons |
+| Display size | Compact, Standard (default), Large |
+| Accent colour | Teal, Blue, Violet, Amber, Pink in System, Light and Dark |
 | Japanese text | 18 to 96 sp |
-| Kana reading and furigana, romaji, English of a line | 70 to 250% each |
+| Kana reading and furigana, romaji, translation | Furigana 75 to 200%, romaji 70 to 250%, translation 80 to 200% |
 | Space between kana, space between words | None, Narrow, Normal, Wide, Extra wide |
 | Space between lines | Compact, Comfort, Extra |
 | Kanji | On or off; the reading under the line, above the kanji or hidden |
@@ -97,7 +101,19 @@ in view.
 | Words | Every other word in a second colour, underlines |
 | Font | The phone's, or BIZ UDPGothic (Japanese) and Atkinson Hyperlegible (English) |
 | Bold | On or off |
-| Colours | System, Light, Dark, Black on white, White on black, Yellow on black, Cream |
+| Colours | System, Light, Dark, Paper, Midnight, OLED, Matcha, Sakura, Ocean, High contrast, and the original contrast themes |
+| Layout | List or grid, automatic or manual content width, optional wide split view, navigation placement |
+
+Setup offers Compact, Comfortable, Spacious or Easy Reading as starting points. Custom opens
+the independent size and spacing controls. You can skip display and practice preferences.
+The reader's text-size button opens display choices without leaving the current line. Compact
+limits the number of labels shown in navigation while preserving accessible names and targets.
+
+Appearance JSON exports the theme, accent, density, sizes and spacing independently of lessons,
+voices and device-specific layout. A partial import keeps choices for fields it omits. Custom
+accents are adjusted if needed for legibility and fixed contrast palettes keep their own colours.
+Wide library layouts can show the island list beside the reader, while the Japanese player can
+split its sentence and transport controls.
 
 "Large and clear" sets the largest useful values at once, and "Reset text and Japanese" undoes
 everything. A new option goes into `DisplaySettings` with a default that changes nothing, into one of
@@ -117,9 +133,10 @@ word, and a line breaks only between phrases.
 
 ## Spacing and shape
 
-`Space`: 4, 8, 12, 16, 24, 32, 48 (`xs` to `xxxl`). Screens pad their edges with `Space.gutter`
-(16dp) and cards their content with `Space.card` (16dp). Gaps: 8 inside a row, 12 between cards,
-24 between sections.
+`Space`: 4, 8, 12, 16, 24, 32, 48 (`xs` to `xxxl`). Screen gutters and card padding use 12dp
+in Compact, 16dp in Standard and 20dp in Large. Standard retains the original component sizes.
+Compact and Large adjust shared controls and rows while keeping touch targets at least 48dp. Android
+font scaling and the app text slider apply independently of display size.
 
 `Radius`: `sm` 8 (tags, chips, segmented items), `md` 12 (buttons, inputs, option tiles,
 segmented tracks), `lg` 16 (cards, sheets, dialogs), `CircleShape` for round buttons and progress

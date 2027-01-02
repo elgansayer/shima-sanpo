@@ -27,7 +27,7 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.tagged
 
 /** Narrower than Material's 24dp sides, so labels keep their room in equal-width rows and at large font sizes. */
-private val ButtonPadding = PaddingValues(horizontal = Space.lg, vertical = Space.sm)
+private val buttonPadding @Composable get() = PaddingValues(horizontal = Space.gutter, vertical = Space.sm)
 
 /** The main action in an area. Its visible label supplies the default accessible name. */
 @Composable
@@ -35,7 +35,7 @@ fun PrimaryButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     icon: ImageVector? = null, enabled: Boolean = true, spoken: String = text,
 ) {
-    Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding) {
+    Button(onClick, modifier.heightIn(min = Ri.control), enabled = enabled, shape = Radius.md, contentPadding = buttonPadding) {
         ActionLabel(text, icon, TextAlign.Center, spoken = spoken)
     }
 }
@@ -49,7 +49,7 @@ fun SecondaryButton(
     val t = Ri.c
     val edge = when { selected -> t.primary; enabled -> t.borderStrong; else -> t.borderSubtle }
     OutlinedButton(
-        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
+        onClick, modifier.heightIn(min = Ri.control), enabled = enabled, shape = Radius.md, contentPadding = buttonPadding,
         border = BorderStroke(1.dp, edge),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (selected) t.primaryContainer else t.surface2,
@@ -67,7 +67,7 @@ fun QuietButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     icon: ImageVector? = null, color: Color = Ri.c.primary, spoken: String = text,
 ) {
-    TextButton(onClick, modifier.heightIn(min = 48.dp), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
+    TextButton(onClick, modifier.heightIn(min = Ri.control), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
         ActionLabel(text, icon, spoken = spoken)
     }
 }
@@ -80,7 +80,7 @@ fun TonalButton(
 ) {
     val t = Ri.c
     Button(
-        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
+        onClick, modifier.heightIn(min = Ri.control), enabled = enabled, shape = Radius.md, contentPadding = buttonPadding,
         colors = ButtonDefaults.buttonColors(containerColor = t.primaryContainer, contentColor = t.onPrimaryContainer),
     ) {
         ActionLabel(text, icon, TextAlign.Center, spoken = spoken)
@@ -92,7 +92,7 @@ fun TonalButton(
 fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
     val t = Ri.c
     OutlinedButton(
-        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = Radius.md, contentPadding = ButtonPadding,
+        onClick, modifier.heightIn(min = Ri.control), enabled = enabled, shape = Radius.md, contentPadding = buttonPadding,
         border = BorderStroke(1.dp, if (enabled) t.danger else t.borderSubtle),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = t.danger, disabledContentColor = t.textSecondary.copy(alpha = 0.6f)),
     ) {

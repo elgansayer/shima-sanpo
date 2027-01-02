@@ -15,7 +15,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.core.content.edit
 import com.elgansayer.shimasanpo.ui.*
@@ -44,6 +50,7 @@ private fun Action(label: String, run: () -> Unit) = SecondaryButton(label, run)
 @Composable
 internal fun Reader(
     island: StudyIsland, meaning: String, strings: Context, activities: Set<String>,
+    practiceLanguage: String = island.items.first().forms.getValue("text").language,
     startListeningOffered: Boolean = false, onStartListening: () -> Unit = {}, startInReview: Boolean = false,
     model: AppModel? = null, onFindWord: (String, List<String>) -> Unit = { _, _ -> }, onAddExample: (String, String) -> Unit = { _, _ -> },
 ) {
@@ -57,6 +64,34 @@ internal fun Reader(
     var index by remember { mutableIntStateOf(prefs.getInt(island.key, 0).coerceIn(island.items.indices)) }
     val library = remember { Library(context) }
     val schedule = remember(island, meaning) { StudyReviews(island, meaning) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val lastInput = remember(island.key) { longArrayOf(android.os.SystemClock.elapsedRealtime()) }
+    LaunchedEffect(lifecycle, library, practiceLanguage, island.key) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            lastInput[0] = android.os.SystemClock.elapsedRealtime()
+            var day = Days.of(System.currentTimeMillis())
+            var pending = 0
+            try {
+                while (true) {
+                    delay(5_000)
+                    val nowDay = Days.of(System.currentTimeMillis())
+                    if (nowDay != day) {
+                        library.recordPractice(practiceLanguage, day, pending)
+                        day = nowDay
+                        pending = 0
+                    }
+                    if (android.os.SystemClock.elapsedRealtime() - lastInput[0] < 120_000L) pending += 5
+                    if (pending >= 30) {
+                        library.recordPractice(practiceLanguage, day, pending)
+                        pending = 0
+                    }
+                }
+            } finally {
+                library.recordPractice(practiceLanguage, day, pending)
+            }
+        }
+    }
+
     var progress by remember(schedule) { mutableStateOf<ProgressState?>(null) }
     fun today() = Days.of(System.currentTimeMillis())
     var review by rememberSaveable { mutableStateOf(startInReview && "review" in activities) }
@@ -67,6 +102,7 @@ internal fun Reader(
     }
     var answer by rememberSaveable(index, review) { mutableStateOf(false) }
     val display = Ri.display
+    val studySizeScale = Ri.studyScale
     val language = island.items.first().forms.getValue("text").language
     val japanese = studyLanguageMatches(language, "ja")
     val primaryKey = "main/$language"
@@ -172,9 +208,9 @@ internal fun Reader(
                 val active = if (enabled("highlight") && cue?.line == index && cue.speech == line.forms[cue.form])
                     line.highlight(cue.form, speaking.offset, key) else null
                 val size = when {
-                    key == first -> mainSize.sp
-                    !japanese -> aidSize.sp
+                    key == first -> (mainSize * studySizeScale).sp
                     key == translation -> (aidSize * display.englishScale / 100f).sp
+                    !japanese -> (aidSize * studySizeScale).sp
                     form.latin -> (aidSize * display.romajiScale / 100f).sp
                     else -> (aidSize * display.readingScale / 100f).sp
                 }
@@ -183,7 +219,11 @@ internal fun Reader(
                     inspect = key to it
                 }
             } else {
-                val size = if (key == first) mainSize.sp else aidSize.sp
+                val size = when (key) {
+                    first -> (mainSize * studySizeScale).sp
+                    translation -> (aidSize * display.englishScale / 100f).sp
+                    else -> aidSize.sp
+                }
                 Text(
                     text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                     color = if (key == first) Ri.c.textPrimary else Ri.c.textSecondary,
@@ -206,19 +246,27 @@ internal fun Reader(
         window.height > window.width && Ri.fontScale <= 1.3f
     val progressInIsland = if (showBay) index.toFloat() / (total - 1).coerceAtLeast(1) else null
     val hidden = review && !answer
-    if (startListeningOffered && "walk" in activities) PrimaryButton("Start listening", {
+    val startLabel = if (locale.language == "en") "Start listening" else label(R.string.lib_listen)
+    if (startListeningOffered && "walk" in activities) PrimaryButton(startLabel, {
         walk(index)
         onStartListening()
     }, Modifier.fillMaxWidth())
     IslandPostcard(progressInIsland, arrive = false) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = 136.dp).padding(Space.card),
+            Modifier.fillMaxWidth().heightIn(min = 136.dp).pointerInput(island.key) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        lastInput[0] = android.os.SystemClock.elapsedRealtime()
+                    }
+                }
+            }.padding(Space.card),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Space.md, Alignment.CenterVertically),
         ) {
             if (hidden) {
                 ReadingOtter(Modifier.size(72.dp))
-                Text(line.forms[translation]?.text ?: line.forms.getValue("text").text, fontSize = 26.sp)
+                Text(line.forms[translation]?.text ?: line.forms.getValue("text").text, fontSize = (26 * display.englishScale / 100f).sp)
                 if (total == 1) PrimaryButton(label(R.string.lib_show), ::revealAnswer, Modifier.fillMaxWidth())
             } else {
                 forms("line")
