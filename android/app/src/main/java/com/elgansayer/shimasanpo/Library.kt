@@ -147,6 +147,9 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     fun save(pack: StudyPack): Pair<File, Boolean> = synchronized(personalLibraryWriteLock) {
         pack.checkV1Identities()
         val existing = files(personal) + imported().packs.map { restored to it }
+        // Re-export time is not study content: a pack that only differs by exportedAt is the same pack.
+        val sameContent = existing.firstOrNull { it.second.importKey() == pack.importKey() }
+        if (sameContent != null) return@synchronized sameContent.first to false
         val namespace = pack.v1Namespace
         if (namespace == null) {
             val duplicate = existing.firstOrNull { it.second.source == pack.source }
