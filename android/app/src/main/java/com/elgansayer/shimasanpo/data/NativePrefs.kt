@@ -5,6 +5,7 @@ import com.elgansayer.shimasanpo.core.content.parseObject
 import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.core.progress.ListeningLog
 import com.elgansayer.shimasanpo.core.time.ReminderTime
+import com.elgansayer.shimasanpo.core.words.DailyQuizHistory
 import com.elgansayer.shimasanpo.ui.theme.ThemeAccent
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
 import com.elgansayer.shimasanpo.ui.theme.UiDensity
@@ -17,6 +18,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
@@ -111,6 +113,7 @@ class NativePrefs(private val context: Context) {
         val longTime = booleanPreferencesKey("long_sentence_time")
         val announce = booleanPreferencesKey("announce_phases")
         val checkpoint = stringPreferencesKey("checkpoint")
+        val dailyQuiz = stringPreferencesKey("daily_quiz")
         val reminderOn = booleanPreferencesKey("reminder_on")
         val reminderMinute = intPreferencesKey("reminder_minute")
         val listeningEndsAt = longPreferencesKey("listening_ends_at")
@@ -174,5 +177,17 @@ class NativePrefs(private val context: Context) {
     val checkpoint: Flow<String?> = context.nativeStore.data.map { it[K.checkpoint] }
     suspend fun saveCheckpoint(json: String?) {
         context.nativeStore.edit { if (json == null) it.remove(K.checkpoint) else it[K.checkpoint] = json }
+    }
+
+    private fun dailyQuiz(p: Preferences) = DailyQuizHistory.from(
+        p[K.dailyQuiz]?.let { runCatching { parseObject(it) }.getOrNull() },
+    )
+
+    val dailyQuiz: Flow<DailyQuizHistory> = context.nativeStore.data.map(::dailyQuiz).distinctUntilChanged()
+
+    suspend fun updateDailyQuiz(change: (DailyQuizHistory) -> DailyQuizHistory) {
+        context.nativeStore.edit { prefs ->
+            prefs[K.dailyQuiz] = change(dailyQuiz(prefs)).toJson().toString()
+        }
     }
 }

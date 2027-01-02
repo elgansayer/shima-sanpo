@@ -166,6 +166,103 @@ class VocabularyTest {
         rows = WordBank.answer(rows, rain.id, Skill.MEANING, true, today)
         assertNull(sample.startDailyQuiz("N5", WordBank.from(rows), today, random))
         assertNull(sample.startDailyQuiz("N4", empty, today, random))
+        val audioOnly = sample.startDailyQuiz("N5", WordBank.from(rows), today, random) { true }!!
+        assertEquals(Skill.LISTENING, audioOnly.skillFor(rain))
+        val skipped = sample.skipListening(audioOnly, random)
+        assertTrue(skipped.finished)
+        assertEquals(DailyQuizOutcome.SKIPPED, sample.dailySummary(skipped, today)?.items?.single()?.outcome)
+    }
+
+    @Test
+    fun `daily quiz offers eligible audio and can finish when playback stops`() {
+        val snow = VocabWord("N5", "雪", "ゆき", "snow")
+        val tomorrow = VocabWord("N5", "明日", "あした", "tomorrow")
+        val dayAfter = VocabWord("N5", "翌日", "あした", "the following day")
+        val sample = Vocabulary(listOf(snow, tomorrow, dayAfter), emptyList())
+        val random = Random(4)
+        val noAudio = sample.startDailyQuiz("N5", empty, today, random)!!
+        assertFalse(noAudio.dailySkills.containsValue(Skill.LISTENING))
+        val withAudio = sample.startDailyQuiz("N5", empty, today, random) { true }!!
+        assertEquals(Skill.LISTENING, withAudio.skillFor(snow))
+        assertEquals(setOf(snow.id), withAudio.dailySkills.filterValues { it == Skill.LISTENING }.keys)
+        val audio = sample.assemble(withAudio.copy(at = withAudio.words.indexOf(snow)), random)
+        assertFalse(audio.canAnswer)
+        assertNull(sample.answer(audio, audio.options.indexOf(audio.answer), empty, today))
+        val skipped = sample.skipListening(audio, random)
+        assertEquals(audio.at + 1, skipped.at)
+        assertEquals(setOf(snow.id), skipped.skipped)
+        assertTrue(skipped.misses.isEmpty())
+    }
+
+    @Test
+    fun `retrying an individual miss uses its original listening schedule`() {
+        val snow = VocabWord("N5", "雪", "ゆき", "snow")
+        val rain = VocabWord("N5", "雨", "あめ", "rain")
+        val sample = Vocabulary(listOf(snow, rain), emptyList())
+        val random = Random(8)
+        val original = DailyQuizItem(snow.id, Skill.LISTENING, DailyQuizOutcome.MISSED)
+        val summary = DailyQuizSummary(today, "N5", listOf(original, DailyQuizItem(rain.id, Skill.MEANING, DailyQuizOutcome.MISSED)))
+        var rows = WordBank.answer(JsonObject(emptyMap()), snow.id, Skill.MEANING, true, today)
+        rows = WordBank.answer(rows, snow.id, Skill.LISTENING, false, today)
+        val bank = WordBank.from(rows)
+        val bulk = sample.retryDailyMisses(summary, bank, random)!!
+        assertEquals(listOf(snow, rain), bulk.words)
+        assertEquals(listOf(Skill.LISTENING, Skill.MEANING), bulk.words.map(bulk::skillFor))
+        val retry = sample.retryDailyItem(summary, original, bank, random)!!
+        assertEquals(listOf(snow), retry.words)
+        assertEquals(Skill.LISTENING, retry.skillFor(snow))
+        val history = DailyQuizHistory().record(summary)
+        val skipped = sample.dailySummary(sample.skipListening(retry, random), today)!!
+        assertEquals(history, history.recordRetry(skipped))
+
+        val answered = sample.answer(retry.copy(heard = true), retry.options.indexOf(retry.answer), bank, today)!!
+        rows = WordBank.answer(rows, snow.id, retry.skillFor(snow), answered.correct, today)
+        val reviews = WordBank.from(rows)
+        assertEquals(bank.review(snow.id, Skill.MEANING), reviews.review(snow.id, Skill.MEANING))
+        assertEquals("2026-12-21", reviews.review(snow.id, Skill.LISTENING)?.due)
+        assertNull(reviews.review(rain.id, Skill.MEANING))
+        val done = sample.next(answered, random)
+        val result = history.recordRetry(sample.dailySummary(done, today)!!).summary(today)!!
+        assertEquals(listOf(original.copy(outcome = DailyQuizOutcome.CORRECT), summary.items.last()), result.items)
+        assertNull(sample.dailySummary(done, "2026-12-21"))
+    }
+
+    @Test
+    fun `daily summaries and streaks count calendar days across repeated rounds and rollover`() {
+        val rain = VocabWord("N5", "雨", "あめ", "rain")
+        val sample = Vocabulary(listOf(rain), emptyList())
+        val random = Random(17)
+        val tomorrow = "2026-12-21"
+        val quiz = sample.startDailyQuiz("N5", empty, today, random)!!
+        assertNull(sample.dailySummary(quiz, today))
+        val answer = sample.answer(quiz, quiz.options.indexOf(quiz.answer), empty, today)!!
+        val done = sample.next(answer, random)
+        val first = sample.dailySummary(done, today)!!
+        val firstHistory = DailyQuizHistory().record(first)
+        assertNull(firstHistory.summary(tomorrow))
+        assertEquals(1, firstHistory.streak(tomorrow))
+        val second = first.copy(items = first.items.map { it.copy(outcome = DailyQuizOutcome.SKIPPED) })
+        assertEquals(0, DailyQuizHistory().record(second).streak(today))
+        val repeated = firstHistory.record(second)
+        assertEquals(second, repeated.summary(today))
+        assertEquals(1, repeated.streak(today))
+        val nextDay = sample.dailySummary(done, tomorrow)!!
+        val history = DailyQuizHistory.from(repeated.record(nextDay).toJson())
+        assertEquals(nextDay, history.summary(tomorrow))
+        assertEquals(2, history.streak(tomorrow))
+        assertEquals(0, history.streak("2026-12-23"))
+    }
+
+    @Test
+    fun `word of the day comes from a matching course example`() {
+        val rain = VocabWord("N5", "雨", "あめ", "rain")
+        val train = VocabWord("N5", "電車", "でんしゃ", "train")
+        val example = LineRef("line", "island", "N5", "雨が降る", "あめがふる", "It rains.")
+        val sample = Vocabulary(listOf(rain, train), listOf(example))
+        assertEquals(rain to example, sample.wordOfDay("N5", empty, today))
+        assertNull(sample.wordOfDay("N4", empty, today))
+        val parked = WordBank.from(WordBank.togglePark(JsonObject(emptyMap()), rain.id))
+        assertNull(sample.wordOfDay("N5", parked, today))
     }
 
     @Test

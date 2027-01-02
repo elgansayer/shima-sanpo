@@ -12,6 +12,7 @@ import com.elgansayer.shimasanpo.core.backup.WebNormaliser
 import com.elgansayer.shimasanpo.core.interop.IslandPack
 import com.elgansayer.shimasanpo.core.playback.Clock
 import com.elgansayer.shimasanpo.core.time.Days
+import com.elgansayer.shimasanpo.core.words.DailyQuizHistory
 import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -125,6 +126,7 @@ class BackupManager(private val context: Context, private val ready: Ready, priv
         val safety = writeLocal("pre-reset")
         ready.repo.replaceAll(UserState(), "reset")
         prefs.saveCheckpoint(null)
+        prefs.updateDailyQuiz { DailyQuizHistory() }
         // A fresh start also withdraws online voice and AI consent and deletes saved keys. Keys are
         // never in backups, so a later Restore does not bring them back.
         context.graph.aiPrefs.clear()
