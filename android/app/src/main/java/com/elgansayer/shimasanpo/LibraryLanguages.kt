@@ -219,7 +219,7 @@ private fun LanguageSearch(input: String, change: (String) -> Unit, menu: Boolea
 private fun LanguageTile(name: String, native: String?, active: Boolean, choose: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().heightIn(min = Ri.row + Space.xs)
-            .androidSelectable(active, choose),
+            .androidSelectable(active, onClick = choose),
         shape = Radius.lg,
         color = if (active) Ri.c.primaryContainer else Ri.c.surface1,
         border = BorderStroke(1.dp, if (active) Ri.c.primary else Ri.c.borderSubtle),
@@ -242,7 +242,7 @@ private fun LanguageTile(name: String, native: String?, active: Boolean, choose:
 private fun LanguageRow(name: String, detail: String?, active: Boolean, choose: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = (Ri.row - Space.sm).coerceAtLeast(Ri.control))
-            .androidSelectable(active, choose)
+            .androidSelectable(active, onClick = choose)
             .padding(horizontal = Space.gutter - Space.xs, vertical = Ri.rowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
