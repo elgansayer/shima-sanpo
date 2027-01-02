@@ -81,6 +81,7 @@ internal fun PitchAccentDetails(spelling: String, reading: String) {
             patterns.forEach { pattern ->
                 Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) { PitchContour(pattern) }
             }
+            PitchPracticeSection(patterns.first())
             val linkStyle = TextLinkStyles(style = SpanStyle(color = Ri.c.primary, textDecoration = TextDecoration.Underline))
             Text(
                 buildAnnotatedString {
