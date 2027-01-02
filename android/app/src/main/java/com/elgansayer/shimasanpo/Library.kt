@@ -1,13 +1,9 @@
 package com.elgansayer.shimasanpo
 
 import android.content.Context
-<<<<<<< HEAD
 import android.system.Os
 import android.system.OsConstants
-||||||| 5d0509b
-=======
 import android.net.Uri
->>>>>>> pr108
 import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.progress.ProgressRecord
@@ -107,13 +103,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     }
 
     /** A restore is additive. Existing local review records win, including after repeated imports. */
-<<<<<<< HEAD
-    @Synchronized fun restore(archive: LibraryArchive) {
-||||||| 5d0509b
-    fun restore(archive: LibraryArchive) {
-=======
     fun restore(archive: LibraryArchive): Boolean = synchronized(personalLibraryWriteLock) {
->>>>>>> pr108
         val previous = imported()
         val combined = LibraryArchive((previous.packs + archive.packs).distinctBy { it.importKey() },
             archive.reviews + previous.reviews)
@@ -154,16 +144,16 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         replace(cache) { it.writeText(raw) }
         return result
     }
-<<<<<<< HEAD
-    @Synchronized fun save(pack: StudyPack) {
+    fun save(pack: StudyPack): Pair<File, Boolean> = synchronized(personalLibraryWriteLock) {
         pack.checkV1Identities()
         val existing = files(personal) + imported().packs.map { restored to it }
         val namespace = pack.v1Namespace
         if (namespace == null) {
-            if (existing.any { it.second.source == pack.source }) return
+            val duplicate = existing.firstOrNull { it.second.source == pack.source }
+            if (duplicate != null) return@synchronized duplicate.first to false
             val file = File(personal, "${java.util.UUID.randomUUID()}.json")
             replace(file) { it.writeText(pack.source.toString()) }
-            return
+            return@synchronized file to true
         }
 
         // Index each archived or local island once so transitive overlaps cannot turn
@@ -183,7 +173,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
             }
         }
         val prior = matched.sorted().map(ordered::get)
-        if (prior.size == 1 && prior.single().first != restored && prior.single().second.source == pack.source) return
+        if (prior.size == 1 && prior.single().first != restored && prior.single().second.source == pack.source) return@synchronized prior.single().first to false
 
         val combined = StudyPack.mergeV1(prior.map { it.second }, pack)
         val content = combined.source.toString().toByteArray()
@@ -214,20 +204,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
                 android.util.Log.w("Library", "Could not remove a superseded archived island pack.")
             }
         }
-||||||| 5d0509b
-    fun save(pack: StudyPack) {
-        if (personalPacks(imported()).any { it.second.source == pack.source }) return
-        val file = File(personal, java.util.UUID.randomUUID().toString() + ".json")
-        replace(file) { it.writeText(pack.source.toString()) }
-=======
-    fun save(pack: StudyPack): Pair<File, Boolean> = synchronized(personalLibraryWriteLock) {
-        val key = pack.importKey()
-        val existing = personalPacks(imported()).firstOrNull { it.second.importKey() == key }
-        if (existing != null) return@synchronized existing.first to false
-        val file = File(personal, java.util.UUID.randomUUID().toString() + ".json")
-        replace(file) { it.writeText(pack.source.toString()) }
         file to true
->>>>>>> pr108
     }
 
     /** The file name is the local receipt, so a retry after a process death cannot write twice. */

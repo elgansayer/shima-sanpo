@@ -23,7 +23,6 @@ pin.addEventListener('click', () => {
   pin.setAttribute('aria-pressed', String(pressed));
   status.value = pressed ? 'Island pinned in the example.' : 'Island unpinned in the example.';
 });
-<<<<<<< HEAD
 
 voiceChoices.addEventListener('change', event => {
   if (event.target instanceof HTMLInputElement && event.target.name === 'voice-source') {
@@ -49,11 +48,8 @@ dialog.addEventListener('close', () => {
   if (dialogOpener && document.contains(dialogOpener)) dialogOpener.focus();
   dialogOpener = null;
 });
-||||||| 5d0509b
-=======
 
 const bold = document.querySelector('#preview-bold');
 bold.addEventListener('change', () => {
   document.body.dataset.studyBold = String(bold.checked);
 });
->>>>>>> pr108

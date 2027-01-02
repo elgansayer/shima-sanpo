@@ -150,18 +150,10 @@ internal fun LibrarySettingsDetail(
     fun boolean(name: String, value: Boolean) {
         prefs.edit { languageTags.forEach { putBoolean(readerPreference(it, name), value) } }
     }
-<<<<<<< HEAD
-||||||| 5d0509b
-    val last = remember(learning, packs) {
-        packs.asSequence().flatMap { it.islands.asSequence() }.flatMap { it.items.asSequence() }
-            .firstOrNull()?.forms?.get("text")?.text
-    }
-=======
     val sample = remember(learning, packs) {
         packs.asSequence().flatMap { it.islands.asSequence() }.flatMap { it.items.asSequence() }
             .firstOrNull { studyLanguageMatches(it.forms.getValue("text").language, learning) }
     }
->>>>>>> pr108
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.xl),
         verticalArrangement = Arrangement.spacedBy(Space.md),
@@ -194,7 +186,6 @@ internal fun LibrarySettingsDetail(
                         }
                         ReduceMotionOption(model)
                     }
-<<<<<<< HEAD
                     var revealSizes by remember { mutableStateOf(false) }
                     PresetChoices(native, model::native) { revealSizes = true }
                     RememberedAppearanceSection("library-sizes", "Fine-tune sizes and spacing", reveal = revealSizes, onRevealed = { revealSizes = false }) {
@@ -203,11 +194,6 @@ internal fun LibrarySettingsDetail(
                     RememberedAppearanceSection("library-theme", "Theme and colour", initiallyOpen = true) { ColourOptions(model, learner) }
                     RememberedAppearanceSection("library-layout", "Layout and navigation") { LayoutOptions(native, model::native) }
                     RememberedAppearanceSection("library-transfer", "Import or export appearance") { AppearanceTransfer(native) }
-||||||| 5d0509b
-                    ColourOptions(model, learner, sample = last?.take(4) ?: languageName(learning, ui).take(4), localize = true)
-=======
-                    ColourOptions(model, learner, sample = "Aa", localize = true)
->>>>>>> pr108
                 }
                 val aids = remember(packs) {
                     packs.asSequence().flatMap { it.islands.asSequence() }.flatMap { it.items.asSequence() }

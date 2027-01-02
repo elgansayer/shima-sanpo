@@ -214,7 +214,6 @@ function interfaceLanguageControl(parent,refresh=render) {
   menu.className='library-menu-language';
   menu.ariaLabel=labelText;
 }
-<<<<<<< HEAD
 const appearanceKey='appearance-v1';
 const darkThemes=new Set(['dark','midnight','oled','contrast']);
 function readAppearance(fallback='system') {
@@ -261,41 +260,12 @@ function applyLibraryAppearance(legacyDark,preview) {
     style.setProperty('--custom-on-accent',palette.ink);
   }
   dataset.accent=accent;
-||||||| 5d0509b
-function applyLibraryAppearance(legacyDark) {
-  const fallback=typeof legacyDark==='boolean'?(legacyDark?'dark':'light'):'system';
-  const appearance=get('appearance',fallback);
-  const dark=appearance==='dark'||appearance==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  document.body.dataset.appAppearance=appearance;
-  document.body.dataset.theme=dark?'dark':'light';
-=======
-function storedAppearance(fallback) {
-  const modes=['system','light','dark','cream','contrast','contrast-dark','contrast-yellow'];
-  const saved=get('appearance',fallback);
-  return modes.includes(saved)?saved:fallback;
-}
-function applyLibraryAppearance(legacyDark) {
-  const fallback=typeof legacyDark==='boolean'?(legacyDark?'dark':'light'):'system';
-  const appearance=storedAppearance(fallback);
-  const dark=['dark','contrast-dark','contrast-yellow'].includes(appearance)||appearance==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  document.body.dataset.appAppearance=appearance;
-  document.body.dataset.theme=dark?'dark':'light';
->>>>>>> pr108
 }
 window.RIApplyAppearance=applyLibraryAppearance;
-<<<<<<< HEAD
 window.RISetAppearance=theme=>saveAppearance({...readAppearance(),theme});
 systemAppearance.addEventListener('change',()=>{
   if(document.body.dataset.appAppearance==='system')applyLibraryAppearance();
 });
-||||||| 5d0509b
-window.RISetAppearance=value=>{put('appearance',value);applyLibraryAppearance();};
-=======
-window.RISetAppearance=value=>{put('appearance',value);applyLibraryAppearance();};
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
-  if(document.body.dataset.appAppearance==='system')applyLibraryAppearance();
-});
->>>>>>> pr108
 function goLearningPage(page) {
   if(page!=='create')stop();
   invalidateExplanationRun();
@@ -1202,7 +1172,6 @@ function dictionarySettings(parent) {
 }
 function appearanceSettings(parent,{draft,setup=false,quick=false}={}) {
   const m=messages;
-<<<<<<< HEAD
   const current=draft??readAppearance(document.body.dataset.appAppearance||'system');
   const themes=[m.systemTheme||'System',m.lightTheme||'Light',m.darkTheme||'Dark',m.paper||'Paper',
     m.midnight||'Midnight','OLED',m.matcha||'Matcha',m.sakura||'Sakura',m.ocean||'Ocean',m.contrastTheme||'High contrast'];
@@ -1353,19 +1322,6 @@ function appearanceSettings(parent,{draft,setup=false,quick=false}={}) {
     result.setAttribute('role','status');
   }
   sync();
-||||||| 5d0509b
-  settingChoice(parent,m.appearance||'Appearance',[
-    ['system',m.systemTheme||'System'],['light',m.lightTheme||'Light'],['dark',m.darkTheme||'Dark'],
-    ['cream',m.creamTheme||'Cream'],['contrast',m.contrastTheme||'High contrast']
-  ],get('appearance',fallback),window.RISetAppearance);
-=======
-  settingChoice(parent,m.appearance||'Appearance',[
-    ['system',m.systemTheme||'System'],['light',m.lightTheme||'Light'],['dark',m.darkTheme||'Dark'],
-    ['cream',m.creamTheme||'Cream'],['contrast',m.contrastTheme||'High contrast'],
-    ['contrast-dark',(m.contrastTheme||'High contrast')+' · '+(m.darkTheme||'Dark')],
-    ['contrast-yellow',m.yellowOnBlackTheme||'Yellow on black']
-  ],storedAppearance(fallback),window.RISetAppearance);
->>>>>>> pr108
 }
 
 function collectionLayoutControl(parent) {
@@ -1444,19 +1400,10 @@ window.RIMountSharedSettings=(parent,{compact=false,courseText}={})=>{
   parent.dir=['ar','ur'].includes(messages.tag)?'rtl':'ltr';
   const status=el(parent,'output');
   status.dataset.sharedSettingsNotice='';
-<<<<<<< HEAD
   languageSettings(parent,{course:true});
-  appearanceSettings(settingsSection(parent,'reading',messages.readingAppearance||messages.display));
-||||||| 5d0509b
-  languageSettings(parent,{course:true});
-  appearanceSetting(settingsSection(parent,'reading',messages.readingAppearance||messages.display),document.body.dataset.theme);
-=======
-  if(!compact)languageSettings(parent,{course:true});
   const reading=settingsSection(parent,'reading',messages.readingAppearance||messages.display);
-  appearanceSetting(reading,document.body.dataset.theme);
+  appearanceSettings(reading);
   mountTextSettings(reading,{japanese:true,compact,courseText});
-  if(compact)return;
->>>>>>> pr108
   writingAssistance(settingsSection(parent,'analysis',messages.practice||messages.study));
   dictionarySettings(settingsSection(parent,'downloads',messages.downloads||messages.download));
   libraryDataActions(settingsSection(parent,'data',messages.yourData||messages.backup));
@@ -1479,18 +1426,8 @@ function settingsView() {
   const packs=selectedPacks(),study=selectedLanguage(),meaningCode=selectedMeaning();
   languageSettings(page);
   const reading=settingsSection(page,'reading',m.readingAppearance||m.display);
-<<<<<<< HEAD
   appearanceSettings(reading);
-  settingRange(reading,m.original+' · '+(m.textSize||'Text size'),'size',30);
-  settingRange(reading,m.reading+' · '+(m.textSize||'Text size'),'aid',21);
-||||||| 5d0509b
-  appearanceSetting(reading);
-  settingRange(reading,m.original+' · '+(m.textSize||'Text size'),'size',30);
-  settingRange(reading,m.reading+' · '+(m.textSize||'Text size'),'aid',21);
-=======
-  appearanceSetting(reading);
   mountTextSettings(reading);
->>>>>>> pr108
   settingToggle(reading,m.highlight,'highlight');
   const installedForms=new Map();
   for(const {pack} of packs)for(const island of pack.islands)for(const item of island.items) {
@@ -2155,15 +2092,10 @@ function display(parent,area,span,reveal=false) {
     if(key!==first && !enabled(area,key,form) && !(reveal && key===meaning())) continue;
     const row = studyText(parent,'p',undefined,form.tag||form.language);
     row.dataset.readingForm=key;
-<<<<<<< HEAD
     row.style.setProperty('--line-base-size',readerSetting(key===first?'size':'aid',key===first?30:21)+'px');
     row.style.fontSize='calc(var(--line-base-size) * var(--line-text-scale, 1))';
     row.dataset.appearanceType=key.startsWith('@')?'translation':key==='text'?'study':'reading';
-||||||| 5d0509b
-    row.style.fontSize=readerSetting(key===first?'size':'aid',key===first?30:21)+'px';
-=======
     row.dataset.readingSize=key===first?'size':key.startsWith('@')?'meaning-size':'aid';
->>>>>>> pr108
     if(area!=='line') {
       row.textContent=span?form.text.slice(...span[key]):form.text;
       continue;
@@ -2410,16 +2342,10 @@ function reader() {
   position.ariaLabel=m.line+' '+position.value+' / '+position.max;
   if(state.reviewRound)el(card,'p',(state.reviewRound.position+1)+' / '+state.reviewRound.entries.length).className='ri-learning-stats';
   if(state.review&&!state.answer) {
-<<<<<<< HEAD
-    const question=el(card,'p',(all.get(meaning())||all.get('text')).text);
-    question.dir='auto';
-    question.className='ri-reader-question';
-||||||| 5d0509b
-    el(card,'p',(all.get(meaning())||all.get('text')).text).dir='auto';
-=======
     const cardForm=all.get(meaning())||all.get('text');
-    studyText(card,'p',cardForm.text,cardForm.tag||cardForm.language).dataset.readingSize=all.has(meaning())?'meaning-size':'size';
->>>>>>> pr108
+    const question=studyText(card,'p',cardForm.text,cardForm.tag||cardForm.language);
+    question.className='ri-reader-question';
+    question.dataset.readingSize=all.has(meaning())?'meaning-size':'size';
     action(card,m.show,()=>{state.answer=true;render()});
   } else {
     display(card,'line');

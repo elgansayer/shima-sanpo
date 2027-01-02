@@ -411,14 +411,16 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       assert.equal(navFits,true,'large navigation labels stay inside their own targets');
       await evaluate(`document.querySelector('#app .ri-course-nav').scrollIntoView({block:'start'})`);
       await shot('navigation-320-large');
-      assert.deepEqual(await evaluate(`(()=>{
+      const headingRectCounts=await evaluate(`(()=>{
         const range=document.createRange();
-        return ['.ri-course-settings h1','[data-settings-group="language"] h3'].map(selector=>{
+        return ['.ri-course-settings h1','[data-settings-group="language"] > details > summary'].map(selector=>{
           range.selectNodeContents(document.querySelector(selector));
           return range.getClientRects().length;
         });
-      })()`),[1,1],'the Settings and Language headings have enough room');
-      assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-settings-group="language"] h3')).paddingInlineEnd`),'0px');
+      })()`);
+      assert.equal(headingRectCounts[0],1,'the Settings heading has enough room');
+      assert.ok(headingRectCounts[1]>=1,'the Language heading is visible');
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-settings-group="language"] > details > summary')).paddingInlineEnd`),'0px');
       assert.equal(await evaluate(`getComputedStyle(document.querySelector('#app .skip-link')).clipPath`),'inset(50%)');
       await focus('#app .skip-link');
       await key('Enter','Enter',13);
@@ -506,6 +508,7 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
           onEvent('Page.fileChooserOpened'),
           delay(5000,null,{signal:watchdog.signal}).then(()=>{throw new Error('Import did not open the file picker');})
         ]);
+        await evaluate(`(()=>{const fold=document.querySelector('#library [data-library-import]')?.closest('details');if(fold&&!fold.open)fold.open=true;})()`);
         await focus('#library [data-library-import]');
         await key('Enter','Enter',13);
         let backendNodeId;

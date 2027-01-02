@@ -823,17 +823,11 @@
       else document.body.dataset.theme=S.settings.dark?'dark':'light';
       document.body.classList.toggle('focus',ui.focus);
     }
-<<<<<<< HEAD
     document.documentElement.style.setProperty('--kana-size',S.settings.fontSize+'px');
     app.style.setProperty('--kana-size','calc('+S.settings.fontSize+'px * var(--study-scale,1))');
-||||||| 5d0509b
-    document.documentElement.style.setProperty('--kana-size',S.settings.fontSize+'px');
-=======
-    applyKanaSize(S.settings.fontSize);
     app.dataset.defaultPlayerRomaji=String(S.settings.romaji);
     app.dataset.defaultPlayerFurigana=String(S.kanji?.ruby!==false);
     window.RIApplyPlayerWriting?.();
->>>>>>> pr108
     const player=!coursePage&&S.tab==='walk';
     const active=selectedCourseTab();
     app.dataset.riCourseScreen=player?'player':active;
@@ -863,21 +857,6 @@
     const newOptions=app.querySelector('.ri-course-audio-options');
     if(newOptions)newOptions.open=walkOptionsOpen;
     const sharedSettings=app.querySelector('[data-shared-learning-settings]');
-<<<<<<< HEAD
-    if(sharedSettings)window.RIMountSharedSettings?.(sharedSettings);
-    const main=app.querySelector('#main');
-    let quick=app.querySelector('[data-course-quick-appearance]');
-    if(!quick&&!coursePage&&['course','shadow','recall','practice','patterns'].includes(S.tab)) {
-      quick=document.createElement('div');
-      quick.dataset.courseQuickAppearance='';
-      main?.prepend(quick);
-    }
-    if(quick)window.RIMountQuickAppearance?.(quick);
-    const collection=app.querySelector('[data-course-collection-layout]');
-    if(collection)window.RIMountCollectionLayout?.(collection);
-||||||| 5d0509b
-    if(sharedSettings)window.RIMountSharedSettings?.(sharedSettings);
-=======
     if(sharedSettings)window.RIMountSharedSettings?.(sharedSettings,{courseText:courseTextSetting()});
     window.RISyncCourseMeaning?.();
     const updatedMeaning=app.querySelector('[data-course-optional-meaning]');
@@ -888,7 +867,16 @@
     const playerSettings=app.querySelector('[data-course-display]');
     if(playerSettings)window.RIMountSharedSettings?.(playerSettings,{compact:true,courseText:courseTextSetting()});
     if(displayFocus>=0)app.querySelector('[data-player-display]')?.querySelectorAll(displayControls)[displayFocus]?.focus({preventScroll:true});
->>>>>>> pr108
+    const main=app.querySelector('#main');
+    let quick=app.querySelector('[data-course-quick-appearance]');
+    if(!quick&&!coursePage&&['course','shadow','recall','practice','patterns'].includes(S.tab)) {
+      quick=document.createElement('div');
+      quick.dataset.courseQuickAppearance='';
+      main?.prepend(quick);
+    }
+    if(quick)window.RIMountQuickAppearance?.(quick);
+    const collection=app.querySelector('[data-course-collection-layout]');
+    if(collection)window.RIMountCollectionLayout?.(collection);
     renderOverlay();
     updateTransport();
     syncBackgroundUI();

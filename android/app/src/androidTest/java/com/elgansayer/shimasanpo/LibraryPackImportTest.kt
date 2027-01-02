@@ -30,8 +30,8 @@ class LibraryPackImportTest {
         val update = pack("2026-01-02T10:00:00Z", "Updated translation")
         // Model a pack written by the previous release.
         File(library.personal, "old-uuid.json").writeText(old)
-        assertEquals("ja", library.importDocument(update))
-        assertEquals("ja", library.importDocument(update))
+        assertEquals("ja", library.importDocument(update).language)
+        assertEquals("ja", library.importDocument(update).language)
         val recreated = recreate()
         assertEquals(1, recreated.personal.listFiles().orEmpty().count { it.extension == "json" })
         val stored = recreated.packs().single().second.islands.single().items
@@ -77,7 +77,7 @@ class LibraryPackImportTest {
         assertEquals(listOf(before, archive), recreate().packs().map { it.second })
 
         val reopened = recreate()
-        assertEquals("ja", reopened.importDocument(update))
+        assertEquals("ja", reopened.importDocument(update).language)
         assertEquals(1, reopened.personal.listFiles().orEmpty().count { it.extension == "json" })
         assertEquals("Update", reopened.packs().first().second.islands.single().items.single().forms.getValue("@en").text)
     }

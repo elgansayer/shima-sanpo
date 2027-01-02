@@ -271,18 +271,10 @@ fun jaSize(webPx: Double): Float = (webPx.toFloat() * 0.62f).coerceIn(20f, 44f)
  * size of all text: Japanese grows with the rest, and its own size is what it has next to it.
  */
 @Immutable
-<<<<<<< HEAD
 class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings(), private val studyScale: Float = 1f) {
-    val heroSp = if (display.japaneseSp > 0) display.japaneseSp.toFloat() else jaSize(webPx)
-||||||| 5d0509b
-class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings()) {
-    val heroSp = if (display.japaneseSp > 0) display.japaneseSp.toFloat() else jaSize(webPx)
-=======
-class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings(), scale: Float = 1f) {
     /** The size the learner chose for Japanese, before the size of all text. */
     val chosenSp = if (display.japaneseSp > 0) display.japaneseSp.toFloat() else jaSize(webPx)
-    val heroSp = (chosenSp * scale).coerceAtMost(MAX_SP)
->>>>>>> pr108
+    val heroSp = (chosenSp * studyScale).coerceAtMost(MAX_SP)
     private val font = if (display.japaneseFont == JapaneseFont.CLEAR) ClearJapanese else null
     private fun style(size: Float, line: Float = display.lineGap.factor) = TextStyle(
         fontSize = size.sp, lineHeight = (size * line).sp, localeList = JA, letterSpacing = display.letterGap.em.em,
@@ -290,11 +282,11 @@ class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings(), sc
     )
 
     /** The line being studied or played. */
-    val hero = style(heroSp * studyScale).let { if (display.bold) it else it.copy(fontWeight = FontWeight.Medium) }
+    val hero = style(heroSp).let { if (display.bold) it else it.copy(fontWeight = FontWeight.Medium) }
     /** Lines in lists and practice prompts. */
-    val body = style(maxOf(18f, heroSp * 0.75f) * studyScale)
+    val body = style(maxOf(18f, heroSp * 0.75f))
     /** Japanese inside running text. */
-    val inline = style(maxOf(16f, heroSp * 0.6f) * studyScale)
+    val inline = style(maxOf(16f, heroSp * 0.6f))
     /** The kana reading under a line. */
     val reading = style(maxOf(12f, inline.fontSize.value * display.readingScale / 100f))
 
@@ -332,19 +324,9 @@ object Ri {
     /** How the learner wants lines shown. */
     val display: DisplaySettings @Composable get() = LocalJp.current.display
     /** The English of a line, and romaji, at the sizes chosen for them. */
-<<<<<<< HEAD
     val english: TextStyle @Composable get() = LocalStudyTypography.current.bodyLarge.scaled(display.englishScale / 100f)
     val romaji: TextStyle @Composable get() = LocalStudyTypography.current.bodyMedium.scaled(display.romajiScale / 100f)
     /** Android's font size times the app text size: what layouts compare against to stack or wrap. */
-||||||| 5d0509b
-    val english: TextStyle @Composable get() = MaterialTheme.typography.bodyLarge.scaled(display.englishScale / 100f)
-    val romaji: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.scaled(display.romajiScale / 100f)
-    /** Android's font size times the app text size: what layouts compare against to stack or wrap. */
-=======
-    val english: TextStyle @Composable get() = MaterialTheme.typography.bodyLarge.scaled(display.englishScale / 100f)
-    val romaji: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.scaled(display.romajiScale / 100f)
-    /** Android's font size times the size of all text: what layouts compare against to stack or wrap. */
->>>>>>> pr108
     val fontScale: Float @Composable get() = LocalDensity.current.fontScale * LocalTextScale.current
     /** How much icons grow with the text: enough to stay in proportion, and still inside a 48dp button. */
     val iconScale: Float @Composable get() = fontScale.coerceIn(1f, 1.4f) * tuning.iconSize.factor
@@ -420,13 +402,7 @@ fun ShimaSanpoTheme(
         outline = t.borderStrong, outlineVariant = t.borderSubtle,
         error = t.danger, onError = t.onDanger,
     )
-<<<<<<< HEAD
     val jp = remember(jpWebPx, display, tuning.studyScale) { JpType(jpWebPx, display, tuning.studyScale / 100f) }
-||||||| 5d0509b
-    val jp = remember(jpWebPx, display) { JpType(jpWebPx, display) }
-=======
-    val jp = remember(jpWebPx, display, textScale) { JpType(jpWebPx, display, textScale) }
->>>>>>> pr108
     val type = remember(t, textScale, display.appFont, display.bold) {
         typography(t, textScale, if (display.appFont == AppFont.CLEAR) ClearLatin else null, display.bold)
     }

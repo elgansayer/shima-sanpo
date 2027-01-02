@@ -30,12 +30,8 @@ import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
-<<<<<<< HEAD
 import com.elgansayer.shimasanpo.ui.theme.UiDensity
-||||||| 5d0509b
-=======
 import com.elgansayer.shimasanpo.ui.words.StudyText
->>>>>>> pr108
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.json.jsonObject
@@ -167,15 +163,11 @@ private fun LibraryScreen(
                 }
             } catch (e: CancellationException) {
                 throw e
-<<<<<<< HEAD
             } catch (_: StudyPack.V1ImportConflict) {
                 failure = R.string.lib_pack_origin_conflict
-||||||| 5d0509b
-=======
             } catch (error: LibraryImportRejected) {
                 importFailure = error.message
                 failure = onFailure
->>>>>>> pr108
             } catch (_: Exception) {
                 if (onFailure != R.string.lib_catalog_error || browsed) failure = onFailure
             } finally {

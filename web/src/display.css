@@ -45,18 +45,18 @@ body[data-course-meaning="true"] [data-course-optional-meaning] > summary { disp
   cursor: pointer;
   padding-block: .65em;
 }
-.ri-course-player .walk-script .english, .ri-text-preview [data-course-meaning-preview] {
-  font-size: calc(clamp(1.05rem, 2.4vw, 1.4rem) * var(--ri-course-meaning-scale, 1));
+#app .ri-course-player .walk-script .english, .ri-text-preview [data-course-meaning-preview] {
+  font-size: calc(clamp(1.05rem, 2.4vw, 1.4rem) * var(--ri-course-meaning-scale, 1) * var(--translation-scale, 1));
 }
-[data-player-romaji-line] {
-  font-size: calc(.875rem * var(--ri-course-romaji-scale, 1));
+#app .walk-script [data-player-romaji-line] {
+  font-size: calc(.875rem * var(--ri-course-romaji-scale, 1) * var(--furigana-scale, 1));
 }
 body:not([data-player-romaji="true"]) [data-player-romaji-line],
 body[data-player-furigana="false"] :is(.walk-script,[data-course-preview]) rt {
   display: none;
 }
-:is(#app,[data-course-preview]) rt {
-  font-size: calc(clamp(.9375rem, .55em, 2rem) * var(--ri-course-furigana-scale, 1));
+#app [data-course-preview] rt, [data-course-preview] rt {
+  font-size: calc(clamp(.9375rem, .55em, 2rem) * var(--ri-course-furigana-scale, 1) * var(--furigana-scale, 1));
 }
 
 [data-study-text] { overflow-wrap: anywhere; }
@@ -155,7 +155,8 @@ body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
   body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"] {
     padding-inline: .45rem;
   }
-  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"] > h3 {
+  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"] > h3,
+  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"] > details > summary {
     padding-inline-end: 0;
   }
   body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"]::after {

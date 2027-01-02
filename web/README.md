@@ -51,7 +51,6 @@ If startup island storage fails, Create remains available for local manual
 editing. Saving reports the storage error, and **Retry island loading** retries
 the library connection.
 
-<<<<<<< HEAD
 ## First-run appearance
 
 After choosing a learning language, learners can preview Compact, Comfortable,
@@ -71,11 +70,9 @@ Import checks known appearance values before applying them, keeps settings left
 out of a partial file, and leaves learning preferences, content, progress and
 device layout choices in place.
 
-||||||| 5d0509b
-=======
+
 The [study UX audit](docs/SHARED-UX-AUDIT.md) lists the repeated browser checks and their limits.
 
->>>>>>> pr108
 ## Component gallery
 
 From `web/`, run `python3 -m http.server 17644 --bind 127.0.0.1` and open

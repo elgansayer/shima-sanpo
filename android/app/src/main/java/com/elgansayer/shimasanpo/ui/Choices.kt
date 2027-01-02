@@ -62,7 +62,6 @@ internal fun <T> isChoiceEnabled(value: T, disabled: Set<T>): Boolean = value !i
  * [disabled] marks unavailable options while keeping selection state with the caller.
  */
 @Composable
-<<<<<<< HEAD
 fun <T> Choices(
     options: List<Pair<T, String>>,
     selected: T,
@@ -71,17 +70,9 @@ fun <T> Choices(
     group: String? = null,
     disabled: Set<T> = emptySet(),
 ) {
-    if (segmentedFits(options.map { it.second }, Ri.fontScale)) Segmented(options, selected, onSelect, modifier, group, disabled)
-    else ChoiceChips(options, selected, onSelect, modifier, colors = null, group = group, disabled = disabled)
-||||||| 5d0509b
-fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, group: String? = null) {
-    if (segmentedFits(options.map { it.second }, Ri.fontScale)) Segmented(options, selected, onSelect, modifier, group)
-    else ChoiceChips(options, selected, onSelect, modifier, colors = null, group = group)
-=======
-fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, group: String? = null) {
     val labels = options.map { it.second }
     if (!segmentedFits(labels, Ri.fontScale)) {
-        ChoiceChips(options, selected, onSelect, modifier, colors = null, group = group)
+        ChoiceChips(options, selected, onSelect, modifier, colors = null, group = group, disabled = disabled)
         return
     }
     val measurer = rememberTextMeasurer()
@@ -94,10 +85,9 @@ fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Un
         val fits = cell >= 48.dp && width > 0 && labels.all {
             !measurer.measure(tagged(it), style, constraints = Constraints(maxWidth = width), maxLines = 1).hasVisualOverflow
         }
-        if (fits) Segmented(options, selected, onSelect, Modifier, group)
-        else ChoiceChips(options, selected, onSelect, Modifier, colors = null, group = group)
+        if (fits) Segmented(options, selected, onSelect, Modifier, group, disabled)
+        else ChoiceChips(options, selected, onSelect, Modifier, colors = null, group = group, disabled = disabled)
     }
->>>>>>> pr108
 }
 
 @Composable
@@ -136,17 +126,11 @@ private fun <T> Segmented(
             ) {
                 Text(
                     tagged(label), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-<<<<<<< HEAD
-                    color = ink, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-||||||| 5d0509b
-                    color = if (on) t.onPrimaryContainer else t.textSecondary, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-=======
-                    color = if (on) t.onPrimaryContainer else t.textSecondary, fontWeight = if (Ri.display.bold) {
+                    color = ink, fontWeight = if (Ri.display.bold) {
                         if (on) FontWeight.ExtraBold else FontWeight.Bold
                     } else {
                         if (on) FontWeight.SemiBold else FontWeight.Medium
                     },
->>>>>>> pr108
                 )
             }
         }

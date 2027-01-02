@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.intl.LocaleList
 import com.elgansayer.shimasanpo.core.interop.*
 import com.elgansayer.shimasanpo.core.analysis.AnalysisSpan
 import com.elgansayer.shimasanpo.core.words.WordToSave
@@ -202,18 +203,10 @@ internal fun Reader(
             val visible = if (key == translation) enabled(area + "meaning") || reveal else formEnabled(area, key, form)
             if (key != first && !visible) continue
             val text = token?.get(key)?.let { form.text.substring(it) } ?: form.text
-            val size = when {
-                key == first -> mainSize.sp
-                key == translation -> meaningSize.sp
-                !japanese -> aidSize.sp
-                form.latin -> (aidSize * display.romajiScale / 100f).sp
-                else -> (aidSize * display.readingScale / 100f).sp
-            }
             if (area == "line") {
                 val cue = speaking.cue
                 val active = if (enabled("highlight") && cue?.line == index && cue.speech == line.forms[cue.form])
                     line.highlight(cue.form, speaking.offset, key) else null
-<<<<<<< HEAD
                 val size = when {
                     key == first -> (mainSize * studySizeScale).sp
                     key == translation -> (aidSize * display.englishScale / 100f).sp
@@ -221,22 +214,11 @@ internal fun Reader(
                     form.latin -> (aidSize * display.romajiScale / 100f).sp
                     else -> (aidSize * display.readingScale / 100f).sp
                 }
-||||||| 5d0509b
-                val size = when {
-                    key == first -> mainSize.sp
-                    !japanese -> aidSize.sp
-                    key == translation -> (aidSize * display.englishScale / 100f).sp
-                    form.latin -> (aidSize * display.romajiScale / 100f).sp
-                    else -> (aidSize * display.readingScale / 100f).sp
-                }
-=======
->>>>>>> pr108
                 LineText(line, key, active, size, enabled("spacing"), enabled("markers"), ruby && key == first) {
                     StudySpeech.current?.pause()
                     inspect = key to it
                 }
             } else {
-<<<<<<< HEAD
                 val size = when (key) {
                     first -> (mainSize * studySizeScale).sp
                     translation -> (aidSize * display.englishScale / 100f).sp
@@ -244,15 +226,11 @@ internal fun Reader(
                 }
                 Text(
                     text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-||||||| 5d0509b
-                val size = if (key == first) mainSize.sp else aidSize.sp
-                Text(
-                    text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-=======
-                StudyText(
-                    text, form.language, Modifier.fillMaxWidth(), size = size, align = TextAlign.Center,
->>>>>>> pr108
                     color = if (key == first) Ri.c.textPrimary else Ri.c.textSecondary,
+                    style = LocalTextStyle.current.copy(
+                        fontSize = size, lineHeight = size * Ri.display.lineGap.factor,
+                        localeList = LocaleList(form.language),
+                    ),
                 )
             }
         }
@@ -288,16 +266,7 @@ internal fun Reader(
         ) {
             if (hidden) {
                 ReadingOtter(Modifier.size(72.dp))
-<<<<<<< HEAD
                 Text(line.forms[translation]?.text ?: line.forms.getValue("text").text, fontSize = (26 * display.englishScale / 100f).sp)
-||||||| 5d0509b
-                Text(line.forms[translation]?.text ?: line.forms.getValue("text").text, fontSize = 26.sp)
-=======
-                val meaningForm = line.forms[translation]
-                val question = meaningForm ?: line.forms.getValue("text")
-                val questionSize = if (!japanese && meaningForm != null) chosenMeaningSize ?: 26 else 26
-                StudyText(question.text, question.language, size = questionSize.sp, align = TextAlign.Center)
->>>>>>> pr108
                 if (total == 1) PrimaryButton(label(R.string.lib_show), ::revealAnswer, Modifier.fillMaxWidth())
             } else {
                 forms("line")

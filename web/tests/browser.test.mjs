@@ -12,7 +12,6 @@ import {fileURLToPath} from 'node:url';
 const repo=path.resolve(fileURLToPath(new URL('../..',import.meta.url)));
 const chrome=spawnSync('which',['google-chrome'],{encoding:'utf8'}).stdout.trim();
 
-<<<<<<< HEAD
 async function waitForChromePort(browser, profile) {
   const portFile = path.join(profile, 'DevToolsActivePort');
   let diagnostics = '';
@@ -27,21 +26,6 @@ async function waitForChromePort(browser, profile) {
   }
   throw Error('Chrome did not open its debugging port (' + (browser.exitCode ?? browser.signalCode ?? 'timeout') + ')\n' + diagnostics);
 }
-||||||| 5d0509b
-async function freePort() { const server=createServer();server.listen(0,'127.0.0.1');await once(server,'listening');const port=server.address().port;server.close();return port; }
-async function waitFor(url,tries=100) { for(let i=0;i<tries;i++){try{const response=await fetch(url);if(response.ok)return response}catch{}await new Promise(resolve=>setTimeout(resolve,100));}throw Error('Timed out waiting for '+url); }
-=======
-async function chromePort(profile,browser) {
-  for(let attempt=0;attempt<200;attempt++) {
-    assert.equal(browser.exitCode,null,'Chrome exited before creating DevToolsActivePort');
-    const contents=await readFile(path.join(profile,'DevToolsActivePort'),'utf8').catch(()=>'');
-    const port=Number(contents.split('\n')[0]);
-    if(port>0)return port;
-    await new Promise(resolve=>setTimeout(resolve,100));
-  }
-  assert.fail('Chrome did not create DevToolsActivePort');
-}
->>>>>>> pr108
 
 test('the bundled course and multilingual Create work under a subdirectory', {skip:!chrome}, async t=>{
   const cache=path.join(process.env.XDG_CACHE_HOME||path.join(os.homedir(),'.cache'),'shima-browser-test');
@@ -63,21 +47,10 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     const build=spawnSync(process.execPath,[path.join(dir,'web','build.mjs')],{encoding:'utf8'});
     assert.equal(build.status,0,build.stderr);
     server.listen(0,'127.0.0.1');await once(server,'listening');
-<<<<<<< HEAD
     const httpPort=server.address().port;
     const profile=path.join(dir,'profile');
     browser=spawn(chrome,['--headless=new','--disable-gpu','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:['ignore','ignore','pipe']});
     const debugPort=await waitForChromePort(browser,profile);
-||||||| 5d0509b
-    const httpPort=server.address().port,debugPort=await freePort();
-    browser=spawn(chrome,['--headless=new','--disable-gpu',`--remote-debugging-port=${debugPort}`,`--user-data-dir=${path.join(dir,'profile')}`,'about:blank'],{stdio:'ignore'});
-    await waitFor(`http://127.0.0.1:${debugPort}/json/version`);
-=======
-    const httpPort=server.address().port;
-    const profile=path.join(dir,'profile');
-    browser=spawn(chrome,['--headless=new','--disable-gpu','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:'ignore'});
-    const debugPort=await chromePort(profile,browser);
->>>>>>> pr108
     target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent('about:blank')}`,{method:'PUT'})).json();
     ws=new WebSocket(target.webSocketDebuggerUrl);
     await once(ws,'open');
@@ -220,13 +193,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await evaluate(`(()=>{
       const appearance=document.querySelector('[data-settings-group="reading"] select');
       appearance.value='dark';appearance.dispatchEvent(new Event('change',{bubbles:true}));
-<<<<<<< HEAD
-      const size=document.querySelector('[data-settings-group="reading"] input[type=range]:not([data-appearance-setting])');
-||||||| 5d0509b
-      const size=document.querySelector('[data-settings-group="reading"] input[type=range]');
-=======
       const size=document.querySelector('[data-settings-group="reading"] [data-display-control="size"]');
->>>>>>> pr108
       size.value='34';size.dispatchEvent(new Event('change',{bubbles:true}));
       for(const [key,value] of [['aid','26'],['meaning-size','38']]){
         const range=document.querySelector('[data-settings-group="reading"] [data-display-control="'+key+'"]');
@@ -242,15 +209,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await reloadAndWait();
     assert.equal(await waitForPredicate(`document.querySelector('[data-continue-lesson]')?.textContent==='继续课程'&&document.body?.dataset.theme==='dark'&&document.body?.dataset.accent==='#174B99'&&document.body?.dataset.density==='large'`,'appearance and interface language persist after reload'),true);
     await clickSelector('[data-continue-lesson]');
-<<<<<<< HEAD
     assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&getComputedStyle(document.querySelector('.library-reader [data-reading-form=text]')).fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
-||||||| 5d0509b
-    assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&document.querySelector('.library-reader [data-reading-form=text]').style.fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
-=======
-    assert.equal(await evaluate(`document.querySelector('[data-library-line]').textContent.includes('2 / 2')&&getComputedStyle(document.querySelector('.library-reader [data-reading-form=text]')).fontSize==='34px'&&document.querySelector('.library-reader select').value==='1.25'&&!document.querySelector('[data-reading-form=pinyin]')`),true);
-    assert.equal(await evaluate(`getComputedStyle(document.querySelector('.library-reader [data-reading-form="@en"]')).fontSize`),'38px');
-    assert.equal(await evaluate(`getComputedStyle(document.querySelector('.library-reader [data-reading-form="@en"]')).getPropertyValue('--ri-reading-aid').trim()`),'1.625rem');
->>>>>>> pr108
     await clickSelector('[data-learning-page="settings"]');
     await evaluate(`(()=>{
       const language=document.querySelector('.library-menu-language');
