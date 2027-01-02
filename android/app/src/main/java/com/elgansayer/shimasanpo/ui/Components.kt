@@ -1,6 +1,5 @@
 package com.elgansayer.shimasanpo.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -97,6 +96,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -314,15 +314,21 @@ internal fun RiIconButton(
     }
 }
 
-/** A labelled switch. The whole row toggles it, and TalkBack reads the label, [help] and state together. */
+/**
+ * A labelled switch. The whole row toggles it. Use [spoken] to include context when the same
+ * visible label appears in several groups.
+ */
 @Composable
-fun Toggle(label: String, checked: Boolean, help: String? = null, onChange: (Boolean) -> Unit) {
+fun Toggle(
+    label: String, checked: Boolean, help: String? = null, spoken: String = label, onChange: (Boolean) -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = Ri.control).toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = Space.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(tagged(label), style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary)
+            val name = if (spoken == label) Modifier else Modifier.clearAndSetSemantics { text = tagged(spoken) }
+            Text(tagged(label), name, style = MaterialTheme.typography.bodyLarge, color = Ri.c.textPrimary)
             if (help != null) Text(tagged(help), style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.width(Space.md))
@@ -462,7 +468,7 @@ private fun SliderThumb(interaction: InteractionSource) {
     val pressed by interaction.collectIsPressedAsState()
     val dragging by interaction.collectIsDraggedAsState()
     val focused by interaction.collectIsFocusedAsState()
-    val grip by animateFloatAsState(if (pressed || dragging) 1f else 0f, tween(140), label = "Slider grip")
+    val grip by animateDecoration(if (pressed || dragging) 1f else 0f, tween(140), label = "Slider grip")
     Canvas(Modifier.size(26.dp)) {
         val f = grip
         if (f > 0f) drawCircle(t.primary.copy(alpha = .18f * f), 22.dp.toPx())

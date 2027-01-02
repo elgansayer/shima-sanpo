@@ -12,8 +12,8 @@ const id = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(v
 export function forms(pack, item) {
   const result = new Map([['text', {text:item.text ?? item.kana.replaceAll(' ',''), language:pack.language, system:'Original'}]]);
   if (pack.version === 1) {
-    result.set('kana', {text:item.kana, language:pack.language, system:'Kana'});
-    if (item.romaji) result.set('romaji', {text:item.romaji, language:pack.language, system:'Rōmaji', latin:true});
+    result.set('kana', {text:item.kana, language:pack.language, tag:'ja-Kana', system:'Kana'});
+    if (item.romaji) result.set('romaji', {text:item.romaji, language:pack.language, tag:'ja-Latn', system:'Rōmaji', latin:true});
   }
   for (const [key, form] of Object.entries(item.forms || {})) {
     check(id(key) && key !== 'text' && text(form.system) && text(form.text));
@@ -32,7 +32,9 @@ export function forms(pack, item) {
 }
 
 export function validate(pack) {
-  check(pack.format === 'island-pack' && [1,2].includes(pack.version) && id(pack.app.id));
+  check(pack?.format === 'island-pack');
+  if(![1,2].includes(pack.version))throw new Error('This Island Pack version is not supported.');
+  check(id(pack.app?.id));
   tag(pack.language);
   if (pack.version === 1) window.RIPack.check(pack);
   function entries(list, max) {
@@ -146,11 +148,92 @@ export function storage(store, operation, ...args) {
     tx=>operation==='entries'?[tx.objectStore(store).getAllKeys(),tx.objectStore(store).getAll()]:tx.objectStore(store)[operation](...args));
 }
 
+// Export times do not identify a new copy. Keep every other field, including
+// unknown fields and unchanged original writing, when comparing content.
+export function packContentKey(pack) {
+  const {exportedAt,...content}=pack;
+  return JSON.stringify(content);
+}
+
+const authoredPrefix = 'authored:';
+
+export function authoredPackKey() {
+  return authoredPrefix+crypto.randomUUID();
+}
+
+export async function savePersonalExample({language,meaning,name,text,translation,app}) {
+  const item={id:crypto.randomUUID(),kind:'sentence',text,translation:translation?{[meaning]:translation}:{}};
+  const pair=line=>JSON.stringify([line.text.normalize('NFKC').trim(),
+    String(line.translation?.[meaning]||'').normalize('NFKC').trim()]);
+  const pairKey=pair(item);
+  let result;
+  await transaction('personal','readwrite',tx=>{
+    const store=tx.objectStore('personal');
+    const scan=store.openCursor();
+    let destination;
+    scan.onsuccess=()=>{
+      const cursor=scan.result;
+      if(!cursor) {
+        if(destination) {
+          const {key, pack, island}=destination;
+          const updated={...island,items:[...island.items,item]};
+          const saved={...pack,islands:pack.islands.map(candidate=>candidate===island?updated:candidate)};
+          store.put(saved,key);
+          result={pack:saved,island:updated};
+        } else {
+          const island={id:crypto.randomUUID(),name,items:[item]};
+          const pack={format:'island-pack',version:2,language,app,islands:[island]};
+          store.add(pack,authoredPackKey());
+          result={pack,island};
+        }
+        return;
+      }
+      const pack=cursor.value;
+      if(pack.version===2&&pack.app.id===app.id&&pack.language.toLowerCase()===language) {
+        const island=pack.islands.find(candidate=>candidate.name===name&&
+          candidate.items.every(line=>Object.keys(line.translation||{}).every(key=>key.toLowerCase()===meaning)));
+        if(island?.items.some(line=>pair(line)===pairKey)) {
+          result={pack,island,duplicate:true};
+          return;
+        }
+        if(!destination&&island&&island.items.length<5000&&String(cursor.key).startsWith(authoredPrefix)) {
+          destination={key:cursor.key,pack,island};
+        }
+      }
+      cursor.continue();
+    };
+  });
+  return result;
+}
+
+export async function importPersonalPack(pack) {
+  validate(pack);
+  const incoming=packContentKey(pack);
+  let inserted=false;
+  await transaction('personal','readwrite',tx=>{
+    const store=tx.objectStore('personal');
+    const scan=store.openCursor();
+    scan.onsuccess=()=>{
+      const cursor=scan.result;
+      if(!cursor) {
+        store.add(pack,crypto.randomUUID());
+        inserted=true;
+        return;
+      }
+      const existing=cursor.value;
+      if(existing?.version===pack.version&&existing.language===pack.language&&existing.app?.id===pack.app.id
+        &&packContentKey(existing)===incoming)return;
+      cursor.continue();
+    };
+  });
+  return inserted;
+}
+
 export function restoreArchive(document,existing,local) {
   check(document.format==='island-library' && document.version===1 && Array.isArray(document.packs));
-  const seen = new Set(existing.map(pack=>JSON.stringify(pack)));
+  const seen = new Set(existing.map(packContentKey));
   const packs = document.packs.map(validate).filter(pack=>{
-    const key=JSON.stringify(pack);
+    const key=packContentKey(pack);
     if(seen.has(key)) return false;
     seen.add(key);
     return true;

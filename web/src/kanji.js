@@ -126,7 +126,7 @@ window.createKanji=function({get,ui,esc,day,save,render,stop,listen,course,exam,
     return out+esc(data.slice(cursor).join(''));
   }
   function sentence(s,peek=false){return writing(s.ttsText,kana(s),peek);}
-  function token(s,i,preview=false){
+  function token(s,i,preview=false,ruby=bank().ruby){
     const t=s.tokens[i],raw=esc(t.kana);
     if(!s.ttsText||!han.test(s.ttsText)||!preview&&bank().mode==='kana')return raw;
     const spoken=kana(s),plan=segments(s.ttsText,spoken);
@@ -139,7 +139,7 @@ window.createKanji=function({get,ui,esc,day,save,render,stop,listen,course,exam,
       if(!han.test(p.part)||p.from<start||p.to>end)continue;
       if(!preview&&bank().mode!=='all'&&![...p.part].every(k=>k==='々'||known(k)))continue;
       value+=esc(data.slice(cursor,p.from).join(''));
-      value+=preview||!bank().ruby?esc(p.part):`<ruby>${esc(p.part)}<rt>${esc(p.yomi)}</rt></ruby>`;
+      value+=preview||!ruby?esc(p.part):`<ruby>${esc(p.part)}<rt lang="ja-Kana">${esc(p.yomi)}</rt></ruby>`;
       cursor=p.to;
     }
     return value+esc(data.slice(cursor,end).join(''));

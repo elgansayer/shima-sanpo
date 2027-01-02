@@ -1,6 +1,5 @@
 package com.elgansayer.shimasanpo.ui.screens
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,6 +35,7 @@ import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.lesson.LessonRules
 import com.elgansayer.shimasanpo.core.session.Study
 import com.elgansayer.shimasanpo.core.walk.Lang
+import com.elgansayer.shimasanpo.ui.animateDecoration
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.AnswerMark
 import com.elgansayer.shimasanpo.ui.EmptyNote
@@ -134,7 +134,7 @@ fun PracticePanel(
         Kicker("Question ${at + 1} of ${round.size}", Modifier.bringIntoViewRequester(question))
         if (round.size > 1) {
             val completed = if (answer == null) at else at + 1
-            val progress by animateFloatAsState(completed.toFloat() / round.size, tween(300), label = "Practice progress")
+            val progress by animateDecoration(completed.toFloat() / round.size, tween(300), label = "Practice progress")
             Meter(progress)
         }
         fun isCorrect(value: String) = if (mode == Study.Mode.BUILDER) Study.builderCorrect(l, placed) else value == q.correct

@@ -31,4 +31,8 @@
     <string name="lib_daily_reminder">दैनिक अनुस्मारक</string>
     <string name="lib_remind">मुझे अभ्यास की याद दिलाएँ</string>
     <string name="lib_reminder_time">अनुस्मारक का समय</string>
+    <string name="lib_reduce_motion">ऐनिमेशन कम करें</string>
+    <string name="lib_imported_library">आपकी लाइब्रेरी में आयात हो गया।</string>
+    <string name="lib_import_duplicate">यह पैक आपकी लाइब्रेरी में पहले से है।</string>
+    <string name="lib_open_imported_island">पाठ खोलें</string>
 </resources>

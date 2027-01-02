@@ -105,8 +105,10 @@ internal fun IslandScene(
 ) {
     val route = progress.coerceIn(0f, 1f)
     val boat = remember(islandId) { Animatable(route) }
-    LaunchedEffect(boat, route) {
-        if (boat.value != route) boat.animateTo(route, tween(600))
+    val reduceMotion = Ri.display.reduceMotion
+    LaunchedEffect(boat, route, reduceMotion) {
+        if (reduceMotion) boat.snapTo(route)
+        else if (boat.value != route) boat.animateTo(route, tween(600))
     }
     val arrival = rememberEntrance(850, arrive && (islandId == null || !joiningFromWelcome()))
     val otter = painterResource(R.drawable.otter_boat)
@@ -172,10 +174,14 @@ private fun DrawScope.drawGlint(cx: Float, cy: Float, r: Float, ink: Color) {
 // A restored screen already had its entrance. Never replay on Back, rotation or list recycling.
 @Composable
 internal fun rememberEntrance(duration: Int, play: Boolean = true): State<Float> {
-    var seen by rememberSaveable { mutableStateOf(!play) }
-    val arrival = remember { Animatable(if (seen) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (!seen) {
+    val reduceMotion = Ri.display.reduceMotion
+    var seen by rememberSaveable { mutableStateOf(!play || reduceMotion) }
+    val arrival = remember { Animatable(if (seen || reduceMotion) 1f else 0f) }
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            seen = true
+            arrival.snapTo(1f)
+        } else if (!seen) {
             seen = true
             arrival.animateTo(1f, tween(duration))
         }

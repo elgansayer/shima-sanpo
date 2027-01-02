@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -35,6 +36,27 @@ class IslandPackTest {
         for (name in listOf("kanapanel", "renshuu-islands")) {
             assertEquals(name, example("$name.anki.txt"), IslandPack.anki(IslandPack.parse(example("$name.json"))))
         }
+    }
+
+    @Test fun `live KanaPanel export keeps its Anki notes and rejects Thai v1`() {
+        val japanese = IslandPack.parse(example("interop/kanapanel-ja-v1.json"))
+        assertEquals(example("interop/kanapanel-ja-v1.anki.txt"), IslandPack.anki(japanese))
+        val installed = IslandPack.merge(japanese, emptyList(), emptyList(), ids)
+        assertEquals("灯台のノート", installed.customIslands.single().s("name"))
+        val island = japanese.getValue("islands").jsonArray.single().jsonObject
+        val lines = island.getValue("items").jsonArray.toMutableList()
+        val mixed = "Find the 灯台 marker KP-42."
+        lines[0] = JsonObject(lines[0].jsonObject + ("translation" to buildJsonObject { put("en", mixed) }))
+        val withMixed = JsonObject(japanese + ("islands" to JsonArray(listOf(JsonObject(island + ("items" to JsonArray(lines)))))))
+        val amended = IslandPack.merge(withMixed, installed.customIslands, installed.customSentences, ids)
+        val item = lines[0].jsonObject.s("id")
+        val source = installed.customSentences.single { it["origin"]?.jsonObject?.s("id") == item }
+        assertEquals(mixed, amended.customSentences.single { it.s("id") == source.s("id") }.s("english"))
+        assertTrue(amended.skipped.isEmpty())
+        val rejected = assertThrows(BackupException::class.java) {
+            IslandPack.parse(example("interop/kanapanel-th-v1.json"))
+        }
+        assertEquals(IslandPack.NOT_JAPANESE, rejected.message)
     }
 
     @Test fun `files that are not usable version 1 Japanese packs are refused whole`() {

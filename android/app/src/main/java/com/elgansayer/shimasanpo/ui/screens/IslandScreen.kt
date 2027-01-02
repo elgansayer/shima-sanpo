@@ -68,7 +68,6 @@ import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.content.Island
 import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.interop.IslandPack
-import com.elgansayer.shimasanpo.core.interop.StudyPack
 import com.elgansayer.shimasanpo.core.lesson.LessonRules
 import com.elgansayer.shimasanpo.core.progress.Progress
 import com.elgansayer.shimasanpo.core.session.Study
@@ -120,6 +119,7 @@ import com.elgansayer.shimasanpo.ui.words.Jp
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.words.asShown
 import com.elgansayer.shimasanpo.ui.words.tagged
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -490,34 +490,16 @@ private fun LinesTab(
             value = runCatching { JapaneseAnalysisRuntime.teachingNotes(context) }.getOrDefault(emptyList())
         }
         val cache = remember(context) { SentenceExplanationCache(File(context.noBackupFilesDir, "analysis/explanations.json")) }
-        val saveExample: (String, String) -> Unit = { example, exampleMeaning ->
+        val saveExample: (String, String) -> Unit = { example, meaning ->
             scope.launch {
-                val outcome = runCatching {
-                    withContext(Dispatchers.IO) {
-                        val library = Library(context)
-                        val destinationMeaning = "en"
-                        val op = java.security.MessageDigest.getInstance("SHA-256")
-                            .digest("example\u0000ja\u0000$destinationMeaning\u0000$example\u0000$exampleMeaning".toByteArray())
-                            .joinToString("") { "%02x".format(it) }
-                        val addition = StudyPack.createLines("ja", destinationMeaning, "Examples", listOf(example to exampleMeaning.takeIf(String::isNotBlank)), op)
-                        val target = library.packs().firstOrNull { (file, pack) ->
-                            file.parentFile?.canonicalFile == library.personal.canonicalFile && pack.language.equals("ja", true) &&
-                                pack.islands.any { island -> island.name == "Examples" && island.items.isNotEmpty() && island.items.all { row ->
-                                    val available = row.forms.keys.filter { it.startsWith('@') }
-                                    available.isEmpty() || "@$destinationMeaning" in available
-                                } }
-                        }
-                        if (target == null) library.saveCreated(addition, op)
-                        else {
-                            val island = target.second.islands.first { item -> item.name == "Examples" && item.items.isNotEmpty() && item.items.all { row ->
-                                val available = row.forms.keys.filter { it.startsWith('@') }
-                                available.isEmpty() || "@$destinationMeaning" in available
-                            } }
-                            library.appendCreated(target.first, island.key.substringAfterLast('/'), destinationMeaning, addition)
-                        }
-                    }
+                try {
+                    val added = withContext(Dispatchers.IO) { Library(context).saveExample("ja", "en", example, meaning) }
+                    model.toast(if (added) "Added the example to your Examples island." else "This example is already saved.")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    model.toast("Could not save this example. Try again.")
                 }
-                model.toast(if (outcome.isSuccess) "Added the example to your Examples island." else "Could not save this example: ${outcome.exceptionOrNull()?.message ?: "try again"}")
             }
         }
         SentenceDetailsDialog(

@@ -31,4 +31,8 @@
     <string name="lib_daily_reminder">Codzienne przypomnienie</string>
     <string name="lib_remind">Przypominaj mi o ćwiczeniu</string>
     <string name="lib_reminder_time">Godzina przypomnienia</string>
+    <string name="lib_reduce_motion">Ogranicz ruch</string>
+    <string name="lib_imported_library">Zaimportowano do Twojej biblioteki.</string>
+    <string name="lib_import_duplicate">Ten pakiet jest już w Twojej bibliotece.</string>
+    <string name="lib_open_imported_island">Otwórz lekcję</string>
 </resources>

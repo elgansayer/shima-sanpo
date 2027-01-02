@@ -182,8 +182,8 @@ data class StudyPack(val source: JsonObject, val language: String, val islands: 
                     row["forms"]?.jsonObject?.forEach { (key, value) ->
                         require(key != "text" && key.matches(ID))
                         val form = value.jsonObject
-                        tag(form.string("tag"))
-                        forms[key] = StudyForm(form.string("system"), language, form.string("text"), form["latin"]?.jsonPrimitive?.boolean == true)
+                        val formLanguage = tag(form.string("tag"))
+                        forms[key] = StudyForm(form.string("system"), formLanguage, form.string("text"), form["latin"]?.jsonPrimitive?.boolean == true)
                     }
                     row["translation"]?.jsonObject?.forEach { (locale, _) ->
                         val key = tag(locale)

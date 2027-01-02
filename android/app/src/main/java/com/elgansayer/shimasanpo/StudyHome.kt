@@ -31,6 +31,7 @@ import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
 import com.elgansayer.shimasanpo.ui.theme.UiDensity
+import com.elgansayer.shimasanpo.ui.words.StudyText
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.json.jsonObject
@@ -55,8 +56,8 @@ private data class OccurrenceSearchResult(val matches: List<Triple<String, Strin
 internal enum class LibraryTool { Reading, Playback, Practice, Downloads, Data, Ai }
 
 @Composable
-fun StudyHome(
-    incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false,
+internal fun StudyHome(
+    incoming: IslandPackRequest?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean = false,
     model: com.elgansayer.shimasanpo.ui.AppModel? = null,
     startLanguagePicker: Boolean = false, languagePickerOpened: () -> Unit = {},
     openTab: Pair<String, Int>? = null, learningChanged: (String, Boolean) -> Unit = { _, _ -> },
@@ -72,7 +73,7 @@ fun StudyHome(
 
 @Composable
 private fun LibraryScreen(
-    incoming: android.net.Uri?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean,
+    incoming: IslandPackRequest?, clear: () -> Unit, japanese: () -> Unit, startCreate: Boolean,
     model: com.elgansayer.shimasanpo.ui.AppModel?, startLanguagePicker: Boolean, languagePickerOpened: () -> Unit,
     openTab: Pair<String, Int>?, learningChanged: (String, Boolean) -> Unit, japaneseSettings: (() -> Unit)?,
     closeLibraryData: (() -> Unit)?,
@@ -102,7 +103,9 @@ private fun LibraryScreen(
     LaunchedEffect(Unit) { if (get("meaning", "").isBlank()) put("meaning", meaning) }
     fun label(id: Int) = strings.getString(id)
     val scope = rememberCoroutineScope()
+    val libraryMessages = remember { SnackbarHostState() }
     var failure by remember { mutableIntStateOf(0) }
+    var importFailure by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     var packs by remember { mutableStateOf(emptyList<Pair<File, StudyPack>>()) }
@@ -150,6 +153,7 @@ private fun LibraryScreen(
         if (busy) return
         busy = true
         failure = 0
+        importFailure = null
         scope.launch {
             try {
                 block()
@@ -161,6 +165,9 @@ private fun LibraryScreen(
                 throw e
             } catch (_: StudyPack.V1ImportConflict) {
                 failure = R.string.lib_pack_origin_conflict
+            } catch (error: LibraryImportRejected) {
+                importFailure = error.message
+                failure = onFailure
             } catch (_: Exception) {
                 if (onFailure != R.string.lib_catalog_error || browsed) failure = onFailure
             } finally {
@@ -175,15 +182,25 @@ private fun LibraryScreen(
             courses = withContext(Dispatchers.IO) { runCatching { store.cached() }.getOrDefault(emptyList()) }
         }
     }
-    fun importPack(uri: android.net.Uri?) {
-        if (uri != null) work {
-            val language = withContext(Dispatchers.IO) {
-                store.importDocument(context.contentResolver.openInputStream(uri)!!.use { it.bounded(96 * 1024 * 1024) })
+    var sharedRequest by remember(incoming) { mutableStateOf(false) }
+    var sharedResult by remember(incoming) { mutableStateOf<LibraryImportResult?>(null) }
+    fun importMessage(result: LibraryImportResult) = label(
+        if (result.added || result.language == null) R.string.lib_imported_library else R.string.lib_import_duplicate,
+    )
+    fun importPack(uri: android.net.Uri?, fromShare: Boolean = false) {
+        if (uri == null || busy) return
+        if (fromShare) sharedRequest = true
+        work {
+            val result = withContext(Dispatchers.IO) {
+                val input = requireNotNull(context.contentResolver.openInputStream(uri))
+                store.importDocument(input.use { it.bounded(96 * 1024 * 1024) })
             }
-            if (language != null && learn.isBlank()) {
-                learn = language
+            if (result.language != null && learn.isBlank()) {
+                learn = result.language
                 put("learn", learn)
             }
+            if (fromShare) sharedResult = result
+            else scope.launch { libraryMessages.showSnackbar(importMessage(result)) }
         }
     }
     val importer = rememberLauncherForActivityResult(OpenDocument()) { importPack(it) }
@@ -537,7 +554,7 @@ private fun LibraryScreen(
                     }
                     ScreenHeader(
                         title, onBack = if (nested) ::close else null,
-                        backLabel = if (open != null) "${label(R.string.lib_close)} · $title" else label(R.string.lib_close),
+                        backLabel = "${label(R.string.lib_close)} · $title",
                         context = if (browsed) label(R.string.lib_courses) else null,
                     ) {
                         if (open != null && model != null) DisplayButton(model)
@@ -556,8 +573,8 @@ private fun LibraryScreen(
                     Box(Modifier.fillMaxWidth().height(Space.xs)) {
                         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
-                    if (failure != 0 && failure != R.string.lib_catalog_error) {
-                        Text(label(failure), color = Ri.c.danger)
+                    if (incoming == null && failure != 0 && failure != R.string.lib_catalog_error) {
+                        Text(importFailure ?: label(failure), color = Ri.c.danger)
                     }
                     val language: (LanguageTarget) -> Unit = {
                         choosing = if (creating && it == LanguageTarget.Learning) LanguageTarget.Create else it
@@ -587,22 +604,11 @@ private fun LibraryScreen(
                                     onAddExample = { example, exampleMeaning ->
                                         val study = open.first.language
                                         val target = meaning
-                                        val key = java.security.MessageDigest.getInstance("SHA-256")
-                                            .digest("example\u0000$study\u0000$target\u0000$example\u0000$exampleMeaning".toByteArray())
-                                            .joinToString("") { "%02x".format(it) }
                                         work {
-                                            val pack = StudyPack.createLines(study, target, "Examples", listOf(example to exampleMeaning), operationId = key)
-                                            val personal = packs.firstOrNull { (file, existing) ->
-                                                file.parentFile?.canonicalFile == store.personal.canonicalFile && existing.language.equals(study, true) &&
-                                                    existing.islands.any { island -> island.name == "Examples" && island.items.isNotEmpty() && island.items.all { "@${target.lowercase(Locale.ROOT)}" in it.forms } }
-                                            }
-                                            withContext(Dispatchers.IO) {
-                                                if (personal != null) {
-                                                    val island = personal.second.islands.first { it.name == "Examples" && it.items.isNotEmpty() && it.items.all { row -> "@${target.lowercase(Locale.ROOT)}" in row.forms } }
-                                                    store.appendCreated(personal.first, island.key.substringAfterLast('/'), target, pack)
-                                                } else store.saveCreated(pack, key)
-                                            }
-                                            model?.toast(if (personal == null) "Added to the Examples island." else "Added to ${personal.second.islands.first { it.name == "Examples" }.name}.")
+                                            val added = withContext(Dispatchers.IO) { store.saveExample(study, target, example, exampleMeaning) }
+                                            val message = if (added) "Added the example to your Examples island." else "This example is already saved."
+                                            if (startCreate || closeLibraryData != null) model?.toast(message)
+                                            else scope.launch { libraryMessages.showSnackbar(message) }
                                         }
                                     },
                                 )
@@ -614,12 +620,11 @@ private fun LibraryScreen(
                             if (appendCandidates.isNotEmpty()) {
                                 Column(Modifier.fillMaxWidth().padding(bottom = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                                     Text("Save as a new island or append to a matching personal island.", color = Ri.c.textSecondary)
-                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                                        SecondaryButton("New island", { appendTarget = "new"; draftPrefs.edit { putString("target", "new") } }, selected = appendTarget == "new")
-                                        appendCandidates.forEach { (key, name, _) ->
-                                            SecondaryButton(name, { appendTarget = key; draftPrefs.edit { putString("target", key) } }, selected = appendTarget == key)
-                                        }
-                                    }
+                                    Choices(
+                                        listOf("new" to "New island") + appendCandidates.map { (key, name, _) -> key to name },
+                                        appendTarget,
+                                        { key -> appendTarget = key; draftPrefs.edit { putString("target", key) } },
+                                    )
                                 }
                             }
                             IslandEditor(
@@ -723,14 +728,50 @@ private fun LibraryScreen(
         }
         if (learn.isBlank() || startCreate || closeLibraryData != null) content(PaddingValues(0.dp))
         else LearningScaffold(
-            tab, ::go, bottomContent = { if (model != null) IslandExportProgress(model) }, content = content,
+            tab, ::go, snack = libraryMessages,
+            bottomContent = { if (model != null) IslandExportProgress(model) }, content = content,
         )
 
         val cancel = label(R.string.lib_cancel)
-        if (incoming != null && !busy) RiDialog(clear, label(R.string.lib_load),
-            text = { Text(label(R.string.import_pack)) },
-            confirmButton = { PrimaryButton(label(R.string.lib_load), { clear(); importPack(incoming) }) },
-            dismissButton = { QuietButton(cancel, clear) })
+        if (incoming != null && (sharedRequest || !busy)) {
+            val result = sharedResult
+            val finished = sharedRequest && !busy
+            val closeLabel = label(R.string.lib_close)
+            val dismiss = { failure = 0; importFailure = null; clear() }
+            val openKey = result?.firstIslandKey?.takeIf {
+                packs.any { (file, pack) -> pack.islands.any { island -> "${file.name}/${island.key}" == it } }
+            }
+            RiDialog(
+                onDismiss = { if (!busy) dismiss() },
+                title = when {
+                    finished && result != null -> importMessage(result)
+                    finished -> label(R.string.lib_error)
+                    else -> label(R.string.lib_load)
+                },
+                text = {
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    else if (!finished) Text(label(R.string.import_pack))
+                    else importFailure?.let { Text(it) }
+                },
+                confirmButton = {
+                    if (!busy) when {
+                        !finished -> PrimaryButton(label(R.string.lib_load), { importPack(incoming.uri, fromShare = true) })
+                        openKey != null -> PrimaryButton(label(R.string.lib_open_imported_island), {
+                            go("islands")
+                            offerStartListening = true
+                            rememberIsland(openKey)
+                            selectedKey = openKey
+                            clear()
+                        })
+                        else -> PrimaryButton(closeLabel, dismiss)
+                    }
+                },
+                dismissButton = if (!busy && (!finished || openKey != null)) {
+                    { QuietButton(if (finished) closeLabel else cancel, dismiss) }
+                } else null,
+                announce = finished,
+            )
+        }
         confirm?.let { course ->
             DownloadDialog(course, locale, meaning, dismiss = { confirm = null }) {
                 confirm = null
@@ -753,7 +794,8 @@ private fun LibraryScreen(
             Dialog(onDismissRequest = { findWord = null }) {
                 RiCard(Modifier.fillMaxWidth().padding(8.dp)) {
                     Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        Heading("Occurrences of ${query.terms.joinToString(" / ")}")
+                        Heading("Occurrences")
+                        StudyText(query.terms.joinToString(" / "), query.studyLanguage, color = Ri.c.textSecondary)
                         if (occurrenceSearchBusy) Text("Searching your ${query.studyLanguage} island lines…", color = Ri.c.textSecondary)
                         else if (occurrenceMatches.isEmpty()) Text("No matching lines were found in your island library.")
                         if (!occurrenceSearchBusy && occurrenceSearchTruncated) {

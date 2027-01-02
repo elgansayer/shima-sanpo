@@ -1,7 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,6 +50,7 @@ import com.elgansayer.shimasanpo.core.progress.Progress
 import com.elgansayer.shimasanpo.core.session.Study
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.data.ContentStore
+import com.elgansayer.shimasanpo.ui.animateDecoration
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Heading
 import com.elgansayer.shimasanpo.ui.LevelTag
@@ -241,7 +241,7 @@ fun ProgressScreen(model: AppModel, onOpen: (route: String) -> Unit = {}) {
                     }
                     if (complete || timeReached) StarOtter(Modifier.size(80.dp))
                 }
-                val fraction by animateFloatAsState((o.today.toFloat() / o.goal).coerceAtMost(1f), tween(350), label = "Daily goal")
+                val fraction by animateDecoration((o.today.toFloat() / o.goal).coerceAtMost(1f), tween(350), label = "Daily goal")
                 Meter(fraction)
                 Text(
                     when {

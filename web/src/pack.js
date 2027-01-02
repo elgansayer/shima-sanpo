@@ -282,7 +282,7 @@
   }
   const visible = (v, max) => {
     const text = typeof v === 'string' ? trimSpaces(v.replace(SPACE, ' ')).normalize('NFC') : '';
-    return text && text.length <= max && !HAN.test(text) && !UNSAFE.test(text) ? text : '';
+    return text && text.length <= max && !UNSAFE.test(text) ? text : '';
   };
   const englishOf = t => t.en ?? Object.entries(t).find(([k]) => k.startsWith('en-'))?.[1];
 
@@ -327,7 +327,8 @@
         tokens.forEach((token, j) => {
           const t = given?.[j];
           if (t) {
-            if (visible(t.romaji, 300)) token.romaji = visible(t.romaji, 300);
+            const romaji = visible(t.romaji, 300);
+            if (romaji && !HAN.test(romaji)) token.romaji = romaji;
             if (visible(t.gloss, 500)) token.meaning = visible(t.gloss, 500);
             if (visible(t.pos, 80)) token.pos = visible(t.pos, 80);
             if (HAN.test(t.surface || '') && str(t.surface, 500)) token.tts = t.surface;

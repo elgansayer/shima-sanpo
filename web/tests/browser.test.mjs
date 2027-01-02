@@ -175,7 +175,7 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await clickScopedButton('.ri-quick-appearance','Reset reading appearance');
     assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-reading-form="text"]')).fontSize`),'30px');
     await clickSelector('.library-reader-options summary');
-    await clickSelector('[data-reading-option="linelatin"]');
+    await clickSelector('[data-reading-option="line/form/pinyin"]');
     assert.equal(await evaluate(`!document.querySelector('[data-reading-form="pinyin"]')&&!!document.querySelector('[data-reading-form="zhuyin"]')&&!document.querySelector('[data-reading-form="kana"]')`),true);
     assert.equal(await evaluate(`document.querySelectorAll('#library [data-learning-page]').length===6&&!document.querySelector('[data-change-study-language]')`),true);
     await clickButton('Next');
@@ -193,8 +193,12 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await evaluate(`(()=>{
       const appearance=document.querySelector('[data-settings-group="reading"] select');
       appearance.value='dark';appearance.dispatchEvent(new Event('change',{bubbles:true}));
-      const size=document.querySelector('[data-settings-group="reading"] input[type=range]:not([data-appearance-setting])');
+      const size=document.querySelector('[data-settings-group="reading"] [data-display-control="size"]');
       size.value='34';size.dispatchEvent(new Event('change',{bubbles:true}));
+      for(const [key,value] of [['aid','26'],['meaning-size','38']]){
+        const range=document.querySelector('[data-settings-group="reading"] [data-display-control="'+key+'"]');
+        range.value=value;range.dispatchEvent(new Event('change',{bubbles:true}));
+      }
       const speed=document.querySelector('[data-settings-group="playback"] select');
       speed.value='1.25';speed.dispatchEvent(new Event('change',{bubbles:true}));
       const language=document.querySelector('.library-menu-language');
@@ -297,18 +301,72 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
       slider.dispatchEvent(new Event('change',{bubbles:true}));
     })()`);
     assert.match(await evaluate(`document.querySelector('#app [data-player-seek]').getAttribute('aria-valuetext')`),/^Line 2 of /);
+    await clickSelector('#app [data-player-display] > summary');
+    const courseDisplayBefore=await evaluate(`({
+      line:document.querySelector('#app [data-player-seek]').value,
+      speed:window.RenshuuIslands.getSnapshot().settings.speed,
+      size:parseFloat(getComputedStyle(document.querySelector('#app .walk-script .english')).fontSize)
+    })`);
+    assert.equal(await evaluate(`document.querySelector('[data-course-optional-meaning]').open`),true);
+    await clickSelector('#app [data-display-preference="courseMeaning"]');
+    assert.equal(await evaluate(`document.querySelector('[data-course-optional-meaning]').open`),false);
+    await clickSelector('#app [data-course-optional-meaning] > summary');
+    assert.equal(await evaluate(`document.querySelector('[data-course-optional-meaning]').open`),true);
+    await evaluate(`(()=>{
+      const range=document.querySelector('#app [data-display-control="courseMeaningScale"]');
+      range.value='150';range.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    const courseDisplayAfter=await evaluate(`({
+      line:document.querySelector('#app [data-player-seek]').value,
+      speed:window.RenshuuIslands.getSnapshot().settings.speed,
+      size:parseFloat(getComputedStyle(document.querySelector('#app .walk-script .english')).fontSize)
+    })`);
+    assert.equal(courseDisplayAfter.line,courseDisplayBefore.line);
+    assert.equal(courseDisplayAfter.speed,courseDisplayBefore.speed);
+    assert(Math.abs(courseDisplayAfter.size/courseDisplayBefore.size-1.5)<.001,'the English transcript changes size independently');
+    const aidSwitch=key=>clickSelector('#app [data-display-preference="'+key+'"]');
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('.walk-script [data-player-romaji-line]')).display`),'none');
+    await aidSwitch('playerRomaji');
+    assert.notEqual(await evaluate(`getComputedStyle(document.querySelector('.walk-script [data-player-romaji-line]')).display`),'none');
+    await aidSwitch('playerFurigana');
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-course-preview] rt')).display`),'none');
+    await aidSwitch('playerFurigana');
+    const readingAidSizes=()=>evaluate(`[
+      parseFloat(getComputedStyle(document.querySelector('.walk-script [data-player-romaji-line]')).fontSize),
+      parseFloat(getComputedStyle(document.querySelector('[data-course-preview] rt')).fontSize),
+      parseFloat(getComputedStyle(document.querySelector('.walk-script .kana')).fontSize)
+    ]`);
+    const aidSizesBefore=await readingAidSizes();
+    await evaluate(`(()=>{
+      for(const [key,value] of [['courseRomajiScale','150'],['courseFuriganaScale','180']]){
+        const input=document.querySelector('#app [data-display-control="'+key+'"]');
+        input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+    })()`);
+    const aidSizesAfter=await readingAidSizes();
+    assert.deepEqual(aidSizesAfter,[aidSizesBefore[0]*1.5,aidSizesBefore[1]*1.8,aidSizesBefore[2]]);
+    assert.equal(await evaluate(`document.querySelector('#app [data-player-seek]').value`),courseDisplayBefore.line);
+
+
     await clickSelector('#app .ri-course-player-top [data-page="islands"]');
     assert.match(await evaluate(`document.querySelector('#app .ri-course-card').textContent`),/Line 2 of /);
     await evaluate(`RIEngine.prototype.speak=window.__savedCourseSpeech`);
     await reloadAndWait();
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='course'&&/Line 2 of /.test(document.querySelector('#app .ri-course-card')?.textContent)`,'course entry and line bookmark restored after reload'),true);
+    assert.equal(await evaluate(`document.body.dataset.courseMeaning`),'false');
+    assert.equal(await evaluate(`document.body.dataset.playerRomaji`),'true');
+    assert.equal(await evaluate(`document.documentElement.style.getPropertyValue('--ri-course-furigana-scale')`),'1.8');
+    assert.equal(await evaluate(`document.documentElement.style.getPropertyValue('--ri-course-meaning-scale')`),'1.5');
     await clickSelector('[data-action="show-library"]');
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&document.querySelector('#app')?.hidden&&document.activeElement?.dataset.courseEntry==='islands'`,'keyboard focus returns to the Japanese course link'),true);
     await reloadAndWait();
     assert.equal(await waitForPredicate(`document.body?.dataset.riView==='library'&&document.querySelector('.library-brand')?.textContent==='Shima Sanpo'&&document.querySelector('#library')?.dataset.ready==='true'&&!!${buttonExpr('Create')}`,'explicit library selection persists after reload'),true);
     assert.equal(await evaluate(`localStorage.getItem('islands:learn')`),'ja');
+    await evaluate(`document.querySelector('#library .skip-link').click()`);
+    assert.equal(await evaluate('document.activeElement.id'),'library-main');
     await clickButton('Create');
     assert.equal(await waitForPredicate(`document.activeElement===document.querySelector('#library textarea')`,'focused sentence paste field'),true);
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('#library .skip-link')).clipPath`),'inset(50%)');
     await evaluate(`window.__aiRequests=[];window.__consents=[];window.confirm=message=>(window.__consents.push(message),true);window.fetch=async(url,init)=>{if(String(url).includes('/interactions')){window.__aiRequests.push({body:JSON.parse(init.body),key:init.headers['x-goog-api-key']});return new Response(JSON.stringify({steps:[{type:'model_output',content:[{type:'text',text:JSON.stringify({naturalMeaning:'Call me when you get home, okay?',structure:'A time condition followed by a soft request.',grammar:[{text:'帰ったら',explanation:'Marks the time condition.',sourceStart:0,sourceEnd:4},{text:'電話して',explanation:'A casual request.',sourceStart:4,sourceEnd:8},{text:'ね',explanation:'Softens the request.',sourceStart:8,sourceEnd:9}],register:'Casual.',ambiguity:''})}]}]}),{headers:{'Content-Type':'application/json'}})}throw Error('unexpected request')}`);
     await evaluate(`(()=>{const selects=document.querySelectorAll('.create-languages select');selects[0].value='ja';selects[0].dispatchEvent(new Event('change',{bubbles:true}));selects[1].value='en';selects[1].dispatchEvent(new Event('change',{bubbles:true}));const t=document.querySelector('#library textarea');t.value='帰ったら電話してね。 | Call me when you get home, okay?\\n食べてから帰ります。 | I will go home after eating.';t.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     assert.equal(await waitForPredicate(`document.querySelectorAll('.create-line').length===2&&document.querySelector('.create-line.selected')?.textContent.includes('帰ったら電話してね。')`,'two pasted sentence previews'),true);
@@ -394,6 +452,24 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await waitForPredicate(`document.querySelector('#library').innerText.includes('Call me when you get home, okay?')`,'new island meaning language preferred on explicit switch'),true);
     assert.equal(await evaluate(`localStorage.getItem('islands:mean')`),'fr');
     await evaluate(`window.__speechUtterances[0].onboundary({name:'word',charIndex:4})`);
+    await clickSelector('.library-reader-options summary','open display options without interrupting playback');
+    const displayBefore=await evaluate(`({
+      utterances:window.__speechUtterances.length,
+      line:document.querySelector('[data-library-line]').textContent,
+      rate:document.querySelector('.library-reader select').value,
+      progress:document.querySelector('.ri-reading-progress').value
+    })`);
+    await evaluate(`document.querySelector('[data-display-preference="bold"]').focus()`);
+    await clickSelector('[data-display-preference="bold"]','stronger study text while listening');
+    assert.deepEqual(await evaluate(`({
+      utterances:window.__speechUtterances.length,
+      line:document.querySelector('[data-library-line]').textContent,
+      rate:document.querySelector('.library-reader select').value,
+      progress:document.querySelector('.ri-reading-progress').value
+    })`),displayBefore);
+    assert.equal(await evaluate(`window.__fakeSpeech.speaking && document.activeElement.dataset.displayPreference==='bold'`),true);
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-reading-form="text"]')).fontWeight`),'700');
+
     await clickButton('Create');
     assert.equal(await waitForPredicate(`!!document.querySelector('#library textarea')`,'Create view opened for voice checkpoint'),true);
     await evaluate(`(()=>{const t=document.querySelector('#library textarea');t.value='帰ったら電話してね。 | Call me when you get home, okay?';t.dispatchEvent(new Event('input',{bubbles:true}))})()`);
@@ -479,10 +555,39 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await waitForPredicate(`document.querySelector('#library h2')?.textContent==='My sentences · 1 / 5'`,'occurrence opened at matching island line'),true);
     await evaluate(`window.prompt=()=> 'My sentences'`);
     await evaluate(`localStorage.setItem('islands:wordmean','off')`);
+    await evaluate(`(()=>{
+      window.__savedAnalyze=RISentenceAnalysis.analyze;
+      document.querySelector('.study').focus();
+      RISentenceAnalysis.analyze=(...args)=>new Promise(resolve=>{
+        window.__releaseLookup=()=>resolve(window.__savedAnalyze(...args));
+      });
+    })()`);
+    const inspectionStart=performance.now();
+    await clickSelector('.study','open lookup while dictionary result is held');
+    assert.equal(await waitForPredicate(`!!document.querySelector('#library dialog[open]') && !!window.__releaseLookup`,'inspection opens before dictionary lookup resolves'),true);
+    t.diagnostic('Inspection ready in '+(performance.now()-inspectionStart).toFixed(1)+' ms with the lookup held');
+    assert.match(await evaluate(`document.querySelector('#library dialog [role="status"]').textContent`),/Looking up words/);
+    await cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    assert.equal(await waitForPredicate(`!document.querySelector('#library dialog') && document.activeElement.matches('.study')`,'Escape restores the original word action while lookup is pending'),true);
+    await evaluate(`(async()=>{RISentenceAnalysis.analyze=window.__savedAnalyze;window.__releaseLookup();await new Promise(resolve=>setTimeout(resolve,0))})()`);
+    assert.equal(await evaluate(`!!document.querySelector('#library dialog')`),false);
     await clickSelector('.study','course reader line for teaching example');
     assert.equal(await waitForPredicate(`!!document.querySelector('#library dialog[open]')`,'course analysis dialog for example'),true);
     await clickSelector('.grammar-chip','course grammar phrase');
     assert.equal(await evaluate(`!document.querySelector('.analysis-detail')?.innerText.includes('Call me when you get home.')`),true,'hidden translation setting hides bilingual teaching example text');
+    await clickButton('Star word with source sentence');
+    assert.equal(await waitForPredicate(`document.querySelector('.analysis-detail [role="status"]')?.textContent.includes('Saved with its source')`,'saved item announces durable success'),true);
+    assert.equal(await evaluate(`window.RIWebSentenceTools.storage('starred','getAll').then(records=>records.some(record=>record.sourceContext?.item&&record.sourceSentence.trim()==='帰ったら電話してね。'&&record.meaning===''))`),true,'star keeps source identity but excludes hidden meanings');
+    await clickButton('View starred words');
+    await clickSelector('[data-open-star-source]','open the source from the saved word');
+    assert.equal(await waitForPredicate(`document.activeElement?.hasAttribute('data-library-line') && document.activeElement.textContent==='My sentences · 1 / 5'`,'return to the same source line and focus its heading'),true);
+    assert.match(await evaluate(`document.querySelector('.library-reader [data-reading-form="@en"]').textContent`),/Call me when you get home/);
+    await clickSelector('.study','reopen the source lookup');
+    await clickSelector('.grammar-chip','open the same phrase');
+    await waitForPredicate(`[...document.querySelectorAll('.analysis-detail button')].some(button=>button.textContent==='Remove star')`,'existing star is available after reopening');
+    await clickScopedButton('.analysis-detail','Remove star');
+    assert.equal(await waitForPredicate(`document.querySelector('.analysis-detail [role="status"]')?.textContent==='Star removed.'`,'star deletion is complete'),true);
     await clickButton('Add this example to a personal island');
     assert.equal(await waitForPredicate(`new Promise(resolve=>{const r=indexedDB.open('shima-library',3);r.onsuccess=()=>{const q=r.result.transaction('personal','readonly').objectStore('personal').getAll();q.onsuccess=()=>resolve(q.result.some(p=>p.islands.some(i=>i.name==='My sentences'&&i.items.length===6)));q.onerror=()=>resolve(false)}})`,'teaching example appended to matching personal island'),true);
     assert.equal(await evaluate(`new Promise(resolve=>{const r=indexedDB.open('shima-library',3);r.onsuccess=()=>{const q=r.result.transaction('personal','readonly').objectStore('personal').getAll();q.onsuccess=()=>{const item=q.result.flatMap(p=>p.islands).find(i=>i.name==='My sentences').items.at(-1);resolve(!item.translation?.en)};q.onerror=()=>resolve(false)}})`),true,'hidden translation is not copied into the personal example');

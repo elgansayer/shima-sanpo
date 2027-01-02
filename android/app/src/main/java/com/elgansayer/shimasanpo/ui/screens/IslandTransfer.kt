@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.withResumed
 import com.elgansayer.shimasanpo.BuildConfig
+import com.elgansayer.shimasanpo.IslandPackRequest
 import com.elgansayer.shimasanpo.core.audio.Wav
 import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.backup.UserState
@@ -71,6 +73,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import java.io.File
@@ -83,7 +86,9 @@ private val PACK_TYPES = arrayOf("application/json", "text/plain", "application/
 /** Opens the phone's file picker; the chosen pack then shows in [IslandImportHost]. */
 @Composable
 fun rememberPackPicker(model: AppModel): () -> Unit {
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) model.incomingPack.value = uri }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.incomingPack.value = IslandPackRequest(uri)
+    }
     return { pick.launch(PACK_TYPES) }
 }
 
@@ -104,7 +109,8 @@ internal fun packChanges(before: UserState, merge: IslandPack.Merge): List<PackI
 
 private sealed interface ImportStep {
     data object Reading : ImportStep
-    class Failed(val why: String) : ImportStep
+    data object Saving : ImportStep
+    class Failed(val why: String, val retry: Check? = null) : ImportStep
     class Check(val pack: JsonObject, val changes: List<PackIsland>, val skipped: List<String>) : ImportStep
     class Done(val changes: List<PackIsland>, val headline: String) : ImportStep
 }
@@ -116,17 +122,18 @@ private sealed interface ImportStep {
 @Composable
 fun IslandImportHost(model: AppModel, openIsland: (String) -> Unit) {
     val incoming by model.incomingPack.collectAsStateWithLifecycle()
-    val uri = incoming ?: return
+    val request = incoming ?: return
     val ready by model.ready.collectAsStateWithLifecycle()
     val r = ready ?: return
     val context = LocalContext.current.applicationContext
-    var step by remember(uri) { mutableStateOf<ImportStep>(ImportStep.Reading) }
-    val close = { model.incomingPack.value = null }
+    var step by remember(request) { mutableStateOf<ImportStep>(ImportStep.Reading) }
+    val scope = rememberCoroutineScope()
+    val close: () -> Unit = { if (step != ImportStep.Saving) model.incomingPack.compareAndSet(request, null) }
     val ids = r.content.contentIds
     fun merge(st: UserState, pack: JsonObject) = IslandPack.merge(pack, st.customIslands, st.customSentences, ids)
-    LaunchedEffect(uri) {
+    LaunchedEffect(request) {
         step = try {
-            val pack = BackupManager(context, r, model.graph.prefs, model.graph.clock).readPack(uri)
+            val pack = BackupManager(context, r, model.graph.prefs, model.graph.clock).readPack(request.uri)
             withContext(Dispatchers.Default) {
                 val now = model.learner.value
                 val m = merge(now, pack)
@@ -137,16 +144,42 @@ fun IslandImportHost(model: AppModel, openIsland: (String) -> Unit) {
         } catch (_: Exception) { ImportStep.Failed(UNREADABLE) }
     }
     fun import(at: ImportStep.Check) {
-        val headline = try { IslandPack.headline(merge(model.learner.value, at.pack)) } catch (e: BackupException) { step = ImportStep.Failed(e.message ?: UNREADABLE); return }
-        // Applied to the latest state, so nothing saved meanwhile is lost.
-        model.update { st -> runCatching { merge(st, at.pack) }.getOrNull()?.let { m -> st.copy(customIslands = m.customIslands, customSentences = m.customSentences) } ?: st }
-        step = ImportStep.Done(at.changes, headline)
+        step = ImportStep.Saving
+        scope.launch {
+            step = try {
+                withContext(Dispatchers.Default) {
+                    lateinit var outcome: ImportStep
+                    // Preview and commit can see different state. Describe the merge actually saved.
+                    r.repo.updateStored { current ->
+                        val result = merge(current, at.pack)
+                        val changes = packChanges(current, result)
+                        if (changes.isEmpty()) {
+                            outcome = ImportStep.Check(at.pack, changes, result.skipped)
+                            current
+                        } else {
+                            outcome = ImportStep.Done(changes, IslandPack.headline(result))
+                            current.copy(customIslands = result.customIslands, customSentences = result.customSentences)
+                        }
+                    }
+                    outcome
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: BackupException) {
+                ImportStep.Failed(e.message ?: UNREADABLE)
+            } catch (_: Exception) {
+                val help = if (r.repo.recoveryRaw != null) "Saved data needs attention in Backup before changes can be saved."
+                    else "Could not save the island pack. Try again."
+                ImportStep.Failed(help, retry = at)
+            }
+        }
     }
     val t = Ri.c
     RiDialog(
         onDismiss = close,
         title = when (val at = step) {
-            is ImportStep.Reading -> "Reading the island pack"
+            ImportStep.Reading -> "Reading the island pack"
+            ImportStep.Saving -> "Saving the island pack"
             is ImportStep.Failed -> "Not imported"
             is ImportStep.Check -> if (at.changes.isEmpty()) "Nothing new" else "Import ${at.changes.size} ${plural(at.changes.size, "island", "islands")}?"
             is ImportStep.Done -> "Imported"
@@ -155,7 +188,7 @@ fun IslandImportHost(model: AppModel, openIsland: (String) -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 when (val at = step) {
-                    is ImportStep.Reading -> Text("One moment…", style = MaterialTheme.typography.bodyLarge)
+                    ImportStep.Reading, ImportStep.Saving -> Text("One moment…", style = MaterialTheme.typography.bodyLarge)
                     is ImportStep.Failed -> Text(at.why, style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
                     is ImportStep.Check -> {
                         if (at.changes.isEmpty()) Text("You already have everything in this pack.", style = MaterialTheme.typography.bodyLarge, color = t.textPrimary)
@@ -174,14 +207,17 @@ fun IslandImportHost(model: AppModel, openIsland: (String) -> Unit) {
             when (val at = step) {
                 is ImportStep.Check -> if (at.changes.isEmpty()) PrimaryButton("Close", close) else PrimaryButton("Import", { import(at) })
                 is ImportStep.Done -> at.changes.singleOrNull()?.let { one -> PrimaryButton("Open island", { close(); openIsland(one.id) }) } ?: PrimaryButton("Done", close)
-                else -> PrimaryButton("Close", close)
+                is ImportStep.Failed -> at.retry?.let { retry -> PrimaryButton("Try again", { import(retry) }) } ?: PrimaryButton("Close", close)
+                ImportStep.Reading -> PrimaryButton("Close", close)
+                ImportStep.Saving -> Unit
             }
         },
         dismissButton = {
             when (val at = step) {
                 is ImportStep.Check -> if (at.changes.isNotEmpty()) QuietButton("Cancel", close)
                 is ImportStep.Done -> if (at.changes.size == 1) QuietButton("Done", close)
-                else -> {}
+                is ImportStep.Failed -> if (at.retry != null) QuietButton("Close", close)
+                else -> Unit
             }
         },
     )

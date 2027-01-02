@@ -12,9 +12,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -123,8 +125,9 @@ class LargestTextTest {
             rule.waitFor("Your islands")
             rule.waitUntil(10_000) { keyboardTop(ui) == null }
 
+            rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasContentDescription("Search all islands"))
             rule.onNodeWithContentDescription("Search all islands").performClick()
-            rule.waitFor("Search all islands")
+            rule.waitFor("Search")
             checkFieldAboveKeyboard("Search", hasSetTextAction() and hasText("Search"), ui, scrollToField = false)
         } finally {
             ui.serviceInfo = ui.serviceInfo.apply { flags = originalFlags }
@@ -135,8 +138,11 @@ class LargestTextTest {
         name: String, matcher: SemanticsMatcher, ui: UiAutomation, scrollToField: Boolean = true,
     ) {
         val field: SemanticsNodeInteraction = rule.onNode(matcher)
-        if (scrollToField) field.performScrollTo()
-        field.performTouchInput { click() }
+        if (scrollToField && generateSequence(field.fetchSemanticsNode().parent) { it.parent }
+                .any { it.config.getOrNull(SemanticsActions.ScrollBy) != null }) {
+            field.performScrollTo()
+        }
+        field.assertIsDisplayed().performTouchInput { click() }
         field.assertIsFocused()
         rule.runOnUiThread {
             val window = rule.activity.window

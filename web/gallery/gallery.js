@@ -48,3 +48,8 @@ dialog.addEventListener('close', () => {
   if (dialogOpener && document.contains(dialogOpener)) dialogOpener.focus();
   dialogOpener = null;
 });
+
+const bold = document.querySelector('#preview-bold');
+bold.addEventListener('change', () => {
+  document.body.dataset.studyBold = String(bold.checked);
+});

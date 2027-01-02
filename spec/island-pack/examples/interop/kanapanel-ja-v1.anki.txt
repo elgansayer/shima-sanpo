@@ -1,0 +1,9 @@
+#separator:tab
+#html:true
+#notetype:Basic
+#guid column:1
+#deck column:2
+#tags column:3
+#columns:GUID	Deck	Tags	Front	Back
+kanapanel:sentence_6f7e16418f2bb1e0	KanaPanel::灯台のノート	kanapanel::series_19991d5297bf0a1b	<div lang="ja">とうだいで ひとやすみ しましょう。</div>	<b>Let’s rest at the lighthouse.</b><br><span lang="ja">灯台でひと休みしましょう。</span><br><i>tōdai de hitoyasumi shimashō.</i><br><small>灯台のノート · 朝の散歩</small>
+kanapanel:word_e7a302e7106b3145	KanaPanel::灯台のノート	kanapanel::series_19991d5297bf0a1b	<div lang="ja">とうだい</div>	<b>lighthouse</b><br><span lang="ja">灯台</span><br><i>tōdai</i><br><small>灯台のノート · 朝の散歩</small>

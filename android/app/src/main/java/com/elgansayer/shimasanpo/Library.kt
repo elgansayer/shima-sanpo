@@ -3,7 +3,9 @@ package com.elgansayer.shimasanpo
 import android.content.Context
 import android.system.Os
 import android.system.OsConstants
+import android.net.Uri
 import androidx.core.content.edit
+import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.progress.ProgressRecord
 import kotlinx.serialization.json.*
 import com.elgansayer.shimasanpo.core.interop.*
@@ -30,6 +32,28 @@ fun catalog(raw: String): List<Course> {
             require(it.size in 1..64L*1024*1024 && it.schema == 2)
         }
     }
+}
+
+/** Re-export time does not change a pack's study content. Keep the source itself for export. */
+private fun StudyPack.importKey(): JsonObject = JsonObject(source - "exportedAt")
+
+private val personalLibraryWriteLock = Any()
+private const val examplesName = "Examples"
+
+/** Two deliveries from the same content provider can refer to different revisions. */
+internal class IslandPackRequest(val uri: Uri)
+
+internal data class LibraryImportResult(val language: String?, val added: Boolean, val firstIslandKey: String? = null)
+
+internal class LibraryImportRejected(message: String) : Exception(message)
+
+private inline fun <T> readImport(block: () -> T): T = try {
+    block()
+} catch (error: BackupException) {
+    val cause = error.message?.takeIf { it == IslandPack.NOT_JAPANESE || it == IslandPack.TOO_LARGE }
+    throw LibraryImportRejected(cause ?: IslandPack.NOT_PACK)
+} catch (_: Exception) {
+    throw LibraryImportRejected(IslandPack.NOT_PACK)
 }
 
 class Library(context: Context, private val fixture: ((String) -> InputStream)? = null) {
@@ -61,7 +85,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         .map { it to StudyPack.read(it.readText()) }
 
     private fun personalPacks(archive: LibraryArchive) =
-        (files(personal) + archive.packs.map { restored to it }).distinctBy { it.second.source }
+        (files(personal) + archive.packs.map { restored to it }).distinctBy { it.second.importKey() }
 
     fun packs() = personalPacks(imported()) + files(courses)
 
@@ -79,20 +103,29 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     }
 
     /** A restore is additive. Existing local review records win, including after repeated imports. */
-    @Synchronized fun restore(archive: LibraryArchive) {
+    fun restore(archive: LibraryArchive): Boolean = synchronized(personalLibraryWriteLock) {
         val previous = imported()
-        val combined = LibraryArchive((previous.packs + archive.packs).distinctBy { it.source },
+        val combined = LibraryArchive((previous.packs + archive.packs).distinctBy { it.importKey() },
             archive.reviews + previous.reviews)
+        if (combined == previous) return@synchronized false
         replace(restored) { it.writeText(combined.json().toString()) }
+        true
     }
 
-    fun importDocument(raw: String): String? {
-        val root = Json.parseToJsonElement(raw.removePrefix("\uFEFF")).jsonObject
+    internal fun importDocument(raw: String): LibraryImportResult {
+        val root = readImport { Json.parseToJsonElement(raw.removePrefix("\uFEFF")).jsonObject }
         if (root["format"] == JsonPrimitive(LibraryArchive.FORMAT)) {
-            restore(LibraryArchive.parse(root))
-            return null
+            val archive = readImport { LibraryArchive.parse(root) }
+            return LibraryImportResult(null, restore(archive))
         }
-        return StudyPack.read(raw).also(::save).language
+        val version = (root["version"] as? JsonPrimitive)?.intOrNull
+        if (root["format"] == JsonPrimitive("island-pack") && version != null && version > 2) {
+            throw LibraryImportRejected(IslandPack.NEWER)
+        }
+        val pack = readImport { StudyPack.read(raw) }
+        val (file, added) = save(pack)
+        val key = pack.islands.firstOrNull()?.let { "${file.name}/${it.key}" }
+        return LibraryImportResult(pack.language, added, key)
     }
 
     fun cached() = if (cache.exists()) catalog(cache.readText()) else emptyList()
@@ -111,15 +144,19 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         replace(cache) { it.writeText(raw) }
         return result
     }
-    @Synchronized fun save(pack: StudyPack) {
+    fun save(pack: StudyPack): Pair<File, Boolean> = synchronized(personalLibraryWriteLock) {
         pack.checkV1Identities()
         val existing = files(personal) + imported().packs.map { restored to it }
+        // Re-export time is not study content: a pack that only differs by exportedAt is the same pack.
+        val sameContent = existing.firstOrNull { it.second.importKey() == pack.importKey() }
+        if (sameContent != null) return@synchronized sameContent.first to false
         val namespace = pack.v1Namespace
         if (namespace == null) {
-            if (existing.any { it.second.source == pack.source }) return
+            val duplicate = existing.firstOrNull { it.second.source == pack.source }
+            if (duplicate != null) return@synchronized duplicate.first to false
             val file = File(personal, "${java.util.UUID.randomUUID()}.json")
             replace(file) { it.writeText(pack.source.toString()) }
-            return
+            return@synchronized file to true
         }
 
         // Index each archived or local island once so transitive overlaps cannot turn
@@ -139,7 +176,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
             }
         }
         val prior = matched.sorted().map(ordered::get)
-        if (prior.size == 1 && prior.single().first != restored && prior.single().second.source == pack.source) return
+        if (prior.size == 1 && prior.single().first != restored && prior.single().second.source == pack.source) return@synchronized prior.single().first to false
 
         val combined = StudyPack.mergeV1(prior.map { it.second }, pack)
         val content = combined.source.toString().toByteArray()
@@ -170,21 +207,76 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
                 android.util.Log.w("Library", "Could not remove a superseded archived island pack.")
             }
         }
+        file to true
     }
 
     /** The file name is the local receipt, so a retry after a process death cannot write twice. */
-    fun saveCreated(pack: StudyPack, operationId: String) {
+    fun saveCreated(pack: StudyPack, operationId: String): Unit = synchronized(personalLibraryWriteLock) {
         require(operationId.matches(Regex("[a-f0-9]{64}")))
         val file = File(personal, "created-$operationId.json")
         if (!file.exists()) replace(file) { it.writeText(pack.source.toString()) }
     }
 
     /** Append one stable operation to an editable personal Island Pack island. */
-    fun appendCreated(file: File, islandId: String, meaning: String, addition: StudyPack) {
+    fun appendCreated(file: File, islandId: String, meaning: String, addition: StudyPack): Unit = synchronized(personalLibraryWriteLock) {
         require(file.parentFile?.canonicalFile == personal.canonicalFile && file.isFile)
         val current = StudyPack.read(file.readText())
         val updated = StudyPack.append(current, islandId, meaning, addition)
-        replace(file) { it.writeText(updated.source.toString()) }
+        if (updated.source != current.source) replace(file) { it.writeText(updated.source.toString()) }
+    }
+
+    private fun exampleOperation(language: String, meaning: String, text: String, gloss: String?) =
+        MessageDigest.getInstance("SHA-256")
+            .digest("example\u0000$language\u0000$meaning\u0000$text\u0000${gloss.orEmpty()}".toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
+    private fun examplesIsland(file: File, pack: StudyPack, meaning: String): StudyIsland? {
+        if ((pack.source["app"] as? JsonObject)?.get("id") != JsonPrimitive(IslandPack.APP_ID)) return null
+        val island = pack.islands.singleOrNull()?.takeIf { it.name == examplesName } ?: return null
+        val editable = file.parentFile == personal && file.name.startsWith("created-") && file.extension == "json"
+        if (!editable && file != restored) return null
+        val extra = (pack.source["extra"] as? JsonObject)?.get(IslandPack.APP_ID) as? JsonObject
+        val marked = extra?.get("examplesMeaningLanguage")
+        if (marked != null) return island.takeIf { marked == JsonPrimitive(meaning) }
+        if (!editable) return null
+        // Earlier versions had no marker. Their first line and language choice
+        // must match the exact receipt used by the example action.
+        val first = island.items.first()
+        val text = first.forms.getValue("text").text
+        val gloss = first.forms["@$meaning"]?.text
+        val receipt = exampleOperation(pack.language, meaning, text, gloss)
+        if (file.name != "created-$receipt.json") return null
+        val expected = StudyPack.createLines(pack.language, meaning, examplesName, listOf(text to gloss), receipt)
+            .islands.single()
+        return island.takeIf { it.key == expected.key && first.id == expected.items.single().id }
+    }
+
+    /** Keeps an exact example once per study and meaning language. Call from the app's IO scope. */
+    fun saveExample(study: String, meaning: String, text: String, gloss: String): Boolean = synchronized(personalLibraryWriteLock) {
+        val language = StudyPack.tag(study)
+        val target = StudyPack.tag(meaning)
+        val translation = gloss.takeIf(String::isNotBlank)
+        val form = "@$target"
+        val candidates = personalPacks(imported()).filter { (_, pack) -> pack.language == language }
+            .mapNotNull { (file, pack) -> examplesIsland(file, pack, target)?.let { file to it } }
+        if (candidates.any { (_, island) -> island.items.any { it.forms["text"]?.text == text && it.forms[form]?.text == translation } }) {
+            return@synchronized false
+        }
+        val operation = exampleOperation(language, target, text, translation)
+        val addition = StudyPack.createLines(language, target, examplesName, listOf(text to translation), operation)
+        val destination = candidates.firstOrNull { (file, _) -> file != restored }
+        if (destination == null) {
+            val receipt = File(personal, "created-$operation.json")
+            check(!receipt.exists()) { "An unrelated file occupies the saved example’s receipt." }
+            val extra = buildJsonObject {
+                put(IslandPack.APP_ID, buildJsonObject { put("examplesMeaningLanguage", target) })
+            }
+            val scoped = addition.copy(source = JsonObject(addition.source + ("extra" to extra)))
+            saveCreated(scoped, operation)
+        } else {
+            appendCreated(destination.first, destination.second.key.substringAfter('/'), target, addition)
+        }
+        true
     }
     fun install(course: Course) {
         require(course.schema == 2)

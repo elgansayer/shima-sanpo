@@ -31,4 +31,8 @@
     <string name="lib_daily_reminder">Καθημερινή υπενθύμιση</string>
     <string name="lib_remind">Υπενθύμισέ μου να εξασκηθώ</string>
     <string name="lib_reminder_time">Ώρα υπενθύμισης</string>
+    <string name="lib_reduce_motion">Μείωση κίνησης</string>
+    <string name="lib_imported_library">Εισήχθη στη βιβλιοθήκη σας.</string>
+    <string name="lib_import_duplicate">Αυτό το πακέτο υπάρχει ήδη στη βιβλιοθήκη σας.</string>
+    <string name="lib_open_imported_island">Άνοιγμα μαθήματος</string>
 </resources>

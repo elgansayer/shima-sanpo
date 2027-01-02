@@ -5,8 +5,6 @@ import com.elgansayer.shimasanpo.core.progress.ProgressState
 import com.elgansayer.shimasanpo.core.time.Days
 import android.content.Intent
 import androidx.compose.foundation.*
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -29,8 +27,8 @@ import com.elgansayer.shimasanpo.ui.theme.Space
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.intl.LocaleList
 import com.elgansayer.shimasanpo.core.interop.*
 import com.elgansayer.shimasanpo.core.analysis.AnalysisSpan
 import com.elgansayer.shimasanpo.core.words.WordToSave
@@ -39,13 +37,12 @@ import com.elgansayer.shimasanpo.explain.JapaneseAnalysisRuntime
 import com.elgansayer.shimasanpo.explain.SentenceExplanationCache
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.theme.Ri
+import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import com.elgansayer.shimasanpo.core.display.KanaReading
 import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.words.StudyText
 import com.elgansayer.shimasanpo.ui.words.WordSheet
 import kotlinx.coroutines.*
-
-@Composable
-private fun Action(label: String, run: () -> Unit) = SecondaryButton(label, run)
 
 @Composable
 internal fun Reader(
@@ -109,10 +106,20 @@ internal fun Reader(
     fun settingKey(key: String) = readerPreference(language, key)
     fun storedSize(key: String, fallback: Int) =
         prefs.getInt(settingKey(key), if (japanese) prefs.getInt(key, fallback) else fallback)
-    var mainSize by remember(language) {
-        mutableIntStateOf(storedSize("mainSize", if (japanese) display.japaneseSp.takeIf { it > 0 } ?: 30 else 30))
+    val originalSizes = 16..(if (japanese) DisplaySettings.JAPANESE_SP.last else 48)
+    var chosenMainSize by remember(language) {
+        mutableStateOf(storedSize("mainSize", 0).takeIf { it in originalSizes })
     }
+    val mainSize = chosenMainSize ?: display.japaneseSp.takeIf { japanese && it > 0 } ?: 30
+    val relatedSizes = 14..40
     var aidSize by remember(language) { mutableIntStateOf(storedSize("aidSize", 21)) }
+    var chosenMeaningSize by remember(language) {
+        mutableStateOf(prefs.getInt(settingKey("meaningSize"), 0).takeIf { it in relatedSizes })
+    }
+    // Old non-Japanese readers used their reading size for meanings. Keep following it until
+    // the learner sets a separate size.
+    val meaningSize = if (japanese) aidSize * display.englishScale / 100f else (chosenMeaningSize ?: aidSize).toFloat()
+    val hasMeanings = remember(island, translation) { island.items.any { translation in it.forms } }
     var options by rememberSaveable { mutableStateOf(false) }
     var inspect by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var detailsOpen by remember { mutableStateOf(false) }
@@ -179,17 +186,10 @@ internal fun Reader(
         progress = next
         move(schedule.next(next, today(), index) - index)
     }
-    @Composable fun toggle(key: String, title: String, default: Boolean? = null) {
-        val checked = enabled(key, default)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox) {
-                flags[key] = it
-                prefs.edit { putBoolean(settingKey(key), it) }
-            },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked, null, Modifier.padding(Space.md))
-            Text(title)
+    @Composable fun toggle(key: String, title: String, default: Boolean? = null, spoken: String = title) {
+        Toggle(title, enabled(key, default), spoken = spoken) {
+            flags[key] = it
+            prefs.edit { putBoolean(settingKey(key), it) }
         }
     }
     @Composable fun forms(area: String, token: Map<String, IntRange>? = null, reveal: Boolean = false) {
@@ -237,7 +237,7 @@ internal fun Reader(
         if (translation !in (token?.keys ?: line.forms.keys)) {
             val gloss = line.gloss(token, translation)
             if (gloss == null) Text(label(R.string.lib_missing) + " · " + meaningName)
-            else if (enabled(area+"meaning") || reveal) Text(gloss)
+            else if (enabled(area + "meaning") || reveal) StudyText(gloss, meaning, size = (if (japanese) aidSize.toFloat() else meaningSize).sp, color = Ri.c.textSecondary)
         }
     }
     val total = island.items.size
@@ -310,15 +310,16 @@ internal fun Reader(
         Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm),
         verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        if ("review" in activities && progress != null) TonalButton(
-            label(if (review) R.string.lib_close else R.string.lib_review), {
+        if ("review" in activities && progress != null) {
+            val reviewLabel = label(R.string.lib_review)
+            val action = if (review) label(R.string.lib_close) else reviewLabel
+            val spoken = if (review) "$action · $reviewLabel" else "$action · ${island.name}"
+            TonalButton(action, {
                 StudySpeech.current?.finish()
                 if (!review) index = schedule.next(requireNotNull(progress), today(), -1)
                 review = !review
-            }, Modifier.weight(1f),
-            spoken = if (review) "${label(R.string.lib_close)} · ${label(R.string.lib_review)}"
-                else "${label(R.string.lib_review)} · ${island.name}",
-        )
+            }, Modifier.weight(1f), spoken = spoken)
+        }
         SecondaryButton("Explore sentence", {
             val activeCue = StudySpeech.state.value.cue
             resumeCue = activeCue?.takeIf { it.line == index && !StudySpeech.state.value.paused }?.let { "${it.line}|${it.form}|${it.speech.text}" }
@@ -341,19 +342,30 @@ internal fun Reader(
     if (options) {
         val tracks = listOfNotNull(line.forms["text"], line.forms[translation]).filter { it.audio != null }.map { it.language }.toSet()
         StudyVoices(strings, setOf(line.forms.getValue("text").language, meaning).filter { it.isNotBlank() }.toSet(), tracks)
-        line.forms.filterKeys { !it.startsWith("@") }.forEach { (key, form) ->
-            Action((if (key == main) "✓ " else "") + if (key == "text") label(R.string.lib_original) else form.name) {
+        val availableForms = line.forms.filterKeys { !it.startsWith("@") }
+        if (availableForms.size > 1) Choices(
+            availableForms.map { (key, form) -> key to if (key == "text") label(R.string.lib_original) else form.name },
+            main,
+            { key ->
                 primary = key
                 prefs.edit { putString(primaryKey, key) }
-            }
-        }
-        SliderRow(label(R.string.lib_original), mainSize, 16..48, 1, { "$it sp" }) {
-            mainSize = it
+            },
+        )
+        SliderRow(label(R.string.lib_original), mainSize, originalSizes, 1, { "$it sp" }) {
+            chosenMainSize = it
             prefs.edit { putInt(settingKey("mainSize"), it) }
         }
-        if (line.forms.size > 1) SliderRow(label(R.string.lib_reading), aidSize, 14..40, 1, { "$it sp" }) {
-            aidSize = it
-            prefs.edit { putInt(settingKey("aidSize"), it) }
+        if (availableForms.size > 1 || japanese && line.forms.size > 1) {
+            SliderRow(label(R.string.lib_reading), aidSize, relatedSizes, 1, { "$it sp" }) {
+                aidSize = it
+                prefs.edit { putInt(settingKey("aidSize"), it) }
+            }
+        }
+        if (!japanese && hasMeanings) {
+            SliderRow("${label(R.string.lib_mean)} · $meaningName", chosenMeaningSize ?: aidSize, relatedSizes, 1, { "$it sp" }) {
+                chosenMeaningSize = it
+                prefs.edit { putInt(settingKey("meaningSize"), it) }
+            }
         }
         toggle("highlight", label(R.string.lib_highlight))
         if (line.spans.size > 1) {
@@ -363,9 +375,19 @@ internal fun Reader(
         if (japanese && main == "text" && line.canShowRuby()) toggle("ruby", label(R.string.lib_ruby))
         val aids = line.forms.filterKeys { it != main && !it.startsWith('@') }
         for (area in listOf("line", "word", "sentence")) {
-            Text(label(when(area) { "word" -> R.string.lib_word; "line" -> R.string.lib_line; else -> R.string.lib_sentence }))
-            aids.forEach { (key, form) -> toggle(formKey(area, key), form.name, legacyAid(area, form)) }
-            if (translation in line.forms) toggle(area+"meaning", label(R.string.lib_mean) + " · " + meaningName)
+            val heading = label(when (area) {
+                "word" -> R.string.lib_word
+                "line" -> R.string.lib_line
+                else -> R.string.lib_sentence
+            })
+            Heading(heading, style = MaterialTheme.typography.titleMedium)
+            aids.forEach { (key, form) ->
+                toggle(formKey(area, key), form.name, legacyAid(area, form), spoken = "$heading · ${form.name}")
+            }
+            if (translation in line.forms) {
+                val title = "${label(R.string.lib_mean)} · $meaningName"
+                toggle(area + "meaning", title, spoken = "$heading · $title")
+            }
         }
     }
     inspect?.let { (key, at) ->
