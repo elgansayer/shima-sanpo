@@ -49,6 +49,7 @@
     <string name="lib_highlight">Tô sáng</string>
     <string name="lib_missing">Không có bản dịch</string>
     <string name="lib_voice">Không có giọng đọc cục bộ</string>
+    <string name="lib_pack_origin_conflict">Không thể hợp nhất các mục có cùng nguồn gốc. Các đảo đã lưu của bạn không thay đổi. Hãy sao lưu thư viện và sửa các mục trùng lặp trước khi nhập lại.</string>
     <string name="lib_error">Thất bại</string>
     <string name="lib_original">Bản gốc</string>
     <string name="lib_close">Đóng</string>

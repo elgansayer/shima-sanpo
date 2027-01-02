@@ -49,6 +49,7 @@
     <string name="lib_highlight">Angazia</string>
     <string name="lib_missing">Hakuna tafsiri</string>
     <string name="lib_voice">Hakuna sauti ya kifaa</string>
+    <string name="lib_pack_origin_conflict">Vipengee vyenye chanzo sawa havikuweza kuunganishwa. Visiwa ulivyohifadhi havijabadilishwa. Hifadhi nakala ya maktaba yako na urekebishe vipengee vilivyorudiwa kabla ya kuingiza tena.</string>
     <string name="lib_error">Imeshindikana</string>
     <string name="lib_original">Asili</string>
     <string name="lib_close">Funga</string>

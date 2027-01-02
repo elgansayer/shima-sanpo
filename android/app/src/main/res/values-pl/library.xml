@@ -49,6 +49,7 @@
     <string name="lib_highlight">Podświetl</string>
     <string name="lib_missing">Brak tłumaczenia</string>
     <string name="lib_voice">Brak lokalnego głosu</string>
+    <string name="lib_pack_origin_conflict">Nie udało się połączyć elementów z tym samym źródłem. Zapisane wyspy nie zostały zmienione. Utwórz kopię zapasową biblioteki i popraw zduplikowane elementy przed ponownym importem.</string>
     <string name="lib_error">Błąd</string>
     <string name="lib_original">Oryginał</string>
     <string name="lib_close">Zamknij</string>

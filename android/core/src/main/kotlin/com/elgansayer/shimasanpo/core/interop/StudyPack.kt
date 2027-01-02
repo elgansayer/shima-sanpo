@@ -7,8 +7,92 @@ import java.util.UUID
 /** The source document stays intact for export, including origin, extensions and v1 tokens. */
 data class StudyPack(val source: JsonObject, val language: String, val islands: List<StudyIsland>) {
     val activities = source["capabilities"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet() ?: setOf("read", "walk", "review")
+    val v1Namespace get() = if (source["version"]?.jsonPrimitive?.intOrNull == 1) "$language/$writer" else null
+    private val writer get() = source.getValue("app").jsonObject.getValue("id").jsonPrimitive.content
+    val v1IslandKeys get() = if (v1Namespace == null) emptySet() else islands.mapTo(mutableSetOf()) { it.key }
+
+    fun overlapsV1(other: StudyPack) = v1Namespace != null && v1Namespace == other.v1Namespace &&
+        v1IslandKeys.intersect(other.v1IslandKeys).isNotEmpty()
+
+    class V1ImportConflict : IllegalArgumentException("Repeated item origins cannot be merged safely.")
+
+    fun checkV1Identities() {
+        if (v1Namespace != null && islands.any { island ->
+                island.items.map { it.key }.toSet().size != island.items.size
+            }) throw V1ImportConflict()
+    }
+
+    /** Updating an island keeps existing items and their review identities. */
+    fun updateV1(incoming: StudyPack): StudyPack = mergeV1(listOf(this), incoming)
+
+    private class V1IslandUpdate(var fields: JsonObject) {
+        val items = linkedMapOf<String, JsonObject>()
+        val reserved = mutableSetOf<String>()
+        val nextSuffix = mutableMapOf<String, Int>()
+
+        fun add(key: String, item: JsonObject, writer: String) {
+            val id = item.getValue("id").jsonPrimitive.content
+            val old = items[key]
+            val stableId = if (old != null) old.getValue("id").jsonPrimitive.content else {
+                var candidate = id
+                val prefix = id.take(118)
+                var suffix = nextSuffix[prefix] ?: 2
+                while (!reserved.add(candidate)) candidate = "$prefix-${suffix++}"
+                nextSuffix[prefix] = suffix
+                candidate
+            }
+            val fields = if (old == null) item else mergeFields(old, item, listOf("translation", "context", "extra"))
+            items[key] = if (id == stableId) fields else {
+                val origin = item["origin"] ?: buildJsonObject { put("app", writer); put("id", id) }
+                JsonObject(fields + ("id" to JsonPrimitive(stableId)) + ("origin" to origin))
+            }
+        }
+    }
+
     companion object {
         const val MAX_LINES = 5000
+
+        fun mergeV1(previous: List<StudyPack>, incoming: StudyPack): StudyPack {
+            val namespace = incoming.v1Namespace
+            require(namespace != null)
+            incoming.checkV1Identities()
+            if (previous.isEmpty()) return incoming
+            val combined = linkedMapOf<String, V1IslandUpdate>()
+            var envelope = JsonObject(emptyMap())
+            for (pack in previous + incoming) {
+                require(pack.v1Namespace == namespace)
+                envelope = mergeFields(envelope, JsonObject(pack.source - "islands"), listOf("app"))
+                for ((index, entry) in pack.source.getValue("islands").jsonArray.withIndex()) {
+                    val island = entry.jsonObject
+                    val id = island.getValue("id").jsonPrimitive.content
+                    val fields = JsonObject(island - "items")
+                    val merged = combined.getOrPut(id) { V1IslandUpdate(fields) }
+                    merged.fields = mergeFields(merged.fields, fields, listOf("extra"))
+                    val seen = mutableMapOf<String, JsonObject>()
+                    for ((itemIndex, node) in island.getValue("items").jsonArray.withIndex()) {
+                        val item = node.jsonObject
+                        val key = pack.islands[index].items[itemIndex].key
+                        val first = seen.putIfAbsent(key, item)
+                        if (first == null) merged.add(key, item, pack.writer)
+                        else if (first - "id" - "origin" != item - "id" - "origin") throw V1ImportConflict()
+                        // An equivalent legacy row has the same review key. Keep its first local id.
+                    }
+                }
+            }
+            val merged = combined.values.map { JsonObject(it.fields + ("items" to JsonArray(it.items.values.toList()))) }
+            return read(JsonObject(envelope + ("islands" to JsonArray(merged))).toString())
+        }
+
+        private fun mergeFields(previous: JsonObject, incoming: JsonObject, maps: List<String>): JsonObject {
+            val merged = (previous + incoming).toMutableMap()
+            for (key in maps) {
+                val old = previous[key] as? JsonObject ?: continue
+                val next = incoming[key] as? JsonObject ?: continue
+                // A supplied extension namespace replaces its older opaque value.
+                merged[key] = JsonObject(old + next)
+            }
+            return JsonObject(merged)
+        }
 
         fun tag(value: String): String {
             require(value.isNotBlank())

@@ -49,6 +49,7 @@
     <string name="lib_highlight">Destacar</string>
     <string name="lib_missing">Sem tradução</string>
     <string name="lib_voice">Voz local indisponível</string>
+    <string name="lib_pack_origin_conflict">Não foi possível combinar itens com a mesma origem. As ilhas guardadas não foram alteradas. Faça uma cópia de segurança da biblioteca e corrija os itens duplicados antes de importar novamente.</string>
     <string name="lib_error">Falha</string>
     <string name="lib_original">Original</string>
     <string name="lib_close">Fechar</string>

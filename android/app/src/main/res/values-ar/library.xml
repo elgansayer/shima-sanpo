@@ -49,6 +49,7 @@
     <string name="lib_highlight">تمييز</string>
     <string name="lib_missing">لا توجد ترجمة</string>
     <string name="lib_voice">الصوت المحلي غير متاح</string>
+    <string name="lib_pack_origin_conflict">تعذّر دمج العناصر التي لها المصدر نفسه. لم تتغير الجزر المحفوظة. أنشئ نسخة احتياطية من مكتبتك وصحّح العناصر المكررة قبل إعادة الاستيراد.</string>
     <string name="lib_error">تعذّر الإجراء</string>
     <string name="lib_original">الأصل</string>
     <string name="lib_close">إغلاق</string>

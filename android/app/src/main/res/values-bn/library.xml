@@ -49,6 +49,7 @@
     <string name="lib_highlight">হাইলাইট</string>
     <string name="lib_missing">অনুবাদ নেই</string>
     <string name="lib_voice">স্থানীয় কণ্ঠ নেই</string>
+    <string name="lib_pack_origin_conflict">একই উৎসের আইটেমগুলো একত্র করা যায়নি। আপনার সংরক্ষিত দ্বীপগুলো অপরিবর্তিত আছে। আবার আমদানি করার আগে লাইব্রেরির ব্যাকআপ নিন এবং নকল আইটেমগুলো ঠিক করুন।</string>
     <string name="lib_error">ব্যর্থ হয়েছে</string>
     <string name="lib_original">মূল</string>
     <string name="lib_close">বন্ধ করুন</string>

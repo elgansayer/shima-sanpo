@@ -159,6 +159,8 @@ private fun LibraryScreen(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: StudyPack.V1ImportConflict) {
+                failure = R.string.lib_pack_origin_conflict
             } catch (_: Exception) {
                 if (onFailure != R.string.lib_catalog_error || browsed) failure = onFailure
             } finally {

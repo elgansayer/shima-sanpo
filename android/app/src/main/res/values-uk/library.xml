@@ -49,6 +49,7 @@
     <string name="lib_highlight">Виділити</string>
     <string name="lib_missing">Немає перекладу</string>
     <string name="lib_voice">Немає локального голосу</string>
+    <string name="lib_pack_origin_conflict">Не вдалося об’єднати елементи з однаковим джерелом. Збережені острови не змінено. Створіть резервну копію бібліотеки й виправте дублікати перед повторним імпортом.</string>
     <string name="lib_error">Помилка</string>
     <string name="lib_original">Оригінал</string>
     <string name="lib_close">Закрити</string>

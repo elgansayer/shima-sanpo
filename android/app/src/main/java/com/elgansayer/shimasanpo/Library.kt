@@ -1,6 +1,8 @@
 package com.elgansayer.shimasanpo
 
 import android.content.Context
+import android.system.Os
+import android.system.OsConstants
 import androidx.core.content.edit
 import com.elgansayer.shimasanpo.core.progress.ProgressRecord
 import kotlinx.serialization.json.*
@@ -45,6 +47,13 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         practice.edit { putInt("$day/$language", practiceSeconds(language, day) + seconds) }
     }
     private val restored = File(personal, "archive")
+    internal var syncImportDirectory: (File) -> Unit = { directory ->
+        val descriptor = Os.open(directory.path, OsConstants.O_RDONLY, 0)
+        try {
+            check(OsConstants.S_ISDIR(Os.fstat(descriptor).st_mode))
+            Os.fsync(descriptor)
+        } finally { Os.close(descriptor) }
+    }
     private fun imported() = if (restored.exists()) LibraryArchive.parse(Json.parseToJsonElement(restored.readText()).jsonObject)
         else LibraryArchive(emptyList(), emptyMap())
 
@@ -70,7 +79,7 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
     }
 
     /** A restore is additive. Existing local review records win, including after repeated imports. */
-    fun restore(archive: LibraryArchive) {
+    @Synchronized fun restore(archive: LibraryArchive) {
         val previous = imported()
         val combined = LibraryArchive((previous.packs + archive.packs).distinctBy { it.source },
             archive.reviews + previous.reviews)
@@ -102,10 +111,65 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
         replace(cache) { it.writeText(raw) }
         return result
     }
-    fun save(pack: StudyPack) {
-        if (personalPacks(imported()).any { it.second.source == pack.source }) return
-        val file = File(personal, java.util.UUID.randomUUID().toString() + ".json")
-        replace(file) { it.writeText(pack.source.toString()) }
+    @Synchronized fun save(pack: StudyPack) {
+        pack.checkV1Identities()
+        val existing = files(personal) + imported().packs.map { restored to it }
+        val namespace = pack.v1Namespace
+        if (namespace == null) {
+            if (existing.any { it.second.source == pack.source }) return
+            val file = File(personal, "${java.util.UUID.randomUUID()}.json")
+            replace(file) { it.writeText(pack.source.toString()) }
+            return
+        }
+
+        // Index each archived or local island once so transitive overlaps cannot turn
+        // an untrusted library archive into a quadratic search.
+        val ordered = existing.filter { it.second.v1Namespace == namespace }
+            .sortedWith(compareBy({ if (it.first == restored) 0L else it.first.lastModified() }, { it.first.name }))
+        val keysByPack = ordered.map { it.second.v1IslandKeys }
+        val byIsland = mutableMapOf<String, MutableList<Int>>()
+        keysByPack.forEachIndexed { index, keys ->
+            keys.forEach { byIsland.getOrPut(it) { mutableListOf() }.add(index) }
+        }
+        val pending = ArrayDeque(pack.v1IslandKeys)
+        val matched = mutableSetOf<Int>()
+        while (pending.isNotEmpty()) {
+            byIsland.remove(pending.removeFirst()).orEmpty().forEach { index ->
+                if (matched.add(index)) pending.addAll(keysByPack[index])
+            }
+        }
+        val prior = matched.sorted().map(ordered::get)
+        if (prior.size == 1 && prior.single().first != restored && prior.single().second.source == pack.source) return
+
+        val combined = StudyPack.mergeV1(prior.map { it.second }, pack)
+        val content = combined.source.toString().toByteArray()
+        require(content.size <= IslandPack.MAX_BYTES) {
+            "This update would make the island pack too large. Nothing was changed."
+        }
+        val file = File(personal, "${java.util.UUID.randomUUID()}.json")
+        replaceSynced(file, content)
+        try {
+            syncImportDirectory(personal)
+        } catch (error: Exception) {
+            // This file belongs to the current operation. Never remove an older copy here.
+            if (!file.delete()) android.util.Log.w("Library", "Could not roll back the new island pack.")
+            throw error
+        }
+        // Only prune originals once the replacement data and directory entry are synced.
+        prior.filter { it.first != restored }.forEach { (original, _) ->
+            if (!original.delete()) android.util.Log.w("Library", "Could not remove a superseded island pack.")
+        }
+        val replacedArchiveSources = prior.filter { it.first == restored }.map { it.second.source }.toSet()
+        if (replacedArchiveSources.isNotEmpty()) {
+            try {
+                val archive = imported()
+                val remaining = LibraryArchive(archive.packs.filterNot { it.source in replacedArchiveSources }, archive.reviews)
+                replaceSynced(restored, remaining.json().toString().toByteArray())
+                syncImportDirectory(personal)
+            } catch (_: Exception) {
+                android.util.Log.w("Library", "Could not remove a superseded archived island pack.")
+            }
+        }
     }
 
     /** The file name is the local receipt, so a retry after a process death cannot write twice. */
@@ -153,6 +217,15 @@ class Library(context: Context, private val fixture: ((String) -> InputStream)? 
             }
         }
     }
+    private fun replaceSynced(target: File, content: ByteArray) {
+        replace(target) { staged ->
+            staged.outputStream().use { output ->
+                output.write(content)
+                output.fd.sync()
+            }
+        }
+    }
+
     private fun replace(target: File, write: (File) -> Unit) {
         target.parentFile!!.mkdirs()
         val file = File.createTempFile("download", ".part", target.parentFile)

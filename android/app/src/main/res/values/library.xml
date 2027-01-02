@@ -49,6 +49,7 @@
     <string name="lib_highlight">Highlight</string>
     <string name="lib_missing">No translation</string>
     <string name="lib_voice">Local voice unavailable</string>
+    <string name="lib_pack_origin_conflict">Repeated item origins could not be merged. Your saved islands are unchanged. Back up your library and correct the duplicate items before importing again.</string>
     <string name="lib_error">Action failed</string>
     <string name="lib_original">Original</string>
     <string name="lib_close">Close</string>

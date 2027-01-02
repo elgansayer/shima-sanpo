@@ -49,6 +49,7 @@
     <string name="lib_highlight">Sorot</string>
     <string name="lib_missing">Tidak ada terjemahan</string>
     <string name="lib_voice">Suara lokal tidak tersedia</string>
+    <string name="lib_pack_origin_conflict">Item dengan asal yang sama tidak dapat digabungkan. Pulau yang tersimpan tidak berubah. Cadangkan perpustakaan Anda dan perbaiki item duplikat sebelum mengimpor lagi.</string>
     <string name="lib_error">Gagal</string>
     <string name="lib_original">Asli</string>
     <string name="lib_close">Tutup</string>

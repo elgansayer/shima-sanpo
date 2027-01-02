@@ -49,6 +49,7 @@
     <string name="lib_highlight">Vurgula</string>
     <string name="lib_missing">Çeviri yok</string>
     <string name="lib_voice">Yerel ses yok</string>
+    <string name="lib_pack_origin_conflict">Aynı kaynağa sahip öğeler birleştirilemedi. Kaydedilmiş adaların değişmedi. Yeniden içe aktarmadan önce kitaplığını yedekle ve yinelenen öğeleri düzelt.</string>
     <string name="lib_error">Başarısız</string>
     <string name="lib_original">Özgün</string>
     <string name="lib_close">Kapat</string>
