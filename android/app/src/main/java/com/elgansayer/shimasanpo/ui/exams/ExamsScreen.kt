@@ -19,6 +19,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +63,7 @@ fun ExamsScreen(
     onStudyKanji: (chars: List<String>, title: String, missedLevel: String?) -> Unit = { _, _, _ -> },
     /** Opens a suggested island (web `course-open`). */
     onOpenIsland: (String) -> Unit = {},
+    onFocusChange: (Boolean) -> Unit = {},
 ) {
     val ready by model.ready.collectAsState()
     val content = ready?.content
@@ -69,13 +71,14 @@ fun ExamsScreen(
         Column { TopBar(onBack); EmptyNote("Loading the exam papers…") }
         return
     }
-    val centre = remember(content) { ExamCentre(PaperBank.of(content.papers)) }
+    val native by model.native.collectAsState()
+    val centre = remember(content) { ExamCentre(PaperBank.of(content.papers)) { model.native.value.examTime } }
     val scope = rememberCoroutineScope()
     val ctl = rememberSaveable(centre, saver = ExamController.saver(model, centre, scope)) { ExamController(model, centre, scope) }
     ctl.studyKanji = onStudyKanji
     ctl.openIsland = onOpenIsland
     val learner by model.learner.collectAsState()
-    val exams = remember(learner.exams) { ctl.load(learner.exams) }
+    val exams = remember(learner.exams, native.examTime) { ctl.load(learner.exams) }
     // Only the clock text reads this, so the rest of the screen does not recompose every tick.
     val now = remember { mutableLongStateOf(ctl.now()) }
     var synced by rememberSaveable { mutableStateOf(false) }
@@ -109,6 +112,10 @@ fun ExamsScreen(
     val view = ctl.view(exams)
     val examRun = (view as? ExamView.Running)?.run
     val runningQuestion = examRun?.takeUnless { it.pause }
+    val focusChanged by rememberUpdatedState(onFocusChange)
+    val readingQuestion = runningQuestion != null
+    LaunchedEffect(readingQuestion) { focusChanged(readingQuestion) }
+    DisposableEffect(Unit) { onDispose { focusChanged(false) } }
     if (runningQuestion?.timed == true) {
         val androidView = LocalView.current
         DisposableEffect(androidView) {
@@ -252,8 +259,7 @@ internal class ExamController(val model: AppModel, val centre: ExamCentre, priva
                 model.toast("The dictionary on this phone does not have this word.")
                 return@launch
             }
-            val line = lines[index]
-            model.openWord(LineShown(line.written, line.kana), at)
+            model.openWords(lines.map { LineShown(it.written, it.kana) }, index, at)
         }
     }
 

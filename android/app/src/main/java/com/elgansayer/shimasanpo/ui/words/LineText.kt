@@ -97,9 +97,9 @@ data class LineShown(
 
 fun Sentence.asShown() = LineShown(ttsText, kana, english, romaji, id, level, tokens, cuts)
 
-/** A tapped word: its line, and where the word starts in the line's kana. */
+/** A tapped word: its line, the [index]th of the [lines] it was read with, and where the word starts in the line's kana. */
 @Immutable
-data class WordLookup(val line: LineShown, val at: Int = 0)
+data class WordLookup(val lines: List<LineShown>, val index: Int = 0, val at: Int = 0)
 
 /** Japanese tagged for TalkBack, which picks its voice from the text itself and not from its style. */
 fun japanese(text: String): AnnotatedString = AnnotatedString(text, SpanStyle(localeList = JA))
@@ -130,7 +130,7 @@ fun wordGap(s: UserState, d: DisplaySettings): WordGap = when {
 internal fun LineText(
     model: AppModel, s: UserState, line: LineShown, modifier: Modifier = Modifier, style: TextStyle = Ri.jp.body, color: Color = Ri.c.textPrimary,
     center: Boolean = false, tappable: Boolean = true, romaji: Boolean = s.settingBool("romaji"), highlight: Int? = null,
-    kanji: Boolean = !s.kanaOnly(), mark: String? = null,
+    kanji: Boolean = !s.kanaOnly(), mark: String? = null, spokenPrefix: String? = null,
 ) {
     val d = Ri.display
     val writing = rememberWordsData(model)?.writing
@@ -140,7 +140,7 @@ internal fun LineText(
     Column(modifier, horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start) {
         WordsText(
             words, spoken = if (kanji) line.written else LineWords.phrases(words), gap = gap, style = style, color = color, center = center,
-            ruby = kanji && d.kanaReading == KanaReading.ABOVE, highlight = active, mark = mark,
+            ruby = kanji && d.kanaReading == KanaReading.ABOVE, highlight = active, mark = mark, spokenPrefix = spokenPrefix,
             onWord = if (tappable) ({ w -> model.openWord(line, w.start) }) else null,
         )
         // The spoken line already carries the reading, so TalkBack does not hear it twice.
@@ -185,7 +185,8 @@ internal fun EnglishText(
 @Composable
 internal fun WordsText(
     words: List<LineWord>, spoken: String?, gap: WordGap, style: TextStyle, modifier: Modifier = Modifier, color: Color = Ri.c.textPrimary,
-    center: Boolean = false, ruby: Boolean = false, highlight: Int? = null, mark: String? = null, onWord: ((LineWord) -> Unit)? = null,
+    center: Boolean = false, ruby: Boolean = false, highlight: Int? = null, mark: String? = null,
+    spokenPrefix: String? = null, onWord: ((LineWord) -> Unit)? = null,
 ) {
     val t = Ri.c
     val d = Ri.display
@@ -194,8 +195,6 @@ internal fun WordsText(
         append(text)
         if (mark != null) Regex.fromLiteral(mark).findAll(text).forEach { addStyle(SpanStyle(color = t.onPrimaryContainer, background = t.primaryContainer, fontWeight = FontWeight.Bold), it.range.first, it.range.last + 1) }
     }
-    val focus = remember { MutableInteractionSource() }
-    val focused by focus.collectIsFocusedAsState()
     val first = words.firstOrNull()
     val tappable = onWord != null && first != null
     val places = remember(words) { arrayOfNulls<Rect>(words.size) }
@@ -217,20 +216,14 @@ internal fun WordsText(
             }
         },
         modifier = modifier
-            .then(if (focused) Modifier.border(2.dp, t.primary, Radius.sm) else Modifier)
-            .then(
-                if (!tappable) Modifier
-                else Modifier
-                    .heightIn(min = 48.dp)
-                    .onKeyEvent { e ->
-                        if (e.type == KeyEventType.KeyUp && (e.key == Key.Enter || e.key == Key.DirectionCenter || e.key == Key.NumPadEnter)) { open?.invoke(first); true } else false
-                    }
-                    .focusable(interactionSource = focus)
-                    .pointerInput(words) { detectTapGestures { at -> nearest(places, at)?.let { open?.invoke(words[it]) } } },
-            )
+            .then(if (!tappable) Modifier else Modifier.wordTaps(words, { open?.invoke(first) }) { at -> nearest(places, at)?.let { open?.invoke(words[it]) } })
             .clearAndSetSemantics {
                 if (spoken != null) {
-                    text = japanese(spoken)
+                    text = if (spokenPrefix == null) japanese(spoken) else buildAnnotatedString {
+                        append(spokenPrefix)
+                        append(": ")
+                        append(japanese(spoken))
+                    }
                     if (highlight != null) testTag = "speech-offset-$highlight"
                     if (tappable) onClick("Look up its words") { open?.invoke(first); true }
                 }
@@ -275,6 +268,25 @@ internal fun WordsText(
             }
         }
     }
+}
+
+/** What TalkBack offers on Japanese whose words open. */
+internal const val LOOK_UP = "Look up its words"
+
+/** Makes the words of a text open: by touch the tapped one, from a keyboard the [first]. [key] is what the text shows. */
+@Composable
+internal fun Modifier.wordTaps(key: Any?, first: () -> Unit, tap: (Offset) -> Unit): Modifier {
+    val focus = remember { MutableInteractionSource() }
+    val focused by focus.collectIsFocusedAsState()
+    val onTap by rememberUpdatedState(tap)
+    return this
+        .then(if (focused) Modifier.border(2.dp, Ri.c.primary, Radius.sm) else Modifier)
+        .heightIn(min = 48.dp)
+        .onKeyEvent { e ->
+            if (e.type == KeyEventType.KeyUp && (e.key == Key.Enter || e.key == Key.DirectionCenter || e.key == Key.NumPadEnter)) { first(); true } else false
+        }
+        .focusable(interactionSource = focus)
+        .pointerInput(key) { detectTapGestures { onTap(it) } }
 }
 
 /** The place closest to [at], judged by row first so a tap in the space beside a word stays on its line. */

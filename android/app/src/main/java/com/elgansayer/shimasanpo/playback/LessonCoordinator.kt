@@ -217,11 +217,14 @@ class LessonCoordinator(
 
     // ------------------------------------------------------------------ commands
 
-    /** `walkEnter(from)`: play from a line; a new start resets scope to all unless one is given. */
+    /**
+     * `walkEnter(from)`: play from a line; a start from another line resets the scope to all unless one
+     * is given. Without a line the lesson goes on where it was, on the route the learner chose.
+     */
     fun startFrom(lineId: String?, scope: WalkScope?, play: Boolean) {
         val r = ready ?: return
         this.scope.launch {
-            val s = r.repo.update { st -> st.copy(walk = st.walk.copy(scope = scope ?: WalkScope.ALL, done = if (lineId != null) false else st.walk.done)) }
+            val s = r.repo.update { st -> st.copy(walk = st.walk.copy(scope = scope ?: if (lineId == null) st.walk.scope else WalkScope.ALL, done = if (lineId != null) false else st.walk.done)) }
             load(s, from = lineId, play = play)
         }
     }

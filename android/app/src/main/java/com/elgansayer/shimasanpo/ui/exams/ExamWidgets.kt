@@ -154,10 +154,10 @@ internal fun Fold(title: String, modifier: Modifier = Modifier, id: String = tit
 
 /** A level's sections and their minutes as a short list, one section to a row; TalkBack reads each row as one. */
 @Composable
-internal fun SectionTimes(level: String) {
+internal fun SectionTimes(level: String, centre: ExamCentre) {
     val t = Ri.c
     Column(Modifier.fillMaxWidth()) {
-        ExamCentre.times(level).forEachIndexed { i, m ->
+        centre.sectionTimes(level).forEachIndexed { i, m ->
             Row(
                 Modifier.fillMaxWidth().padding(vertical = Space.xs).semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),

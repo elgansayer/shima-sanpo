@@ -60,6 +60,11 @@ ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
 ../install.sh            # or ../install.sh SERIAL with several devices attached
 ```
 
+GitHub runs the same tests for every pull request (`.github/workflows/android.yml`): on Android 8, on
+Android 17, and on Android 15 with Android's largest text. It also opens every main screen of the shrunk
+release build. Each job keeps its output, its log and pictures of the screens for 14 days.
+`tools/device-tests.sh` and `tools/walk-release.sh` are what it runs, and they work on a local emulator too.
+
 During the build, the `:contentgen` module turns `../data` into a read-only SQLite database
 that ships as an app asset. It checks the counts first (620 islands, 9,300 lines and so on) and
 fails the build if the data does not validate. It writes only under `build/`.

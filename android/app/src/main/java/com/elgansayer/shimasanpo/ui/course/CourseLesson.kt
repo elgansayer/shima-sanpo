@@ -205,7 +205,7 @@ private fun LineCard(ctl: CourseController, s: UserState, c: Course, writer: Wri
             Expandable("Meaning & grammar · line $number", false) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Para(line.english)
-                    if (JapaneseText.hasHan(line.ttsText)) Buttons { SecondaryButton("Kanji in this line", { ctl.act("kanji-open") }, spoken = "Kanji in this line · line $number") }
+                    if (JapaneseText.hasHan(line.ttsText)) Buttons { SecondaryButton("Kanji in this line", { ctl.openKanji(line.ttsText, "Kanji in line $number") }, spoken = "Kanji in this line · line $number") }
                     line.patternNote?.takeIf { it.isNotEmpty() }?.let { Para(writer.plain(it), muted = true) }
                     for (t in line.tokens) Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Jp(t.kana, Modifier.weight(1f), style = Ri.jp.inline)
@@ -247,7 +247,7 @@ internal fun LazyListScope.retellView(ctl: CourseController, s: UserState, c: Co
             RetellRecorder(ctl, u.id)
             Para("Say two or three connected sentences out loud. Add one true detail. Use the prompt only if you get stuck.")
             ActionGrid { cell ->
-                ActButton(Act("Show examples", "model"), ctl, selected = ui.model, modifier = cell)
+                ActButton(Act("Show examples", "model"), ctl, expanded = ui.model, modifier = cell)
                 ActButton(Act("Return to lesson", "open", u.id), ctl, modifier = cell)
             }
             if (ui.model) set.take(3).forEachIndexed { index, line ->
@@ -263,7 +263,7 @@ internal fun LazyListScope.retellView(ctl: CourseController, s: UserState, c: Co
             Heading("Listen and answer in your own words")
             ActionGrid { cell ->
                 ActButton(Act("Hear the question", "ask", u.id, true), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
-                ActButton(Act("Show question", "show-ask"), ctl, selected = ui.showAsk, modifier = cell)
+                ActButton(Act("Show question", "show-ask"), ctl, expanded = ui.showAsk, modifier = cell)
             }
             if (ui.showAsk) {
                 JpLine(ctl.model, s, writer, LineShown(u.follow, u.followKana, u.followEn))

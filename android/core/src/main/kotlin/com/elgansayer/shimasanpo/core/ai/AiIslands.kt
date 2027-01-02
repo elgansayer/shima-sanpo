@@ -108,12 +108,16 @@ object AiIslands {
         return (listOf(island.str("name").orEmpty()) + lines).joinToString("\n")
     }
 
+    /** Numbers and Latin letters, which a translation can hold and a kana line cannot. */
+    private val NOT_JAPANESE = Regex("[0-9A-Za-z０-９Ａ-Ｚａ-ｚ]+")
+
     /** The web toast after `addGenerated`. */
     fun readyMessage(count: Int): String = "Your island is ready. $count new sentences to make yours."
 
     /**
-     * app.js 657 `addManual`, used by `coach-add`: one sentence added to the active island (or to
-     * "My own words" when the active island is Saved). [activeIslandLevel] is the active island's
+     * app.js 657 `addManual`, used by `coach-add`: one sentence added to the active island when it is
+     * the learner's own, else to "My own words". The website adds to course islands too; here the
+     * lines of a course island stay the course's. [activeIslandLevel] is the active island's
      * level; anything outside N5-N2 becomes N5.
      */
     fun addManual(
@@ -130,14 +134,19 @@ object AiIslands {
         val parts = stripped.split(Regex("[${AiText.JS_SPACE}]+")).filter { it.isNotEmpty() }
         // app.js KANA uses JavaScript `\s`, so an ideographic space between words is accepted.
         if (AiText.jsTrim(english).isEmpty() || parts.isEmpty() || !AiText.APP_KANA.matches(stripped.replace(Regex("[${AiText.JS_SPACE}]"), " "))) {
-            throw AiFailure("Enter an English meaning and Japanese written only in kana.", AiFailure.Kind.INPUT)
+            val foreign = NOT_JAPANESE.find(stripped)?.value
+            throw AiFailure(
+                if (foreign == null) "Enter an English meaning and Japanese written only in kana."
+                else "Island lines hold kana only, and this one has “$foreign”. Say it another way, for example a number as a word, and try again.",
+                AiFailure.Kind.INPUT,
+            )
         }
         if (AiText.HAN.containsMatchIn(english + roman + note)) throw AiFailure("Visible Japanese must use kana only.", AiFailure.Kind.INPUT)
         if (state.customSentences.size >= MAX_SENTENCES) throw AiFailure("You have room for 0 more personal sentences.", AiFailure.Kind.INPUT)
 
         var islands = state.customIslands
         var target = state.activeIslandId
-        if (target == "saved") {
+        if (islands.none { (it["id"] as? JsonPrimitive)?.content == target }) {
             if (islands.none { (it["id"] as? JsonPrimitive)?.content == "my-words" }) {
                 if (islands.size >= MAX_ISLANDS) throw AiFailure("You have reached the limit of $MAX_ISLANDS personal islands.", AiFailure.Kind.INPUT)
                 islands = islands + buildJsonObject {

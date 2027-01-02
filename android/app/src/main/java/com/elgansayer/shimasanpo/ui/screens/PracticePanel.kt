@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.ui.startsHere
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -131,7 +132,7 @@ fun PracticePanel(
         LaunchedEffect(at, answer) {
             if (at > 0 || answer != null) question.bringIntoView()
         }
-        Kicker("Question ${at + 1} of ${round.size}", Modifier.bringIntoViewRequester(question))
+        Kicker("Question ${at + 1} of ${round.size}", Modifier.bringIntoViewRequester(question).startsHere(l.id, now = at > 0))
         if (round.size > 1) {
             val completed = if (answer == null) at else at + 1
             val progress by animateFloatAsState(completed.toFloat() / round.size, tween(300), label = "Practice progress")

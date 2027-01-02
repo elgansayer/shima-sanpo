@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo
 
+import android.os.Build
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -40,11 +41,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.BufferedInputStream
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.concurrent.thread
 
 /**
  * The optional Gemini helper through the real Lab and Coach screens. The app's Gemini client is
@@ -58,13 +54,13 @@ class AiFlowTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val graph get() = (context.applicationContext as ShimaSanpoApp).graph
     private fun state(): UserState = runBlocking { graph.ready.await().repo.state.value }
-    private lateinit var server: MockGemini
+    private lateinit var server: MockServer
 
     @Before
     fun connectToMockGemini(): Unit = runBlocking {
         graph.ready.await().repo.replaceAll(UserState(), "test")
         graph.prefs.update { it.copy(onboardingDone = false) }
-        server = MockGemini()
+        server = MockServer()
         graph.ai.gemini = GeminiText(base = server.base, retryDelaysMs = emptyList(), timeoutMs = 10_000)
         graph.aiPrefs.setConsent(AiTerms.gemini, true)
         graph.secrets.put(AiService.GEMINI.keyName, KEY)
@@ -96,6 +92,7 @@ class AiFlowTest {
         val island = s.customIslands.single()
         assertEquals("A weekend away", (island["name"] as JsonPrimitive).content)
         assertEquals(2, s.customSentences.size)
+        checked("Lab, island made")
         assertTrue(s.customSentences.all { (it["islandId"] as JsonPrimitive).content == (island["id"] as JsonPrimitive).content })
 
         val request = server.requests.single()
@@ -126,6 +123,7 @@ class AiFlowTest {
         rule.onNodeWithText("Get kana feedback").performScrollTo().performClick()
 
         rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Add suggestion 1 to my island").fetchSemanticsNodes().isNotEmpty() }
+        checked("Coach, answered")
         assertTrue(server.requests.single().body.contains("きょう がっこう いきました"))
         rule.onNodeWithContentDescription("Add suggestion 1 to my island").performScrollTo().performClick()
         rule.waitUntil(15_000) { state().customSentences.isNotEmpty() }
@@ -147,12 +145,13 @@ class AiFlowTest {
             rule.onNodeWithText("English or Japanese").performScrollTo().performTextInput("Where is the station?")
             rule.waitUntil(15_000) { rule.onAllNodes(hasText("Translate") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithText("Translate").performScrollTo().performClick()
-            rule.waitUntil(30_000) { rule.onAllNodesWithText("えきは どこですか。").fetchSemanticsNodes().size == round + 1 }
+            rule.waitUntil(30_000) { rule.onAllNodesWithText("Translation ${round + 1}: えきは どこですか。").fetchSemanticsNodes().size == 1 }
         }
         assertEquals("the same text is not paid for twice", 1, server.requests.size)
 
         rule.onAllNodesWithText("Words of translation", substring = true).onFirst().performScrollTo().performClick()
         rule.waitUntil(5_000) { has("station") }
+        checked("Translate and talk, answered")
         rule.onAllNodesWithText("Save translation", substring = true).onFirst().performScrollTo().performClick()
         rule.waitUntil(15_000) { state().customSentences.isNotEmpty() }
         assertEquals("駅はどこですか。", (state().customSentences.single()["ttsText"] as JsonPrimitive).content)
@@ -192,6 +191,11 @@ class AiFlowTest {
         assertTrue(withTimeout(5_000) { job.await() }.exceptionOrNull() is AiFailure)
     }
 
+    /** The answer's own screen, checked like every other one ([ScreenCheck] needs Android 14). */
+    private fun checked(screen: String) {
+        if (Build.VERSION.SDK_INT >= 34) ScreenCheck(rule).run { check(screen); done() }
+    }
+
     private fun has(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
     /** An Interactions API reply whose model output is [json], as engine.js reads it. */
@@ -224,50 +228,4 @@ class AiFlowTest {
     )
 
     private companion object { const val KEY = "test-key-not-real" }
-}
-
-/** A one-request-at-a-time HTTP/1.1 server on the loopback address that records each request. */
-private class MockGemini : AutoCloseable {
-    class Request(val line: String, val headers: Map<String, String>, val body: String)
-
-    private val socket = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
-    val base = "http://127.0.0.1:${socket.localPort}"
-    val requests = CopyOnWriteArrayList<Request>()
-    @Volatile var reply: String = "{}"
-
-    init {
-        thread(isDaemon = true, name = "mock-gemini") {
-            while (!socket.isClosed) {
-                val client = runCatching { socket.accept() }.getOrNull() ?: break
-                client.use { c ->
-                    val input = BufferedInputStream(c.getInputStream())
-                    fun readLine(): String {
-                        val out = StringBuilder()
-                        while (true) {
-                            val b = input.read()
-                            if (b < 0 || b == '\n'.code) break
-                            if (b != '\r'.code) out.append(b.toChar())
-                        }
-                        return out.toString()
-                    }
-                    val line = readLine()
-                    val headers = generateSequence { readLine().takeIf { it.isNotEmpty() } }
-                        .associate { it.substringBefore(":").trim().lowercase() to it.substringAfter(":").trim() }
-                    val length = headers["content-length"]?.toIntOrNull() ?: 0
-                    val body = ByteArray(length)
-                    var read = 0
-                    while (read < length) { val n = input.read(body, read, length - read); if (n < 0) break; read += n }
-                    requests += Request(line, headers, body.toString(Charsets.UTF_8))
-                    val bytes = reply.toByteArray(Charsets.UTF_8)
-                    c.getOutputStream().apply {
-                        write("HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
-                        write(bytes)
-                        flush()
-                    }
-                }
-            }
-        }
-    }
-
-    override fun close() = socket.close()
 }

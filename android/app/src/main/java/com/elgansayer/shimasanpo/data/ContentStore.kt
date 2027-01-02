@@ -6,6 +6,7 @@ import com.elgansayer.shimasanpo.core.backup.ContentIds
 import com.elgansayer.shimasanpo.core.backup.ContentIdsBuilder
 import com.elgansayer.shimasanpo.core.content.ContentSchema
 import com.elgansayer.shimasanpo.core.content.Island
+import com.elgansayer.shimasanpo.core.content.LineSearch
 import com.elgansayer.shimasanpo.core.content.Question
 import com.elgansayer.shimasanpo.core.content.RiJson
 import com.elgansayer.shimasanpo.core.content.Sentence

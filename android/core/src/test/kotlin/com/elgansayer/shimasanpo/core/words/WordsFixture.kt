@@ -3,6 +3,8 @@ package com.elgansayer.shimasanpo.core.words
 import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.content.objects
 import com.elgansayer.shimasanpo.core.support.TestData
+import com.elgansayer.shimasanpo.core.translate.GlossEntry
+import com.elgansayer.shimasanpo.core.translate.WordGlosses
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -32,4 +34,5 @@ object WordsFixture {
     val kanji: KanjiIndex by lazy { KanjiIndex(cues, words + extra, lines, papers, levels) }
     val journey: KanjiJourney by lazy { KanjiJourney(kanji) }
     val writing: KanjiWriting by lazy { KanjiWriting(words + extra) }
+    val glosses: WordGlosses by lazy { WordGlosses((words + extra).map { GlossEntry(it.jp, it.k, it.meaning) }) }
 }

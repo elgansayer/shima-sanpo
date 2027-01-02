@@ -46,10 +46,14 @@ class RoutedSpeechRenderer(
     /** The name of the voice for [lang] lines, or null for the device voice. */
     suspend fun voiceName(lang: Lang): String? = routeFor(lang)?.label ?: recorded(lang)?.let(packs::name)
 
-    override suspend fun render(request: RenderRequest): RenderedClip {
-        routeFor(request.lang)?.let { return provider.render(request, it) }
-        recorded(request.lang)?.let { voice -> packs.render(voice, request)?.let { return it } }
-        return device.render(request)
+    override suspend fun render(request: RenderRequest): RenderedClip = try {
+        routeFor(request.lang)?.let { provider.render(request, it) }
+            ?: recorded(request.lang)?.let { voice -> packs.render(voice, request) }
+            ?: device.render(request)
+    } catch (_: LinkageError) {
+        // A call this version of Android does not have is no Exception. It would end the app, and the
+        // player would come back to the same line and end it again.
+        throw SpeechFailure.Provider("This voice does not work on this version of Android. Choose another voice in Settings.", false)
     }
 
     /** Cache keys for [lang] text with the voice [render] would use now. */

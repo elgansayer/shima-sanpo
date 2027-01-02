@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.compose.material.icons.filled.FormatSize
 import com.elgansayer.shimasanpo.ui.RiSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.HorizontalDivider
@@ -90,7 +90,6 @@ import com.elgansayer.shimasanpo.ui.words.EnglishText
 import com.elgansayer.shimasanpo.ui.words.LineShown
 import com.elgansayer.shimasanpo.ui.words.LineText
 import com.elgansayer.shimasanpo.ui.words.wordGap
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlin.math.roundToInt
@@ -138,7 +137,7 @@ fun DisplayScreen(model: AppModel, group: DisplayGroup, onBack: () -> Unit) {
     }
 }
 
-/** The quick panel behind [DisplayButton]: every display option without leaving the line being read. */
+/** The quick panel behind the button in every screen's header: every display option without leaving the line being read. */
 @Composable
 fun DisplaySheetHost(model: AppModel, japanese: Boolean = true) {
     val open by model.displayOpen.collectAsStateWithLifecycle()
@@ -202,13 +201,14 @@ private val percent: (Int) -> String = { "$it%" }
 private fun TextOptions(model: AppModel, japanese: Boolean, fullSettings: Boolean) {
     val native by model.native.collectAsStateWithLifecycle()
     val d = native.display
-    OptionCard("Size") {
+    OptionCard("Size", "All text includes Japanese, which has a size of its own too. Android’s font size applies on top.") {
         // Applied when the finger lifts: this slider changes the size of its own row.
         SliderRow("All app text", native.textScale, NativeSettings.TEXT_SCALE, 5, percent, live = false) { v -> model.native { it.copy(textScale = v) } }
         DisplaySizeOptions(native.uiDensity) { v -> model.native { it.copy(uiDensity = v) } }
         var revealSizes by remember { mutableStateOf(false) }
         PresetChoices(native, model::native) { revealSizes = true }
         if (japanese) SliderRow("Romaji", d.romajiScale, DisplaySettings.PART_SCALE, 10, percent) { v -> model.display { it.copy(romajiScale = v) } }
+        Toggle("Pinch to resize", d.pinch, help = "Two fingers make all text larger or smaller.") { on -> model.display { it.copy(pinch = on) } }
         RememberedAppearanceSection("reader-sizes", "Fine-tune sizes and spacing", reveal = revealSizes, onRevealed = { revealSizes = false }) {
             SizeControls(native, model::native, includeFurigana = japanese)
         }
@@ -223,8 +223,9 @@ private fun TextOptions(model: AppModel, japanese: Boolean, fullSettings: Boolea
     OptionCard("Letters") {
         OptionChoice("Font for English", AppFont.entries.map { it to it.label }, d.appFont) { v -> model.display { it.copy(appFont = v) } }
     }
-    OptionCard("English under lines") {
-        Toggle("Show English", d.englishShown) { on -> model.display { it.copy(englishShown = on) } }
+    OptionCard("English") {
+        Toggle("Under lines", d.englishShown, help = "When this is off, a button shows the English of each line.") { on -> model.display { it.copy(englishShown = on) } }
+        Toggle("In the word window", d.wordEnglish, help = "When this is off, a button shows what a word means.") { on -> model.display { it.copy(wordEnglish = on) } }
     }
     if (fullSettings) {
         RememberedAppearanceSection("layout", "Layout and navigation") { LayoutOptions(native, model::native) }
@@ -238,7 +239,7 @@ private fun JapaneseOptions(model: AppModel, s: UserState) {
     val d = Ri.display
     val kanji = !s.kanaOnly()
     OptionCard("Size") {
-        SliderRow("Japanese text", Ri.jp.heroSp.roundToInt(), DisplaySettings.JAPANESE_SP, 2, { "$it" }) { v ->
+        SliderRow("Japanese text", Ri.jp.chosenSp.roundToInt(), DisplaySettings.JAPANESE_SP, 2, { "$it" }) { v ->
             model.display { it.copy(japaneseSp = v) }
             // The website keeps its own, narrower size; follow it as far as it goes.
             model.update { it.withSetting("fontSize", (v / 0.62).roundToInt().coerceIn(30, 68)) }
@@ -269,7 +270,6 @@ private fun JapaneseOptions(model: AppModel, s: UserState) {
         Toggle("Alternate word colours", d.colourWords) { on -> model.display { it.copy(colourWords = on) } }
         Toggle("Underline words", d.underlineWords) { on -> model.display { it.copy(underlineWords = on) } }
     }
-    Presets(model)
 }
 
 @Composable
@@ -285,7 +285,7 @@ internal fun ColourOptions(model: AppModel, s: UserState) {
 private fun Presets(model: AppModel, japanese: Boolean = true) {
     var asking by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
-    OptionCard("Start from") {
+    OptionCard("Quick set-up") {
         SecondaryButton("Large and clear", {
             model.display { DisplaySettings.largeAndClear(it) }
             model.native { it.copy(textScale = maxOf(it.textScale, 130)) }

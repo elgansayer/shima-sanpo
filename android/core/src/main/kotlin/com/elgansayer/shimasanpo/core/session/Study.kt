@@ -15,16 +15,28 @@ object Study {
     data class Question(val sentence: Sentence, val options: List<String>, val correct: String, val tokenOrder: List<Int>)
 
     /**
-     * Options for a question. Blank: the blank kana and distractors (unique, first four, shuffled).
+     * Options for a question. Blank: the blank kana and three distractors that differ from it and from each other in sound,
+     * filled up from other lines of [pool] when the course has fewer.
      * Meaning and listening: the English plus three other English lines (same island, then level, then any).
      */
     fun question(s: Sentence, mode: Mode, pool: List<Sentence>, rng: Random): Question {
         val tokenOrder = s.tokens.indices.shuffled(rng)
         return when (mode) {
             Mode.BLANK -> {
-                val right = s.tokens.getOrNull(s.blankIndex ?: -1)?.kana ?: s.kana
-                val opts = (listOf(right) + s.distractors).distinct().shuffled(rng).take(4).let { if (right in it) it else (it.dropLast(1) + right).shuffled(rng) }
-                Question(s, opts, right, tokenOrder)
+                // The data gives some lines the answer twice, once with "。", and marks at the end give others away.
+                val right = option(s.tokens.getOrNull(s.blankIndex ?: -1)?.kana ?: s.kana)
+                val wrong = LinkedHashMap<String, String>()
+                fun add(text: String) { option(text).let { if (key(it).isNotEmpty() && key(it) != key(right)) wrong.putIfAbsent(key(it), it) } }
+                s.distractors.shuffled(rng).forEach(::add)
+                if (wrong.size < 3) {
+                    // Words of the same line would fit too well, or be in view already.
+                    val own = s.tokens.map { key(it.kana) }.toSet()
+                    for (l in groups(s, pool).flatMap { it.shuffled(rng) }) {
+                        if (wrong.size >= 3) break
+                        l.tokens.getOrNull(l.blankIndex ?: -1)?.kana?.takeIf { l.id != s.id && key(it) !in own }?.let(::add)
+                    }
+                }
+                Question(s, (wrong.values.take(3) + right).shuffled(rng), right, tokenOrder)
             }
             Mode.BUILDER -> Question(s, emptyList(), s.tokens.joinToString(" ") { it.kana }, tokenOrder)
             Mode.MEANING, Mode.LISTENING -> {
@@ -34,9 +46,18 @@ object Study {
         }
     }
 
+    /** An answer as shown on its button, without the marks around it. */
+    private fun option(kana: String) = kana.trim { !it.isLetterOrDigit() }
+
+    /** What makes two answers the same to a learner: their sounds, not their spaces or marks. */
+    private fun key(kana: String) = kana.filter { it.isLetterOrDigit() }
+
+    /** Where wrong answers come from: the same island first, then the level, then anywhere. */
+    private fun groups(s: Sentence, pool: List<Sentence>) = sequenceOf<(Sentence) -> Boolean>({ it.islandId == s.islandId }, { it.level == s.level }, { true }).map { fits -> pool.filter(fits) }
+
     private fun meaningOptions(s: Sentence, pool: List<Sentence>, rng: Random): List<String> {
         val out = LinkedHashSet<String>()
-        for (group in listOf(pool.filter { it.islandId == s.islandId }, pool.filter { it.level == s.level }, pool)) {
+        for (group in groups(s, pool)) {
             for (c in group.shuffled(rng)) {
                 if (out.size >= 3) break
                 if (c.id != s.id && c.english != s.english && c.english.isNotBlank()) out += c.english

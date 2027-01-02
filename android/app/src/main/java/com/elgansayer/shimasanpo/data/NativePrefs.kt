@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.data
 
+import com.elgansayer.shimasanpo.core.exams.ExamCentre
 import android.content.Context
 import com.elgansayer.shimasanpo.core.content.parseObject
 import com.elgansayer.shimasanpo.core.display.DisplaySettings
@@ -58,6 +59,8 @@ data class NativeSettings(
     val accent: ThemeAccent = ThemeAccent.TEAL,
     val tuning: AppearanceTuning = AppearanceTuning(),
     val practice: PracticeProfile = PracticeProfile(),
+    /** Time for a section of a timed mock, in percent of the published time. */
+    val examTime: Int = 100,
 ) {
     fun toJson(): JsonObject = buildJsonObject {
         put("onboardingDone", onboardingDone); put("jaEngine", jaEngine); put("jaVoice", jaVoice)
@@ -67,6 +70,7 @@ data class NativeSettings(
         put("themeMode", themeMode); put("textScale", textScale); put("display", display.toJson())
         put("uiDensity", uiDensity.key); put("accent", accent.key)
         put("appearanceTuning", tuning.toJson()); put("practiceProfile", practice.toJson())
+        put("examTime", examTime)
     }
 
     companion object {
@@ -94,6 +98,7 @@ data class NativeSettings(
                 accent = ThemeAccent.fromKey(s("accent")) ?: base.accent,
                 tuning = AppearanceTuning.fromJson(o["appearanceTuning"] as? JsonObject, base.tuning),
                 practice = PracticeProfile.fromJson(o["practiceProfile"] as? JsonObject, base.practice),
+                examTime = (o["examTime"] as? JsonPrimitive)?.intOrNull?.takeIf { it in ExamCentre.TIME_PERCENT } ?: base.examTime,
             )
         }
     }
@@ -122,6 +127,8 @@ class NativePrefs(private val context: Context) {
         val accent = stringPreferencesKey("accent")
         val tuning = stringPreferencesKey("appearance_tuning")
         val practice = stringPreferencesKey("practice_profile")
+        val examTime = intPreferencesKey("exam_time")
+        val places = stringPreferencesKey("places")
     }
 
     private fun read(p: Preferences) = NativeSettings(
@@ -143,6 +150,7 @@ class NativePrefs(private val context: Context) {
         accent = ThemeAccent.fromKey(p[K.accent]) ?: ThemeAccent.TEAL,
         tuning = AppearanceTuning.fromJson(p[K.tuning]?.let { runCatching { parseObject(it) }.getOrNull() }, AppearanceTuning()),
         practice = PracticeProfile.fromJson(p[K.practice]?.let { runCatching { parseObject(it) }.getOrNull() }, PracticeProfile()),
+        examTime = p[K.examTime]?.takeIf { it in ExamCentre.TIME_PERCENT } ?: 100,
     )
 
     val settings: Flow<NativeSettings> = context.nativeStore.data.map(::read)
@@ -168,6 +176,7 @@ class NativePrefs(private val context: Context) {
             p[K.accent] = n.accent.key
             p[K.tuning] = n.tuning.toJson().toString()
             p[K.practice] = n.practice.toJson().toString()
+            p[K.examTime] = n.examTime
         }
     }
 
@@ -175,4 +184,19 @@ class NativePrefs(private val context: Context) {
     suspend fun saveCheckpoint(json: String?) {
         context.nativeStore.edit { if (json == null) it.remove(K.checkpoint) else it[K.checkpoint] = json }
     }
+
+    private fun places(p: Preferences) = p[K.places]?.let { runCatching { parseObject(it) }.getOrNull() } ?: JsonObject(emptyMap())
+
+    /** Where the learner was in [screen], such as an island's Listen tab, the last time it was open. */
+    suspend fun place(screen: String): String? = (places(context.nativeStore.data.first())[screen] as? JsonPrimitive)?.content
+
+    /** Keeps the place of the [MAX_PLACES] screens used last, on this phone only. */
+    suspend fun savePlace(screen: String, at: String) {
+        context.nativeStore.edit { p ->
+            val kept = places(p).filterKeys { it != screen }.entries.toList().takeLast(MAX_PLACES - 1).associate { it.toPair() }
+            p[K.places] = JsonObject(kept + (screen to JsonPrimitive(at))).toString()
+        }
+    }
+
+    private companion object { const val MAX_PLACES = 100 }
 }

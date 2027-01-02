@@ -1,5 +1,9 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -131,6 +135,8 @@ fun IslandsScreen(
     var exporting by rememberSaveable { mutableStateOf(false) }
     if (exporting) IslandExportDialog(model, null) { exporting = false }
     val pastCard by remember { derivedStateOf { list.firstVisibleItemIndex > 1 } }
+    val pairs = width >= 840.dp * maxOf(1f, Ri.fontScale)
+    val max = if (pairs) 1080.dp else MAX
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = list,
@@ -194,6 +200,11 @@ fun IslandsScreen(
                         }
                         if (islands.size == 1) Spacer(Modifier.weight(1f))
                     }
+                }
+            } else if (pairs) items(active.chunked(2), key = { "island-" + it.first().id }) { row ->
+                Row(Modifier.widthIn(max = max).fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                    for (island in row) IslandRow(content, s, island, Modifier.weight(1f).fillMaxHeight()) { openIsland(island.id) }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             } else {
                 items(active, key = { "island-" + it.id }) { island ->

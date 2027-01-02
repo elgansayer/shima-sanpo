@@ -267,11 +267,14 @@ fun jaSize(webPx: Double): Float = (webPx.toFloat() * 0.62f).coerceIn(20f, 44f)
 
 /**
  * Japanese text styles. They carry the ja-JP locale, so kanji use Japanese glyph forms on phones set
- * to another language, and they follow the learner's size, spacing, font and weight.
+ * to another language, and they follow the learner's size, spacing, font and weight. [studyScale] is
+ * the study text size: Japanese grows with the rest, and its own size is what it has next to it.
  */
 @Immutable
 class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings(), private val studyScale: Float = 1f) {
-    val heroSp = if (display.japaneseSp > 0) display.japaneseSp.toFloat() else jaSize(webPx)
+    /** The size the learner chose for Japanese, before the size of all text. */
+    val chosenSp = if (display.japaneseSp > 0) display.japaneseSp.toFloat() else jaSize(webPx)
+    val heroSp = (chosenSp * studyScale).coerceAtMost(MAX_SP)
     private val font = if (display.japaneseFont == JapaneseFont.CLEAR) ClearJapanese else null
     private fun style(size: Float, line: Float = display.lineGap.factor) = TextStyle(
         fontSize = size.sp, lineHeight = (size * line).sp, localeList = JA, letterSpacing = display.letterGap.em.em,
@@ -279,11 +282,11 @@ class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings(), pr
     )
 
     /** The line being studied or played. */
-    val hero = style(heroSp * studyScale).let { if (display.bold) it else it.copy(fontWeight = FontWeight.Medium) }
+    val hero = style(heroSp).let { if (display.bold) it else it.copy(fontWeight = FontWeight.Medium) }
     /** Lines in lists and practice prompts. */
-    val body = style(maxOf(18f, heroSp * 0.75f) * studyScale)
+    val body = style(maxOf(18f, heroSp * 0.75f))
     /** Japanese inside running text. */
-    val inline = style(maxOf(16f, heroSp * 0.6f) * studyScale)
+    val inline = style(maxOf(16f, heroSp * 0.6f))
     /** The kana reading under a line. */
     val reading = style(maxOf(12f, inline.fontSize.value * display.readingScale / 100f))
 
@@ -292,6 +295,11 @@ class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings(), pr
         val size: TextUnit = base.fontSize
         val baseSp = if (size.isSpecified) size.value else 16f
         return style(maxOf(12f, baseSp * 0.6f * display.readingScale / 100f), 1.2f)
+    }
+
+    companion object {
+        /** Above this a phone shows three or four kana in a row, and more size only hides the line. */
+        const val MAX_SP = 120f
     }
 }
 

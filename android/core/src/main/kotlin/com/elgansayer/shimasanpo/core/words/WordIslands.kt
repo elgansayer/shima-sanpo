@@ -6,6 +6,7 @@ import com.elgansayer.shimasanpo.core.backup.WebNormaliser
 import com.elgansayer.shimasanpo.core.builder.IslandBuilder
 import com.elgansayer.shimasanpo.core.builder.Romanise
 import com.elgansayer.shimasanpo.core.content.Island
+import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.content.str
 import com.elgansayer.shimasanpo.core.interop.IslandPack
 import kotlinx.serialization.json.JsonArray
@@ -95,8 +96,65 @@ object WordIslands {
     /** Makes an island called [name] with [word] as its first line. */
     fun saveToNew(state: UserState, word: WordToSave, name: String, idSeed: String): Saved {
         val id = "words-$idSeed"
-        return save(state.copy(customIslands = withIsland(state, id, IslandBuilder.checkName(name, state.customIslands))), word, idSeed, id)
+        return save(withNew(state, id, name), word, idSeed, id)
     }
+
+    /** The copy of this line on [islandId], or null. Lines are the same when they are written the same. */
+    fun findLine(state: UserState, line: Sentence, islandId: String): String? {
+        val written = spelling(line.ttsText)
+        return state.customSentences.firstOrNull { it.str("islandId") == islandId && spelling(it.str("ttsText").orEmpty()) == written }?.str("id")
+    }
+
+    private fun spelling(text: String) = JapaneseText.fold(text.filterNot { JapaneseText.isSpace(it) || it in "。．.、，" })
+
+    /**
+     * Copies a whole line to [islandId], with its words, practice gap and note. A line without words of
+     * its own, such as a coach's reply, is split at the spaces of its kana.
+     */
+    fun saveLine(state: UserState, line: Sentence, idSeed: String, islandId: String): Saved {
+        findLine(state, line, islandId)?.let { return Saved(state, islandId, it) }
+        if (state.customSentences.size >= MAX_LINES) throw BackupException("You have reached the limit of 5,000 personal lines.")
+        val islands = when {
+            state.customIslands.any { it.str("id") == islandId } -> state.customIslands
+            islandId == ID -> withIsland(state, ID, NAME)
+            else -> throw BackupException("That island is no longer there. Choose another one.")
+        }
+        val id = "line-$idSeed"
+        val sentence = try {
+            val parts = if (line.tokens.isEmpty()) IslandBuilder.splitKana(line.kana).parts else line.tokens.map { it.kana }
+            val gap = IslandBuilder.practice(listOf(parts)).single()
+            val blank = line.blankIndex?.takeIf { line.tokens.isNotEmpty() && it in parts.indices && line.distractors.any { d -> d != parts[it] } }
+            val raw = buildJsonObject {
+                put("id", id); put("islandId", islandId); put("level", line.level); put("english", line.english.trim()); put("ttsText", line.ttsText)
+                put("blankIndex", blank ?: gap.blankIndex)
+                put("distractors", JsonArray((if (blank != null) line.distractors else gap.distractors).take(8).map(::JsonPrimitive)))
+                put("patternNote", note(line.patternNote.orEmpty()))
+                put("tokens", if (line.tokens.isEmpty()) IslandBuilder.tokens(line.english, parts) else JsonArray(line.tokens.map { t ->
+                    buildJsonObject { put("kana", t.kana); put("romaji", t.romaji); put("pos", t.pos.ifEmpty { "word" }); put("meaning", t.meaning); put("tts", t.tts) }
+                }))
+                // One Anki note however many islands hold the line.
+                put("origin", IslandPack.cleanOrigin(line.raw["origin"]) ?: buildJsonObject { put("app", IslandPack.APP_ID); put("id", line.id.ifEmpty { id }) })
+                IslandPack.cleanContext(line.raw["context"])?.let { put("context", it) }
+            }
+            WebNormaliser.validateSentence(raw, setOf(islandId), state.customSentences.mapNotNull { it.str("id") }.toHashSet())
+        } catch (_: BackupException) {
+            throw BackupException("This line cannot be saved. Its reading needs to be in kana.")
+        }
+        return Saved(state.copy(customIslands = islands, customSentences = state.customSentences + sentence), islandId, id)
+    }
+
+    /** Personal lines hold no kanji outside their spelling, so the sentences of a course note that have some are left out. */
+    private fun note(text: String): String =
+        text.split(Regex("(?<=[.!?。]) +")).filterNot(JapaneseText::hasHan).joinToString(" ").ifBlank { IslandBuilder.NOTE }
+
+    /** Makes an island called [name] with [line] as its first line. */
+    fun saveLineToNew(state: UserState, line: Sentence, name: String, idSeed: String): Saved {
+        val id = "words-$idSeed"
+        return saveLine(withNew(state, id, name), line, idSeed, id)
+    }
+
+    private fun withNew(state: UserState, id: String, name: String) =
+        state.copy(customIslands = withIsland(state, id, IslandBuilder.checkName(name, state.customIslands)))
 
     /** What the learner calls the Words island. */
     fun homeName(state: UserState): String = state.customIslands.firstOrNull { it.str("id") == ID }?.str("name") ?: NAME
@@ -104,7 +162,7 @@ object WordIslands {
     private fun withIsland(state: UserState, id: String, name: String): List<JsonObject> {
         if (state.customIslands.size >= MAX_ISLANDS) throw BackupException("You have reached the limit of 300 personal islands.")
         return state.customIslands + buildJsonObject {
-            put("id", id); put("name", name); put("kana", "ことばの しま"); put("description", "Words you saved while reading and listening.")
+            put("id", id); put("name", name); put("kana", "ことばの しま"); put("description", "Words and lines you saved while reading and listening.")
             put("icon", "leaf"); put("color", "#a0b5df"); put("track", "personal"); put("level", "Mixed")
             if (id == ID) put("category", CATEGORIES.first())
         }

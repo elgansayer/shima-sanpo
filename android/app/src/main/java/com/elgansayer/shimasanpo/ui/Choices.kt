@@ -121,8 +121,9 @@ fun <T> ChipRow(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     colors: ((T) -> Accent)? = null,
+    group: String? = null,
     disabled: Set<T> = emptySet(),
-) = ChoiceChips(options, selected, onSelect, modifier, colors, group = null, disabled = disabled)
+) = ChoiceChips(options, selected, onSelect, modifier, colors, group, disabled)
 
 @Composable
 private fun <T> ChoiceChips(

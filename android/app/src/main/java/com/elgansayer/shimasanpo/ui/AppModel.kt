@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui
 
+import kotlinx.coroutines.CancellationException
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
@@ -101,7 +102,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val incomingPack = MutableStateFlow<android.net.Uri?>(null)
 
     /** Opens the word of [line] that starts at [at] in its kana. */
-    fun openWord(line: LineShown, at: Int = 0) { lookup.value = WordLookup(line, at) }
+    fun openWord(line: LineShown, at: Int = 0) { lookup.value = WordLookup(listOf(line), 0, at) }
+
+    /** Opens the word of the [index]th of [lines] that starts at [at]; the others follow it word by word. */
+    fun openWords(lines: List<LineShown>, index: Int, at: Int) { lookup.value = WordLookup(lines, index, at) }
+
+    /** The line whose islands are being chosen, or null. */
+    val savingLine = MutableStateFlow<LineShown?>(null)
 
     /** Saves [word] to a personal island or takes it off again. Returns what went wrong, if anything. */
     fun toggleWord(word: WordToSave, islandId: String = WordIslands.ID): String? {
@@ -113,6 +120,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun saveWordToNew(word: WordToSave, name: String): String? {
         val seed = AiIslands.idSeed(graph.clock.nowMs())
         return tryUpdate { s -> WordIslands.saveToNew(s, word, name, seed).state }
+    }
+
+    /** Copies [line] to a personal island or takes that copy off again. Returns what went wrong, if anything. */
+    fun toggleLine(line: Sentence, islandId: String): String? {
+        val seed = AiIslands.idSeed(graph.clock.nowMs())
+        return tryUpdate { s -> WordIslands.findLine(s, line, islandId)?.let { WordIslands.removeLine(s, it) } ?: WordIslands.saveLine(s, line, seed, islandId).state }
+    }
+
+    /** Copies [line] to a new island called [name]. Returns why it could not. */
+    fun saveLineToNew(line: Sentence, name: String): String? {
+        val seed = AiIslands.idSeed(graph.clock.nowMs())
+        return tryUpdate { s -> WordIslands.saveLineToNew(s, line, name, seed).state }
     }
 
     /** Applies [change] to the latest state, or returns why it cannot be applied. */
@@ -282,6 +301,10 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
             }
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) { credit(exo.currentMediaItemIndex); playing.value = null; finish(true) }
+            }
+            // The lesson player, another app or unplugged headphones took the sound: whoever waits for the end is told.
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady && (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)) stop()
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 playing.value = null

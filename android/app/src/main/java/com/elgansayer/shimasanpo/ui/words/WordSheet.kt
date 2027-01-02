@@ -2,13 +2,13 @@ package com.elgansayer.shimasanpo.ui.words
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import com.elgansayer.shimasanpo.ui.RiSheet
-import com.elgansayer.shimasanpo.ui.RiDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,7 +63,6 @@ import com.elgansayer.shimasanpo.core.words.connections
 import com.elgansayer.shimasanpo.core.words.matchesInflection
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.Heading
-import com.elgansayer.shimasanpo.ui.Kicker
 import com.elgansayer.shimasanpo.ui.LevelTag
 import com.elgansayer.shimasanpo.ui.PrimaryButton
 import com.elgansayer.shimasanpo.ui.QuietButton
@@ -76,7 +75,6 @@ import com.elgansayer.shimasanpo.ui.islandOf
 import com.elgansayer.shimasanpo.ui.line as sourceLine
 import com.elgansayer.shimasanpo.ui.lesson.EqualButtons
 import com.elgansayer.shimasanpo.ui.screens.kanaOnly
-import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
@@ -137,20 +135,24 @@ private fun WordSheet(
     val data = rememberWordsData(model)
     val personalExamples = rememberPersonalExamples(model, data, s)
     val details = rememberDictionaryDetails()
-    val line = open.line
-    val tokens by produceState(line.tokens, line, content) {
-        if (value.isEmpty() && line.id != null) value = withContext(Dispatchers.IO) { content?.fullSentence(line.id)?.tokens ?: emptyList() }
+    var index by remember { mutableIntStateOf(open.index) }
+    var place by remember { mutableIntStateOf(open.at) }
+    val line = open.lines[index]
+    // Moving to the next sentence starts again: the words of one never belong to another.
+    val tokens by key(line) {
+        produceState(line.tokens, content) {
+            if (value.isEmpty() && line.id != null) value = withContext(Dispatchers.IO) { content?.fullSentence(line.id)?.tokens ?: emptyList() }
+        }
     }
-    val found = rememberFound(model, line, data)
+    val found = key(line) { rememberFound(model, line, data) }
     val words = remember(line, tokens, data, found) {
         found.line?.let { LineWords.single(line.written, line.kana, tokens, data?.writing, it) } ?: LineWords.glossed(line.written, line.kana, tokens, data?.writing)
     }
-    var place by remember { mutableIntStateOf(open.at) }
     val at = words.indexOfLast { it.start <= place }.coerceAtLeast(0)
     val selected = words.getOrNull(at) ?: return
     val word = selected.copy(form = selected.form?.takeIf { it.matchesInflection(selected.written, selected.kana) })
     val inside = remember(word, data) { if (word.meaning.isEmpty()) data?.vocab?.inside(word.written, word.kana).orEmpty() else emptyList() }
-    var translated by remember(word.start) { mutableStateOf("") }
+    var translated by remember(line, word.start) { mutableStateOf("") }
     val meaning = word.meaning
         .ifEmpty { inside.firstOrNull { it.jp == word.written || LineWords.bare(it.k) == word.kana }?.meaning.orEmpty() }
         .ifEmpty { translated }
@@ -166,13 +168,20 @@ private fun WordSheet(
                 if (words.size > 1) "Word ${at + 1} of ${words.size}" else "Word", Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge, color = Ri.c.textPrimary,
             )
-            if (words.size > 1) {
-                RiIconButton("Previous word", Icons.AutoMirrored.Filled.ArrowBack, { place = words[at - 1].start }, enabled = at > 0, outlined = true)
-                RiIconButton("Next word", Icons.AutoMirrored.Filled.ArrowForward, { place = words[at + 1].start }, enabled = at < words.lastIndex, outlined = true)
+            // In a longer text the next word after a sentence is the first of the next one.
+            if (words.size > 1 || open.lines.size > 1) {
+                RiIconButton(
+                    "Previous word", Icons.AutoMirrored.Filled.ArrowBack, { if (at > 0) place = words[at - 1].start else if (index > 0) { index--; place = Int.MAX_VALUE } },
+                    enabled = at > 0 || index > 0, outlined = true,
+                )
+                RiIconButton(
+                    "Next word", Icons.AutoMirrored.Filled.ArrowForward, { if (at < words.lastIndex) place = words[at + 1].start else if (index < open.lines.lastIndex) { index++; place = 0 } },
+                    enabled = at < words.lastIndex || index < open.lines.lastIndex, outlined = true,
+                )
             }
             RiIconButton("Close", Icons.Filled.Close, close)
         }
-        key(word.start) {
+        key(line, word.start) {
             val dictionary = remember(details, saving.written, saving.kana) { details?.lookup(saving.written, saving.kana).orEmpty() }
             val opposites = remember(dictionary) { dictionary.flatMap { it.opposites }.map { it.word } }
             val oppositeKeys = remember(opposites) { opposites.mapTo(hashSetOf()) { wordKey(it.written, it.reading) } }
@@ -219,18 +228,22 @@ private fun WordBody(
     dictionaryDetails: @Composable () -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
+    // A learner who hides English here sees it for one word at a time.
+    var peek by remember(word) { mutableStateOf(false) }
+    val english = Ri.display.wordEnglish || peek
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Space.gutter, end = Space.gutter, bottom = Space.xl),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         // Moving to another word reads the new one aloud, with its meaning, as one item.
-        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) { WordFace(s, word, meaning, if (inside.isNotEmpty()) "See the word list below for its meaning." else if (complete) "This phone has no meaning for this word on its own." else "Looking it up…") }
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) { WordFace(s, word, meaning.takeIf { english || it.isEmpty() }, if (inside.isNotEmpty()) "See the word list below for its meaning." else if (complete) "This phone has no meaning for this word on its own." else "Looking it up…") }
+        if (meaning.isNotEmpty() && !english) SecondaryButton("Show English", { peek = true }, Modifier.fillMaxWidth(), icon = Icons.Filled.Visibility)
         if (word.romaji.isNotEmpty() && Ri.display.wordRomaji) Romaji(word.romaji)
         if (meaning.isEmpty() && complete) TranslateWord(model, word.written, line.written, openTranslator, translated)
         SaveWord(model, s, saving, meaning.isNotEmpty()) { picking = true }
         EqualButtons {
             SecondaryButton("Hear the word", { model.say("sheet:word", word.kana.ifBlank { word.written }, Lang.JA) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-            if (meaning.isNotEmpty()) SecondaryButton("Hear the English", { model.say("sheet:en", meaning, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
+            if (meaning.isNotEmpty() && english) SecondaryButton("Hear the English", { model.say("sheet:en", meaning, Lang.EN) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
         }
         PitchAccentDetails(word.written, word.kana)
         if (meaning.isNotBlank()) ShareWord(model, word.written, word.kana, meaning)
@@ -239,7 +252,7 @@ private fun WordBody(
                 Heading("From the word list", style = MaterialTheme.typography.titleSmall)
                 inside.forEachIndexed { i, w ->
                     if (i > 0) HorizontalDivider(color = Ri.c.borderSubtle)
-                    ListWord(model, s, w)
+                    ListWord(model, s, w, english)
                 }
             }
         }
@@ -250,14 +263,17 @@ private fun WordBody(
                 Heading("In this phrase", style = MaterialTheme.typography.titleSmall)
                 Column(Modifier.semantics(mergeDescendants = true) {}) {
                     Jp(if (s.kanaOnly()) p.kana else p.written, style = Ri.jp.body)
-                    Text(p.meaning, style = Ri.english, color = Ri.c.textSecondary)
+                    if (english) Text(p.meaning, style = Ri.english, color = Ri.c.textSecondary)
                 }
             }
         }
         if (count > 1 || line.english != meaning) RiCard {
             Heading("In this line", style = MaterialTheme.typography.titleSmall)
             LineText(model, s, line, highlight = word.start, romaji = false)
-            if (line.english.isNotEmpty()) EnglishText(line.english, line.id ?: line.written)
+            if (line.english.isNotEmpty()) {
+                if (english) EnglishText(line.english, line.id ?: line.written)
+                QuietButton("Save this line to an island", { model.savingLine.value = line }, icon = Icons.Filled.BookmarkBorder)
+            }
             if (source != null) {
                 Actions {
                     AudioButton("Hear this line", { model.preview.line(source, Lang.JA) })
@@ -272,11 +288,14 @@ private fun WordBody(
         dictionaryDetails()
         if (meaning.isNotBlank()) connections?.let {
             val readingTitle = if (saving.kana == word.kana) "Same reading" else "Same reading as the dictionary form"
-            ConnectedWords(model, s, readingTitle, it.sameReading)
-            ConnectedWords(model, s, "Shared kanji", it.sharedKanji)
+            ConnectedWords(model, s, readingTitle, it.sameReading, english)
+            ConnectedWords(model, s, "Shared kanji", it.sharedKanji, english)
         }
     }
-    if (picking) IslandPicker(model, s, saving) { picking = false }
+    if (picking) IslandPicker(
+        s, "Islands for this word", null, isIn = { WordIslands.find(s, saving, it) != null }, isOwn = { s.isOwn(WordIslands.find(s, saving, it)) },
+        toggle = { model.toggleWord(saving, it) }, toNew = { model.saveWordToNew(saving, it) },
+    ) { picking = false }
 }
 
 @Composable
@@ -299,27 +318,27 @@ private fun ShareWord(model: AppModel, written: String, kana: String, meaning: S
 }
 
 @Composable
-private fun ConnectedWords(model: AppModel, s: UserState, title: String, words: List<VocabWord>) {
+private fun ConnectedWords(model: AppModel, s: UserState, title: String, words: List<VocabWord>, english: Boolean) {
     if (words.isEmpty()) return
     RiCard {
         Heading(title, style = MaterialTheme.typography.titleSmall)
         words.forEachIndexed { i, word ->
             if (i > 0) HorizontalDivider(color = Ri.c.borderSubtle)
-            ListWord(model, s, word)
+            ListWord(model, s, word, english)
         }
     }
 }
 
 /** The word large, as the learner reads Japanese, then its other forms and its meaning, or why there is none ([without]). */
 @Composable
-private fun WordFace(s: UserState, word: GlossedWord, meaning: String, without: String) {
+private fun WordFace(s: UserState, word: GlossedWord, meaning: String?, without: String) {
     val kana = s.kanaOnly()
     val pieces = if (kana) listOf(Piece(word.kana)) else word.pieces.map { p -> p.copy(text = p.text.trimEnd('。', '、', '？', '！', '?', '!', '…')) }.filter { it.text.isNotEmpty() }
     WordsText(listOf(LineWord(0, word.kana.length, word.kana, pieces)), if (kana) word.kana else word.written, WordGap.NONE, Ri.jp.hero, ruby = true)
     if (kana && word.written != word.kana) Text(
         buildAnnotatedString { append("Written "); append(japanese(word.written)) }, style = Ri.jp.inline, color = Ri.c.textSecondary,
     )
-    Text(
+    if (meaning != null) Text(
         meaning.ifEmpty { without },
         style = if (meaning.isEmpty()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.headlineSmall.copy(fontSize = Ri.english.fontSize * 1.25f, lineHeight = Ri.english.lineHeight * 1.25f),
         color = if (meaning.isEmpty()) Ri.c.textSecondary else Ri.c.textPrimary,
@@ -369,11 +388,11 @@ private fun SaveWord(model: AppModel, s: UserState, word: WordToSave, known: Boo
 
 /** A dictionary word with its own save and listen buttons. */
 @Composable
-private fun ListWord(model: AppModel, s: UserState, w: VocabWord) {
+private fun ListWord(model: AppModel, s: UserState, w: VocabWord, english: Boolean) {
     Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             if (s.kanaOnly()) WordTitle(w.k, w.jp) else WordTitle(w.jp, w.k)
-            Text(w.meaning, style = Ri.english, color = Ri.c.textSecondary)
+            if (english) Text(w.meaning, style = Ri.english, color = Ri.c.textSecondary)
             LevelTag(w.level)
         }
         RiIconButton("Hear ${w.k}", Icons.AutoMirrored.Filled.VolumeUp, { model.say("sheet:${w.id}", w.k, Lang.JA) })
@@ -395,34 +414,6 @@ internal fun SaveWordIcon(model: AppModel, s: UserState, word: WordToSave) {
     ) {
         key(word) { SaveMark(saved, if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder) }
     }
-}
-
-/** Every personal island with a switch for this word, and a way to start another. */
-@Composable
-private fun IslandPicker(model: AppModel, s: UserState, word: WordToSave, close: () -> Unit) {
-    var problem by remember { mutableStateOf<String?>(null) }
-    var adding by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
-    val add = { problem = model.saveWordToNew(word, name); if (problem == null) { adding = false; name = "" } }
-    val islands = listOf(WordIslands.ID to WordIslands.homeName(s)) + s.islands.filter { it.id != WordIslands.ID }.map { it.id to it.name }
-    RiDialog(
-        onDismiss = close,
-        title = "Islands for this word",
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                for ((id, name) in islands) Toggle(name, WordIslands.find(s, word, id) != null) { problem = model.toggleWord(word, id) }
-                if (adding) {
-                    OutlinedTextField(
-                        name, { name = it.take(120); problem = null }, Modifier.fillMaxWidth().padding(vertical = Space.sm), label = { Text("Island name") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
-                    )
-                    SecondaryButton("Make and save", add, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
-                } else QuietButton("New island", { adding = true }, icon = Icons.Filled.Add)
-                problem?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, style = MaterialTheme.typography.bodyLarge, color = Ri.c.danger) }
-            }
-        },
-        confirmButton = { PrimaryButton("Done", close) },
-    )
 }
 
 @Composable

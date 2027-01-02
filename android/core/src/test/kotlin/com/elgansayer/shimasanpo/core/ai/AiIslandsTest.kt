@@ -100,11 +100,11 @@ class AiIslandsTest {
     }
 
     @Test fun coachAddPortsAddManual() {
-        val s = UserState(activeIslandId = "routine")
+        val s = UserState(activeIslandId = "custom-mine", customIslands = listOf(buildJsonObject { put("id", "custom-mine"); put("name", "Mine"); put("kana", "わたしの しま"); put("level", "Mixed") }))
         val r = AiIslands.addManual(s, "I work from home.", "いえ で はたらいて います。", note = "で marks where.", tts = "家で働いています。", activeIslandLevel = "N4", idSeed = "k1-ab")
         val line = r.state.customSentences.single()
         assertEquals("sentence-k1-ab", line.s("id"))
-        assertEquals("routine", line.s("islandId"))
+        assertEquals("custom-mine", line.s("islandId"))
         assertEquals("N4", line.s("level"))
         assertEquals("家で働いています。", line.s("ttsText"))
         assertEquals(1, (line["blankIndex"] as JsonPrimitive).content.toInt()) // first particle で
@@ -143,6 +143,21 @@ class AiIslandsTest {
         // A second add reuses the island.
         val again = AiIslands.addManual(r.state, "Good night.", "おやすみ", activeIslandLevel = null, idSeed = "z2")
         assertEquals(1, again.state.customIslands.size)
+    }
+
+    @Test fun coachAddLeavesCourseIslandsAlone() {
+        val r = AiIslands.addManual(UserState(activeIslandId = "routine"), "Good morning.", "おはよう", activeIslandLevel = "N5", idSeed = "c")
+        assertEquals("my-words", r.islandId)
+        assertEquals("my-words", r.state.customSentences.single().s("islandId"))
+        assertEquals("only Saved keeps it as a favourite", emptyList<String>(), r.state.favorites)
+        assertEquals(r.state.customSentences, roundTrip(r.state).customSentences)
+    }
+
+    @Test fun coachAddNamesTheNumberOrTheLettersItCannotKeep() {
+        fun message(kana: String) = assertThrows(AiFailure::class.java) { AiIslands.addManual(UserState(), "I get up at 7.", kana, activeIslandLevel = "N5", idSeed = "a") }.message.orEmpty()
+        assertTrue(message("7じ に おきます").contains("“7”"))
+        assertTrue(message("あさ １０じ です").contains("“１０”"))
+        assertTrue(message("Wi を つかいます").contains("“Wi”"))
     }
 
     @Test fun coachAddRefusesKanjiAndNonKana() {

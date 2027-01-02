@@ -11,7 +11,11 @@ import kotlin.random.Random
  * it takes an [ExamsState] and returns the next one, or the SAME instance when the web app would
  * ignore the action, so callers can skip a save. Time is wall-clock epoch ms passed in by the caller.
  */
-class ExamCentre(val bank: PaperBank) {
+class ExamCentre(
+    val bank: PaperBank,
+    /** The learner's time for a timed section, in percent of the published one. Native: extra time for who needs it. */
+    private val timePercent: () -> Int = { 100 },
+) {
 
     data class Score(val yes: Int, val n: Int) {
         /** exam.js: null when the run has no item of that kind. */
@@ -58,12 +62,16 @@ class ExamCentre(val bank: PaperBank) {
             pause = J.bool(s["pause"]), answers = answers, order = order,
         )
         if (!done && r.timed && !r.pause) {
-            val max = nowMs + minutes(r.level, currentSection(r)) * MINUTE
+            val max = nowMs + sectionMinutes(r.level, currentSection(r)) * MINUTE
             r = r.copy(until = J.num(s["until"])?.let { minOf(max, it.toLong()) } ?: nowMs)
         }
         if (!done && !r.timed) r = r.copy(pause = false)
         return r
     }
+
+    /** Minutes of a section with the learner's extra time. */
+    fun sectionMinutes(level: String, section: Int): Long = extended(minutes(level, section), timePercent())
+    fun sectionTimes(level: String): List<Long> = times(level).indices.map { sectionMinutes(level, it) }
 
     // ---- Queries ---------------------------------------------------------------------------
 
@@ -93,6 +101,12 @@ class ExamCentre(val bank: PaperBank) {
 
     /** The lowest-scoring skill that appears in the run (ties keep skill order, as JS sort is stable). */
     fun weakest(run: ExamRun): String? = SKILLS.filter { score(run, it).n > 0 }.sortedBy { score(run, it).ratio }.firstOrNull()
+
+    /** Every skill with the lowest score, in the usual order: more than one when they are level. */
+    fun weakestSkills(run: ExamRun): List<String> = weakest(run)?.let { low -> SKILLS.filter { score(run, it).ratio == score(run, low).ratio } }.orEmpty()
+
+    /** "N5 · Reading" for a timed section, "N5 · Practice" for the rest. */
+    fun title(run: ExamRun): String = "${run.level} · " + if (run.timed) sectionTitle(run.level, currentSection(run)) else LABELS[run.mode].orEmpty()
 
     /** Seconds shown on the clock: ceil of what is left, never negative. */
     fun remainingSeconds(run: ExamRun, nowMs: Long): Long {
@@ -187,7 +201,7 @@ class ExamCentre(val bank: PaperBank) {
             mode = mode, form = form, level = level, ids = ids, at = 0, flag = emptyList(), date = today,
             played = emptyList(), revealed = emptyList(), pause = false, answers = ids.map { -1 },
             order = ids.map { shuffledOrder(items[it].options.size, random) },
-            until = if (mode == TIMED) nowMs + minutes(level, 0) * MINUTE else null,
+            until = if (mode == TIMED) nowMs + sectionMinutes(level, 0) * MINUTE else null,
         )
         return state.copy(active = run)
     }
@@ -238,7 +252,7 @@ class ExamCentre(val bank: PaperBank) {
     fun continueSection(state: ExamsState, nowMs: Long): ExamsState {
         val r = state.active ?: return state
         if (!r.pause) return state
-        return state.copy(active = r.copy(pause = false, until = nowMs + minutes(r.level, currentSection(r)) * MINUTE))
+        return state.copy(active = r.copy(pause = false, until = nowMs + sectionMinutes(r.level, currentSection(r)) * MINUTE))
     }
 
     private fun advanceSection(state: ExamsState, today: String): ExamsState {
@@ -270,6 +284,12 @@ class ExamCentre(val bank: PaperBank) {
 
         fun times(level: String): List<Int> = TIMES[level] ?: TIMES.getValue("N5")
         fun minutes(level: String, section: Int): Long = times(level).getOrElse(section) { times(level).last() }.toLong()
+        /** Extra-time choices, in percent of the published time. */
+        val TIME_PERCENT = listOf(100, 125, 150, 200)
+        /** Whole minutes, rounded up in the learner's favour. */
+        fun extended(minutes: Long, percent: Int): Long = (minutes * percent + 99) / 100
+        /** Seconds left at which the clock speaks. */
+        val WARNINGS = listOf(600L, 300L, 60L)
         fun sectionTitle(level: String, n: Int): String =
             (if (level == "N2") listOf("Language & reading", "Listening") else listOf("Vocabulary", "Grammar & reading", "Listening")).getOrElse(n) { "" }
         fun label(run: ExamRun) = "${run.level} · ${LABELS[run.mode]} · Paper ${run.form + 1}"

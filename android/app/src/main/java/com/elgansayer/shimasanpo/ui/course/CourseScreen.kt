@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.course
 
+import com.elgansayer.shimasanpo.core.words.JapaneseText
 import com.elgansayer.shimasanpo.ui.RiIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -70,7 +71,7 @@ fun CourseScreen(
     model: AppModel,
     onBack: () -> Unit,
     onOpenIsland: (String, String?) -> Unit,
-    onOpenKanji: () -> Unit,
+    onOpenKanji: (List<String>, String) -> Unit,
     onOpenDictionary: () -> Unit,
     onOpenExams: () -> Unit,
     onPlayFrom: (lineId: String) -> Unit,
@@ -158,7 +159,7 @@ private fun TopBar(backLabel: String, caption: String?, onBack: () -> Unit, onSt
 internal class CourseNav(
     val back: () -> Unit,
     val island: (String, String?) -> Unit,
-    val kanji: () -> Unit,
+    val kanji: (List<String>, String) -> Unit,
     val dictionary: () -> Unit,
     val exams: () -> Unit,
     val play: (String) -> Unit,
@@ -267,7 +268,7 @@ internal class CourseController(
             "sample" -> { book.sentence(id)?.let { listen(id, listOf(Say(it.ttsText, Lang.JA, it.id))) }; return }
             "walk" -> { stopAudio(); nav.play(id); return }
             "choose-island" -> { stopAudio(); nav.island(id, "shadow:"); return }
-            "kanji-open" -> { stopAudio(); nav.kanji(); return }
+            "kanji-open" -> return openKanji("", "")
             "wordlist-open" -> { stopAudio(); nav.dictionary(); return }
             "exam-home" -> { stopAudio(); nav.exams(); return }
             "lex-drill" -> { go(CourseGo.Review(id.split(',').filter { it in book.coreIds })); return }
@@ -318,6 +319,12 @@ internal class CourseController(
         val pin = Pin(ui.view, ui.unit, ui.part)
         commit { s -> journey.bulk(shown(s, pin), list, skip).let { (step, changed) -> if (!undo) ui.lastSkipped = changed else ui.lastSkipped = emptyList(); step.state to step.toast } }
         ui.selected = emptySet(); ui.bulk = false
+    }
+
+    /** Opens the kanji of [text] in the kanji journey, or all of it when there are none. */
+    fun openKanji(text: String, title: String) {
+        stopAudio()
+        nav.kanji(JapaneseText.codePoints(JapaneseText.han(text)), title)
     }
 
     private fun go(g: CourseGo) {

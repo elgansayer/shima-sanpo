@@ -10,8 +10,8 @@ import org.junit.Test
 class DisplaySettingsTest {
     private val changed = DisplaySettings(
         japaneseSp = 60, readingScale = 180, romajiScale = 90, englishScale = 200, letterGap = LetterGap.WIDEST, wordGap = WordGap.NONE,
-        lineGap = LineGap.EXTRA, kanaReading = KanaReading.ABOVE, playerRomaji = false, wordRomaji = false, englishShown = false,
-        colourWords = true, underlineWords = true, japaneseFont = JapaneseFont.CLEAR, appFont = AppFont.CLEAR, bold = true,
+        lineGap = LineGap.EXTRA, kanaReading = KanaReading.ABOVE, playerRomaji = false, wordRomaji = false, wordEnglish = false, englishShown = false,
+        colourWords = true, underlineWords = true, japaneseFont = JapaneseFont.CLEAR, appFont = AppFont.CLEAR, bold = true, pinch = false,
     )
 
     @Test fun `every setting survives saving and loading`() {

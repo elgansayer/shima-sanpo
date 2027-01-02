@@ -117,6 +117,7 @@ import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.ShimaSanpoTheme
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.theme.ThemeMode
+import com.elgansayer.shimasanpo.ui.words.LineSaveHost
 import com.elgansayer.shimasanpo.ui.words.WordSheetHost
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.booleanOrNull
@@ -192,12 +193,13 @@ private fun SharedTransitionScope.Shell(
     val density = androidx.compose.ui.platform.LocalDensity.current
     // Island focus mode (app.js:604) hides the app's own navigation while the island is open.
     var focus by remember { mutableStateOf(false) }
+    var examFocus by remember { mutableStateOf(false) }
     LaunchedEffect(route) { if (!route.startsWith("island/")) focus = false }
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val width = with(density) { window.width.toDp() }
     val landscape = window.width > window.height
     // Leave room for the sentence. Back returns to the screen that opened the player.
-    val hideTabs = focus || (route == "player" &&
+    val hideTabs = focus || (route == "exams" && examFocus) || (route == "player" &&
         (width < 600.dp && landscape || with(density) { window.height.toDp() } < 640.dp || Ri.fontScale > 1.3f))
     // Switching tabs restores the other tab's saved screens. Tapping the tab that is already open
     // (for example Islands while an island page is showing) returns to that tab's first screen.
@@ -245,14 +247,15 @@ private fun SharedTransitionScope.Shell(
         snack = snack,
         bottomContent = { IslandExportProgress(model) },
     ) { pad ->
-        Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().trackTouches(model)) {
+        PinchToResize(model, Modifier.padding(pad).consumeWindowInsets(pad).imePadding().trackTouches(model)) {
             CompositionLocalProvider(LocalDraftNavigation provides draftNavigation) {
-                Routes(model, nav, islands, changeLanguage) { focus = it }
+                Routes(model, nav, islands, changeLanguage, onExamFocusChange = { examFocus = it }) { focus = it }
             }
         }
     }
     StudyClock(model, route)
     WordSheetHost(model, openExample = { island, line -> nav.navigate(LineLink.EXAMPLE.route(island, line)) }) { nav.navigate("ai") }
+    LineSaveHost(model)
     IslandImportHost(model) { nav.navigate("island/$it") }
 }
 
@@ -342,7 +345,7 @@ private const val STUDY_IDLE_MS = 120_000L
 @Composable
 private fun SharedTransitionScope.Routes(
     model: AppModel, nav: NavHostController, islands: LazyListState,
-    changeLanguage: () -> Unit, onFocusChange: (Boolean) -> Unit,
+    changeLanguage: () -> Unit, onExamFocusChange: (Boolean) -> Unit, onFocusChange: (Boolean) -> Unit,
 ) {
     val back: () -> Unit = { nav.popBackStack() }
     fun chooseIsland(id: String, lineId: String? = null) {
@@ -423,7 +426,7 @@ private fun SharedTransitionScope.Routes(
         walkPage("routine/extras") { com.elgansayer.shimasanpo.ui.screens.RoutineExtrasScreen(model, back) }
         walkPage("create") { StudyHome(null, clear = {}, japanese = { }, startCreate = true, model = model) }
         walkPage("builder") { BuilderScreen(model, onBack = back, openIsland = { id -> nav.popBackStack(); nav.navigate("island/$id") }) }
-        extraRoutes(model, nav)
+        extraRoutes(model, nav, onExamFocusChange)
     }
 }
 

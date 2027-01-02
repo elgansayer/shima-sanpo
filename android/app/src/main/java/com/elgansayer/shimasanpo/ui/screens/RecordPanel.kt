@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.elgansayer.shimasanpo.core.content.Sentence
 import com.elgansayer.shimasanpo.core.walk.Lang
 import com.elgansayer.shimasanpo.ui.AppModel
@@ -34,11 +37,12 @@ import com.elgansayer.shimasanpo.ui.TonalButton
 import com.elgansayer.shimasanpo.ui.lesson.EqualButtons
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
+import kotlinx.coroutines.delay
 import java.io.File
 
 /**
  * Record yourself and compare with the model. Recording happens only while this screen is open,
- * after the learner grants the microphone permission. The file stays in app-private cache and is
+ * after the learner grants the microphone permission, for a minute at most. The file stays in app-private cache and is
  * replaced by the next recording; nothing is uploaded or scored.
  */
 @Composable
@@ -82,6 +86,15 @@ fun RecordPanel(model: AppModel, line: Sentence) {
         if (ok) start()
     }
 
+    fun finish() {
+        recorder?.let { runCatching { it.stop() }; it.release(); hasTake = file.length() > 0 }
+        recorder = null
+    }
+
+    // Nothing is recorded while the learner is somewhere else, or without end.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { finish() }
+    LaunchedEffect(recorder) { if (recorder != null) { delay(MAX_TAKE_MS); finish() } }
+
     // Recordings are only for the moment: delete when the line or screen changes.
     DisposableEffect(line.id) { onDispose { stopAll(); file.delete() } }
 
@@ -96,7 +109,7 @@ fun RecordPanel(model: AppModel, line: Sentence) {
                     if (granted(context)) start() else permission.launch(Manifest.permission.RECORD_AUDIO)
                 }, icon = Icons.Filled.Mic)
             } else {
-                TonalButton("Stop recording", { recorder?.let { runCatching { it.stop() }; it.release() }; recorder = null; hasTake = file.length() > 0 }, icon = Icons.Filled.Stop)
+                TonalButton("Stop recording", ::finish, icon = Icons.Filled.Stop)
             }
             SecondaryButton("Play my recording", {
                 player?.release()
@@ -106,5 +119,7 @@ fun RecordPanel(model: AppModel, line: Sentence) {
         }
     }
 }
+
+private const val MAX_TAKE_MS = 60_000L
 
 private fun granted(c: Context) = ContextCompat.checkSelfPermission(c, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

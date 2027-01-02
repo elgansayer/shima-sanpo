@@ -47,7 +47,7 @@ fun SpeakingCheck(model: AppModel, expectedJapanese: String, modifier: Modifier 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm), itemVerticalAlignment = Alignment.CenterVertically) {
             SecondaryButton(
                 if (capture.busy) "Stop listening" else "Mic check", { heard = null; capture.toggle() },
-                icon = if (capture.busy) Icons.Filled.Stop else Icons.Filled.Mic, selected = capture.busy,
+                icon = if (capture.busy) Icons.Filled.Stop else Icons.Filled.Mic, selected = capture.busy, state = if (capture.busy) "Listening" else null,
             )
             if (capture.canDownloadLanguage) SecondaryButton("Get Japanese recognition", { capture.downloadLanguage() })
         }
