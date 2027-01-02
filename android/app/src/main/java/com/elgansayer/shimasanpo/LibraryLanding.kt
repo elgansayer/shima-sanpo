@@ -154,7 +154,7 @@ internal fun LibraryLanding(
             TonalButton(stringResource(R.string.lib_courses), find, Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !busy)
         }
         if (!hasCourses && first == null) item("no-courses") {
-            Text(stringResource(R.string.lib_empty), color = Ri.c.textSecondary)
+            EmptyNote(stringResource(R.string.lib_empty))
         }
         if (progress != null) item("progress") {
             TonalButton(stringResource(R.string.lib_progress), progress, Modifier.fillMaxWidth())
@@ -245,7 +245,7 @@ internal fun CourseList(
                     verticalArrangement = Arrangement.spacedBy(Space.md),
                 ) {
                     if (courses.isEmpty()) ReadingOtter(Modifier.size(84.dp))
-                    Text(stringResource(if (failed) R.string.lib_catalog_error else R.string.lib_empty))
+                    EmptyNote(stringResource(if (failed) R.string.lib_catalog_error else R.string.lib_empty), Modifier)
                     if (failed) {
                         PrimaryButton(stringResource(R.string.lib_retry), retry, Modifier.fillMaxWidth(), Icons.Filled.Refresh)
                         if (courses.isEmpty()) QuietButton(stringResource(R.string.lib_create), create, icon = Icons.Filled.Add)
@@ -285,13 +285,18 @@ internal fun DownloadDialog(
             }
             if (languages.isNotEmpty()) {
                 val label = stringResource(R.string.lib_mean) + " · " + languages.summary(ui)
-                if (languages.size == 1) Text(label)
+                if (languages.size == 1) Tag(label)
                 else QuietButton(
                     label, { expanded = !expanded },
                     icon = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                 )
             }
-            if (expanded) Text(languages.joinToString(" · ") { languageName(it, ui) })
+            if (expanded) FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                verticalArrangement = Arrangement.spacedBy(Space.xs),
+            ) {
+                languages.forEach { Tag(languageName(it, ui)) }
+            }
         }
     }, confirmButton = { PrimaryButton(stringResource(R.string.lib_download), download) },
         dismissButton = { QuietButton(stringResource(R.string.lib_cancel), dismiss) })

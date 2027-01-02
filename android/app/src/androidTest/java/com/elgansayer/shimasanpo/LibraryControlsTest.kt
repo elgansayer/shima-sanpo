@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -65,7 +66,8 @@ class LibraryControlsTest {
         }
         val input = rule.onNode(hasSetTextAction())
         input.performTextReplacement("francais")
-        rule.onNodeWithText("Français").performClick()
+        rule.onNode(hasText("Français") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .assertIsNotSelected().performClick()
         rule.runOnIdle { assertEquals("fr", selection) }
         input.performTextReplacement("es-MX")
         rule.onNodeWithText("No matching language").assertExists()
@@ -94,7 +96,9 @@ class LibraryControlsTest {
         rule.onNodeWithText("French +2", substring = true).performClick()
         rule.onNodeWithText("Japanese", substring = true).assertDoesNotExist()
         rule.onNodeWithText("Meanings · French +2").performClick()
-        rule.onNodeWithText("French · English · Japanese").assertExists()
+        listOf("French", "English", "Japanese").forEach { language ->
+            rule.onNodeWithText(language).assertIsDisplayed().assert(hasClickAction().not())
+        }
         rule.runOnIdle { assertEquals(0, downloads) }
         rule.onNodeWithText("Download").performClick()
         rule.runOnIdle { assertEquals(1, downloads) }

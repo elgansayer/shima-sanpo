@@ -67,6 +67,11 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     const clickSelector=async(selector,label=selector)=>{const expression=`(()=>{const e=document.querySelector(${JSON.stringify(selector)});return !!e&&e.isConnected&&!e.disabled})()`;assert.equal(await waitForPredicate(expression,`enabled control ${label}`),true);await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);};
     const clickScopedButton=async(container,text)=>{const expression=`!![...document.querySelectorAll(${JSON.stringify(container)}+' button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}&&b.isConnected&&!b.disabled)`;assert.equal(await waitForPredicate(expression,`enabled “${text}” button in ${container}`),true);await evaluate(`([...document.querySelectorAll(${JSON.stringify(container)}+' button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}&&b.isConnected&&!b.disabled)).click()`);};
     const waitForStoreReady=async store=>assert.equal(await waitForPredicate(`new Promise(resolve=>{const request=indexedDB.open('shima-library',3);request.onerror=()=>resolve(false);request.onsuccess=()=>{const tx=request.result.transaction(${JSON.stringify(store)},'readonly');const get=tx.objectStore(${JSON.stringify(store)}).get('__readiness_probe__');tx.oncomplete=()=>resolve(get.result===undefined);tx.onabort=()=>resolve(false)}})`,`IndexedDB ${store} transaction readiness`),true);
+    const pressKey=async(key,windowsVirtualKeyCode,code=key)=>{
+      const input={key,code,windowsVirtualKeyCode};
+      await cdp('Input.dispatchKeyEvent',{type:'keyDown',...input,...(key==='Enter'?{text:'\r'}:{})});
+      await cdp('Input.dispatchKeyEvent',{type:'keyUp',...input});
+    };
     const chinesePack=JSON.stringify({format:'island-pack',version:2,language:'zh',app:{id:'shima-courses'},islands:[{
       id:'zh-basics',name:'基础',items:[
         {id:'zh-1',kind:'sentence',text:'你好！',translation:{en:'Hello!'},forms:{
@@ -101,11 +106,17 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     await waitForPredicate(`!!navigator.serviceWorker?.controller`,'shared service worker controls the app');
     assert.equal(await evaluate(`!performance.getEntriesByType('resource').some(entry=>entry.name.includes('/course/ja.js'))`),true);
     await evaluate(`(()=>{const search=document.querySelector('.library-language-search');search.value='中文';search.dispatchEvent(new Event('input',{bubbles:true}));})()`);
-    await clickSelector('[data-language="zh"]');
     const browserTextSize=await evaluate(`parseFloat(getComputedStyle(document.documentElement).fontSize)`);
+    await evaluate(`document.querySelector('.library-language-search').focus()`);
+    await pressKey('Tab',9);
+    assert.equal(await evaluate(`document.activeElement.matches('button[data-language="zh"]:focus-visible')`),true);
     assert.equal(await evaluate(`parseFloat(getComputedStyle(document.querySelector('[data-language="zh"]')).minHeight)`),
       browserTextSize*3.25);
-    await clickSelector('[data-language-continue]');
+    await pressKey(' ',32,'Space');
+    assert.equal(await evaluate(`document.activeElement.getAttribute('aria-pressed')==='true'&&document.querySelector('.library-selection').textContent==='Chinese'`),true);
+    await pressKey('Tab',9);
+    assert.equal(await evaluate(`document.activeElement.matches('button[data-language-continue]:focus-visible')`),true);
+    await pressKey('Enter',13);
     assert.equal(await waitForPredicate(`document.querySelector('#library')?.dataset.learningScreen==='setup'&&document.activeElement===document.querySelector('.ri-appearance-setup h2')`,'appearance setup receives focus'),true);
     assert.equal(await evaluate(`document.body.dataset.density==='standard'&&localStorage.getItem('islands:learn')===null&&
       document.querySelector('[data-appearance-setting="app-text-size"]').value==='100'`),true);
@@ -179,6 +190,10 @@ test('the bundled course and multilingual Create work under a subdirectory', {sk
     assert.equal(await evaluate(`!document.querySelector('[data-reading-form="pinyin"]')&&!!document.querySelector('[data-reading-form="zhuyin"]')&&!document.querySelector('[data-reading-form="kana"]')`),true);
     assert.equal(await evaluate(`document.querySelectorAll('#library [data-learning-page]').length===6&&!document.querySelector('[data-change-study-language]')`),true);
     await clickButton('Next');
+    await clickScopedButton('.library-reader-tools','Close');
+    assert.equal(await evaluate(`document.activeElement.matches('button[data-continue-lesson]')&&document.activeElement.textContent==='Continue lesson'&&document.querySelector('.ri-learning-line-trail button[aria-current="step"]').textContent.includes('谢谢！')`),true);
+    await pressKey('Enter',13);
+    assert.equal(await evaluate(`document.activeElement.matches('[data-library-line]')&&document.activeElement.textContent.includes('2 / 2')`),true);
     await clickSelector('[data-learning-page="study"]');
     assert.equal(await waitForPredicate(`document.querySelector('.ri-learning-heading')?.textContent==='Study'&&document.querySelector('.ri-learning-list').textContent.includes('基础')`,'Study shows the installed Chinese lesson'),true);
     await clickSelector('[data-learning-page="review"]');
