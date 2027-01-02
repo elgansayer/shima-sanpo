@@ -20,7 +20,7 @@
     ['islands','Islands','waves'], ['create','Create','plus'], ['study','Study','book'],
     ['review','Review','repeat'], ['progress','Progress','check'], ['settings','Settings','settings']
   ];
-  let coursePage = null, walkOptionsOpen = false;
+  let coursePage = null, walkOptionsOpen = false, walkDisplayOpen = false;
   let courseVisible = document.body.dataset.riView!=='library';
   app.hidden = overlay.hidden = !courseVisible;
   const engine = new RIEngine({getSettings:()=>({...S.settings,...secrets}),onStatus: (message) => { audioStatus = HAN.test(message)?'Audio status updated':message; const el=$('#audio-status'); if(el) el.textContent=audioStatus; }});
@@ -407,7 +407,7 @@
   }
   function walkText(s){
     const mark=(i,value)=>'<span data-japanese-at="'+i+'">'+value+'</span>';
-    const jp=s.tokens.map((_,i)=>mark(i,ui.kanjiToken(s,i))).join(S.settings.spacing?' ':'')+
+    const jp=s.tokens.map((_,i)=>mark(i,ui.kanjiToken(s,i,false,true))).join(S.settings.spacing?' ':'')+
       esc(s.end||s.ttsText?.match(/[？！!?]$/)?.[0]||'。');
     const latin=s.tokens.map((t,i)=>mark(i,esc(t.romaji||''))).join(' ');
     let en='',at=0,i=0;
@@ -430,6 +430,10 @@
     const guided=!!course.lesson(u.id),playing=runKind==='walk'||backgroundKind==='walk'&&background.state.status==='playing';
     const recall=w.mode==='recall',shadow=w.mode==='shadow',repeat=w.mode==='repeat',hidden=(playing&&w.mode==='listen'&&w.order==='guided'&&ui.hideModel)||recall&&(!playing||!ui.walkReveal);
     const englishOnly=w.mode==='listen'&&w.englishOnly;
+    const english=`<p class="english" lang="en" dir="auto">${script.en}</p>`;
+    const meaning=recall||englishOnly?english:`<details data-course-optional-meaning="${esc(s.id)}" open>
+      <summary lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.('mean')||'Meaning')}</summary>
+      ${english}</details>`;
     const language=englishOnly?'en':w.bilingual?(w.order||'en-ja'):'ja';
     const choice=(name,value,items)=>`<select data-player-option="${name}">${items.map(([key,title])=>`<option value="${key}" ${value===key?'selected':''}>${title}</option>`).join('')}</select>`;
     const seconds=(name,times)=>choice(name,w[name],times.map(t=>[t,t?t/1000+' s':'No gap']));
@@ -446,8 +450,8 @@
         `<button class="btn" lang="ja" data-action="walk-seek-line" data-id="${esc(u.id)}" data-index="${index}" ${line.id===s.id?'aria-current="step"':''}>${index+1} · ${esc(line.ttsText||'')}</button>`).join('')}</aside>`}
       <section class="card walk-card">
         <div class="walk-script">
-        ${hidden?'':`<div class="kana" lang="ja">${script.jp}</div>${S.settings.romaji?`<p class="romaji">${script.latin}</p>`:''}`}
-        <p class="english">${script.en}</p>${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
+        ${hidden?'':`<div class="kana" lang="ja" dir="auto">${script.jp}</div><p class="romaji" data-player-romaji-line lang="ja-Latn" dir="auto">${script.latin}</p>`}
+        ${meaning}${englishOnly?'':ui.englishButton(s.id,'Hear English')}</div>
         <label class="ri-course-seek"><span>Line <output>${n}</output> of ${lines.length}</span>
           <input type="range" data-player-seek data-island="${esc(u.id)}" min="0" max="${lines.length-1}" value="${n-1}" aria-label="Line in this island" aria-valuetext="Line ${n} of ${lines.length}" ${lines.length<2?'disabled':''}>
         </label>
@@ -468,6 +472,9 @@
       ${repeat?field('Gap to repeat',select('shadowGap',[[1500,'1.5 s'],[2500,'2.5 s'],[3000,'3 s'],[4000,'4 s']])):field('Gap between plays',seconds('gap',[0,500,1000,1500,2000,3000,4000,5000,6000,8000,10000]))}
       ${recall?field('Answer time',select('handsFreeGap',[[1500,'1.5 s'],[2500,'2.5 s'],[3000,'3 s'],[4000,'4 s']])):w.mode==='listen'&&language==='guided'?field('Time to answer',seconds('answer',[2000,3000,4000,5000,6000,8000,10000,15000])):''}
       </div>
+      </details>
+      <details class="card walk-options" data-player-display ${walkDisplayOpen?'open':''}>
+        <summary lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.('display')||'Text and display')}</summary><div data-course-display></div>
       </details>
       <div class="route-flex walk-next"><span>${next?'Next island · '+esc(next.name):'Final island in this playlist'}</span>
       <div class="route-actions">${button('move','back','Previous island','',''+(number===0?'disabled':''))}${button('move','forward','Next island','',next?'':'disabled')}</div></div>
@@ -782,8 +789,18 @@
       </div>
     </section>`;
   }
+  function applyKanaSize(pixels){
+    document.documentElement.style.setProperty('--kana-size',pixels/16+'rem');
+  }
+  function courseTextSetting(){
+    return {size:S.settings.fontSize,playerRomaji:S.settings.romaji,playerFurigana:S.kanji?.ruby!==false,preview:applyKanaSize,apply(value){
+      S.settings.fontSize=value;
+      applyKanaSize(value);
+      save();
+    }};
+  }
   function settingsPage(){
-    return `<section class="ri-course-home ri-course-settings"><h1>${esc(window.RINavigationLabel?.('settings')||'Settings')}</h1><div data-shared-learning-settings></div>${settingsContent()}</section>`;
+    return `<section class="ri-course-home ri-course-settings"><h1 lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.('settings')||'Settings')}</h1><div data-shared-learning-settings></div>${settingsContent()}</section>`;
   }
   function legacyScreen(){
     const stop='<button class="btn primary" hidden id="course-stop" data-action="course-stop">Stop audio</button>';
@@ -806,17 +823,32 @@
       else document.body.dataset.theme=S.settings.dark?'dark':'light';
       document.body.classList.toggle('focus',ui.focus);
     }
+<<<<<<< HEAD
     document.documentElement.style.setProperty('--kana-size',S.settings.fontSize+'px');
     app.style.setProperty('--kana-size','calc('+S.settings.fontSize+'px * var(--study-scale,1))');
+||||||| 5d0509b
+    document.documentElement.style.setProperty('--kana-size',S.settings.fontSize+'px');
+=======
+    applyKanaSize(S.settings.fontSize);
+    app.dataset.defaultPlayerRomaji=String(S.settings.romaji);
+    app.dataset.defaultPlayerFurigana=String(S.kanji?.ruby!==false);
+    window.RIApplyPlayerWriting?.();
+>>>>>>> pr108
     const player=!coursePage&&S.tab==='walk';
     const active=selectedCourseTab();
     app.dataset.riCourseScreen=player?'player':active;
-    const nav=player||ui.focus?'':`<nav class="ri-course-nav" aria-label="Course navigation">${navItems.map(([id,label,art])=>`<button data-action="nav-course" data-page="${id}" ${id===active?'aria-current="page"':''}>${icon(art,20)}<span>${esc(window.RINavigationLabel?.(id)||label)}</span></button>`).join('')}</nav>`;
+    const nav=player||ui.focus?'':`<nav class="ri-course-nav" aria-label="Course navigation">${navItems.map(([id,label,art])=>`<button data-action="nav-course" data-page="${id}" ${id===active?'aria-current="page"':''}>${icon(art,20)}<span lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.(id)||label)}</span></button>`).join('')}</nav>`;
     const content=({islands:islandsHome,study:studyHome,review:reviewHome,settings:settingsPage})[coursePage]?.()||legacyScreen();
     const footer=player||ui.focus?'':`<footer class="bottom-note"><span id="save-status">${saveStatusText()}</span><span id="audio-status" aria-live="polite">${esc(audioStatus)}</span></footer>`;
     const options=app.querySelector('.ri-course-audio-options');
     if(options)walkOptionsOpen=options.open;
-    app.innerHTML=`<a class="skip-link" href="#main">Skip to content</a>
+    const previousMeaning=app.querySelector('[data-course-optional-meaning]');
+    const meaningFocused=previousMeaning?.contains(document.activeElement);
+    const display=app.querySelector('[data-player-display]');
+    if(display)walkDisplayOpen=display.open;
+    const displayControls='summary, input, select, button';
+    const displayFocus=display?[...display.querySelectorAll(displayControls)].indexOf(document.activeElement):-1;
+    app.innerHTML=`<a class="skip-link" href="#main" lang="${esc(window.RIInterfaceLanguage?.()||'en')}" dir="auto">${esc(window.RINavigationLabel?.('skipContent')||'Skip to content')}</a>
       ${player||ui.focus?'':`<header class="ri-course-top">
         <div class="ri-course-entry-actions">
           <button class="btn" data-action="show-library">${icon('arrow-left',18)} Library</button>
@@ -826,9 +858,12 @@
       </header>`}
       ${ui.focus?'<button class="focus-return btn" data-action="focus">'+icon('focus',17)+'Exit focus <kbd>F</kbd></button>':''}
       ${nav}<main class="shell" id="main" tabindex="-1">${content}${footer}</main>`;
+    const skip=app.querySelector('.skip-link');
+    if(skip)skip.onclick=event=>{event.preventDefault();$('#main')?.focus();};
     const newOptions=app.querySelector('.ri-course-audio-options');
     if(newOptions)newOptions.open=walkOptionsOpen;
     const sharedSettings=app.querySelector('[data-shared-learning-settings]');
+<<<<<<< HEAD
     if(sharedSettings)window.RIMountSharedSettings?.(sharedSettings);
     const main=app.querySelector('#main');
     let quick=app.querySelector('[data-course-quick-appearance]');
@@ -840,6 +875,20 @@
     if(quick)window.RIMountQuickAppearance?.(quick);
     const collection=app.querySelector('[data-course-collection-layout]');
     if(collection)window.RIMountCollectionLayout?.(collection);
+||||||| 5d0509b
+    if(sharedSettings)window.RIMountSharedSettings?.(sharedSettings);
+=======
+    if(sharedSettings)window.RIMountSharedSettings?.(sharedSettings,{courseText:courseTextSetting()});
+    window.RISyncCourseMeaning?.();
+    const updatedMeaning=app.querySelector('[data-course-optional-meaning]');
+    if(updatedMeaning && updatedMeaning.dataset.courseOptionalMeaning===previousMeaning?.dataset.courseOptionalMeaning){
+      updatedMeaning.open=previousMeaning.open;
+      if(meaningFocused)updatedMeaning.querySelector('summary').focus({preventScroll:true});
+    }
+    const playerSettings=app.querySelector('[data-course-display]');
+    if(playerSettings)window.RIMountSharedSettings?.(playerSettings,{compact:true,courseText:courseTextSetting()});
+    if(displayFocus>=0)app.querySelector('[data-player-display]')?.querySelectorAll(displayControls)[displayFocus]?.focus({preventScroll:true});
+>>>>>>> pr108
     renderOverlay();
     updateTransport();
     syncBackgroundUI();
@@ -905,6 +954,8 @@
   function renderOverlay(){
     const previousFocus=document.activeElement;
     overlay.innerHTML=ui.drawer?settingsDrawer():ui.modal?modalView():ui.popover?islandPopover():'';
+    const drawerDisplay=overlay.querySelector('[data-drawer-display]');
+    if(drawerDisplay)window.RIMountSharedSettings?.(drawerDisplay,{compact:true,courseText:courseTextSetting()});
     const showing=ui.drawer||ui.modal||ui.popover;
     app.inert=!!showing;
     document.body.classList.toggle('overlay-open',!!showing);
@@ -950,12 +1001,12 @@
   function settingsDrawer(){
     return `<div class="drawer-overlay" data-dismiss="true"><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div class="drawer-header"><h2 id="settings-title">Settings & voices</h2><button class="btn icon" data-action="close-overlay" aria-label="Close settings">${icon('close')}</button></div>
-      ${settingsContent()}
+      <div data-drawer-display></div>${settingsContent()}
     </aside></div>`;
   }
   function settingsContent(){
     const p=S.settings.provider,voices=engine.voices().filter(v=>v.lang.startsWith('ja'));
-    return `<section class="settings-section"><h3>Japanese writing</h3>${kanji.preferences()}<p class="small muted">Learned kanji appear in study as you unlock them. Exams use the original writing.</p><button class="btn" data-action="kanji-open">Learn kanji</button></section><section class="settings-section"><h3>Reading comfort</h3>${[['spacing','Space between words'],['romaji','Show romaji'],['dark','Dark appearance'],['autoAudio','Play answers automatically']].map(([k,label])=>`<label class="toggle-row"><span>${label}</span><input class="toggle" type="checkbox" data-setting="${k}" ${S.settings[k]?'checked':''}></label>`).join('')}<label class="form-field"><span>Kana text size <b>${S.settings.fontSize}px</b></span><input type="range" min="30" max="68" step="2" data-setting="fontSize" value="${S.settings.fontSize}"></label></section><section class="settings-section"><h3>Your listening voice</h3><p class="muted small">Device voices need no key. Neural voices require your own provider connection.</p>${field('Voice provider',select('provider',[['browser','Device voice · no key'],['gemini','Gemini neural voice'],['aivis','AivisSpeech · local'],['voicevox','VOICEVOX · local'],['azure','Azure Speech'],['openai','OpenAI speech'],['eleven','ElevenLabs']]))}${providerFields(p,voices)}<div class="toolbar-flex"><button class="btn" data-action="test-voice">${icon('volume',16)}Try Japanese</button><button class="btn" data-action="test-english">${icon('volume',16)}Try English</button><button class="btn" data-action="stop-audio">${icon('stop',16)}Stop</button></div><p class="small muted">Live English uses an English voice from your device. Screen-off tracks use the connected provider for both languages.</p><p class="small muted">API keys stay in this open session and are sent only to the provider you choose. They are excluded from backups. Connected services may charge for use.</p><div id="settings-audio-status" class="small status-line" aria-live="polite"></div></section><section class="settings-section"><h3>AI island tools</h3><p class="muted small">Island generation, the Input lab and the Kana coach use Gemini, independently of your listening voice.</p>${p==='gemini'?'':inputField('Gemini API key','geminiKey',secrets.geminiKey||'','password','Your key')}<p class="connection-pill">${secrets.geminiKey?'Key entered · ready to try':'No key entered'}</p></section><section class="settings-section"><h3>Offline audio</h3><p class="small muted">Generated audio is cached on this device. Device speech uses installed voices and cannot be downloaded here.</p><p id="cache-summary" class="small">${ui.cacheCount===null?'Checking saved audio…':`${ui.cacheCount} saved clips · ${((ui.cacheBytes||0)/1024/1024).toFixed(1)} MB`}</p><div class="toolbar-flex"><button class="btn" data-action="precache" ${p==='browser'||ui.busy?'disabled':''}>${icon('download',16)}${ui.busy?'Saving audio…':'Save this island’s audio'}</button><button class="btn" data-action="clear-cache" ${ui.busy?'disabled':''}>Clear saved audio</button></div><div id="cache-progress" class="small muted" aria-live="polite"></div></section><section class="settings-section"><h3>Small sessions & screen</h3>${field('Daily goal',select('dailyGoal',[[2,'2 sentences'],[5,'5 sentences'],[10,'10 sentences']]))}<label class="toggle-row"><span>Keep screen on during practice</span><input class="toggle" type="checkbox" data-setting="keepScreenOn" ${S.settings.keepScreenOn?'checked':''}></label><p class="small muted">This prevents automatic timeout while playback is active when supported. It cannot keep a manually locked screen awake.</p></section><section class="settings-section"><h3>Your data</h3><p data-save-status>${saveStatusText()}</p><button class="btn" data-action="tab" data-tab="progress">Open progress dashboard</button><div class="toolbar-flex"><button class="btn" data-action="export-json">${icon('download',16)}Export backup</button><button class="btn" data-action="import-json">${icon('upload',16)}Import backup</button></div><p class="small muted">Progress belongs to this browser. Keep a backup before clearing browser data or moving devices.</p><div class="toolbar-flex"><button class="btn" data-action="export-my-islands">${icon('download',16)}Export my islands</button><button class="btn" data-action="import-pack">${icon('upload',16)}Import island pack</button></div><p class="small muted">Island packs move islands between Renshuu Islands, KanaPanel and other apps. Importing adds or updates islands and never removes any.</p></section>`;
+    return `<section class="settings-section"><h3>Japanese writing</h3>${kanji.preferences()}<p class="small muted">Learned kanji appear in study as you unlock them. Exams use the original writing.</p><button class="btn" data-action="kanji-open">Learn kanji</button></section><section class="settings-section"><h3>Practice preferences</h3>${[['spacing','Space between words'],['romaji','Show romaji'],['autoAudio','Play answers automatically']].map(([k,label])=>`<label class="toggle-row"><span>${label}</span><input class="toggle" type="checkbox" role="switch" data-setting="${k}" ${S.settings[k]?'checked':''}></label>`).join('')}</section><section class="settings-section"><h3>Your listening voice</h3><p class="muted small">Device voices need no key. Neural voices require your own provider connection.</p>${field('Voice provider',select('provider',[['browser','Device voice · no key'],['gemini','Gemini neural voice'],['aivis','AivisSpeech · local'],['voicevox','VOICEVOX · local'],['azure','Azure Speech'],['openai','OpenAI speech'],['eleven','ElevenLabs']]))}${providerFields(p,voices)}<div class="toolbar-flex"><button class="btn" data-action="test-voice">${icon('volume',16)}Try Japanese</button><button class="btn" data-action="test-english">${icon('volume',16)}Try English</button><button class="btn" data-action="stop-audio">${icon('stop',16)}Stop</button></div><p class="small muted">Live English uses an English voice from your device. Screen-off tracks use the connected provider for both languages.</p><p class="small muted">API keys stay in this open session and are sent only to the provider you choose. They are excluded from backups. Connected services may charge for use.</p><div id="settings-audio-status" class="small status-line" aria-live="polite"></div></section><section class="settings-section"><h3>AI island tools</h3><p class="muted small">Island generation, the Input lab and the Kana coach use Gemini, independently of your listening voice.</p>${p==='gemini'?'':inputField('Gemini API key','geminiKey',secrets.geminiKey||'','password','Your key')}<p class="connection-pill">${secrets.geminiKey?'Key entered · ready to try':'No key entered'}</p></section><section class="settings-section"><h3>Offline audio</h3><p class="small muted">Generated audio is cached on this device. Device speech uses installed voices and cannot be downloaded here.</p><p id="cache-summary" class="small">${ui.cacheCount===null?'Checking saved audio…':`${ui.cacheCount} saved clips · ${((ui.cacheBytes||0)/1024/1024).toFixed(1)} MB`}</p><div class="toolbar-flex"><button class="btn" data-action="precache" ${p==='browser'||ui.busy?'disabled':''}>${icon('download',16)}${ui.busy?'Saving audio…':'Save this island’s audio'}</button><button class="btn" data-action="clear-cache" ${ui.busy?'disabled':''}>Clear saved audio</button></div><div id="cache-progress" class="small muted" aria-live="polite"></div></section><section class="settings-section"><h3>Small sessions & screen</h3>${field('Daily goal',select('dailyGoal',[[2,'2 sentences'],[5,'5 sentences'],[10,'10 sentences']]))}<label class="toggle-row"><span>Keep screen on during practice</span><input class="toggle" type="checkbox" role="switch" data-setting="keepScreenOn" ${S.settings.keepScreenOn?'checked':''}></label><p class="small muted">This prevents automatic timeout while playback is active when supported. It cannot keep a manually locked screen awake.</p></section><section class="settings-section"><h3>Your data</h3><p data-save-status>${saveStatusText()}</p><button class="btn" data-action="tab" data-tab="progress">Open progress dashboard</button><div class="toolbar-flex"><button class="btn" data-action="export-json">${icon('download',16)}Export backup</button><button class="btn" data-action="import-json">${icon('upload',16)}Import backup</button></div><p class="small muted">Progress belongs to this browser. Keep a backup before clearing browser data or moving devices.</p><div class="toolbar-flex"><button class="btn" data-action="export-my-islands">${icon('download',16)}Export my islands</button><button class="btn" data-action="import-pack">${icon('upload',16)}Import island pack</button></div><p class="small muted">Island packs move islands between Renshuu Islands, KanaPanel and other apps. Importing adds or updates islands and never removes any.</p></section>`;
   }
   function providerFields(p,voices){if(p==='browser')return `<label class="form-field"><span>Japanese voice</span><select data-setting="browserVoiceURI"><option value="">Automatic · best available</option>${voices.map((v,i)=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===S.settings.browserVoiceURI?'selected':''}>Japanese voice ${i+1}${v.localService?' · on device':' · online'}</option>`).join('')}</select></label>${!voices.length?'<p class="small muted">No Japanese device voice detected yet. Your browser may load voices when you press Play. If none are available, choose a connected provider.</p>':''}`;if(p==='gemini')return inputField('Gemini API key','geminiKey',secrets.geminiKey||'','password')+field('Voice',select('geminiVoice',['Kore','Aoede','Puck','Charon','Fenrir','Leda','Orus','Zephyr']));if(p==='aivis'||p==='voicevox')return inputField('Local server URL',p+'Url',S.settings[p+'Url'])+inputField('Speaker ID',p+'Speaker',S.settings[p+'Speaker'])+`<button class="btn" data-action="load-speakers">Load available speakers</button>${ui.localSpeakers.length?`<label class="form-field"><span>Available speaker styles</span><select data-setting="${p}Speaker"><option value="">Choose a speaker</option>${ui.localSpeakers.map((s,i)=>`<option value="${esc(s.id)}" ${String(s.id)===String(S.settings[p+'Speaker'])?'selected':''}>Speaker ${i+1} · ID ${esc(s.id)}</option>`).join('')}</select></label>`:''}<p class="small muted">Your local server must allow requests from this app. Embedded previews may block local network connections.</p>`;if(p==='azure')return inputField('Azure Speech key','azureKey',secrets.azureKey||'','password')+inputField('Azure region','azureRegion',S.settings.azureRegion)+field('Voice',select('azureVoice',[['ja-JP-NanamiNeural','Nanami'],['ja-JP-KeitaNeural','Keita']]));if(p==='openai')return inputField('OpenAI API key','openaiKey',secrets.openaiKey||'','password')+field('Voice',select('openaiVoice',['coral','nova','alloy','ash','sage','shimmer']))+'<p class="small muted">This is an AI-generated voice.</p>';return inputField('ElevenLabs API key','elevenKey',secrets.elevenKey||'','password')+inputField('Native Japanese voice ID','elevenVoiceId',S.settings.elevenVoiceId);}
   function modalView(){if(ui.modal==='builder')return RIBuilder.modal({esc,icon,level:S.course.level,seed:ui.builderSeed});const manual=ui.modal==='manual';return `<div class="modal-overlay" data-dismiss="true"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="section-heading"><h2 id="modal-title">${manual?'A sentence you will actually use.':'Make an island of your own.'}</h2><button class="btn icon" data-action="close-overlay" aria-label="Close dialog" ${ui.busy?'disabled':''}>${icon('close')}</button></div>${manual?`<p class="muted">Add to ${esc(island().name)}. Keep visible Japanese in hiragana or katakana.</p><form id="manual-form"><label class="form-field"><span>English meaning</span><input id="manual-english" required maxlength="300" placeholder="I work from home."></label><label class="form-field"><span>Japanese in kana · separate words with spaces</span><textarea id="manual-kana" required rows="3" placeholder="いえ で はたらいて います" data-kana-input></textarea></label><label class="form-field"><span>Romaji · optional</span><input id="manual-romaji" maxlength="500" placeholder="ie de hataraite imasu"></label><label class="form-field"><span>A note to remember · optional</span><input id="manual-note" maxlength="400" placeholder="で marks where an action happens."></label><button class="btn primary" type="submit">${icon('plus',17)}Add sentence</button><p class="small muted">Your new sentence appears in Study and Recall. You can practise it immediately.</p></form>`:`<p class="muted">Describe a topic, a situation, or paste the English sentences you wish you could say.</p><form id="generate-form"><label class="form-field"><span>What would you like to talk about?</span><textarea id="generate-topic" required rows="5" maxlength="4000" placeholder="Ordering breakfast at a small café, asking about the menu, and paying by card…"></textarea></label><div class="prompt-chips">${['A weekend in Tokyo','Working from a café','Making plans with friends'].map(t=>`<button type="button" class="word-chip" data-action="topic-example" data-topic="${t}">${t}</button>`).join('')}</div><label class="form-field"><span>Challenge level</span><select id="generate-level"><option value="N5" ${S.course.level==='N5'?'selected':''}>N5 · supported everyday sentences</option><option value="N4" ${S.course.level==='N4'?'selected':''}>N4 · connect ideas and add detail</option><option value="N3" ${S.course.level==='N3'?'selected':''}>N3 · connected stories</option><option value="N2" ${S.course.level==='N2'?'selected':''}>N2 · opinions and inference</option></select></label><button class="btn primary" type="submit" ${ui.busy?'disabled':''}>${icon('sparkles',17)}${ui.busy?'Building your island…':'Generate my island'}</button><p class="small muted">Uses your Gemini connection. AI suggestions can make mistakes; review new sentences as you learn.</p></form>`}<div id="modal-error" class="form-error" role="status"></div></section></div>`;}
@@ -1045,8 +1096,9 @@
     };
     input.click();
   }
-  function safeVisible(value,max=1000){if(typeof value!=='string'||value.length>max||HAN.test(value)||/[<>]/.test(value))throw new Error('The backup contains invalid visible text. Only kana and plain English are allowed.');return value;}
-  function validateSentence(s,islandIds){if(!s||typeof s!=='object'||!/^[-a-zA-Z0-9_]{1,100}$/.test(s.id)||!islandIds.has(s.islandId))throw new Error('The backup has an invalid sentence.');if(!Array.isArray(s.tokens)||s.tokens.length<1||s.tokens.length>50)throw new Error('A sentence has an invalid word list.');const tokens=s.tokens.map(t=>{if(!t||!KANA.test(t.kana)||String(t.kana).length>250)throw new Error('Japanese words must contain kana only.');return {kana:t.kana,romaji:safeVisible(t.romaji||'',300),pos:safeVisible(t.pos||'word',80),meaning:safeVisible(t.meaning||'',500),tts:typeof t.tts==='string'&&t.tts.length<=500?t.tts:t.kana};});if(!Number.isInteger(s.blankIndex)||s.blankIndex<0||s.blankIndex>=tokens.length||!Array.isArray(s.distractors)||s.distractors.length<1||s.distractors.length>8)throw new Error('A sentence has invalid practice options.');const distractors=[...new Set(s.distractors.map(x=>{if(typeof x!=='string'||!KANA.test(x)||x.length>250)throw new Error('Practice options must use kana.');return x;}))].filter(x=>x!==tokens[s.blankIndex].kana);if(!distractors.length)throw new Error('A sentence needs a distinct practice option.');return{id:s.id,islandId:s.islandId,english:safeVisible(s.english,1000),ttsText:typeof s.ttsText==='string'&&s.ttsText.length<=2000?s.ttsText:tokens.map(t=>t.kana).join('')+'。',blankIndex:s.blankIndex,distractors,patternNote:safeVisible(s.patternNote||'',1000),tokens,level:RI_BOOK.levels.includes(s.level)?s.level:'N5',...provenance(s)};}
+  function safeVisible(value,max=1000){if(typeof value!=='string'||value.length>max||/[<>]/.test(value))throw new Error('The backup contains invalid visible text.');return value;}
+  function safeRomaji(value){const text=safeVisible(value,300);if(HAN.test(text))throw new Error('The backup contains invalid romaji.');return text;}
+  function validateSentence(s,islandIds){if(!s||typeof s!=='object'||!/^[-a-zA-Z0-9_]{1,100}$/.test(s.id)||!islandIds.has(s.islandId))throw new Error('The backup has an invalid sentence.');if(!Array.isArray(s.tokens)||s.tokens.length<1||s.tokens.length>50)throw new Error('A sentence has an invalid word list.');const tokens=s.tokens.map(t=>{if(!t||!KANA.test(t.kana)||String(t.kana).length>250)throw new Error('Japanese words must contain kana only.');return {kana:t.kana,romaji:safeRomaji(t.romaji||''),pos:safeVisible(t.pos||'word',80),meaning:safeVisible(t.meaning||'',500),tts:typeof t.tts==='string'&&t.tts.length<=500?t.tts:t.kana};});if(!Number.isInteger(s.blankIndex)||s.blankIndex<0||s.blankIndex>=tokens.length||!Array.isArray(s.distractors)||s.distractors.length<1||s.distractors.length>8)throw new Error('A sentence has invalid practice options.');const distractors=[...new Set(s.distractors.map(x=>{if(typeof x!=='string'||!KANA.test(x)||x.length>250)throw new Error('Practice options must use kana.');return x;}))].filter(x=>x!==tokens[s.blankIndex].kana);if(!distractors.length)throw new Error('A sentence needs a distinct practice option.');return{id:s.id,islandId:s.islandId,english:safeVisible(s.english,1000),ttsText:typeof s.ttsText==='string'&&s.ttsText.length<=2000?s.ttsText:tokens.map(t=>t.kana).join('')+'。',blankIndex:s.blankIndex,distractors,patternNote:safeVisible(s.patternNote||'',1000),tokens,level:RI_BOOK.levels.includes(s.level)?s.level:'N5',...provenance(s)};}
   function provenance(s) {
     const out={}, origin=RIPack.cleanOrigin(s.origin), context=RIPack.cleanContext(s.context);
     const addedAt=RIPack.cleanAddedAt(s.addedAt), packExtensions=RIPack.cleanPackExtensions(s.packExtensions);

@@ -31,4 +31,8 @@
     <string name="lib_daily_reminder">Daglig påminnelse</string>
     <string name="lib_remind">Påminn mig att öva</string>
     <string name="lib_reminder_time">Påminnelsetid</string>
+    <string name="lib_reduce_motion">Minska rörelse</string>
+    <string name="lib_imported_library">Importerades till ditt bibliotek.</string>
+    <string name="lib_import_duplicate">Det här paketet finns redan i ditt bibliotek.</string>
+    <string name="lib_open_imported_island">Öppna lektionen</string>
 </resources>

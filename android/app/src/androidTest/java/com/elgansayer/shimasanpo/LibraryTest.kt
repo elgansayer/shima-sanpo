@@ -42,6 +42,85 @@ class LibraryTest {
         assertTrue(offline.packs().any { it.second == personal })
     }
 
+    @Test fun kanapanelReplayIgnoresOnlyExportTimeAndRetainsEdits() {
+        val library = Library(context)
+        fun export(name: String) =
+            instrumentation.context.assets.open("island-pack/examples/interop/$name").bufferedReader().use { it.readText() }
+
+        val first = export("kanapanel-ja-v1.json")
+        val replay = export("kanapanel-ja-replay-v1.json")
+        val edited = export("kanapanel-ja-amended-v1.json")
+        val original = StudyPack.read(first)
+        val revised = StudyPack.read(edited)
+        val key = original.islands.single().key
+        fun copies() = library.packs().filter { (_, pack) -> pack.islands.singleOrNull()?.key == key }
+        try {
+            val saved = library.importDocument(first)
+            assertEquals("ja", saved.language)
+            assertTrue(saved.added)
+            assertTrue(saved.firstIslandKey?.contains("/kanapanel/") == true)
+            assertEquals(saved.copy(added = false), library.importDocument(replay))
+            assertEquals(original.source, copies().single().second.source)
+            val amended = library.importDocument(edited)
+            assertEquals("ja", amended.language)
+            assertTrue(amended.added)
+            assertNotEquals(saved.firstIslandKey, amended.firstIslandKey)
+            assertEquals(2, copies().size)
+            assertEquals(setOf(original.source, revised.source), copies().map { it.second.source }.toSet())
+        } finally {
+            copies().filter { (file, _) -> file.parentFile == library.personal && file.extension == "json" }
+                .forEach { (file, _) -> file.delete() }
+        }
+    }
+
+    @Test fun savedExamplesKeepLanguageAndMeaningAndReportExactRepeats() {
+        val library = Library(context)
+        val before = library.personal.listFiles().orEmpty().toSet()
+        val token = "café · " + System.nanoTime()
+        fun saved() = library.packs().filter { (file, _) -> file.parentFile == library.personal && file !in before }
+        try {
+            assertTrue(library.saveExample("cy-GB", "en", token, "First context"))
+            assertFalse(library.saveExample("CY-gb", "EN", token, "First context"))
+            assertTrue(library.saveExample("ga-IE", "en", token, "First context"))
+            assertTrue(library.saveExample("cy-GB", "en", token, "A different meaning"))
+            val packs = saved().map { it.second }
+            assertEquals(setOf("cy-gb", "ga-ie"), packs.map { it.language }.toSet())
+            val welsh = packs.single { it.language == "cy-gb" }.islands.single().items
+            assertEquals(listOf(token, token), welsh.map { it.forms.getValue("text").text })
+            assertEquals(listOf("First context", "A different meaning"), welsh.map { it.forms.getValue("@en").text })
+            assertEquals(1, packs.single { it.language == "ga-ie" }.islands.single().items.size)
+        } finally {
+            saved().forEach { (file, _) -> file.delete() }
+        }
+    }
+
+    @Test fun importedNamesAndUnrelatedReceiptsCannotTakeOverSavedExamples() {
+        val library = Library(context)
+        val before = library.personal.listFiles().orEmpty().toSet()
+        val token = "bòrd · " + System.nanoTime()
+        val imported = StudyPack.createLines("gd", "en", "Examples", listOf(token to null))
+        fun made() = library.packs().filter { (file, _) -> file.parentFile == library.personal && file !in before }
+        try {
+            library.save(imported)
+            val source = made().single().first
+            val sourceBytes = source.readBytes()
+            assertTrue(library.saveExample("gd", "en", token, ""))
+            assertTrue(library.saveExample("gd", "fr", token, ""))
+            assertFalse(library.saveExample("gd", "en", token, ""))
+            assertFalse(library.saveExample("gd", "fr", token, ""))
+            assertEquals(3, made().size)
+            assertArrayEquals(sourceBytes, source.readBytes())
+            val receipt = made().first { (_, pack) ->
+                pack.source.toString().contains("\"examplesMeaningLanguage\":\"en\"")
+            }.first
+            receipt.writeBytes(sourceBytes)
+            assertThrows(IllegalStateException::class.java) { library.saveExample("gd", "en", token, "") }
+            assertArrayEquals(sourceBytes, receipt.readBytes())
+        } finally {
+            library.personal.listFiles().orEmpty().filter { it !in before }.forEach { it.delete() }
+        }
+    }
+
     @Test fun createdPackSaveAndAppendAreRetrySafe() {
         val library = Library(context)
         val op = "a".repeat(64)

@@ -31,4 +31,8 @@
     <string name="lib_daily_reminder">Nhắc nhở hằng ngày</string>
     <string name="lib_remind">Nhắc tôi luyện tập</string>
     <string name="lib_reminder_time">Giờ nhắc</string>
+    <string name="lib_reduce_motion">Giảm chuyển động</string>
+    <string name="lib_imported_library">Đã nhập vào thư viện của bạn.</string>
+    <string name="lib_import_duplicate">Gói này đã có trong thư viện của bạn.</string>
+    <string name="lib_open_imported_island">Mở bài học</string>
 </resources>

@@ -1,12 +1,19 @@
 const scope = new URL('./', self.registration.scope);
 const urlFor = path => new URL(path, scope);
 const shellPrefix = 'shima-website-'+encodeURIComponent(scope.pathname)+'-';
+<<<<<<< HEAD
 const shellName = shellPrefix+'e31b3d9354ed9c4a';
+||||||| 5d0509b
+const shellName = shellPrefix+'ab19eae810687a61';
+=======
+const shellName = shellPrefix+'06a236e1eb7e6cfc';
+>>>>>>> pr108
 const courseCacheName = 'shima-course-v1-'+encodeURIComponent(scope.pathname);
 const dictionaryCacheName = 'shima-dictionaries-v1';
 const coursePath = urlFor('./course/ja.js').pathname;
 const dictionaryPath = urlFor('./dictionary/').pathname;
 const buildFiles = ["./assets/icon.png","./assets/island_day.webp","./assets/island_night.webp","./assets/otter_boat.webp","./assets/otter_book.webp","./assets/nunito-latin.woff2","./assets/nunito-latin-ext.woff2","./assets/nunito-cyrillic.woff2","./assets/nunito-cyrillic-ext.woff2","./assets/nunito-vietnamese.woff2","./assets/nunito-OFL.txt"];
+const optionalFiles = ["./assets/atkinson-hyperlegible-next.woff2","./assets/atkinson-hyperlegible-next-OFL.txt","./assets/biz-udpgothic-regular.woff2","./assets/biz-udpgothic-bold.woff2","./assets/biz-udpgothic-OFL.txt"];
 const shellFiles = ['./index.html', ...buildFiles];
 
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -84,6 +91,15 @@ self.addEventListener('fetch', event => {
     event.respondWith(navigate(event.request));
   } else if(url.pathname === coursePath) {
     event.respondWith(loadCourse(event.request));
+  } else if(optionalFiles.some(path => urlFor(path).href === url.href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(shellName).catch(() => null);
+      const cached = await cache?.match(event.request);
+      if(cached)return cached;
+      const response = await fetch(event.request);
+      if(response.ok)await cache?.put(event.request,response.clone()).catch(() => {});
+      return response;
+    })());
   } else if(buildFiles.some(path => urlFor(path).href === url.href)) {
     event.respondWith((async () => {
       const cache = await caches.open(shellName);

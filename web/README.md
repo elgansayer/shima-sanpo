@@ -22,10 +22,36 @@ The Japanese course is cached when a learner first opens it. Dictionaries load
 when used or downloaded, and previously cached learning material stays on the
 device through a shell update. Online navigation requests the latest shell.
 
+## Text and display
+
+The browser library and Japanese course use the same text size, weight, font
+and motion preferences. Text settings can also be opened inside the Japanese
+player while listening. The island reader has independent sizes for original
+text, reading aids and translations. Existing translation sizes follow their
+previous reading-aid size until the reader adjusts either one. The Japanese
+player can hide its optional English transcript behind a disclosure and resize
+it independently. English-only listening and recall keep their prompts. The
+Japanese player also has independent romaji and furigana switches and sizes.
+The initial switches follow the existing Japanese writing preferences. White,
+dark and yellow high-contrast choices follow Shima's Android palettes, and
+Reduce motion works alongside the browser's system preference.
+Regular weight and visible meanings preserve previous rendering.
+Resetting text leaves appearance, playback and progress intact. Japanese
+course line size still round-trips in the existing course backup. The new
+browser display preferences stay on this device.
+
+The optional Atkinson Hyperlegible Next and BIZ UDPGothic faces are WOFF2
+copies of this repository's OFL fonts in `android/app/src/main/res/font/`.
+Refresh the browser copies using FontTools 4.61.1's `fontTools.ttLib.woff2
+compress` command and keep the original OFL notices beside the assets.
+The fonts load on selection. The site caches them when possible and uses the
+system fallback while they load or when they are unavailable offline.
+
 If startup island storage fails, Create remains available for local manual
 editing. Saving reports the storage error, and **Retry island loading** retries
 the library connection.
 
+<<<<<<< HEAD
 ## First-run appearance
 
 After choosing a learning language, learners can preview Compact, Comfortable,
@@ -45,6 +71,11 @@ Import checks known appearance values before applying them, keeps settings left
 out of a partial file, and leaves learning preferences, content, progress and
 device layout choices in place.
 
+||||||| 5d0509b
+=======
+The [study UX audit](docs/SHARED-UX-AUDIT.md) lists the repeated browser checks and their limits.
+
+>>>>>>> pr108
 ## Component gallery
 
 From `web/`, run `python3 -m http.server 17644 --bind 127.0.0.1` and open

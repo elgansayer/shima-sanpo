@@ -31,4 +31,8 @@
     <string name="lib_daily_reminder">每日提醒</string>
     <string name="lib_remind">提醒我练习</string>
     <string name="lib_reminder_time">提醒时间</string>
+    <string name="lib_reduce_motion">减少动态效果</string>
+    <string name="lib_imported_library">已导入资料库。</string>
+    <string name="lib_import_duplicate">此资料包已在资料库中。</string>
+    <string name="lib_open_imported_island">打开课程</string>
 </resources>

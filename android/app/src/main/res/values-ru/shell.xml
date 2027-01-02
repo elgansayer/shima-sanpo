@@ -31,4 +31,8 @@
     <string name="lib_daily_reminder">Ежедневное напоминание</string>
     <string name="lib_remind">Напоминать о практике</string>
     <string name="lib_reminder_time">Время напоминания</string>
+    <string name="lib_reduce_motion">Уменьшить движение</string>
+    <string name="lib_imported_library">Импортировано в вашу библиотеку.</string>
+    <string name="lib_import_duplicate">Этот пакет уже есть в вашей библиотеке.</string>
+    <string name="lib_open_imported_island">Открыть урок</string>
 </resources>

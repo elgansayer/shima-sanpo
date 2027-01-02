@@ -3,7 +3,9 @@ package com.elgansayer.shimasanpo.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.elgansayer.shimasanpo.core.display.DisplaySettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,6 +80,20 @@ class ThemeContrastTest {
         assertEquals(base.bodyLarge.fontSize.value * 1.5f, big.bodyLarge.fontSize.value, 0.01f)
         assertEquals(base.labelSmall.fontSize.value * 1.5f, big.labelSmall.fontSize.value, 0.01f)
         assertEquals(base.titleLarge.lineHeight.value * 1.5f, big.titleLarge.lineHeight.value, 0.01f)
+    }
+
+    @Test fun japaneseAppScalePreservesDisplayedSizeChoiceAndWeight() {
+        val normal = JpType(44.0)
+        val display = DisplaySettings(japaneseSp = 40, bold = true)
+        val enlarged = JpType(44.0, display, 1.5f)
+        assertEquals(jaSize(44.0), normal.heroSp)
+        assertEquals(40f, enlarged.chosenSp)
+        assertEquals(60.sp, enlarged.hero.fontSize)
+        assertEquals(36.sp, enlarged.inline.fontSize)
+        assertEquals(FontWeight.Bold, enlarged.hero.fontWeight)
+        assertEquals(36.sp * 0.6f, enlarged.ruby(enlarged.inline).fontSize)
+        assertEquals(96f, JpType(44.0, display.copy(japaneseSp = 96), 2f).chosenSp)
+        assertEquals(120f, JpType(44.0, display.copy(japaneseSp = 96), 2f).heroSp)
     }
 
     @Test fun textOnFilledColoursIsReadable() {

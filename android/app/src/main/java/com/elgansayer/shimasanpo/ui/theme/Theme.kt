@@ -267,11 +267,22 @@ fun jaSize(webPx: Double): Float = (webPx.toFloat() * 0.62f).coerceIn(20f, 44f)
 
 /**
  * Japanese text styles. They carry the ja-JP locale, so kanji use Japanese glyph forms on phones set
- * to another language, and they follow the learner's size, spacing, font and weight.
+ * to another language, and they follow the learner's size, spacing, font and weight. [scale] is the
+ * size of all text: Japanese grows with the rest, and its own size is what it has next to it.
  */
 @Immutable
+<<<<<<< HEAD
 class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings(), private val studyScale: Float = 1f) {
     val heroSp = if (display.japaneseSp > 0) display.japaneseSp.toFloat() else jaSize(webPx)
+||||||| 5d0509b
+class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings()) {
+    val heroSp = if (display.japaneseSp > 0) display.japaneseSp.toFloat() else jaSize(webPx)
+=======
+class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings(), scale: Float = 1f) {
+    /** The size the learner chose for Japanese, before the size of all text. */
+    val chosenSp = if (display.japaneseSp > 0) display.japaneseSp.toFloat() else jaSize(webPx)
+    val heroSp = (chosenSp * scale).coerceAtMost(MAX_SP)
+>>>>>>> pr108
     private val font = if (display.japaneseFont == JapaneseFont.CLEAR) ClearJapanese else null
     private fun style(size: Float, line: Float = display.lineGap.factor) = TextStyle(
         fontSize = size.sp, lineHeight = (size * line).sp, localeList = JA, letterSpacing = display.letterGap.em.em,
@@ -292,6 +303,11 @@ class JpType(webPx: Double, val display: DisplaySettings = DisplaySettings(), pr
         val size: TextUnit = base.fontSize
         val baseSp = if (size.isSpecified) size.value else 16f
         return style(maxOf(12f, baseSp * 0.6f * display.readingScale / 100f), 1.2f)
+    }
+
+    companion object {
+        /** Above this a phone shows three or four kana in a row, and more size only hides the line. */
+        const val MAX_SP = 120f
     }
 }
 
@@ -316,9 +332,19 @@ object Ri {
     /** How the learner wants lines shown. */
     val display: DisplaySettings @Composable get() = LocalJp.current.display
     /** The English of a line, and romaji, at the sizes chosen for them. */
+<<<<<<< HEAD
     val english: TextStyle @Composable get() = LocalStudyTypography.current.bodyLarge.scaled(display.englishScale / 100f)
     val romaji: TextStyle @Composable get() = LocalStudyTypography.current.bodyMedium.scaled(display.romajiScale / 100f)
     /** Android's font size times the app text size: what layouts compare against to stack or wrap. */
+||||||| 5d0509b
+    val english: TextStyle @Composable get() = MaterialTheme.typography.bodyLarge.scaled(display.englishScale / 100f)
+    val romaji: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.scaled(display.romajiScale / 100f)
+    /** Android's font size times the app text size: what layouts compare against to stack or wrap. */
+=======
+    val english: TextStyle @Composable get() = MaterialTheme.typography.bodyLarge.scaled(display.englishScale / 100f)
+    val romaji: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.scaled(display.romajiScale / 100f)
+    /** Android's font size times the size of all text: what layouts compare against to stack or wrap. */
+>>>>>>> pr108
     val fontScale: Float @Composable get() = LocalDensity.current.fontScale * LocalTextScale.current
     /** How much icons grow with the text: enough to stay in proportion, and still inside a 48dp button. */
     val iconScale: Float @Composable get() = fontScale.coerceIn(1f, 1.4f) * tuning.iconSize.factor
@@ -394,7 +420,13 @@ fun ShimaSanpoTheme(
         outline = t.borderStrong, outlineVariant = t.borderSubtle,
         error = t.danger, onError = t.onDanger,
     )
+<<<<<<< HEAD
     val jp = remember(jpWebPx, display, tuning.studyScale) { JpType(jpWebPx, display, tuning.studyScale / 100f) }
+||||||| 5d0509b
+    val jp = remember(jpWebPx, display) { JpType(jpWebPx, display) }
+=======
+    val jp = remember(jpWebPx, display, textScale) { JpType(jpWebPx, display, textScale) }
+>>>>>>> pr108
     val type = remember(t, textScale, display.appFont, display.bold) {
         typography(t, textScale, if (display.appFont == AppFont.CLEAR) ClearLatin else null, display.bold)
     }

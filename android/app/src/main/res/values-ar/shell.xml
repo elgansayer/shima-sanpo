@@ -31,4 +31,8 @@
     <string name="lib_daily_reminder">تذكير يومي</string>
     <string name="lib_remind">ذكّرني بالتدرّب</string>
     <string name="lib_reminder_time">وقت التذكير</string>
+    <string name="lib_reduce_motion">تقليل الحركة</string>
+    <string name="lib_imported_library">تم الاستيراد إلى مكتبتك.</string>
+    <string name="lib_import_duplicate">هذه الحزمة موجودة بالفعل في مكتبتك.</string>
+    <string name="lib_open_imported_island">افتح الدرس</string>
 </resources>

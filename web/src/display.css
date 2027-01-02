@@ -1,0 +1,192 @@
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("./assets/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BIZ UDPGothic";
+  src: url("./assets/biz-udpgothic-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BIZ UDPGothic";
+  src: url("./assets/biz-udpgothic-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+html { font-size: calc(100% * var(--ri-app-scale, 1)); }
+body[data-ri-view][data-app-font="atkinson"] {
+  --font-app: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-display: var(--font-app);
+}
+body[data-japanese-font="biz"] :is(
+  [data-study-text]:lang(ja), [data-reading-form]:lang(ja), .ri-course-player .kana,
+  #app :lang(ja):is(.kana,.route-jp,.exam-jp,.kana-word,.word-chip,.kanji-glyph,.review-jp)
+):not(:lang(ja-Latn)) {
+  font-family: "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+}
+body[data-study-bold="true"] :is(
+  [data-study-text], [data-reading-form], #app :is(.kana,.kana-word,.route-jp,.exam-jp,.word-chip,.review-jp,.walk-script .english,.romaji)
+) {
+  font-weight: 700;
+}
+[data-reading-form] button.study { font-weight: inherit; }
+[data-reading-size="size"] { font-size: var(--ri-reading-size, 1.875rem); }
+[data-reading-size="aid"] { font-size: var(--ri-reading-aid, 1.3125rem); }
+[data-reading-size="meaning-size"] { font-size: var(--ri-reading-meaning-size, var(--ri-reading-aid, 1.3125rem)); }
+body[data-course-meaning="true"] [data-course-optional-meaning] > summary { display: none; }
+[data-course-optional-meaning] > summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding-block: .65em;
+}
+.ri-course-player .walk-script .english, .ri-text-preview [data-course-meaning-preview] {
+  font-size: calc(clamp(1.05rem, 2.4vw, 1.4rem) * var(--ri-course-meaning-scale, 1));
+}
+[data-player-romaji-line] {
+  font-size: calc(.875rem * var(--ri-course-romaji-scale, 1));
+}
+body:not([data-player-romaji="true"]) [data-player-romaji-line],
+body[data-player-furigana="false"] :is(.walk-script,[data-course-preview]) rt {
+  display: none;
+}
+:is(#app,[data-course-preview]) rt {
+  font-size: calc(clamp(.9375rem, .55em, 2rem) * var(--ri-course-furigana-scale, 1));
+}
+
+[data-study-text] { overflow-wrap: anywhere; }
+[data-reading-form], .ri-text-preview [data-study-text] {
+  line-height: 1.65;
+  text-align: start;
+}
+
+body[data-reduce-motion="true"], body[data-reduce-motion="true"] *,
+body[data-reduce-motion="true"] *::before, body[data-reduce-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html:has(body[data-reduce-motion="true"]) { scroll-behavior: auto; }
+
+.ri-text-preview {
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  margin-block: .65rem;
+  padding: .65rem .85rem;
+}
+.ri-text-preview p { margin: 0; }
+.ri-text-preview p:first-child { color: var(--muted); font-size: .85rem; }
+.ri-text-preview [data-study-text] { font-size: var(--ri-reading-size, 1.875rem); }
+.ri-text-settings-status { display: block; color: var(--muted); }
+.ri-text-settings-status:empty { margin: 0; }
+body[data-ri-view] a.skip-link {
+  z-index: 250;
+  inset: auto;
+  inset-block-start: max(.5rem, env(safe-area-inset-top));
+  inset-inline-start: .5rem;
+  max-inline-size: calc(100% - 1rem);
+}
+body[data-ri-view] a.skip-link:not(:focus) {
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (pointer: coarse) {
+  body[data-ri-view] :is(.ri-action,.btn, .ri-setting-row select) {
+    min-block-size: max(48px, 3rem);
+  }
+  body[data-ri-view] .btn.icon {
+    min-inline-size: max(48px, 3rem);
+    flex-shrink: 0;
+  }
+}
+body[data-ri-view] :is(.ri-action,.btn, .ri-setting-row select) {
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  body[data-ri-view] :focus-visible { outline-color: Highlight; }
+}
+:is([data-drawer-display], [data-course-display]) .ri-settings-section { border-block-start: 0; }
+
+@media (max-width: 480px) {
+  :is(#library,#app,#overlay) .ri-settings-section .ri-setting-row:has(select) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(#library,#app,#overlay) .ri-settings-section .ri-setting-row :is(select, input[type="range"]) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Preserve full navigation labels when a narrow viewport cannot hold six columns. */
+body[data-ri-view] :is(#app,#library) .ri-course-nav button > span:last-child {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 340px) {
+  body[data-ri-view] :is(#app,#library) .ri-course-nav {
+    position: static;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .25rem;
+  }
+}
+
+@media (max-width: 720px) {
+  body[data-ri-view][data-large-text="true"] :is(#app,#library) .ri-course-nav {
+    position: static;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .25rem;
+  }
+  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"] {
+    padding-inline: .45rem;
+  }
+  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"] > h3 {
+    padding-inline-end: 0;
+  }
+  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-settings-group="language"]::after {
+    content: none;
+  }
+  body[data-ri-view][data-large-text="true"] :is(#library,#app,#overlay) [data-change-study-language] {
+    padding-inline: .45rem;
+  }
+}
+
+@media (max-width: 440px) {
+  body[data-ri-view][data-large-text="true"] :is(#app,#library) .ri-course-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-ri-view][data-large-text="true"] :is(#app #main,#library.ri-learning-shell:has(> .ri-learning-nav)) {
+    padding-inline: max(.45rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+
+@media (max-width: 440px) {
+  #library .library-reader + .library-line-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+  }
+  #library .library-reader + .library-line-actions > button {
+    min-inline-size: 0;
+  }
+}
+
+@media (max-height: 400px) and (orientation: landscape) and (max-width: 899px) {
+  body[data-ri-view] :is(#app,#library) .ri-course-nav {
+    position: static;
+  }
+}

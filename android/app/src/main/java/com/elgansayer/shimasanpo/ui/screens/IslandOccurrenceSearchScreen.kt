@@ -45,6 +45,7 @@ import com.elgansayer.shimasanpo.ui.linesOf
 import com.elgansayer.shimasanpo.ui.theme.Ri
 import com.elgansayer.shimasanpo.ui.theme.Space
 import com.elgansayer.shimasanpo.ui.words.LineText
+import com.elgansayer.shimasanpo.ui.words.StudyText
 import com.elgansayer.shimasanpo.ui.words.asShown
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -147,7 +148,7 @@ internal fun IslandOccurrenceSearchScreen(
             RiIconButton("Back", Icons.AutoMirrored.Filled.ArrowBack, onBack)
             Column {
                 Heading("Occurrences")
-                Text(terms.distinct().joinToString(" · "), color = Ri.c.textSecondary)
+                StudyText(terms.distinct().joinToString(" · "), studyLanguage, color = Ri.c.textSecondary)
             }
         }
         val shown = result
@@ -180,7 +181,7 @@ internal fun IslandOccurrenceSearchScreen(
                             }
                             is OccurrenceHit.Pack -> {
                                 Text("${hit.islandName} · ${hit.sourceKind}", style = MaterialTheme.typography.labelMedium, color = Ri.c.primary)
-                                Text(hit.source, style = Ri.jp.inline)
+                                StudyText(hit.source, hit.form.language, style = MaterialTheme.typography.bodyLarge)
                                 PrimaryButton("Preview voice", { previewStudyVoice(model, context, hit.source, hit.form.language) })
                             }
                         }

@@ -89,6 +89,8 @@ android {
     // Room schema JSON for migration tests.
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     sourceSets.getByName("androidTest").assets.srcDir("../../spec/courses")
+    // Include shared display samples with their directory prefix, separate from course fixtures.
+    sourceSets.getByName("androidTest").assets.srcDir("../../spec")
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.isReturnDefaultValues = true

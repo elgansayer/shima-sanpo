@@ -5,7 +5,6 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.layout.Box
@@ -26,6 +25,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.elgansayer.shimasanpo.ui.theme.Ri
 
 private const val TurnMillis = 216
 private val TurnEasing = CubicBezierEasing(.2f, 0f, .1f, 1f)
@@ -44,11 +44,12 @@ private fun NavBackStackEntry.isTool(): Boolean {
 internal fun WalkNavHost(nav: NavHostController, start: String, pages: NavGraphBuilder.() -> Unit) {
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
     val step = with(LocalDensity.current) { TurnDistance.roundToPx() } * direction
+    val reduceMotion = Ri.display.reduceMotion
     fun turn(distance: Int) = slideInHorizontally(tween(TurnMillis, easing = TurnEasing)) { distance }
     NavHost(
         nav, startDestination = start,
-        enterTransition = { if (targetState.isTool()) turn(step) else EnterTransition.None },
-        popEnterTransition = { if (initialState.isTool()) turn(-step) else EnterTransition.None },
+        enterTransition = { if (!reduceMotion && targetState.isTool()) turn(step) else EnterTransition.None },
+        popEnterTransition = { if (!reduceMotion && initialState.isTool()) turn(-step) else EnterTransition.None },
         exitTransition = { ExitTransition.None }, popExitTransition = { ExitTransition.None },
         predictivePopEnterTransition = { EnterTransition.None }, predictivePopExitTransition = { ExitTransition.None },
         builder = pages,
@@ -58,7 +59,7 @@ internal fun WalkNavHost(nav: NavHostController, start: String, pages: NavGraphB
 /** One surface owns the library draft and keyboard. Move only that surface when its depth changes. */
 @Composable
 internal fun Modifier.libraryTurn(depth: Int): Modifier {
-    val level by animateFloatAsState(
+    val level by animateDecoration(
         depth.toFloat(), tween(TurnMillis, easing = TurnEasing), label = "Library depth",
     )
     // Relative placement mirrors both directions in right-to-left menus.

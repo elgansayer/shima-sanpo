@@ -79,13 +79,14 @@ data class DisplaySettings(
     val japaneseFont: JapaneseFont = JapaneseFont.PHONE,
     val appFont: AppFont = AppFont.PHONE,
     val bold: Boolean = false,
+    val reduceMotion: Boolean = false,
 ) {
     fun toJson(): JsonObject = buildJsonObject {
         put("japaneseSp", japaneseSp); put("readingScale", readingScale); put("romajiScale", romajiScale); put("englishScale", englishScale)
         put("letterGap", letterGap.key); put("wordGap", wordGap.key); put("lineGap", lineGap.key); put("kanaReading", kanaReading.key)
         playerRomaji?.let { put("playerRomaji", it) }
         put("wordRomaji", wordRomaji); put("englishShown", englishShown); put("colourWords", colourWords); put("underlineWords", underlineWords)
-        put("japaneseFont", japaneseFont.key); put("appFont", appFont.key); put("bold", bold)
+        put("japaneseFont", japaneseFont.key); put("appFont", appFont.key); put("bold", bold); put("reduceMotion", reduceMotion)
     }
 
     companion object {
@@ -113,6 +114,7 @@ data class DisplaySettings(
                 japaneseFont = JapaneseFont.of(o.str("japaneseFont")) ?: base.japaneseFont,
                 appFont = AppFont.of(o.str("appFont")) ?: base.appFont,
                 bold = o.bool("bold") ?: base.bold,
+                reduceMotion = o.bool("reduceMotion") ?: base.reduceMotion,
             )
         }
 

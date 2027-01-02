@@ -12,6 +12,11 @@ SHARED = {
     "due_review": "dueReview", "continue_lesson": "continueLesson",
 }
 
+SHARED_DISPLAY_AND_IMPORT = {
+    "reduce_motion": "reduceMotion", "imported_library": "importedLibrary",
+    "import_duplicate": "packAlreadyImported", "open_imported_island": "openLesson",
+}
+
 
 def table(path):
     headers, *rows = [line.split("|") for line in path.read_text().splitlines()]
@@ -28,6 +33,7 @@ def generate():
         strs = {name: shared[tag][key] for name, key in SHARED.items()}
         strs["lesson_position"] = shared[tag]["line"] + " %1$d / %2$d"
         strs.update(local)
+        strs.update({name: shared[tag][key] for name, key in SHARED_DISPLAY_AND_IMPORT.items()})
         qualifier = "" if tag == "en" else "-" + ("in" if tag == "id" else tag)
         target = ANDROID / f"app/src/main/res/values{qualifier}/shell.xml"
         rows = [f'    <string name="lib_{name}">{escape(text.replace(chr(39), chr(92) + chr(39)))}</string>'

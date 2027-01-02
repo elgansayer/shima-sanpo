@@ -31,4 +31,8 @@
     <string name="lib_daily_reminder">Recordatorio diario</string>
     <string name="lib_remind">Recordarme que practique</string>
     <string name="lib_reminder_time">Hora del recordatorio</string>
+    <string name="lib_reduce_motion">Reducir el movimiento</string>
+    <string name="lib_imported_library">Se ha importado a tu biblioteca.</string>
+    <string name="lib_import_duplicate">Este paquete ya está en tu biblioteca.</string>
+    <string name="lib_open_imported_island">Abrir lección</string>
 </resources>

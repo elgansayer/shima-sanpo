@@ -4,8 +4,10 @@
   const VERSION = 'local-analysis-v1';
   const manifests = new Map();
   const dictionaries = new Map();
+  const dictionaryRequests = new Map();
   const teaching = new Map();
   const analyses = new Map();
+  let dictionaryGeneration=0;
   let optionalIndex = null;
   const bundled = location.protocol === 'capacitor:';
   const normalise = (value, language) => String(value || '').normalize('NFKC').toLocaleLowerCase(language || 'en');
@@ -79,6 +81,20 @@
   async function loadDictionary(language, meaningLanguage) {
     const key = language+':'+meaningLanguage;
     if (dictionaries.has(key)) return dictionaries.get(key);
+    if (dictionaryRequests.has(key)) return dictionaryRequests.get(key);
+    const request=readDictionary(language,meaningLanguage).then(dictionary=>{
+      if(dictionary&&dictionaryRequests.get(key)===request) {
+        dictionaries.set(key,dictionary);
+        while(dictionaries.size>4)dictionaries.delete(dictionaries.keys().next().value);
+      }
+      return dictionary;
+    });
+    dictionaryRequests.set(key,request);
+    try {return await request;}
+    finally {if(dictionaryRequests.get(key)===request)dictionaryRequests.delete(key);}
+  }
+
+  async function readDictionary(language,meaningLanguage) {
     const info = await manifest(language, meaningLanguage);
     if (!info || typeof DecompressionStream !== 'function') return null;
     const response = await asset(assetUrl(info.path),language==='ja');
@@ -127,9 +143,15 @@
       if (pending.trim()) throw new Error('Dictionary pack ends with an incomplete record.');
     } finally { reader.releaseLock(); }
     if (count !== info.entryCount||expandedBytes!==info.uncompressedBytes) throw new Error('Dictionary pack size or entry count does not match its manifest.');
-    dictionaries.set(key,bySurface);
-    while (dictionaries.size > 4) dictionaries.delete(dictionaries.keys().next().value);
     return bySurface;
+  }
+
+  function invalidateDictionary(language,meaningLanguage) {
+    const key=language+':'+meaningLanguage;
+    dictionaries.delete(key);
+    dictionaryRequests.delete(key);
+    dictionaryGeneration++;
+    analyses.clear();
   }
 
   async function downloadDictionary(language, meaningLanguage='en') {
@@ -147,8 +169,7 @@
       const cache = await caches.open('shima-dictionaries-v1');
       await cache.put(url,new Response(bytes,{headers:{'Content-Type':'application/gzip'}}));
     } catch { throw new Error('This browser cannot save an offline dictionary pack.'); }
-    dictionaries.delete(language+':'+meaningLanguage);
-    analyses.clear();
+    invalidateDictionary(language,meaningLanguage);
     return {available:true,installed:true,bytes:bytes.byteLength,manifest:info};
   }
 
@@ -160,8 +181,7 @@
       const cache=await caches.open('shima-dictionaries-v1');
       await cache.delete(assetUrl(info.path));
     } catch {}
-    dictionaries.delete(language+':'+meaningLanguage);
-    analyses.clear();
+    invalidateDictionary(language,meaningLanguage);
     return true;
   }
 
@@ -300,11 +320,13 @@
     const sentence = String(text || '');
     const key = keyFor(sentence,studyLanguage,meaningLanguage);
     if (analyses.has(key)) return analyses.get(key);
+    const generation=dictionaryGeneration;
     const tokens = segments(sentence,studyLanguage);
     let dictionary = null, entries = [];
     try { dictionary = await loadDictionary(studyLanguage,meaningLanguage); } catch { dictionary = null; }
     const enriched = enrichedTokens(sentence,tokens,dictionary,studyLanguage);
     if (studyLanguage === 'ja') entries = await grammar(studyLanguage);
+    if(generation!==dictionaryGeneration)return analyze(sentence,studyLanguage,meaningLanguage);
     const result = {version:VERSION,sentence,studyLanguage,meaningLanguage,tokens:enriched,phrases:phraseSpans(sentence,studyLanguage,entries,tokens),teaching:entries,dictionaryAvailable:!!dictionary,aiSupported:true};
     analyses.set(key,result);
     while (analyses.size > 256) analyses.delete(analyses.keys().next().value);

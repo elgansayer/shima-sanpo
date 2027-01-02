@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,11 +26,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.elgansayer.shimasanpo.ui.theme.Radius
 import com.elgansayer.shimasanpo.ui.theme.Accent
@@ -58,6 +62,7 @@ internal fun <T> isChoiceEnabled(value: T, disabled: Set<T>): Boolean = value !i
  * [disabled] marks unavailable options while keeping selection state with the caller.
  */
 @Composable
+<<<<<<< HEAD
 fun <T> Choices(
     options: List<Pair<T, String>>,
     selected: T,
@@ -68,6 +73,31 @@ fun <T> Choices(
 ) {
     if (segmentedFits(options.map { it.second }, Ri.fontScale)) Segmented(options, selected, onSelect, modifier, group, disabled)
     else ChoiceChips(options, selected, onSelect, modifier, colors = null, group = group, disabled = disabled)
+||||||| 5d0509b
+fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, group: String? = null) {
+    if (segmentedFits(options.map { it.second }, Ri.fontScale)) Segmented(options, selected, onSelect, modifier, group)
+    else ChoiceChips(options, selected, onSelect, modifier, colors = null, group = group)
+=======
+fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, group: String? = null) {
+    val labels = options.map { it.second }
+    if (!segmentedFits(labels, Ri.fontScale)) {
+        ChoiceChips(options, selected, onSelect, modifier, colors = null, group = group)
+        return
+    }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge.copy(
+        fontWeight = if (Ri.display.bold) FontWeight.ExtraBold else FontWeight.SemiBold,
+    )
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val cell = (maxWidth - Space.xs * (options.size + 1)) / options.size
+        val width = with(LocalDensity.current) { (cell - Space.sm * 2).roundToPx() }
+        val fits = cell >= 48.dp && width > 0 && labels.all {
+            !measurer.measure(tagged(it), style, constraints = Constraints(maxWidth = width), maxLines = 1).hasVisualOverflow
+        }
+        if (fits) Segmented(options, selected, onSelect, Modifier, group)
+        else ChoiceChips(options, selected, onSelect, Modifier, colors = null, group = group)
+    }
+>>>>>>> pr108
 }
 
 @Composable
@@ -106,7 +136,17 @@ private fun <T> Segmented(
             ) {
                 Text(
                     tagged(label), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+<<<<<<< HEAD
                     color = ink, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+||||||| 5d0509b
+                    color = if (on) t.onPrimaryContainer else t.textSecondary, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+=======
+                    color = if (on) t.onPrimaryContainer else t.textSecondary, fontWeight = if (Ri.display.bold) {
+                        if (on) FontWeight.ExtraBold else FontWeight.Bold
+                    } else {
+                        if (on) FontWeight.SemiBold else FontWeight.Medium
+                    },
+>>>>>>> pr108
                 )
             }
         }

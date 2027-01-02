@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.R
 import com.elgansayer.shimasanpo.ui.RiSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -220,6 +222,7 @@ private fun TextOptions(model: AppModel, japanese: Boolean, fullSettings: Boolea
         }
         Toggle("Bold text", d.bold) { on -> model.display { it.copy(bold = on) } }
     }
+    OptionCard("Motion") { ReduceMotionOption(model) }
     OptionCard("Letters") {
         OptionChoice("Font for English", AppFont.entries.map { it to it.label }, d.appFont) { v -> model.display { it.copy(appFont = v) } }
     }
@@ -234,11 +237,18 @@ private fun TextOptions(model: AppModel, japanese: Boolean, fullSettings: Boolea
 }
 
 @Composable
+internal fun ReduceMotionOption(model: AppModel) {
+    Toggle(stringResource(R.string.lib_reduce_motion), Ri.display.reduceMotion) { enabled ->
+        model.display { it.copy(reduceMotion = enabled) }
+    }
+}
+
+@Composable
 private fun JapaneseOptions(model: AppModel, s: UserState) {
     val d = Ri.display
     val kanji = !s.kanaOnly()
     OptionCard("Size") {
-        SliderRow("Japanese text", Ri.jp.heroSp.roundToInt(), DisplaySettings.JAPANESE_SP, 2, { "$it" }) { v ->
+        SliderRow("Japanese text", Ri.jp.chosenSp.roundToInt(), DisplaySettings.JAPANESE_SP, 2, { "$it sp" }) { v ->
             model.display { it.copy(japaneseSp = v) }
             // The website keeps its own, narrower size; follow it as far as it goes.
             model.update { it.withSetting("fontSize", (v / 0.62).roundToInt().coerceIn(30, 68)) }

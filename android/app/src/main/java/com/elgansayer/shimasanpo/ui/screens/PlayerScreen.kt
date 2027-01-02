@@ -354,7 +354,7 @@ private fun ListeningTools(model: AppModel, v: PlayerView, walk: WalkSettings, o
 private fun scopeLabel(s: WalkScope) = when (s) { WalkScope.ALL -> "All islands"; WalkScope.LEVEL -> "This level"; WalkScope.ISLAND -> "This island" }
 
 @Composable
-private fun PhaseLine(v: PlayerView, announce: Boolean) {
+internal fun PhaseLine(v: PlayerView, announce: Boolean) {
     val t = Ri.c
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(v.inGap, v.snapshotElapsedMs, v.playWhenReady) {
@@ -379,19 +379,22 @@ private fun PhaseLine(v: PlayerView, announce: Boolean) {
         v.clipLang == "en-GB" -> t.blue
         else -> t.green
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) {
-            Text(
-                label, color = accent.fg, style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.clip(Radius.sm).background(accent.container).padding(horizontal = Space.sm, vertical = Space.xs)
-                    .semantics { if (announce) liveRegion = LiveRegionMode.Polite },
-            )
-        }
+    FlowRow(
+        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(Space.xs),
+    ) {
+        Text(
+            label, color = accent.fg, style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.align(Alignment.CenterVertically).clip(Radius.sm).background(accent.container)
+                .padding(horizontal = Space.sm, vertical = Space.xs)
+                .semantics { if (announce) liveRegion = LiveRegionMode.Polite },
+        )
         if (counting) {
             // TalkBack hears the duration once, never the ten visual ticks per second.
             Text(
-                "  %.1f s".format(remaining / 1000.0), color = accent.fg, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.clearAndSetSemantics { contentDescription = "${secondsLabel(v.gapMs.toInt())} pause" },
+                "%.1f s".format(remaining / 1000.0), color = accent.fg, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = Space.xs)
+                    .clearAndSetSemantics { contentDescription = "${secondsLabel(v.gapMs.toInt())} pause" },
             )
         }
     }

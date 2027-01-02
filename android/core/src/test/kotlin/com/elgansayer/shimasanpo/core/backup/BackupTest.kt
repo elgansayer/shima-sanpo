@@ -80,9 +80,20 @@ class BackupTest {
         assertThrows(BackupException::class.java) { BackupFile.parse(byteArrayOf(0xC3.toByte(), 0x28)) }
         assertThrows(BackupException::class.java) { BackupFile.parse(ByteArray(BackupFile.MAX_BYTES + 1)) }
         val e = assertThrows(BackupException::class.java) {
-            WebNormaliser.normalise(parseObject(legacyFixture.replace("\"My trip\"", "\"私の旅\"")), ids)
+            WebNormaliser.normalise(parseObject(legacyFixture.replace("My trip", "<My trip>")), ids)
         }
-        assertTrue(e.message!!.contains("kana"))
+        assertEquals(WebNormaliser.INVALID_TEXT, e.message)
+    }
+
+    @Test fun multilingualVisibleTextRemainsDistinctFromRomaji() {
+        val mixed = legacyFixture.replace("My trip", "私の旅").replace("The coffee is good.", "Coffee at the 旅館 · KP-42.")
+        val state = WebNormaliser.normalise(parseObject(mixed), ids).state
+        assertEquals("私の旅", state.islands.single().name)
+        assertEquals("Coffee at the 旅館 · KP-42.", state.sentences.single().english)
+        val e = assertThrows(BackupException::class.java) {
+            WebNormaliser.normalise(parseObject(mixed.replace("koohii", "珈琲")), ids)
+        }
+        assertEquals("The backup contains invalid romaji.", e.message)
     }
 
     @Test fun duplicateIdsAreRejected() {

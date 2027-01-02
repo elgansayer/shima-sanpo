@@ -1,0 +1,45 @@
+{
+  "format": "island-pack",
+  "version": 2,
+  "language": "th",
+  "app": {
+    "id": "kanapanel",
+    "name": "KanaPanel"
+  },
+  "exportedAt": "2026-12-29T10:00:00.000Z",
+  "islands": [
+    {
+      "id": "series_9d65a5a612f61173",
+      "name": "สมุดริมทะเล",
+      "items": [
+        {
+          "id": "sentence_6a0043c8513c2855",
+          "kind": "sentence",
+          "text": "เราพักที่ท่าเรือกันเถอะ",
+          "translation": {
+            "en": "Let’s rest at the pier."
+          },
+          "context": {
+            "work": "สมุดริมทะเล",
+            "section": "เดินตอนเช้า",
+            "location": "page 1 · panel demo-2-ท่าเรือ · bubble 0"
+          },
+          "addedAt": "2026-12-29T09:00:00.000Z",
+          "forms": {
+            "latin": {
+              "tag": "th-Latn",
+              "system": "Romanization",
+              "text": "rao phak thi tharuea kan thoe",
+              "latin": true
+            },
+            "spaced": {
+              "tag": "th",
+              "system": "Word spacing",
+              "text": "เรา พัก ที่ ท่าเรือ กัน เถอะ"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

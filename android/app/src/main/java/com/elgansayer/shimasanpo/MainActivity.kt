@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
+import androidx.core.os.BundleCompat
 import com.elgansayer.shimasanpo.ui.AppModel
 import com.elgansayer.shimasanpo.ui.AppRoot
 import com.elgansayer.shimasanpo.ui.screens.IslandExportShareHost
@@ -29,7 +30,7 @@ import com.elgansayer.shimasanpo.ui.screens.IslandExportShareHost
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private var routing: Job? = null
-    private var sharedPack by mutableStateOf<Uri?>(null)
+    private var sharedPack by mutableStateOf<IslandPackRequest?>(null)
     private var course by mutableStateOf(false)
     private var chooseLanguage by mutableStateOf(false)
     private var openPlayer by mutableIntStateOf(0)
@@ -86,10 +87,10 @@ class MainActivity : ComponentActivity() {
                 // A learner in the Japanese course keeps its v1 preview, Anki identity
                 // and import diagnostics. A clean installation needs no course to import.
                 if (course && !withContext(Dispatchers.IO) { usesLibrary(uri) }) {
-                    model.incomingPack.value = uri
+                    model.incomingPack.value = IslandPackRequest(uri)
                 } else {
                     if (course || openPlayer > 0 || openRoute != null) openLibrary(pausePlayback = true)
-                    sharedPack = uri
+                    sharedPack = IslandPackRequest(uri)
                 }
             }
         }
@@ -130,6 +131,8 @@ class MainActivity : ComponentActivity() {
         course = savedInstanceState?.let { it.getBoolean("course") && hasJapaneseContent() }
             ?: (canOpenJapaneseCourse() && java.io.File(noBackupFilesDir, "content/content.sha256").isFile)
         chooseLanguage = savedInstanceState?.getBoolean("chooseLanguage") ?: false
+        sharedPack = savedInstanceState?.let { BundleCompat.getParcelable(it, "sharedPack", Uri::class.java) }
+            ?.let(::IslandPackRequest)
         if (savedInstanceState == null) handle(intent)
         setContent {
             IslandExportShareHost(model)
@@ -139,8 +142,9 @@ class MainActivity : ComponentActivity() {
                     AppRoot(model, openPlayer, openRoute, changeLanguage = { openLibrary(choosingLanguage = true) })
                 }
             } else {
+                val request = sharedPack
                 StudyHome(
-                    sharedPack, { sharedPack = null },
+                    request, { if (sharedPack === request) sharedPack = null },
                     japanese = { openJapanese() },
                     model = model,
                     startLanguagePicker = chooseLanguage,
@@ -192,6 +196,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("course", course)
         outState.putBoolean("chooseLanguage", chooseLanguage)
+        outState.putParcelable("sharedPack", sharedPack?.uri)
         super.onSaveInstanceState(outState)
     }
 

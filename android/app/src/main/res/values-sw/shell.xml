@@ -31,4 +31,8 @@
     <string name="lib_daily_reminder">Kikumbusho cha kila siku</string>
     <string name="lib_remind">Nikumbushe kufanya mazoezi</string>
     <string name="lib_reminder_time">Wakati wa kikumbusho</string>
+    <string name="lib_reduce_motion">Punguza uhuishaji</string>
+    <string name="lib_imported_library">Imeingizwa kwenye maktaba yako.</string>
+    <string name="lib_import_duplicate">Kifurushi hiki tayari kipo kwenye maktaba yako.</string>
+    <string name="lib_open_imported_island">Fungua somo</string>
 </resources>

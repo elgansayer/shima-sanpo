@@ -1,0 +1,49 @@
+{
+  "format": "island-pack",
+  "version": 1,
+  "language": "ja",
+  "app": {
+    "id": "kanapanel",
+    "name": "KanaPanel"
+  },
+  "exportedAt": "2026-12-29T10:00:00.000Z",
+  "islands": [
+    {
+      "id": "series_19991d5297bf0a1b",
+      "name": "灯台のノート",
+      "items": [
+        {
+          "id": "sentence_6f7e16418f2bb1e0",
+          "kind": "sentence",
+          "kana": "とうだいで ひとやすみ しましょう。",
+          "text": "灯台でひと休みしましょう。",
+          "romaji": "tōdai de hitoyasumi shimashō.",
+          "translation": {
+            "en": "Let’s rest at the lighthouse."
+          },
+          "context": {
+            "work": "灯台のノート",
+            "section": "朝の散歩",
+            "location": "page 1 · panel demo-1-灯台 · bubble 0"
+          },
+          "addedAt": "2026-12-29T09:00:00.000Z"
+        },
+        {
+          "id": "word_e7a302e7106b3145",
+          "kind": "word",
+          "kana": "とうだい",
+          "text": "灯台",
+          "romaji": "tōdai",
+          "translation": {
+            "en": "lighthouse"
+          },
+          "context": {
+            "work": "灯台のノート",
+            "section": "朝の散歩"
+          },
+          "addedAt": "2026-12-29T09:01:00.000Z"
+        }
+      ]
+    }
+  ]
+}
