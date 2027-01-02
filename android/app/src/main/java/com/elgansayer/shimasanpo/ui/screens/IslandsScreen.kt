@@ -135,7 +135,6 @@ fun IslandsScreen(
     var exporting by rememberSaveable { mutableStateOf(false) }
     if (exporting) IslandExportDialog(model, null) { exporting = false }
     val pastCard by remember { derivedStateOf { list.firstVisibleItemIndex > 1 } }
-    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val pairs = width >= 840.dp * maxOf(1f, Ri.fontScale)
     val max = if (pairs) 1080.dp else MAX
     Column(Modifier.fillMaxSize()) {
