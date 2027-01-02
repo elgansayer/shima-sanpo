@@ -201,7 +201,6 @@ private val percent: (Int) -> String = { "$it%" }
 private fun TextOptions(model: AppModel, japanese: Boolean, fullSettings: Boolean) {
     val native by model.native.collectAsStateWithLifecycle()
     val d = native.display
-    Presets(model)
     OptionCard("Size", "All text includes Japanese, which has a size of its own too. Android’s font size applies on top.") {
         // Applied when the finger lifts: this slider changes the size of its own row.
         SliderRow("All app text", native.textScale, NativeSettings.TEXT_SCALE, 5, percent, live = false) { v -> model.native { it.copy(textScale = v) } }
