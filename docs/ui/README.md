@@ -74,6 +74,25 @@ Use the fixture controls to switch between Light and White on black, then try lo
 
 See the screenshots, test settings and coverage gaps in the [Android pilot evidence](android/README.md) and [web pilot evidence](web/README.md).
 
+## Visual regression checks
+
+The browser and Android CI jobs render the isolated galleries from the pull request. The Android job uses the debug APK staged by the device-test workflow for #79 and boots a separate emulator for the gallery. The original pilot evidence from #93 remains linked above. See the runtime versions, fixtures and local capture commands in the [browser guide](../../tools/visual/web.md) and [Android guide](../../tools/visual/android.md).
+
+Install the comparator's dependency in a Python environment, capture each platform into a fresh directory, and compare from the repository root.
+
+```sh
+python3 -m venv /path/to/gallery-venv
+. /path/to/gallery-venv/bin/activate
+python3 -m pip install -r tools/visual/requirements.txt
+python3 -m unittest discover -s tools/visual -p 'test_*.py'
+python3 tools/visual/compare.py tools/visual/expected/web /path/to/web-captures /path/to/web-report
+python3 tools/visual/compare.py tools/visual/expected/android /path/to/android-captures /path/to/android-report
+```
+
+The comparator checks all decoded pixels, image dimensions and capture names. The report directory must be fresh on each run. On failure CI uploads screenshots and the comparison report. For a changed capture, the report contains the expected and actual PNG and a diff with changed pixels in pink. If a capture or baseline is missing, the report identifies the missing file and includes the image that exists. Inspect the capture step log for missing runtimes and setup failures.
+
+For an intentional visual change, capture twice with the pinned runtime and confirm that the two new capture sets match. First compare them with the current baselines so the pull request can show what changed. Review each changed image next to its expected image and diff, including the focused and enlarged-text cases. Copy only the reviewed actual PNGs into `tools/visual/expected/<platform>/`, then run the check against the updated baselines. Include the reason for the baseline update, the pinned runtime and the comparison evidence in the PR. A CI run never replaces a baseline.
+
 ## Checklist for the next migration
 
 - Confirm the existing family's documented variants. Reuse one or extend it with a caller-controlled input and a gallery example.

@@ -139,3 +139,55 @@ jobs:
           path: out
           if-no-files-found: warn
           retention-days: 14
+
+  gallery:
+    name: Android gallery pixels
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-device-apks
+          path: apks
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the pixel comparator dependency
+        run: python3 -m pip install -r tools/visual/requirements.txt
+      - name: Enable KVM for the gallery emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --settle --name-match=kvm
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            echo "::error::Android gallery runtime unavailable. KVM is inaccessible."
+            exit 1
+          fi
+      - name: Capture the debug gallery on an isolated emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_SERIAL: emulator-5554
+        with:
+          api-level: "35"
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          emulator-options: >-
+            -no-window -gpu swiftshader_indirect -no-snapshot -noaudio
+            -no-boot-anim -camera-back none
+          script: python3 tools/visual/android.py out/gallery/actual apks/app-debug.apk
+      - name: Compare Android gallery captures
+        if: always()
+        run: python3 tools/visual/compare.py tools/visual/expected/android out/gallery/actual out/gallery/comparison
+      - name: Upload Android gallery failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-gallery-visual-failure
+          path: out/gallery
+          if-no-files-found: warn
+          retention-days: 14
