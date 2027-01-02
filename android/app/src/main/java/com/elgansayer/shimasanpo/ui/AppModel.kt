@@ -29,6 +29,7 @@ import com.elgansayer.shimasanpo.core.ai.AiIslands
 import com.elgansayer.shimasanpo.core.backup.BackupException
 import com.elgansayer.shimasanpo.core.backup.UserState
 import com.elgansayer.shimasanpo.core.display.DisplaySettings
+import com.elgansayer.shimasanpo.core.words.DailyQuizSummary
 import com.elgansayer.shimasanpo.core.words.WordIslands
 import com.elgansayer.shimasanpo.core.words.WordToSave
 import com.elgansayer.shimasanpo.data.NativeSettings
@@ -47,6 +48,7 @@ import com.elgansayer.shimasanpo.playback.PlaybackService
 import com.elgansayer.shimasanpo.playback.PlayerView
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -137,6 +139,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun today(): String = ready.value?.repo?.today() ?: ""
+
+    internal fun recordDailyQuiz(summary: DailyQuizSummary, retry: Boolean) {
+        graph.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            graph.prefs.updateDailyQuiz { history ->
+                if (retry) history.recordRetry(summary) else history.record(summary)
+            }
+        }
+    }
 
     /** Native: `SystemClock.elapsedRealtime()` of the last touch, for the study-time clock. */
     @Volatile var lastTouchMs: Long = 0L
@@ -282,6 +292,13 @@ class PreviewPlayer(context: Context, private val scope: CoroutineScope, private
             }
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) { credit(exo.currentMediaItemIndex); playing.value = null; finish(true) }
+            }
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady && (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ||
+                            reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)) {
+                    playing.value = null
+                    finish(false)
+                }
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 playing.value = null
