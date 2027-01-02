@@ -352,6 +352,29 @@ test('Japanese Islands actions, tags and their gallery in Chrome', {skip:!chrome
       await shot('gallery-dark');
       await key('Enter', 'Enter', 13);
       assert.equal(await evaluate(`${at('#action-status')}.value`), 'Island opened in the example.');
+      // Choice controls: accessible radio group, arrow navigation skips disabled option.
+      await focus('input[name="voice-source"][value="device"]');
+      await key('ArrowRight', 'ArrowRight', 39);
+      assert(await evaluate(`${at('input[name="voice-source"][value="downloaded"]')}.checked`));
+      assert.equal(await evaluate(`${at('#choice-status')}.value`), 'Selected voice source: downloaded');
+      assert(await evaluate(`${at('input[name="voice-source"][value="unavailable"]')}.disabled`));
+      await key('ArrowRight', 'ArrowRight', 39);
+      assert(await evaluate(`${at('input[name="voice-source"][value="device"]')}.checked`));
+      // Empty state optional action button.
+      await click('#reset-filter');
+      assert.equal(await evaluate(`${at('#action-status')}.value`), 'Filter reset in the example.');
+      // Scrollable native dialog: initial focus, scrolling on short viewport, Escape dismissal, focus return.
+      await viewport(390, 420);
+      await focus('#open-dialog');
+      await key('Enter', 'Enter', 13);
+      await wait(`!!${at('#notes-dialog')}.open`);
+      assert(await evaluate("document.activeElement.id === 'close-dialog-top'"));
+      assert(await evaluate(`(() => { const b = ${at('.ri-dialog-body')}; b.scrollTop = b.scrollHeight; return b.scrollTop > 0; })()`));
+      await noOverflow();
+      await key('Escape', 'Escape', 27);
+      await wait(`!${at('#notes-dialog')}.open`);
+      assert(await evaluate("document.activeElement.id === 'open-dialog'"));
+      await viewport(390, 844);
       await evaluate(`${at('#theme')}.value = 'light'; ${at('#theme')}.dispatchEvent(new Event('change'))`);
       assert.equal(await evaluate('document.body.dataset.theme'), 'light');
       assert(await evaluate('!navigator.serviceWorker.controller'));

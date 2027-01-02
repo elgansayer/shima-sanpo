@@ -20,6 +20,25 @@
   white-space:nowrap;
 }
 .ri-tag{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.ri-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--ri-space-sm);text-align:center;padding:2rem 1.25rem;color:var(--muted)}
+.ri-empty h3{margin:0;color:var(--text)}
+.ri-empty p{margin:0;max-width:430px;line-height:1.65}
+.ri-choices{border:0;margin:0;padding:0;min-width:0}
+.ri-choices legend{font-weight:600;color:var(--text);margin-block-end:var(--ri-space-sm)}
+.ri-choice-list{display:flex;flex-wrap:wrap;gap:var(--ri-space-sm)}
+.ri-choice{display:inline-flex;align-items:center;gap:var(--ri-space-sm);min-height:44px;max-width:100%;padding:.45rem .8rem;border:1px solid var(--faint);border-radius:var(--ri-action-radius);background:var(--panel);color:var(--text);cursor:pointer;overflow-wrap:anywhere}
+.ri-choice input[type="radio"]{margin:0;accent-color:var(--accent)}
+.ri-choice:has(input[type="radio"]:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--text);font-weight:600}
+.ri-choice:has(input[type="radio"]:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.ri-choice:has(input[type="radio"]:disabled){opacity:.6;border-style:dashed;cursor:not-allowed}
+.ri-dialog{width:min(34rem,calc(100vw - 2rem));max-height:min(36rem,calc(100vh - 2rem));padding:0;border:1px solid var(--faint);border-radius:12px;background:var(--panel);color:var(--text)}
+.ri-dialog[open]{display:flex;flex-direction:column}
+.ri-dialog::backdrop{background:rgba(0,0,0,.55)}
+.ri-dialog-header,.ri-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:var(--ri-space-sm);padding:1rem 1.25rem}
+.ri-dialog-header{border-bottom:1px solid var(--border)}
+.ri-dialog-header h2{margin:0;font-size:1.15rem}
+.ri-dialog-body{flex:1 1 auto;min-height:0;overflow:auto;padding:1rem 1.25rem;line-height:1.6}
+.ri-dialog-footer{border-top:1px solid var(--border);justify-content:flex-end;flex-wrap:wrap}
 
 :is(.ri-tag,.tag,.badge).accent {
   background:var(--accent-soft);
