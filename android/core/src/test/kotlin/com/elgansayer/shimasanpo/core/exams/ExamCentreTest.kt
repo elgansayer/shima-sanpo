@@ -47,6 +47,20 @@ class ExamCentreTest {
         assertEquals(1770, total)
     }
 
+    @Test fun `extra time lengthens every section, also after a restart, and never shortens one`() {
+        val slow = ExamCentre(bank) { 150 }
+        var s = slow.timed(ExamsState(), 0, clock.now, today, Random(1))
+        assertEquals(clock.now + 30 * min, s.active!!.until)
+        assertEquals("a restart keeps the longer deadline", s.active!!.until, slow.load(s.toJson(), clock.now, today).active!!.until)
+        s = slow.submitSection(s, today)
+        s = slow.continueSection(s, clock.now)
+        assertEquals(clock.now + 60 * min, s.active!!.until)
+        assertEquals(listOf(30L, 60L, 45L), slow.sectionTimes("N5"))
+        assertEquals(listOf(20L, 40L, 30L), centre.sectionTimes("N5"))
+        for (p in ExamCentre.TIME_PERCENT) for (m in ExamCentre.TIMES.values.flatten()) assertTrue(ExamCentre.extended(m.toLong(), p) >= m)
+        assertEquals("part minutes round up", 132L, ExamCentre.extended(105, 125))
+    }
+
     @Test fun `timed mock keeps order and answers on resume, enforces sections, breaks and the audio lock`() {
         var s = centre.timed(ExamsState(), 0, clock.now, today, Random(1))
         assertEquals(clock.now + 20 * min, s.active!!.until)

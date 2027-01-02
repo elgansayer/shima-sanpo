@@ -45,10 +45,11 @@ There is no fainter text colour; do not dim text with alpha, except for disabled
 ## Type
 
 Material slots, never `fontSize` literals **(tested)**. UI text is 13sp or more, and reading text 14sp or more.
-Sizes below are at the default app text size.
+Sizes below are at the default size of all text.
 
-Settings > Text and size has an "All app text" slider (85 to 200%, the native `textScale` preference).
-It scales every Material slot on top of Android's own font size. For layout decisions that depend on
+Settings > Text and size has an "All text" slider (85 to 200%, the native `textScale` preference).
+It scales every Material slot and all Japanese text, on top of Android's own font size. The separate
+sizes of Japanese, readings, romaji and English set how large each is next to the rest. For layout decisions that depend on
 text size (segmented controls, stacked buttons), read `Ri.fontScale`, which combines both; never
 read `LocalDensity.current.fontScale` directly.
 
@@ -91,13 +92,14 @@ in view.
 | Lines, cards and icons | Tight, normal or relaxed spacing and small, medium or large icons |
 | Display size | Compact, Standard (default), Large |
 | Accent colour | Teal, Blue, Violet, Amber, Pink in System, Light and Dark |
-| Japanese text | 18 to 96 sp |
+| Japanese text | 18 to 96 sp, times the size of all text, up to 120 sp |
 | Kana reading and furigana, romaji, translation | Furigana 75 to 200%, romaji 70 to 250%, translation 80 to 200% |
 | Space between kana, space between words | None, Narrow, Normal, Wide, Extra wide |
 | Space between lines | Compact, Comfort, Extra |
 | Kanji | On or off; the reading under the line, above the kanji or hidden |
 | Romaji | Separately under lines, in the Player and in the word window |
-| English of a line | Shown, or shown when tapped |
+| English | Under lines: shown, or shown when tapped. In the word window: shown, or behind "Show English" |
+| Two-finger resize | On or off |
 | Words | Every other word in a second colour, underlines |
 | Font | The phone's, or BIZ UDPGothic (Japanese) and Atkinson Hyperlegible (English) |
 | Bold | On or off |
@@ -125,7 +127,8 @@ Show a line with `LineText(model, state, line)`, never with `Text`. It applies e
 makes the words tappable. A tap opens the word window (`WordSheet`) at the nearest word: meaning,
 reading, dictionary form, sound, and Save to an island. For TalkBack a line is one item whose double
 tap opens the first word; Next word and Previous word reach the others. A line that is part of a
-question passes `tappable = false`, so it does not give the answer away.
+question passes `tappable = false`, so it does not give the answer away; in the Exam centre it becomes
+tappable once the question is answered.
 
 Course lines are cut into words when the content database is built (`WordSplitter`, `cuts` column).
 The learner's own lines are cut on the phone when a word is opened. A particle keeps close to its
@@ -191,6 +194,13 @@ bars. A shape nested in another uses the outer radius minus the inset.
 - Secondary screen actions go in `OverflowMenu`; destructive ones are marked and confirmed with
   `ConfirmDialog`. Buttons: `PrimaryButton` (one per area), `TonalButton`, `SecondaryButton`,
   `QuietButton`, `DangerButton`.
+- Two buttons on one screen never have the same spoken name (`AccessibilityTest` fails when they do): pass `spoken` with the row's number or name
+  ("Hear line 3 in Japanese"). A button that opens something passes `expanded`.
+- When a round moves on, the new question takes the reading position with `Modifier.startsHere(key, now)`, so
+  TalkBack and a keyboard start at it and not at the top of the screen.
+- A round keeps its questions and its place when the learner changes tab, turns the phone or leaves the app:
+  keep ids in `rememberSaveable`, not the lines themselves.
+- A screen with text the learner typed and has not saved wraps its Back in `askBeforeLeaving(typed, onBack)`.
 - Empty lists use `EmptyState` (icon, title, one line, next step). Counts use `StatGrid`, whose tiles
   take the green, blue, violet and amber fills in turn so neighbouring counts are easy to tell apart
   (there the colour separates tiles; it does not stand for a level).

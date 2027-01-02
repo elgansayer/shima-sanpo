@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import androidx.compose.material.icons.filled.BookmarkBorder
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -331,6 +332,7 @@ private fun CurrentLine(model: AppModel, s: UserState, v: PlayerView, line: Sent
             Box(Modifier.fillMaxWidth().heightIn(min = if (englishOnly) 112.dp else 0.dp), contentAlignment = Alignment.Center) {
                 EnglishText(line.english, line.id, center = true)
             }
+            SecondaryButton("Save this line to an island", { model.savingLine.value = line.asShown() }, icon = Icons.Filled.BookmarkBorder)
         }
     }
 }

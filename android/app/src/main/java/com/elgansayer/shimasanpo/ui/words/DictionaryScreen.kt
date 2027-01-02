@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.words
 
+import com.elgansayer.shimasanpo.ui.startsHere
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -407,7 +408,7 @@ private fun DrillView(
                     if (unit != null) SecondaryButton("Return to island", { model.preview.stop(); onOpenIsland(unit, null) })
                     if (d.finished) {
                         RiCard {
-                            Heading("${d.words.size - d.misses.size} / ${d.words.size} correct", style = MaterialTheme.typography.headlineSmall)
+                            Heading("${d.words.size - d.misses.size} / ${d.words.size} correct", Modifier.startsHere("end", now = true), style = MaterialTheme.typography.headlineSmall)
                             Spacer(Modifier.height(Space.sm))
                             Body("Missed words stay due. Get a word right on a different day to extend its review interval.")
                             Spacer(Modifier.height(Space.md))
@@ -449,7 +450,7 @@ private fun Question(
     RiCard {
         Heading(
             when { reading -> "How do you read this?"; audio -> "Which meaning did you hear?"; else -> "What does it mean?" },
-            style = MaterialTheme.typography.headlineSmall,
+            Modifier.startsHere("${d.skill}/${d.at}"), style = MaterialTheme.typography.headlineSmall,
         )
         Spacer(Modifier.height(Space.md))
         if (!(audio || (!d.answered && reading))) {
@@ -499,7 +500,7 @@ private fun Question(
                 })
                 if (data.kanji.chars(w.jp).isNotEmpty()) SecondaryButton("Learn kanji", { learnKanji(w.jp) })
                 AudioButton("Hear English", { model.say("word:${w.id}:en", w.meaning, Lang.EN) })
-                SecondaryButton("Examples", { setExample(if (example == w.id) null else w.id) }, selected = example == w.id)
+                SecondaryButton("Examples", { setExample(if (example == w.id) null else w.id) }, expanded = example == w.id)
             }
             if (example == w.id) Examples(model, data, w, spacing, onOpenIsland)
             // Native addition: a word that keeps slipping gets a memory-hook suggestion.

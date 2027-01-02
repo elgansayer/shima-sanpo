@@ -70,7 +70,7 @@ internal fun ExamBreak(ctl: ExamController, r: ExamRun) {
             if (ctl.warning.isNotEmpty()) Warning(ctl.warning)
             Actions {
                 if (c.item(r).listening) SecondaryButton(if (ctl.audio == "test") "Playing…" else "Check audio", { ctl.checkAudio() }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-                PrimaryButton("Start ${ExamCentre.minutes(r.level, section)} minutes", { ctl.act { s -> c.continueSection(s, ctl.now()) } })
+                PrimaryButton("Start ${c.sectionMinutes(r.level, section)} minutes", { ctl.act { s -> c.continueSection(s, ctl.now()) } })
             }
         }
     }

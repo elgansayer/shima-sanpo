@@ -1,5 +1,7 @@
 package com.elgansayer.shimasanpo.ui.screens
 
+import com.elgansayer.shimasanpo.ui.lesson.NoLines
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -167,6 +169,31 @@ fun IslandScreen(
     var practiceStart by rememberSaveable { mutableStateOf<String?>(null) }
     val study = rememberStudyUi()
     val patterns = rememberPatternsUi()
+    val tabs = rememberSaveableStateHolder()
+    val preferences = model.graph.prefs
+    val repeatPlace = "listen:$islandId"
+    var restoredPlace by rememberSaveable(islandId, entry) { mutableStateOf(false) }
+    LaunchedEffect(full, entry) {
+        if (full == null || restoredPlace) return@LaunchedEffect
+        if (entry == null) {
+            val current = model.learner.value
+            val savedLine = preferences.place(repeatPlace)
+            val choices = LessonRules.currentDeck(current, deck, study.stage(current), model.today())
+            val index = choices.indexOfFirst { it.id == savedLine }
+            if (study.index == 0 && index >= 0) study.index = index
+            preferences.place("patterns")?.let(patterns::goTo)
+        }
+        restoredPlace = true
+    }
+    if (restoredPlace && tab == STUDY) {
+        val choices = LessonRules.currentDeck(s, deck, study.stage(s), model.today())
+        val line = choices.getOrNull(LessonRules.clamp(study.index, choices.size))?.id
+        LaunchedEffect(line) { if (line != null) preferences.savePlace(repeatPlace, line) }
+    }
+    if (restoredPlace && tab == PATTERNS) {
+        val place = patterns.place()
+        LaunchedEffect(place) { preferences.savePlace("patterns", place) }
+    }
     val runner = rememberLessonRunner(model)
     val context = LocalContext.current
     var deleting by remember { mutableStateOf(false) }
@@ -292,29 +319,33 @@ fun IslandScreen(
         }
         val deckKey = listOf(deckGen, LessonRules.deckFocus(s), LessonRules.levelFilter(s), LessonRules.sessionSize(s))
         val day = model.today()
-        when (tab) {
-            LINES -> LinesTab(
-                model, s, island, lines, openPlayer, onStudy = ::jumpTo, onParkChange = { study.index = 0; deckGen++ },
-                entry = entry, showTitle = titleShortened || focus, onSearchWord = onSearchWord,
-            )
-            STUDY -> StudyTab(model, s, island, deck, study, runner, focus, onDeckChange = { deckGen++ }, onExploreIslands = onBack)
-            RECALL -> key(deckKey) {
-                RecallTab(model, s, deck, LessonRules.studyDeck(s, deck, day), firstId = courseLine.takeIf { courseTab == RECALL })
-            }
-            // Scrolls like Recall. Review shows the same panel on a page that scrolls already, so the panel itself does not.
-            PRACTICE -> Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                key(deckKey) {
-                    PracticePanel(
-                        model, s, LessonRules.studyDeck(s, deck, day),
-                        lines + content.courseIslands.filter { it.level == island.level }.take(8).flatMap { content.builtinLines(it.id) },
-                        excludeParked = false, initialMode = Study.Mode.entries.firstOrNull { it.web == practiceStart },
-                        firstId = courseLine.takeIf { courseTab == PRACTICE },
-                    )
+        tabs.SaveableStateProvider(tab) {
+            when (tab) {
+                LINES -> LinesTab(
+                    model, s, island, lines, openPlayer, onStudy = ::jumpTo, onParkChange = { study.index = 0; deckGen++ },
+                    entry = entry, showTitle = titleShortened || focus, onSearchWord = onSearchWord,
+                )
+                STUDY -> StudyTab(model, s, island, deck, study, runner, focus, onDeckChange = { deckGen++ }, onExploreIslands = onBack)
+                RECALL -> key(deckKey) {
+                    RecallTab(model, s, deck, LessonRules.studyDeck(s, deck, day), firstId = courseLine.takeIf { courseTab == RECALL })
                 }
+                // Scrolls like Recall. Review shows the same panel on a page that scrolls already, so the panel itself does not.
+                PRACTICE -> Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    key(deckKey) {
+                        val available = LessonRules.studyDeck(s, deck, day)
+                        if (available.isEmpty()) NoLines(model, s, deck) { deckGen++ }
+                        else PracticePanel(
+                            model, s, available,
+                            lines + content.courseIslands.filter { it.level == island.level }.take(8).flatMap { content.builtinLines(it.id) },
+                            excludeParked = false, initialMode = Study.Mode.entries.firstOrNull { it.web == practiceStart },
+                            firstId = courseLine.takeIf { courseTab == PRACTICE },
+                        )
+                    }
+                }
+                else -> PatternsTab(model, s, patterns, runner, focus)
             }
-            else -> PatternsTab(model, s, patterns, runner, focus)
         }
     }
     if (exporting) IslandExportDialog(model, island.id) { exporting = false }
@@ -427,6 +458,7 @@ private fun LinesTab(
                     FavouriteButton(l.id, fav, "line ${i + 1}") { model.update { it.toggleFavourite(l.id) } }
                     OverflowMenu(
                         listOfNotNull(
+                            MenuItem("Save to an island") { model.savingLine.value = l.asShown() },
                             MenuItem("Play from here") { model.playFrom(l.id); openPlayer() },
                             // app.js:726 `jump`: open this line in the Study tab.
                             MenuItem("Study this line") { onStudy(l.id) },

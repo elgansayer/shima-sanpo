@@ -1,5 +1,10 @@
 package com.elgansayer.shimasanpo.ui.course
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import com.elgansayer.shimasanpo.ui.startsHere
 import com.elgansayer.shimasanpo.ui.words.LineShown
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +66,7 @@ internal fun LazyListScope.quizView(ctl: CourseController, s: UserState, c: Cour
     val textOn = !item.listening || q.hint || a != null
     block("quiz-head") {
         PageHeading(j.quizTitle(q))
-        Meter(n.toFloat() / qs.size, label = "Question ${n + 1} of ${qs.size}")
+        Meter(n.toFloat() / qs.size, Modifier.startsHere(n), label = "Question ${n + 1} of ${qs.size}")
     }
     item("quiz-card") {
         Card {
@@ -84,7 +89,11 @@ internal fun LazyListScope.quizView(ctl: CourseController, s: UserState, c: Cour
                     OptionButton(option(writer, item, index), mark, a == null && (textOn || ui.heard), japanese) { ctl.act("answer", index.toString()) }
                 }
             }
-            if (a != null) {
+            // The answer brings its explanation and the way on into view.
+            val explained = remember { BringIntoViewRequester() }
+            val before = remember(n) { a != null }
+            LaunchedEffect(a != null) { if (a != null && !before) explained.bringIntoView() }
+            if (a != null) Column(Modifier.bringIntoViewRequester(explained), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Verdict(a.choice == 0, if (a.choice == 0) "Correct" else "Answer · " + option(writer, item, 0))
                     Para(item.english)
@@ -92,7 +101,7 @@ internal fun LazyListScope.quizView(ctl: CourseController, s: UserState, c: Cour
                 Para(writer.plain(item.why), muted = true)
                 ActionGrid { cell ->
                     if (item.english.isNotEmpty()) ActButton(Act("Hear English", "audio", "review-english-${q.answers.size - 1}"), ctl, icon = Icons.AutoMirrored.Filled.VolumeUp, modifier = cell)
-                    if (JapaneseText.hasHan(item.written)) SecondaryButton("Study these kanji", { ctl.act("kanji-open") }, cell)
+                    if (JapaneseText.hasHan(item.written)) SecondaryButton("Study these kanji", { ctl.openKanji(item.written, "Kanji in this question") }, cell)
                 }
                 PrimaryButton(if (n + 1 == qs.size) "See result" else "Next question", { ctl.act("advance") }, Modifier.fillMaxWidth())
             }
@@ -159,7 +168,7 @@ internal fun LazyListScope.kanaView(ctl: CourseController, c: Course) {
         PageHeading("Kana guide")
         Picker("Choose a group", rows.mapIndexed { k, g -> k to g.title + if (k in c.kanaRows) " · familiar" else "" }, index, { ctl.act("row", it.toString()) }, Modifier.fillMaxWidth())
         Para(row.note)
-        ActButton(Act(if (hide) "Reveal readings" else "Hide readings", "mask"), ctl, selected = hide, modifier = Modifier.fillMaxWidth())
+        ActButton(Act(if (hide) "Reveal readings" else "Hide readings", "mask"), ctl, modifier = Modifier.fillMaxWidth())
     }
     item("kana-grid") {
         FlowRow(Wide, horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -185,6 +194,6 @@ internal fun LazyListScope.kanaView(ctl: CourseController, c: Course) {
     block("kana-actions") {
         if (index < rows.size - 1) ActButton(Act("Next group", "row", (index + 1).toString(), true), ctl, modifier = Modifier.fillMaxWidth())
         else ActButton(Act("Open N5", "level", "N5", true), ctl, modifier = Modifier.fillMaxWidth())
-        ActButton(Act(if (done) "Practise again" else "I know this group", "kana-known"), ctl, selected = done, modifier = Modifier.fillMaxWidth())
+        ActButton(Act(if (done) "Practise again" else "I know this group", "kana-known"), ctl, icon = if (done) Icons.Filled.CheckCircle else null, modifier = Modifier.fillMaxWidth())
     }
 }

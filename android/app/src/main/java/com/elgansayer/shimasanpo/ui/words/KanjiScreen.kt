@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.words
 
+import com.elgansayer.shimasanpo.ui.startsHere
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -531,7 +532,7 @@ private fun Quiz(
     val end = part != null && part.at + 1 == part.keys.size
     RiCard {
         Kicker(if (read) "1 · Reading" else "2 · Spelling")
-        Heading(if (read) "How do you read this word?" else "Which spelling is right?", style = MaterialTheme.typography.headlineSmall)
+        Heading(if (read) "How do you read this word?" else "Which spelling is right?", Modifier.startsHere("${page.current}/${q.step}", now = !read), style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(Space.md))
         Jp(if (read) w.jp else w.k, style = MaterialTheme.typography.displaySmall)
         Body(w.meaning)

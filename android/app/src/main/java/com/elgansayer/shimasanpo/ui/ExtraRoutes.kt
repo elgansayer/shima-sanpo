@@ -36,11 +36,11 @@ internal enum class LineLink(val prefix: String, val label: String?) {
 }
 
 /** Feature screens reached from the main tabs and from links between screens. */
-fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
+fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController, onExamFocusChange: (Boolean) -> Unit) {
     val back: () -> Unit = { nav.popBackStack() }
     walkPage("exams") {
         ExamsScreen(
-            model, onBack = back,
+            model, onBack = back, onFocusChange = onExamFocusChange,
             onStudyKanji = { chars, title, missed -> nav.navigate(kanjiRoute(chars, title, missed)) },
             // exam.js `course-open`: the suggested unit opens as the course lesson.
             onOpenIsland = { id -> if (openCourseUnit(model, id)) nav.navigate("course") else nav.navigate("island/$id") },
@@ -50,7 +50,7 @@ fun NavGraphBuilder.extraRoutes(model: AppModel, nav: NavHostController) {
         CourseScreen(
             model, onBack = back,
             onOpenIsland = { id, entry -> nav.navigate(islandRoute(id, entry)) },
-            onOpenKanji = { nav.navigate("kanji") },
+            onOpenKanji = { chars, title -> nav.navigate(kanjiRoute(chars, title)) },
             onOpenDictionary = { nav.navigate("dictionary") },
             onOpenExams = { nav.navigate("exams") },
             onPlayFrom = { id -> model.playFrom(id); nav.navigate("player") { launchSingleTop = true } },

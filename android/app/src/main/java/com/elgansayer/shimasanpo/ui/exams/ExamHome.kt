@@ -1,5 +1,6 @@
 package com.elgansayer.shimasanpo.ui.exams
 
+import com.elgansayer.shimasanpo.ui.Choices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +83,7 @@ internal fun ExamHome(ctl: ExamController, e: ExamsState) {
                     Text(k, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = accent.fg)
                     if (on) Icon(Icons.Filled.CheckCircle, null, Modifier.size(24.dp), tint = accent.fg)
                 }
-                Text("${ExamCentre.times(k).sum()} min", style = MaterialTheme.typography.bodyMedium, color = if (on) t.textPrimary else t.textSecondary)
+                Text("${c.sectionTimes(k).sum()} min", style = MaterialTheme.typography.bodyMedium, color = if (on) t.textPrimary else t.textSecondary)
                 Text(ExamCentre.SUBTITLES[i], style = MaterialTheme.typography.bodyMedium, color = t.textPrimary)
             }
         }
@@ -110,8 +111,8 @@ internal fun ExamHome(ctl: ExamController, e: ExamsState) {
     // The chosen level: its size and section timings up front, the explanations folded away.
     RiCard {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Heading("$l · ${c.bank.paper(l, 0).size} questions · ${ExamCentre.times(l).sum()} minutes")
-            SectionTimes(l)
+            Heading("$l · ${c.bank.paper(l, 0).size} questions · ${c.sectionTimes(l).sum()} minutes")
+            SectionTimes(l, ctl.centre)
             Expandable("About this paper", initiallyOpen = false) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Body("Even JLPT N5 tests how to read kanji and choose a word’s spelling. Exam papers keep the original Japanese even when you study with kana.")
@@ -186,18 +187,23 @@ internal fun HistoryRows(ctl: ExamController, e: ExamsState) {
 /** exam.js `preview()`: the timed mock's briefing. */
 @Composable
 internal fun ExamPreview(ctl: ExamController, l: String, n: Int) {
+    val native by ctl.model.native.collectAsState()
     QuietButton("Exam centre", { ctl.goHome() })
     RiCard {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Kicker("$l · Paper ${n + 1}")
             Heading("Ready for the timed mock?", style = MaterialTheme.typography.headlineSmall)
-            SectionTimes(l)
+            SectionTimes(l, ctl.centre)
             Body("Each clock keeps running if you leave. You can review and change answers within a section. Listening plays once per question. A failed clip can be retried. Unanswered questions count as incorrect.")
             Body("Use the button below to check that you hear Japanese clearly.")
+            Body("Time allowed")
+            Choices(ExamCentre.TIME_PERCENT.map { it to "$it%" }, native.examTime, { percent ->
+                ctl.model.native { it.copy(examTime = percent) }
+            }, group = "Time allowed")
             if (ctl.warning.isNotEmpty()) Warning(ctl.warning)
             Actions {
                 SecondaryButton(if (ctl.audio == "test") "Playing…" else "Check audio", { ctl.checkAudio() }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-                PrimaryButton("Start ${ExamCentre.times(l)[0]} minute section", { ctl.start { s, now, d, rnd -> ctl.centre.timed(s, n, now, d, rnd) } })
+                PrimaryButton("Start ${ctl.centre.sectionMinutes(l, 0)} minute section", { ctl.start { s, now, d, rnd -> ctl.centre.timed(s, n, now, d, rnd) } })
             }
         }
     }

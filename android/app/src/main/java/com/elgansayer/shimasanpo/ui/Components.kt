@@ -1,5 +1,11 @@
 package com.elgansayer.shimasanpo.ui
 
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -196,6 +202,25 @@ fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = Ri.c.pr
     ) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(Space.sm).clip(CircleShape).background(color))
     }
+}
+
+/**
+ * Where a new question or page starts. When [key] changes, this place comes into view and TalkBack and
+ * the keyboard go on from it, instead of staying where the last button was. [now] is for a screen that
+ * is built anew for each question: true when there was one before it.
+ */
+@Composable
+fun Modifier.startsHere(key: Any?, now: Boolean = false): Modifier {
+    val view = remember { BringIntoViewRequester() }
+    val focus = remember { FocusRequester() }
+    var seen by rememberSaveable { mutableStateOf(if (now) "" else key.toString()) }
+    LaunchedEffect(key) {
+        if (seen == key.toString()) return@LaunchedEffect
+        seen = key.toString()
+        view.bringIntoView()
+        focus.requestFocus()
+    }
+    return bringIntoViewRequester(view).focusRequester(focus).focusable()
 }
 
 @Composable

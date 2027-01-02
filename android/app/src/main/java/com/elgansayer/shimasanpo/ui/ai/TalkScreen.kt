@@ -167,7 +167,7 @@ private fun rememberTalkCapture(model: AppModel, session: TalkSession, lang: Lan
 private fun MicButton(capture: SpeechCapture, enabled: Boolean, onClick: () -> Unit) = SecondaryButton(
     if (capture.busy) "Stop" else "Speak ${capture.language}", onClick,
     Modifier.semantics { if (capture.busy) contentDescription = "Stop listening to ${capture.language}" },
-    icon = if (capture.busy) Icons.Filled.Stop else Icons.Filled.Mic, enabled = enabled, selected = capture.busy,
+    icon = if (capture.busy) Icons.Filled.Stop else Icons.Filled.Mic, enabled = enabled, selected = capture.busy, state = if (capture.busy) "Listening" else null,
 )
 
 @Composable
@@ -194,7 +194,10 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
 
     AiPanel {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            LineText(model, s, LineShown(made.japanese, made.kana ?: made.japanese, made.english), style = Ri.jp.hero)
+            LineText(
+                model, s, LineShown(made.japanese, made.kana ?: made.japanese, made.english),
+                style = Ri.jp.hero, spokenPrefix = "Translation ${turn.id + 1}",
+            )
             // The learner reads kana, and whoever they show the phone to reads this.
             if (s.kanaOnly() && made.kana != null && made.kana != made.japanese) JaText(made.japanese, style = Ri.jp.body, color = t.textSecondary)
         }
@@ -203,8 +206,8 @@ private fun TurnCard(model: AppModel, session: TalkSession, turn: TalkTurn, play
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Listen(Lang.JA)
             Listen(Lang.EN)
-            SecondaryButton("Say it back", { sayBack = !sayBack }, icon = Icons.Filled.RecordVoiceOver, selected = sayBack, spoken = "Say it back: $which")
-            if (turn.words.isNotEmpty()) SecondaryButton("Words", { words = !words }, icon = Icons.Filled.Translate, selected = words, spoken = "Words of $which")
+            SecondaryButton("Say it back", { sayBack = !sayBack }, icon = Icons.Filled.RecordVoiceOver, selected = sayBack, expanded = sayBack, spoken = "Say it back: $which")
+            if (turn.words.isNotEmpty()) SecondaryButton("Words", { words = !words }, icon = Icons.Filled.Translate, selected = words, expanded = words, spoken = "Words of $which")
             if (made.kana != null) SecondaryButton("Save", { session.save(model, turn) }, icon = Icons.Filled.Add, spoken = "Save $which to my island")
             if (turn.fromAi) ReportAiButton(model, AiReport.Feature.TRANSLATION, { "${made.japanese}\n${made.english}\n${made.note}" }, which, { session.remove(model, turn) })
         }

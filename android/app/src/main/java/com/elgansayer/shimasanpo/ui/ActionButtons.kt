@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,12 +46,13 @@ fun PrimaryButton(
 @Composable
 fun SecondaryButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false, spoken: String = text,
+    icon: ImageVector? = null, enabled: Boolean = true, selected: Boolean = false,
+    spoken: String? = null, expanded: Boolean? = null, state: String? = null,
 ) {
     val t = Ri.c
     val edge = when { selected -> t.primary; enabled -> t.borderStrong; else -> t.borderSubtle }
     OutlinedButton(
-        onClick, modifier.heightIn(min = Ri.control), enabled = enabled, shape = Radius.md, contentPadding = buttonPadding,
+        onClick, modifier.heightIn(min = Ri.control).actionState(expanded, state), enabled = enabled, shape = Radius.md, contentPadding = buttonPadding,
         border = BorderStroke(1.dp, edge),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (selected) t.primaryContainer else t.surface2,
@@ -65,9 +68,9 @@ fun SecondaryButton(
 @Composable
 fun QuietButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    icon: ImageVector? = null, color: Color = Ri.c.primary, spoken: String = text,
+    icon: ImageVector? = null, color: Color = Ri.c.primary, spoken: String? = null, expanded: Boolean? = null,
 ) {
-    TextButton(onClick, modifier.heightIn(min = Ri.control), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
+    TextButton(onClick, modifier.heightIn(min = Ri.control).actionState(expanded), shape = Radius.md, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
         ActionLabel(text, icon, spoken = spoken)
     }
 }
@@ -102,12 +105,19 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 
 @Composable
 private fun ActionLabel(
-    text: String, icon: ImageVector?, alignment: TextAlign = TextAlign.Unspecified, spoken: String = text,
+    text: String, icon: ImageVector?, alignment: TextAlign = TextAlign.Unspecified, spoken: String? = null,
 ) {
     if (icon != null) {
         Icon(icon, contentDescription = null, Modifier.size(20.dp * Ri.iconScale))
         Spacer(Modifier.width(Space.sm))
     }
-    val labelModifier = if (spoken == text) Modifier else Modifier.clearAndSetSemantics { this.text = tagged(spoken) }
+    val labelModifier = if (spoken == null || spoken == text) Modifier else Modifier.clearAndSetSemantics { this.text = tagged(spoken) }
     Text(tagged(text), labelModifier, style = MaterialTheme.typography.labelLarge, textAlign = alignment)
+}
+
+internal fun openState(open: Boolean): String = if (open) "Expanded" else "Collapsed"
+
+private fun Modifier.actionState(expanded: Boolean?, state: String? = null): Modifier {
+    val description = state ?: expanded?.let(::openState)
+    return if (description == null) this else semantics { stateDescription = description }
 }
