@@ -164,7 +164,7 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
 }
 #library dialog::backdrop { background: #06181eaa; }
 
-#library :where(button, select, input:not([type=checkbox]):not([type=range]), textarea) {
+#library :where(button:not(.ri-action), select, input:not([type=checkbox]):not([type=range]), textarea) {
   max-width: 100%;
   min-height: max(44px, calc(var(--control-height, 3rem) * var(--ui-scale, 1)));
   font: inherit;
@@ -176,14 +176,14 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
 }
 
 #library :is(button, select) { cursor: pointer; }
-#library button {
+#library button:where(:not(.ri-action)) {
   font-weight: 650;
   text-align: start;
   transition: background-color 140ms ease-out, color 140ms ease-out;
 }
-#library button:hover:not(:disabled) { background: var(--accent-soft); }
-#library button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-#library button.primary:hover:not(:disabled) { background: var(--text); border-color: var(--text); }
+#library button:hover:not(:disabled):where(:not(.ri-action)) { background: var(--accent-soft); }
+#library button.primary:where(:not(.ri-action)) { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+#library button.primary:hover:not(:disabled):where(:not(.ri-action)) { background: var(--text); border-color: var(--text); }
 #library button:disabled { cursor: not-allowed; opacity: .62; }
 #library button.study {
   border: 0;
@@ -194,6 +194,32 @@ body[data-ri-view] :focus-visible { outline: 3px solid var(--blue); outline-offs
   padding: 0;
   text-align: start;
   white-space: pre-wrap;
+}
+
+#library .ri-action {
+  max-width: 100%;
+  min-height: 3rem;
+  padding: .55rem .9rem;
+  font-size: 1em;
+  font-weight: 650;
+  text-align: start;
+}
+#library .ri-action:where(:not(.primary, [aria-pressed="true"])) {
+  background: var(--panel);
+  border-color: var(--control-border);
+}
+#library .ri-action:where(:not(.primary, [aria-pressed="true"]):hover:not(:disabled)) {
+  background: var(--accent-soft);
+}
+#library .ri-tag {
+  font-size: .85rem;
+  letter-spacing: normal;
+}
+#library .empty-state {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  text-align: start;
 }
 
 #library :is(input, textarea) {

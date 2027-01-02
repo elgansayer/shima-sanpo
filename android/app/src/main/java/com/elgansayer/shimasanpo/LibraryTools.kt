@@ -32,6 +32,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elgansayer.shimasanpo.data.NativeSettings
 import com.elgansayer.shimasanpo.ui.AppModel
+import com.elgansayer.shimasanpo.ui.EmptyNote
 import com.elgansayer.shimasanpo.ui.IslandPostcard
 import com.elgansayer.shimasanpo.ui.LinkRow
 import com.elgansayer.shimasanpo.ui.Meter
@@ -245,7 +246,7 @@ internal fun LibrarySettingsDetail(
             }
             LibraryTool.Downloads -> {
                 val removable = entries.filter { it.remove != null }
-                if (removable.isEmpty()) Text(stringResource(R.string.lib_no_islands), color = Ri.c.textSecondary)
+                if (removable.isEmpty()) EmptyNote(stringResource(R.string.lib_no_islands))
                 removable.forEach { item ->
                     LinkCard {
                         LinkRow(item.name, languageName(item.language, ui), Icons.AutoMirrored.Filled.MenuBook, Ri.c.green, item.open)
